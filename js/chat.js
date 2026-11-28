@@ -49,7 +49,7 @@ const TOPICS = [
 
 const TOPIC_EMOTES = {
   boo: 'exclaim', ride: 'exclaim', follow: 'exclaim', stop: 'dots', insult: 'angry', love: 'heart', thanks: 'heart', goodnight: 'note', bye: 'note',
-  yes: 'smile', no: 'dots', wares: 'smile', name: 'smile', mood: 'smile', joke: 'smile', dance: 'note', roost: 'question', tor: 'exclaim', eel: 'exclaim', egg: 'exclaim', hatch: 'exclaim', eggFound: 'exclaim', hatched: 'heart', grown: 'exclaim',
+  yes: 'smile', no: 'dots', wares: 'smile', name: 'smile', mood: 'smile', joke: 'smile', dance: 'note', roost: 'question', tor: 'exclaim', eel: 'exclaim', dive: 'exclaim', egg: 'exclaim', hatch: 'exclaim', eggFound: 'exclaim', hatched: 'heart', grown: 'exclaim',
   dragon: 'exclaim', places: 'exclaim', hunt: 'exclaim', iron: 'dots', map: 'dots', string: 'dots', dog: 'question', ship: 'dots',
   craft: 'dots', forge: 'dots', farm: 'smile', food: 'dots', clothes: 'dots', cloth: 'dots', leather: 'dots', shop: 'dots', backpack: 'question', sheep: 'question', fish: 'dots', help: 'dots', greet: 'exclaim',
   question: 'question', other: 'question',

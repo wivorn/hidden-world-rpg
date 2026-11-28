@@ -1,0 +1,16 @@
+{
+  "name": "numina",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "start": "node server.mjs",
+    "eval:npc": "node eval/npc-dialogue.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}

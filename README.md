@@ -1,0 +1,108 @@
+# Numina
+
+## Talk to Mom
+
+Mom's open conversation runs on Google's `gemini-3.5-flash-lite`, through Gemini's OpenAI-compatible API. It was the fastest of the Gemini models in the [Gemini comparison](eval/results/npc-dialogue-gemini.html) and among the most accurate. Set `LLM_MODEL` to try another Gemini model. Use Node 22.12 or later. Get an API key from Google AI Studio and put it in a `.env` file in the project folder (git ignores it). The server reads it at startup; a key exported in the shell takes precedence.
+
+```sh
+echo 'GEMINI_API_KEY=your-key' > .env
+npm install
+```
+
+Run `npm run dev` to start the game and dialogue API together. CSS updates in place. Editing a game script or HTML reloads the page. Use `npm start` to run the standalone server.
+
+Open **http://127.0.0.1:3000**. Start at home, walk close to Mom, press Enter (or tap the chat button), type a line and send it. While she thinks, you can keep moving. If the key is missing, Gemini is unreachable or slow (no reply within 25 seconds), or the quota runs out, Mom answers with one of her scripted lines and a “Dialogue offline” notification appears. The server also prints a warning at startup when the key isn't set.
+
+Try “I want to name my first dragon Clover”, then “Actually, I'd like to call it Fern.” Come back later and ask “What did I want to name my dragon?” Use **Continue** on the same browser and address to keep the adventure.
+
+Each line sends Mom's personality, her notebook, recent conversation and current game facts to Google, and a second short request labels what the player said for her notebook.
+
+## Personality and memory
+
+Edit `npcs/mom/SOUL.md` and speak again to try a new voice. Direct questions about Dad's departure use the quoted backstory. Direct questions about the backpack use the current inventory. Open conversation and emotional follow-ups use the model, with recent exchanges, Mom's notebook, and current game facts as context.
+
+Mom's memory lives in the player's browser, not on the server, so every player and every adventure has its own. It's kept in `localStorage["hw-mom-memory"]`, tied to the save by the `conversationId` in `localStorage["hw-save"]`. Each line to Mom sends her memory along, and the server sends back her reply with the memory updated. The server stores nothing, so it can restart or run on a host with a throwaway disk without Mom forgetting anything.
+
+- **Conversation:** the last 60 exchanges, each with the player's message, Mom's answer, the game day, and the visit it was part of.
+- **Notebook:** up to 64 personal details, each with the player's own words as evidence. While Mom works out her answer, a second model call labels what the player just said. For a direct recall question that matches a notebook topic, Mom quotes the player's words. Other conversations use the notebook as model context. A label that fails is retried on the next line.
+- **Insights:** Mom's notes on what she has learned about her child (feelings, plans, promises, and things to ask about next time), at most 16 short lines. Each visit home is one conversation session, from walking in to walking out. When the player walks out, the game asks the server to fold everything said since the last summary into these notes. If that fails, or the game closes indoors, the next exit covers those lines too.
+- In each reply Mom hears this visit's conversation word for word (up to 24 exchanges), the last 6 exchanges from before the visit as a recap, her insights, and her notebook.
+- New Game clears Mom's memory along with the save, and so does clearing the browser's site data. Players can read or edit their own copy; the server trims anything past the limits above, so an edited memory can't run up a big prompt.
+
+Memories from before this change, in `.dialogue/`, aren't read any more. That folder can be deleted.
+
+## Use another model server
+
+To run Mom on a local model instead, start Ollama (`ollama serve`), pull a model (`ollama pull gemma4:e4b-it-q4_K_M`) and launch with `LLM_BASE_URL=http://127.0.0.1:11434/v1 npm run dev`. That defaults to `gemma4:e4b-it-q4_K_M`; set `LLM_MODEL` for another.
+
+Any other OpenAI-compatible server works the same way: set `LLM_BASE_URL` to its API base including `/v1`, `LLM_MODEL` to its chat model ID, and `LLM_API_KEY` in the server environment if the provider requires it. `GEMINI_API_KEY` is ignored while `LLM_BASE_URL` is set. Restart the Node process after changing these settings. The server calls `POST /chat/completions` under that base for dialogue and memory. Using a hosted provider sends the prompt and conversation context to that provider.
+
+`PORT` defaults to 3000. The game server binds to loopback, so only this computer can reach it, unless `HOST` is set (or it's running on Cloud Run). Provider compatibility can be tested locally before deploying. Before putting the server online, keep in mind that anyone who can reach it can spend your model credit.
+
+## Lock live dialogue to yourself
+
+Set `DIALOGUE_KEY` on the server (in `.env`, or your host's environment settings) to a long random string, for example from `openssl rand -hex 24`. The server then answers Mom's chat and summary requests only when they carry that key, and turns the rest away before calling the model. Everyone else still plays the game; Mom just uses her scripted lines for them, without the "Dialogue offline" notice.
+
+To unlock your own browser, open the game once with the key in the address, such as `https://your-game.example/?dialogue=<key>`. The game keeps the key in this browser's localStorage, removes it from the address bar, and shows a small notice on the start screen saying whether the server accepted it (a rejected key isn't kept). Repeat it on each device, or after clearing site data. Open `?dialogue=` with nothing after it to forget the key. Without `DIALOGUE_KEY`, live dialogue is open to anyone who can reach the server, as it is locally.
+
+Keep a spending cap on the Gemini project as well, in case the key leaks: in AI Studio, the Spend page (https://aistudio.google.com/spend) under **Monthly spend cap > Edit spend cap**.
+
+## Deploy to Google Cloud Run
+
+Cloud Run serves the whole game and Mom's dialogue from one address, and keeps the keys in Secret Manager. It needs a Google Cloud project with billing turned on; the Gemini key's project works. Cloud Run has a monthly free allowance that light hobby traffic usually stays within, though building and storing the container image can cost a few cents. Set a budget alert under Billing in the Cloud console to be sure.
+
+The server keeps nothing between requests (Mom's memory lives in each player's browser), so Cloud Run can stop and start it freely. On Cloud Run it listens on every interface; elsewhere it stays on loopback unless `HOST` is set. `.gcloudignore` keeps `.env` and other files that the server doesn't need out of the upload.
+
+Install the Google Cloud CLI and sign in, once:
+
+```sh
+brew install --cask google-cloud-sdk
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+```
+
+Store the keys as secrets, once. The first command takes the Gemini key from `.env`; the second makes a new random dialogue key:
+
+```sh
+sed -n 's/^GEMINI_API_KEY=//p' .env | tr -d '\n' | gcloud secrets create gemini-api-key --data-file=-
+openssl rand -hex 24 | tr -d '\n' | gcloud secrets create dialogue-key --data-file=-
+PROJECT_NUMBER=$(gcloud projects describe "$(gcloud config get-value project)" --format='value(projectNumber)')
+for secret in gemini-api-key dialogue-key; do
+  gcloud secrets add-iam-policy-binding "$secret" --role=roles/secretmanager.secretAccessor \
+    --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+done
+```
+
+Deploy, and run the same command again to publish changes. One instance handles plenty of players at once (the server mostly waits on Gemini), so `--max-instances 1` caps it there, and so caps what it can cost. With no minimum set, it shuts down when nobody's playing and starts again in a second or two on the next visit, which keeps it within the free allowance:
+
+```sh
+gcloud run deploy numina --source . --region us-central1 --allow-unauthenticated --max-instances 1 \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest,DIALOGUE_KEY=dialogue-key:latest
+```
+
+It prints the game's address. To unlock live dialogue in your browser, open that address with `?dialogue=` and the key from `gcloud secrets versions access latest --secret=dialogue-key`. To change a key, add a new version (`... | gcloud secrets versions add dialogue-key --data-file=-`) and deploy again.
+
+## Evaluate NPC dialogue
+
+With Ollama running, pull the candidate models and run the eval.
+
+```sh
+ollama pull gemma3:4b
+ollama pull qwen3.5:9b-q4_K_M
+ollama pull qwen2.5:7b-instruct-q4_K_M
+ollama pull gemma4:12b-it-q4_K_M
+npm run eval:npc
+```
+
+Each model runs two passes on a temporary dialogue server with its own test saves. The eval covers emotional context, voice, in-world facts, and a correction that Mom has to remember.
+
+Results go to `eval/results/`. Open [the HTML results](eval/results/npc-dialogue-results.html) to compare scores and expand each reply; the raw data is saved beside it as `npc-dialogue-results.json`. The eval updates both files each run. Set `NPC_EVAL_HTML` to save the report somewhere else (its JSON goes beside it) or `NPC_EVAL_REPORT` to put the JSON elsewhere. Pass one or more model tags after `--` to compare other models. Set `NPC_EVAL_TRIALS` for more passes.
+
+```sh
+NPC_EVAL_TRIALS=3 NPC_EVAL_HTML=/tmp/numina-eval.html npm run eval:npc -- gemma3:4b qwen3.5:9b-q4_K_M
+```
+
+The automated checks look for specific behavior. Read the replies to evaluate whether Mom sounds natural. The latency column measures end-to-end warm reply time and excludes the warm-up and the scripted memory lookup. The eval sets thinking to `none` for the Qwen 3.5 and Gemma 4 candidates. Set `LLM_REASONING_EFFORT` to compare a different setting or to use a provider's supported setting when running the game.
+
+The eval always runs its candidates on local Ollama (or on `LLM_BASE_URL` when it's set), not on Gemini. See the [smaller Gemma 4 comparison](eval/results/npc-dialogue-gemma4-small.html) for E2B and E4B scores and timing. To play with the higher-scoring 12B model from the original comparison, launch with `LLM_BASE_URL=http://127.0.0.1:11434/v1 LLM_MODEL=gemma4:12b-it-q4_K_M npm run dev`.

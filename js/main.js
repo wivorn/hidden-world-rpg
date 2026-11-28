@@ -612,6 +612,10 @@ function updateNpc(n, dt) {
     n.talkT -= dt;
     if (n.talkT <= 0) n.bubble.classList.remove('show');
   }
+  if (n === mom && momTurn) {
+    if (!withinMomEarshot()) momTurn.stale = true;
+    if (!momTurn.stale) Object.assign(n, { emote: 'dots', emoteT: 0.2 });
+  }
   if (n.emoteT > 0) n.emoteT -= dt;
   updateJump(n, dt);
   if (n.bumpT > 0) n.bumpT -= dt;
@@ -932,21 +936,23 @@ function nextLine(n) {
   return typeof line === 'function' ? line() : line;
 }
 
-function npcSay(n, text) {
+function npcSay(n, text, generated = false) {
   if (!n.bubble) {
     n.bubble = document.createElement('div');
     n.bubble.className = 'bubble';
     bubbleLayer.appendChild(n.bubble);
   }
-  const pet = follower || dragons[dragons.length - 1];
-  text = touchWords(text);
+  if (!generated) text = touchWords(text);
   if (!text) return;
-  text = text
-    .replace(/\{name\}/g, player.name)
-    .replace(/\{lad\}/g, player.look.id === 'female' ? 'lass' : 'lad')
-    .replace(/\{dragon\}/g, pet ? pet.name : 'your dragon');
+  if (!generated) {
+    const pet = follower || dragons[dragons.length - 1];
+    text = text
+      .replace(/\{name\}/g, player.name)
+      .replace(/\{lad\}/g, player.look.id === 'female' ? 'lass' : 'lad')
+      .replace(/\{dragon\}/g, pet ? pet.name : 'your dragon');
+    learnFrom(n, text);
+  }
   n.bubble.textContent = text;
-  learnFrom(n, text);
   n.bubble.classList.add('show');
   n.talkT = 2.5 + text.length * 0.05;
   Sfx.babble(VOICES[n.look.id] || 250, text, earshot(n.x, n.y));
@@ -1035,7 +1041,7 @@ function react(n, { topic: heard, text, reply }) {
   if (unseen()) return spook(n, reply);
   const topic = storyTopic(n, heard);
   faceToward(n, player.x - n.x, player.y - n.y);
-  n.emote = TOPIC_EMOTES[topic];
+  n.emote = TOPIC_EMOTES[topic] || 'dots';
   n.emoteT = 1.8;
   if (topic === 'dance' && !n.fixed) n.danceT = 2.4;
   if (!reply) return;
@@ -1048,6 +1054,7 @@ function react(n, { topic: heard, text, reply }) {
   if ((topic === 'shop' || topic === 'wares') && tradeTalk(n)) return;
   if (topic === 'roost' && roostChat(n)) return;
   if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled)) return npcSay(n, 'Ride what? You\'ll need a grown dragon with a saddle on first.');
+  if (n === mom) return replyAsMom(text, topic);
   npcSay(n, npcReply(n.look.id, topic));
   playerSayT = Math.min(playerSayT, 0.01);
   if (n.fixed || n.stays) return;
@@ -1059,6 +1066,146 @@ function react(n, { topic: heard, text, reply }) {
     n.home = { x: n.x, y: n.y };
   }
   if (topic === 'insult') n.fleeT = 0.7;
+}
+
+let momTurn = null;
+// Each visit home is one conversation session: it starts with the first word to Mom after coming in, and when the
+// player walks back out she sums up what was said into her insights (see server.mjs).
+let momSession = null;
+// Where there's no dialogue server for this player (a static host like GitHub Pages, the game opened as a file, or a
+// server locked with a key they don't have), Mom quietly sticks to her scripted lines and the game stops asking.
+// Only a server that's there but can't get an answer from the model shows the "offline" notice.
+let dialogueServer = true;
+const noServer = (status) => status === 401 || status === 404 || status === 405 || status === 501;
+
+// A server locked with DIALOGUE_KEY answers only requests that carry it. Opening the game once with
+// ?dialogue=<key> keeps the key in this browser (and takes it out of the address bar); ?dialogue= on its own forgets it.
+const DIALOGUE_KEY_STORE = 'hw-dialogue-key';
+// the key given in the address this time, if any ('' to forget it), for the start screen to check
+const dialogueKeyEntry = new URL(location.href).searchParams.get('dialogue');
+{
+  const url = new URL(location.href);
+  const key = dialogueKeyEntry;
+  if (key !== null) {
+    try {
+      if (key) localStorage.setItem(DIALOGUE_KEY_STORE, key);
+      else localStorage.removeItem(DIALOGUE_KEY_STORE);
+    } catch (e) { /* storage unavailable */ }
+    url.searchParams.delete('dialogue');
+    history.replaceState(null, '', url);
+  }
+}
+// On the start screen, a little notice says whether the key from the address works on this server.
+async function checkDialogueKey() {
+  const notice = document.getElementById('dialogue-notice');
+  if (dialogueKeyEntry === null || !notice) return;
+  const show = (kind, title, text) => {
+    notice.className = 'dialogue-notice ' + kind;
+    notice.replaceChildren(Object.assign(document.createElement('strong'), { textContent: title }), document.createTextNode(text));
+    notice.hidden = false;
+    setTimeout(() => {
+      notice.classList.add('gone');
+      setTimeout(() => { notice.hidden = true; }, 650);
+    }, 7000);
+  };
+  if (!dialogueKeyEntry) return show('info', 'DIALOGUE KEY FORGOTTEN', 'Mom will use her usual lines here.');
+  let res;
+  try {
+    res = await fetch('/api/dialogue/check', { method: 'POST', headers: dialogueHeaders(), body: '{}', signal: AbortSignal.timeout(8000) });
+  } catch (e) {
+    return show('warn', 'DIALOGUE KEY SAVED', 'Couldn\'t reach a dialogue server to check it.');
+  }
+  if (res.status === 401) {
+    try { localStorage.removeItem(DIALOGUE_KEY_STORE); } catch (e) { /* storage unavailable */ }
+    return show('bad', 'DIALOGUE KEY NOT ACCEPTED', 'Check the key and open the link again.');
+  }
+  if (noServer(res.status)) return show('warn', 'DIALOGUE KEY SAVED', 'There\'s no dialogue server here, so Mom uses her usual lines.');
+  if (!res.ok) return show('warn', 'DIALOGUE KEY SAVED', 'Couldn\'t check it right now.');
+  const { locked, model } = await res.json().catch(() => ({}));
+  if (!locked) return show('info', 'NO KEY NEEDED', 'Live dialogue is open on this server.');
+  show(model ? 'ok' : 'warn', 'LIVE DIALOGUE UNLOCKED', model ? 'Mom will speak her own mind!' : 'But the server has no model key set yet.');
+}
+
+function dialogueHeaders() {
+  const headers = { 'Content-Type': 'application/json' };
+  try {
+    const key = localStorage.getItem(DIALOGUE_KEY_STORE);
+    if (key) headers.Authorization = 'Bearer ' + key;
+  } catch (e) { /* storage unavailable */ }
+  return headers;
+}
+
+// Mom's memory of this adventure (what was said, her notebook of what the player told her, and her insights) lives
+// in this browser, tied to the save by its conversationId, so every player and every new game has its own. It goes
+// with each line to the dialogue server, which keeps nothing and sends back the updated memory.
+const MOM_MEMORY_KEY = 'hw-mom-memory';
+function loadMomMemory(id = conversationId) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(MOM_MEMORY_KEY));
+    if (stored && stored.id === id) return stored.memory;
+  } catch (e) { /* storage unavailable */ }
+  return {};
+}
+function saveMomMemory(memory, id = conversationId) {
+  try {
+    localStorage.setItem(MOM_MEMORY_KEY, JSON.stringify({ id, memory }));
+  } catch (e) { /* storage full or unavailable */ }
+}
+
+function endMomSession() {
+  momSession = null;
+  const id = conversationId;
+  const memory = loadMomMemory(id);
+  if (!id || !dialogueServer || !memory.turns?.length) return;
+  fetch('/api/npcs/mom/session-end', {
+    method: 'POST', headers: dialogueHeaders(), body: JSON.stringify({ memory }),
+  }).then((res) => (res.ok ? res.json() : null)).then((done) => {
+    // only her insights change; anything said since the summary began is kept
+    if (done && conversationId === id) saveMomMemory({ ...loadMomMemory(id), insights: done.insights, insightsThrough: done.insightsThrough }, id);
+  }).catch(() => {});
+}
+
+const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mom.x, player.y - mom.y) < 80;
+
+async function replyAsMom(message, topic) {
+  if (!withinMomEarshot()) return;
+  if (momTurn) return toast('MOM', 'Give her a moment to answer.');
+  const turn = { stale: false };
+  momTurn = turn;
+  try {
+    if (!conversationId) {
+      conversationId = crypto.randomUUID();
+      saveGame();
+    }
+    if (!dialogueServer) throw new Error('No dialogue server');
+    const id = conversationId;
+    momSession ||= crypto.randomUUID();
+    const context = {
+      name: player.name, hero: player.look.id, day: dayCount, night: isNight(), backpack: has('backpack'),
+      toolBelt: has('toolBelt'), eggStage,
+    };
+    const response = await fetch('/api/npcs/mom/chat', {
+      method: 'POST', headers: dialogueHeaders(),
+      body: JSON.stringify({ turnId: crypto.randomUUID(), session: momSession, message, context, memory: loadMomMemory(id) }),
+      signal: AbortSignal.timeout(95000),
+    });
+    if (noServer(response.status)) dialogueServer = false;
+    if (!response.ok) throw new Error('Dialogue unavailable');
+    const { reply, memory } = await response.json();
+    if (typeof reply !== 'string' || !reply.trim()) throw new Error('Empty reply');
+    if (memory && conversationId === id) saveMomMemory(memory, id);
+    if (!turn.stale && withinMomEarshot()) npcSay(mom, reply, true);
+  } catch (e) {
+    // a request that can't even be sent means there's nothing at the other end (opened as a file, say)
+    if (e instanceof TypeError) dialogueServer = false;
+    if (!turn.stale && withinMomEarshot()) {
+      npcSay(mom, npcReply('mom', topic));
+      if (dialogueServer) toast('DIALOGUE OFFLINE', 'Mom is using her usual lines.');
+    }
+  } finally {
+    if (!turn.stale && withinMomEarshot()) playerSayT = Math.min(playerSayT, 0.01);
+    momTurn = null;
+  }
 }
 
 // Dancing, fleeing and following override the usual roaming; returns true when handled.
@@ -3502,6 +3649,7 @@ function enterBuilding(b) {
   fadeTo(() => {
     const r = ROOMS[b.room];
     indoors = r;
+    if (r === ROOMS.home) momSession = null;
     Object.assign(player, { x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 2, dir: 'up' });
     bringAlong();
   });
@@ -3528,6 +3676,7 @@ function leaveRoom() {
       if (left) Object.assign(n, n.origin, { home: { ...n.origin }, trip: null });
     }
     Object.assign(player, outsideDoor(indoors), { dir: 'down' });
+    if (indoors === ROOMS.home) endMomSession();
     indoors = null;
     bringAlong();
   });
@@ -4246,7 +4395,8 @@ const EMOTE_ICONS = {
 const EMOTE_COLORS = { heart: '#d83a3a', angry: '#d83a3a', sad: '#3a7ad8', zzz: '#5a5ab0' };
 
 function drawEmote(n, cx, cy, above = 30) {
-  const icon = EMOTE_ICONS[n.emote];
+  // an emote with no icon of its own shows the default "..."
+  const icon = EMOTE_ICONS[n.emote] || EMOTE_ICONS.dots;
   const pop = Math.min(1, (1.8 - n.emoteT) * 8);
   const x = Math.round(n.x) - cx - 4;
   const y = Math.round(n.y - above - pop * 2 + Math.sin(time * 5)) - cy;
@@ -5387,6 +5537,8 @@ function beginGame() {
   startEl.remove();
   document.body.classList.remove('title');
 }
+
+checkDialogueKey();
 
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();

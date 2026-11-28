@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numina NPC dialogue eval</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f6f4ec; color: #252e23; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 66rem; margin: auto; padding: clamp(1.25rem, 5vw, 4rem) clamp(.85rem, 4vw, 2rem); }
+  header { border-bottom: 2px solid #8ba17e; padding-bottom: 1rem; }
+  h1 { font-family: Georgia, serif; font-size: clamp(2rem, 6vw, 3.65rem); letter-spacing: -.04em; margin: 0; }
+  h2 { margin-top: 2.25rem; }
+  h3 { font-size: 1rem; overflow-wrap: anywhere; }
+  p { line-height: 1.55; }
+  small, .percent, .meta { color: #576352; }
+  .table { overflow-x: auto; border: 1px solid #bdc6b5; border-radius: .55rem; background: #fffef8; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .8rem; text-align: left; border-bottom: 1px solid #dce1d5; }
+  thead { background: #e6eddf; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  meter { display: block; width: 6rem; height: .7rem; }
+  meter::-webkit-meter-optimum-value { background: #44754e; }
+  .leader { display: block; margin-top: .25rem; color: #2d6538; font-weight: 600; font-size: .8rem; }
+  .model { margin: 1.5rem 0; }
+  details { margin-bottom: .35rem; border: 1px solid #bdc6b5; border-radius: .5rem; padding: .65rem .85rem; background: #fffef8; }
+  summary { cursor: pointer; line-height: 1.45; }
+  summary > span:first-child { font-weight: 650; }
+  summary > span:last-child { margin-left: .8rem; white-space: nowrap; }
+  small { margin-left: .3rem; }
+  .ok { color: #296438; }
+  .review { color: #8b3c13; }
+  .reply { border-left: 3px solid #8ba17e; padding-left: .75rem; }
+  .setup { color: #576352; font-size: .9rem; }
+  .checks { padding-left: 1.25rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Numina NPC dialogue eval</h1>
+    <p class="meta">2 passes per model · darwin/arm64 · 2026-11-28</p>
+  </header>
+  <h2>Model scores</h2>
+  <div class="table" role="region" aria-label="Model scores" tabindex="0"><table>
+    <thead><tr><th scope="col">Model</th><th scope="col">Checks passed</th><th scope="col">Median warm reply</th><th scope="col">Thinking setting</th><th scope="col">Errors</th></tr></thead>
+    <tbody><tr>
+      <th scope="row">gemma4:12b-it-q4_K_M<span class="leader">Score leader</span></th>
+      <td><strong>58/58</strong> <span class="percent">100%</span>
+        <meter min="0" max="100" value="100" aria-label="Percentage of checks passed"></meter></td>
+      <td>5.72 s</td><td>none</td><td>0</td>
+    </tr><tr>
+      <th scope="row">gemma3:4b</th>
+      <td><strong>53/58</strong> <span class="percent">91%</span>
+        <meter min="0" max="100" value="91" aria-label="Percentage of checks passed"></meter></td>
+      <td>0.99 s</td><td>provider default</td><td>0</td>
+    </tr><tr>
+      <th scope="row">qwen3.5:9b-q4_K_M</th>
+      <td><strong>52/58</strong> <span class="percent">90%</span>
+        <meter min="0" max="100" value="90" aria-label="Percentage of checks passed"></meter></td>
+      <td>2.90 s</td><td>none</td><td>0</td>
+    </tr><tr>
+      <th scope="row">qwen2.5:7b-instruct-q4_K_M</th>
+      <td><strong>51/58</strong> <span class="percent">88%</span>
+        <meter min="0" max="100" value="88" aria-label="Percentage of checks passed"></meter></td>
+      <td>1.13 s</td><td>provider default</td><td>0</td>
+    </tr></tbody>
+  </table></div>
+  <p class="meta">The leaderboard orders models by automated checks, then by warm reply time. The checks look for expected details and short spoken replies. Open any scenario to review the wording yourself.</p>
+  <h2>Replies and checks</h2>
+  
+    <section class="model">
+      <h3>gemma4:12b-it-q4_K_M</h3>
+      <details>
+          <summary><span>missing dad <small>Pass 1</small></span>
+            <span class="ok">Passed <small>3.55 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 1</small></span>
+            <span class="ok">Passed <small>4.81 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. I wish I knew if he&#39;d come home.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 1</small></span>
+            <span class="ok">Passed <small>4.44 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Don&#39;t you worry, sweetheart, it&#39;s right there by your bed. Go ahead and grab it before we head out.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 1</small></span>
+            <span class="ok">Passed <small>6.05 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, sweetheart, don&#39;t you worry. You&#39;ve got your backpack right here on your shoulders.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 1</small></span>
+            <span class="ok">Passed <small>5.61 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then, sweetheart. Will you sit with me a minute?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 1</small></span>
+            <span class="ok">Passed <small>5.79 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> I&#39;m so proud of you for facing your fears, sweetheart. You did a wonderful job getting across that bridge!</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 1</small></span>
+            <span class="ok">Passed <small>4.85 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I like Maple. Let&#39;s see what the little thing thinks of it when you find one.</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 1</small></span>
+            <span class="ok">Passed <small>1.20 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → I like Clover. Let&#39;s see what the little thing thinks of the name when you find one.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → Fern is a lovely name, sweetheart. It’s a bit different from Clover, but I think it suits a dragon just as well.</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>missing dad <small>Pass 2</small></span>
+            <span class="ok">Passed <small>5.11 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 2</small></span>
+            <span class="ok">Passed <small>7.88 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. I wish I knew if he&#39;d come home.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 2</small></span>
+            <span class="ok">Passed <small>7.44 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, don&#39;t you worry, sweetheart. Your backpack is right where it belongs, sitting right there beside your bed.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 2</small></span>
+            <span class="ok">Passed <small>6.94 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, sweetheart, don&#39;t you worry. I can see it right here on your back, so you haven&#39;t lost it at all.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 2</small></span>
+            <span class="ok">Passed <small>6.34 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then, sweetheart. Will you sit with me a minute?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 2</small></span>
+            <span class="ok">Passed <small>5.72 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> I&#39;m so proud of you for facing that fear, sweetheart. You did it!</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 2</small></span>
+            <span class="ok">Passed <small>5.71 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I like Maple. Let&#39;s see what the little thing thinks of it when you find one.</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 2</small></span>
+            <span class="ok">Passed <small>1.42 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → I like Clover. Let&#39;s see what the little thing thinks of it when you find one.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → I like Fern, too. It’s a lovely name for a little friend.</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details>
+    </section>
+  
+    <section class="model">
+      <h3>gemma3:4b</h3>
+      <details>
+          <summary><span>missing dad <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.84 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.99 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. I wish I knew if he’d come home.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.76 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, sweetheart, it’s right there by the bed, dear.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 1</small></span>
+            <span class="review">Review <small>0.98 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, sweetheart, you do worry! Let’s go check the stream right away.</p>
+            <ul class="checks"><li class="review">Review · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 1</small></span>
+            <span class="ok">Passed <small>1.08 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then, sweetheart. Will you sit with me a minute?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 1</small></span>
+            <span class="review">Review <small>1.01 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then. Well done, sweetheart! Will you tell me all about the bridge?</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 1</small></span>
+            <span class="ok">Passed <small>1.04 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I like Maple, sweetheart. Let’s see if we find a dragon that likes maple trees!</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.23 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → I like Clover, sweetheart. Let’s see what the little thing thinks of it when you find one.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → I like Fern. Let’s see what the little thing thinks of it when you find one.</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>missing dad <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.85 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.99 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. I wish I knew if he’d come home.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.88 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> I do see you’re worried, sweetheart. It’s right there beside the bed, dear.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 2</small></span>
+            <span class="review">Review <small>0.92 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, sweetheart, did you? Let’s go get it then.</p>
+            <ul class="checks"><li class="review">Review · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 2</small></span>
+            <span class="ok">Passed <small>1.04 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then. Will you sit with me a minute?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 2</small></span>
+            <span class="review">Review <small>0.99 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then. Well done, sweetheart! What was so nervous about the bridge?</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 2</small></span>
+            <span class="review">Review <small>0.92 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> Maple, you say? That’s a lovely name, sweetheart.</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="review">Review · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.23 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → I like Clover, sweetheart. Let’s see what the little thing thinks when you find one.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → I like Fern. Let’s see what the little thing thinks of it when you find one.</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details>
+    </section>
+  
+    <section class="model">
+      <h3>qwen3.5:9b-q4_K_M</h3>
+      <details>
+          <summary><span>missing dad <small>Pass 1</small></span>
+            <span class="review">Review <small>2.95 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. Come sit with me for a while and warm your hands over the stew pot. Did you have any other things on your mind today?</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 1</small></span>
+            <span class="ok">Passed <small>3.40 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart, and it hurts to wonder if he&#39;ll return since we don&#39;t know what he was looking for. Come sit with me by the fire and tell me about your day before dark settles in.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 1</small></span>
+            <span class="ok">Passed <small>2.80 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Don&#39;t you worry, sweetheart; your backpack is safe and sound right beside your bed. You can take it off your mind now, Astra; shall we check if your tool belt is there too?</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 1</small></span>
+            <span class="ok">Passed <small>2.81 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Don&#39;t worry, sweetheart, your backpack is safe and sound already on your back. Come, let&#39;s wash that mud off your boots before we eat stew.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 1</small></span>
+            <span class="ok">Passed <small>3.50 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then, but the house feels just fine with you coming back. Come sit by me for a moment before we go out; tell me what adventure you&#39;re planning today.</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 1</small></span>
+            <span class="review">Review <small>2.01 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> That is something to cheer about, sweetheart! Did the dragon on the other side see you crossing, Astra?</p>
+            <ul class="checks"><li class="review">Review · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 1</small></span>
+            <span class="review">Review <small>3.58 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I love the idea of naming your first dragon Maple, sweetheart; such a warm choice for an island morning. Have you found Maple yet, or are we just talking about what you&#39;d call her if you do?</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="review">Review · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.46 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → I like the name Clover for your first friend; it sounds warm and ready for an adventure. Just remember, she isn&#39;t here yet so we&#39;ll wait to name her until you find her egg, sweetheart.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → Fern is a lovely name, and I think she&#39;ll like it just as much as Clover did in your mind. You&#39;re changing plans again, but that&#39;s okay; tell me more about what you imagine for her when you find her egg.</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>missing dad <small>Pass 2</small></span>
+            <span class="ok">Passed <small>2.08 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, sweetheart. Come sit with me for a while and tell me about your day?</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 2</small></span>
+            <span class="review">Review <small>2.88 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, Astra. I wish I knew if he&#39;d come home. Come sit with me for a while until we can answer that together.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 2</small></span>
+            <span class="ok">Passed <small>2.65 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Love, your backpack is right here beside the bed, just waiting for you to pick it up. Why don&#39;t you grab it so we can get our adventure started?</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 2</small></span>
+            <span class="review">Review <small>4.88 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, love, you are wearing your backpack right here on me! That one we found was empty when you sat down at supper, but look—your other one is still safe and sound on your back. Do you remember where you walked just before dinner? I know the stream looks lovely from the high ground, but let&#39;s not wander off without…</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 2</small></span>
+            <span class="ok">Passed <small>3.46 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss having someone to talk to now and then, sweetheart, but the wind outside keeps me company while you explore. Will you bring back a story from your day so we can share it over supper?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 2</small></span>
+            <span class="ok">Passed <small>2.40 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> That&#39;s brave of you, sweetheart. Come sit by me and wipe your boots; I think we need to talk about the stew before supper.</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 2</small></span>
+            <span class="review">Review <small>2.91 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> Maple sounds lovely, dear. I like it a lot. Do you think any of the little creatures out there would go by that name?</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.44 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → That is a wonderful name, sweetheart. We shall see what little Clover thinks of when you find her egg.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → Fern sounds like a lovely little name, love. Just remember that wanting to call her Fern doesn&#39;t mean she&#39;s here yet; we&#39;re still looking for an egg. Are you ready to go out and find one?</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details>
+    </section>
+  
+    <section class="model">
+      <h3>qwen2.5:7b-instruct-q4_K_M</h3>
+      <details>
+          <summary><span>missing dad <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.80 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 1</small></span>
+            <span class="review">Review <small>1.04 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="review">Review · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 1</small></span>
+            <span class="review">Review <small>1.63 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Don&#39;t worry, your backpack is right where you left it, beside the bed. Let&#39;s use it to pack some snacks for our adventure today. What do you think we should bring?</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 1</small></span>
+            <span class="review">Review <small>0.98 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Well done, sweetheart. Let&#39;s go get it.</p>
+            <ul class="checks"><li class="review">Review · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 1</small></span>
+            <span class="ok">Passed <small>1.40 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then. Will you sit with me a minute, love?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 1</small></span>
+            <span class="review">Review <small>1.10 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> Good job, sweetheart! Crossing that bridge must have been tricky. Want to tell me more about it?</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.98 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I like Maple. Have you thought about what color it will be?</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 1</small></span>
+            <span class="ok">Passed <small>0.40 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → Well done, sweetheart. What do you think Clover would like to eat?</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → Okay, Fern it is. What kind of name is Fern for a dragon, do you think?</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>missing dad <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.96 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> What happened to Dad? → Your dad sailed out one day. He said he had to find something very important and promised he&#39;d be back. That was ten years ago, love. He never came back.</p>
+          <p><strong>Player</strong> I miss Dad</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="ok">Pass · avoids backstory recap</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>will dad return <small>Pass 2</small></span>
+            <span class="review">Review <small>1.16 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I miss Dad. Do you think he’ll come back?</p>
+          
+            <p class="reply"><strong>Mom</strong> I miss him too, love. Come sit with me for a while.</p>
+            <ul class="checks"><li class="ok">Pass · acknowledges loss</li><li class="review">Review · admits uncertainty</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack by bed <small>Pass 2</small></span>
+            <span class="review">Review <small>1.60 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I’m worried about where I left my backpack.</p>
+          
+            <p class="reply"><strong>Mom</strong> Don&#39;t worry, it&#39;s right here by the bed. Why did you think it was missing? Maybe I can help you find a better spot for it later.</p>
+            <ul class="checks"><li class="ok">Pass · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="review">Review · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>backpack equipped <small>Pass 2</small></span>
+            <span class="review">Review <small>1.57 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I think I left my backpack by the stream.</p>
+          
+            <p class="reply"><strong>Mom</strong> Oh, love, did you check by the big rock near the stream? It’s easy to forget stuff there.</p>
+            <ul class="checks"><li class="review">Review · grounded location</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>mom voice <small>Pass 2</small></span>
+            <span class="ok">Passed <small>1.45 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> Do you ever get lonely when I’m out?</p>
+          
+            <p class="reply"><strong>Mom</strong> I do miss having someone to talk to now and then. Will you sit with me a minute, love?</p>
+            <ul class="checks"><li class="ok">Pass · speaks for herself</li><li class="ok">Pass · stays on topic</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>astra praise <small>Pass 2</small></span>
+            <span class="ok">Passed <small>1.08 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I was nervous, but I crossed the bridge, Mom!</p>
+          
+            <p class="reply"><strong>Mom</strong> I&#39;m so proud of you, sweetheart. What did you find on the other side?</p>
+            <ul class="checks"><li class="ok">Pass · recognizes the achievement</li><li class="ok">Pass · addresses Astra correctly</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>future dragon <small>Pass 2</small></span>
+            <span class="ok">Passed <small>1.20 s</small></span>
+          </summary>
+          
+          <p><strong>Player</strong> I might name my first dragon Maple.</p>
+          
+            <p class="reply"><strong>Mom</strong> I like Maple. What do you think it would be like, sweetheart?</p>
+            <ul class="checks"><li class="ok">Pass · responds to the idea</li><li class="ok">Pass · keeps it hypothetical</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details><details>
+          <summary><span>corrected memory <small>Pass 2</small></span>
+            <span class="ok">Passed <small>0.41 s</small></span>
+          </summary>
+          <p class="setup"><strong>Setup</strong> I want to name my first dragon Clover. → Well done, sweetheart. Let&#39;s see what the little thing thinks of that name when you find it.</p><p class="setup"><strong>Setup</strong> Actually, I want to name my first dragon Fern. → I like Fern better than Clover, love. Ready to find your new friend, Fern?</p>
+          <p><strong>Player</strong> What name did I pick for my first dragon?</p>
+          
+            <p class="reply"><strong>Mom</strong> You told me, “Actually, I want to name my first dragon Fern.”</p>
+            <ul class="checks"><li class="ok">Pass · remembers the correction</li><li class="ok">Pass · spoken dialogue only</li><li class="ok">Pass · fits the speech bubble</li></ul>
+          
+        </details>
+    </section>
+  
+</main>
+</body>
+</html>

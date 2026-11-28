@@ -7,6 +7,7 @@ const AUTOSAVE_MS = 20000;
 // The last place the player stood on firm ground; a game saved while swimming resumes there, and one saved
 // mid-flight carries on in the air (older saves without the flight land there instead).
 let safeSpot = null;
+let conversationId = null;
 
 function readSave() {
   try {
@@ -20,6 +21,7 @@ function readSave() {
 function clearSave() {
   try {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(MOM_MEMORY_KEY);
   } catch (e) { /* storage unavailable */ }
 }
 
@@ -79,7 +81,7 @@ function snapshot() {
   const things = { ...bag };
   if (player.cook) things[player.cook.id] = (things[player.cook.id] || 0) + 1;
   return {
-    v: SAVE_VERSION,
+    v: SAVE_VERSION, conversationId,
     world: [MAP_W, MAP_H],
     hero: { name: player.name, look: player.look.id },
     clock, dayCount, weather: weather.want,
@@ -152,6 +154,7 @@ function saveGame(announce = false) {
 // ---------- loading ----------
 
 function restore(s) {
+  conversationId = s.conversationId || null;
   movedRooms(s);
   player.name = s.hero.name;
   if (PLAYER_LOOKS[s.hero.look]) player.look = PLAYER_LOOKS[s.hero.look];

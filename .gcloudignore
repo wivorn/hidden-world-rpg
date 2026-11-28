@@ -1,0 +1,13 @@
+# What `gcloud run deploy --source .` leaves out. The server needs only the game files, mom's SOUL.md and
+# server.mjs; above all, .env (the Gemini key) must never be uploaded: on Cloud Run the keys come from Secret Manager.
+.env
+.env.*
+.git/
+.gitignore
+.gcloudignore
+.dialogue/
+node_modules/
+eval/
+test/
+vite.config.mjs
+.DS_Store

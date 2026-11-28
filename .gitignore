@@ -1,0 +1,4 @@
+/.dialogue/
+/node_modules/
+.DS_STORE
+.env
