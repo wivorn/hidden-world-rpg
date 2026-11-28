@@ -6,10 +6,18 @@ let outfit = null;
 const OUTFIT_NOTE = {
   furCoat: 'Warm enough for the frozen isle and the ice cave.',
   fireJacket: 'Fire eel skin: the volcano\'s heat can\'t get through it.',
+  woolCloak: 'Snug on a chilly night. No match for the frozen isle, mind.',
+  veilCloak: 'Veilfish skin: nobody can see you in it. Press I to slip it on or off. Not warm, and not fireproof.',
+  ...Object.fromEntries(Object.values(FURS).map((f) => [f.cloak, f.note])),
 };
+// The outfit worn, or else one in the bag, that keeps out the cold or the heat.
+const keeper = (kind) => (ITEMS[outfit]?.keeps === kind ? outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id)));
+
+// In the invisible cloak no wild beast takes any notice of the player: none bolts, stares, strikes or charges.
+const unseen = () => outfit === 'veilCloak';
 
 function dress() {
-  player.look = { ...player.look, coat: outfit ? COATS[outfit] : undefined };
+  player.look = { ...player.look, coat: outfit ? coatOf(outfit) : undefined };
   if (sail) shipObj.rider = player.look;
 }
 
@@ -20,6 +28,19 @@ function wear(id) {
   renderInventory();
   Sfx.pickup();
   dust(player.x, player.y);
+  if (id === 'veilCloak') muse('I can hardly see my own hands! Nobody will see me coming.');
+}
+
+// I slips the veil cloak on, and off again back into whatever was worn under it.
+let underVeil = null;
+function toggleVeil() {
+  if (!has('veilCloak')) return muse('If only I had a cloak to vanish in. The seamstress might know how.');
+  if (unseen()) {
+    wear(underVeil && has(underVeil) ? underVeil : null);
+    return muse('There. Everyone can see me again.');
+  }
+  underVeil = outfit;
+  wear('veilCloak');
 }
 
 // ---------- the seamstress ----------
@@ -34,14 +55,14 @@ function seamstressHears(n, text) {
   if (n.look.id !== 'seamstress') return false;
   const id = HEAT_WORDS.test(text) ? 'fireJacket' : COLD_WORDS.test(text) ? 'furCoat' : null;
   if (!id) return false;
-  if (!has(id) && MAKE_WORDS.test(text) && askCraft(n, id === 'fireJacket' ? 'fireproof jacket' : 'fur coat')) return true;
+  if (!keeper(ITEMS[id].keeps) && MAKE_WORDS.test(text) && askCraft(n, id === 'fireJacket' ? 'fireproof jacket' : 'fur coat')) return true;
   if (id === 'fireJacket') stats.jacketAsked = 1;
   npcSay(n, id === 'fireJacket'
     ? outfit === id ? 'That fireproof jacket will see you right, dear. Fire eel skin: nothing burns it.'
       : has(id) ? 'Off to the fire mountain? Put on the fireproof jacket I made you first, dear. Open your equipments (E) and wear it.'
         : `Fire? The volcano?! Not in that tunic, dear. You'll want a fireproof jacket: fire eel skin outside, wool underneath. Bring me 2 fire eels and 2 wool and ask me to make one.${(bag.eel || 0) < 2 ? ' The fisher knows where the eels bite.' : ''}`
-    : outfit === id ? 'Snug in that fur coat? The cold won\'t touch you.'
-      : has(id) ? 'Somewhere cold? Put on the fur coat I made you, dear. Open your equipments (E) and wear it.'
+    : ITEMS[outfit]?.keeps === 'cold' ? `Snug in that ${ITEMS[outfit].name.toLowerCase()}? The cold won't touch you.`
+      : keeper('cold') ? `Somewhere cold? Put on the ${ITEMS[keeper('cold')].name.toLowerCase()} I made you, dear. Open your equipments (E) and wear it.`
         : `Cold? The frozen isle?! You'd freeze solid in that tunic, dear. Bring me 4 hides and 2 wool and ask me for a thick fur coat.${(bag.hide || 0) < 4 ? ' Deer and boar in the south woods give hides.' : ''}`);
   return true;
 }
@@ -75,13 +96,13 @@ function exposedTo() {
 function updateExposure(dt) {
   const kind = exposedTo();
   const e = EXPOSE[kind];
-  const bare = e && outfit !== e.outfit;
+  const bare = e && ITEMS[outfit]?.keeps !== kind;
   if (bare) {
     if (exposure.kind !== kind) Object.assign(exposure, { kind, v: 0, warned: false });
     exposure.v = Math.min(1, exposure.v + dt / EXPOSE_T);
     if (!exposure.warned) {
       exposure.warned = true;
-      warnExposure(e);
+      warnExposure(e, kind);
     }
     exposure.puffT -= dt;
     if (exposure.puffT <= 0) {
@@ -96,11 +117,12 @@ function updateExposure(dt) {
   showExposure();
 }
 
-function warnExposure(e) {
-  const name = ITEMS[e.outfit].name.toLowerCase();
+function warnExposure(e, kind) {
+  const own = keeper(kind);
+  const name = ITEMS[own || e.outfit].name.toLowerCase();
   const r = RECIPES.find((x) => x.item === e.outfit);
-  const start = e.outfit === 'furCoat' ? 'Brrr! It\'s bitter cold here.' : 'Phew! The ground\'s hot enough to cook on.';
-  muse(has(e.outfit) ? `${start} My ${name} is in my bag. I should put it on (E)!`
+  const start = kind === 'cold' ? 'Brrr! It\'s bitter cold here.' : 'Phew! The ground\'s hot enough to cook on.';
+  muse(own ? `${start} My ${name} is in my bag. I should put it on (E)!`
     : `${start} I need a ${name}. The ${r.maker} could sew one from ${listNeeds(r.needs)}.`);
 }
 

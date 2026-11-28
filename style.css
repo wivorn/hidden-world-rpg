@@ -452,13 +452,15 @@ body.title #toggles {
   align-items: stretch;
 }
 
-#lurepick img {
+#lurepick img,
+#dyepick img {
   width: 20px;
   flex: none;
   image-rendering: pixelated;
 }
 
-#lurepick-list {
+#lurepick-list,
+#dyepick-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -467,7 +469,8 @@ body.title #toggles {
   list-style: none;
 }
 
-.panel #lurepick-list button {
+.panel #lurepick-list button,
+.panel #dyepick-list button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -482,12 +485,15 @@ body.title #toggles {
 }
 
 .panel #lurepick-list button:hover,
-.panel #lurepick-list button:focus-visible {
+.panel #lurepick-list button:focus-visible,
+.panel #dyepick-list button:hover,
+.panel #dyepick-list button:focus-visible {
   border-color: #ffd36b;
   background: rgba(60, 40, 20, 0.8);
 }
 
-#lurepick-list b {
+#lurepick-list b,
+#dyepick-list b {
   flex: none;
   width: 14px;
   color: #ffd36b;
@@ -501,14 +507,16 @@ body.title #toggles {
     linear-gradient(#c9ccd4, #c9ccd4) 9px 20px / 7px 2px no-repeat;
 }
 
-#lurepick-list span {
+#lurepick-list span,
+#dyepick-list span {
   display: flex;
   flex-direction: column;
   gap: 4px;
   line-height: 1.4;
 }
 
-#lurepick-list small {
+#lurepick-list small,
+#dyepick-list small {
   font-size: 7px;
   color: #c8b48a;
 }
@@ -1922,6 +1930,7 @@ body.title #prompt {
   #pack-slots li.carried::after,
   #bag .bag-grid button b,
   #lurepick-list b,
+  #dyepick-list b,
   #pile-list b,
   .pile-help,
   .lure-help,

@@ -119,6 +119,7 @@ function enterLevelMode() {
   window.emitWorld = levelSteam;
   for (const p of POIS) Object.assign(p, { x: -9999, y: -9999, learned: false, seen: false, marked: false });
   for (const n of npcs) Object.assign(n, { x: -4000, y: -4000, talkT: 0, emoteT: 0 });
+  passenger = null;
   Object.assign(dog, { x: -4000, y: -4000, state: 'home', emoteT: 0 });
   sheep.length = 0;
   hens.length = 0;
@@ -232,6 +233,7 @@ function closeMenus() {
   }
   if (pileOpen) closePile();
   if (lurePickOpen) closeLurePick();
+  if (dyePickOpen) closeDyePick();
   keys.clear();
 }
 

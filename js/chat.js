@@ -2,6 +2,8 @@
 
 // First match wins, so more specific topics come first.
 const TOPICS = [
+  ['boo', /^\W*(boo+|o{3,}h?)\b/],
+  ['ride', /\b(want|wanna|fancy|like|come for|go for|take you for) (to |a )?(ride|flight|fly)\b|\b(ride|fly) with me\b|\b(come|go) flying\b|\btake you (up|flying)\b|\b(hop|climb|jump) on\b|\blet'?s fly\b|\bride my dragon\b/],
   ['follow', /\b(follow me|come with me|come along|join me|let'?s go)\b/],
   ['stop', /\b(stop|stay|wait|go home|leave me)\b/],
   ['insult', /\b(stupid|idiot|dumb|ugly|hate you|shut up|smelly?|loser|fool|moron)\b/],
@@ -26,7 +28,7 @@ const TOPICS = [
   ['dragon', /\b(dragons?|wyvern|fly|flying)\b/],
   ['iron', /\b(iron|ores?|metal|mining|deposits?)\b/],
   ['map', /\b(maps?|charts?)\b/],
-  ['string', /\b(strings?|twine|bowstrings?|spin|spinning)\b/],
+  ['string', /\b(strings?|twine|bowstrings?|spin|spinning|threads?|dye\w*)\b/],
   ['dog', /\b(dogs?|pupp(y|ies)|pup|fred|lost)\b/],
   ['hunt', /\b(hunt\w*|deer|stags?|boars?|wild pigs?|rabbits?|bunn(y|ies)|hares?|fox(es)?|goats?|frogs?|animals?|wildlife|meat|venison|roast)\b/],
   ['places', /\b(forest|woods|mountains?|peaks?|pass|hot ?springs?|springs?|volcano|fire mountain|jungle|frozen|ice|snow\w*|waterfall|clearing|valley|caves?|caverns?)\b/],
@@ -46,7 +48,7 @@ const TOPICS = [
 ];
 
 const TOPIC_EMOTES = {
-  follow: 'exclaim', stop: 'dots', insult: 'angry', love: 'heart', thanks: 'heart', goodnight: 'note', bye: 'note',
+  boo: 'exclaim', ride: 'exclaim', follow: 'exclaim', stop: 'dots', insult: 'angry', love: 'heart', thanks: 'heart', goodnight: 'note', bye: 'note',
   yes: 'smile', no: 'dots', wares: 'smile', name: 'smile', mood: 'smile', joke: 'smile', dance: 'note', roost: 'question', tor: 'exclaim', eel: 'exclaim', egg: 'exclaim', hatch: 'exclaim', eggFound: 'exclaim', hatched: 'heart', grown: 'exclaim',
   dragon: 'exclaim', places: 'exclaim', hunt: 'exclaim', iron: 'dots', map: 'dots', string: 'dots', dog: 'question', ship: 'dots',
   craft: 'dots', forge: 'dots', farm: 'smile', food: 'dots', clothes: 'dots', cloth: 'dots', leather: 'dots', shop: 'dots', backpack: 'question', sheep: 'question', fish: 'dots', help: 'dots', greet: 'exclaim',
@@ -76,6 +78,10 @@ const NPC_NAMES = {
 const REPLIES = {
   default: {
     follow: ['Lead the way!', 'Right behind you.'],
+    ride: ['A ride on a dragon? Yes please!', 'Up there? ...Alright. Not too fast, mind!'],
+    aboard: ['Look how small everything is!', 'I can see my house from here!', 'Hold on... hold ON!', 'The wind up here!'],
+    loop: ['AAAAAH!', 'Not upside down!'],
+    landed: ['What a ride! Thank you!', 'My legs have gone all wobbly...'],
     stop: ['Alright, I\'ll stay here.', 'As you wish.'],
     insult: ['How rude!', 'Watch your tongue!'],
     love: ['Oh! Well... thank you.', 'You flatter me.'],
@@ -154,11 +160,16 @@ const REPLIES = {
     grown: ['Long ago our ancestors flew on dragons. Now you will too, {name}.'],
     joke: ['I am too old for jokes. ...Fine. Two Vikings walk into a hall. The third ducks.'],
     follow: ['My place is by the great hall.'],
+    ride: ['A chief should see his lands as the old riders did. Lead on, {name}.'],
+    aboard: ['So this is how our ancestors saw Numina...', 'Every isle, just as the old map shows it!'],
+    landed: ['I am too old for that. ...When do we go again?'],
     mood: ['My bones ache, but my heart is full.'],
   },
   smith: {
     name: ['Smith. I make things out of hot metal.', 'I\'m the smith. I can make all kinds of tools for you.'],
     greet: ['Oi.', 'Mind the sparks!', 'Need a tool, {lad}?'],
+    ride: ['Fine. But if it singes my beard, I\'m done.'],
+    aboard: ['Huh. The forge smoke looks tiny from up here.'],
     wares: ['Axe, pickaxe, hoe, bow, sword, shield, spear, torch. You name it, I forge it.', 'All kinds! Axes, pickaxes, hoes, bows, swords, shields and spears.'],
     farm: ['Digging a garden? You\'ll want a hoe. A bit of wood and a stone, and it\'s yours. Just ask.', 'Seeds are the gardener\'s business. Hoes are mine.'],
     tor: ['Lightning struck my old master\'s anvil once. Iron draws it like a lodestone draws a needle.', 'The Tor? Mad place for a forge. Every bit of metal out there fizzes in the rain.'],
@@ -189,6 +200,9 @@ const REPLIES = {
     shop: ['Bread, two coins! Honey cake, three!'],
     clothes: ['Flour gets everywhere. The seamstress keeps patching my aprons!'],
     follow: ['And leave my oven? Never!'],
+    ride: ['Ooh! Just a quick one, the bread\'s rising.'],
+    aboard: ['My hat! Mind my hat!', 'The oven smoke looks like a candle from up here!'],
+    landed: ['Ooh, my tummy. No honey cakes for me today.'],
     insult: ['No bread for you!'],
     thanks: ['Come back soon!'],
     joke: ['I\'d tell you a bread joke, but it\'s a bit crumby.'],
@@ -201,31 +215,39 @@ const REPLIES = {
     greet: ['Hello, dear.', 'Mind the loom!'],
     cloth: ['Linen for summer, wool for winter.', 'Every colour you see, I dyed myself.'],
     sheep: ['The shepherd\'s sheep give me the finest wool.'],
-    string: ['Bring me wool and I\'ll spin it into string for you, dear.', 'One wool makes one length of string. Lovely and strong.'],
-    clothes: ['I weave the cloth, the seamstress sews it. We make a fine pair.'],
+    string: ['Bring me wool and I\'ll spin it into string for you, dear. Plain, or dyed red, orange, yellow, green, blue, purple, pink or black!', 'One wool makes one length of string. Lovely and strong.'],
+    clothes: ['I weave the cloth, the seamstress sews it. We make a fine pair.', 'Give the seamstress dyed string and your cloak comes out stitched in that colour. Ask her for "a red fox cloak with blue string"!'],
     shop: ['Bolts of cloth, any colour you like!'],
     follow: ['My loom won\'t work itself.'],
+    ride: ['The loom can wait. I\'ve always wanted to touch a cloud!'],
+    aboard: ['The fields look like a patchwork quilt!'],
     joke: ['Why did the yarn win the race? It was on a roll!'],
     mood: ['Clack, clack, clack. Happy as can be.'],
     other: ['Hmm? Sorry, I was counting threads.', 'Over, under, over, under...'],
   },
   seamstress: {
     name: ['I\'m the seamstress. I make the finest clothes in the village.', 'Seamstress, dear. I can sew you anything you can wear.'],
-    wares: ['A thick fur coat for the frozen isle, a fireproof jacket for the volcano. Just ask!', 'Tunics, cloaks, a fur coat, a fireproof jacket, a vest full of pockets. Bring me the makings and I\'ll sew it.'],
+    wares: ['A thick fur coat for the frozen isle, a fireproof jacket for the volcano. Just ask!', 'A traveller\'s cloak, a fur coat, a fireproof jacket, a vest full of pockets. Bring me the makings and I\'ll sew it.', 'Bring me a veilfish from the ancient ruin and I\'ll sew you a cloak nobody can see. Not a deer in the woods will notice you!'],
     greet: ['Oh, hello, {name}!', 'Hello, dear!'],
     clothes: [
       'Off to the frozen isle? A thick fur coat: four hides and two wool, and the cold won\'t touch you.',
       'Fire eel skin doesn\'t burn. Bring me two fire eels and two wool and I\'ll make you a fireproof jacket for the volcano.',
       'One outfit at a time, dear. Change in your equipments (E) whenever you like.',
       'Every stitch by hand.',
+      'Three wool and a string and I\'ll make you a traveller\'s cloak. Green as the forest!',
+      'Bring me pelts and I\'ll sew a cloak the colour of the beast: red from foxes, white from arctic foxes, grey from wolves, black from badgers, brown from rabbits.',
+      'Two arctic fox pelts or two wolf pelts make a cloak warm enough for the frozen isle. The others are just for looking fine.',
+      'An invisible cloak? Oh, I can. It takes the skin of a veilfish, and they only swim inside the reefs round the ancient ruin. Bring me one, with two wool and a string.',
     ],
     eel: ['Fire eel skin is the only thing that won\'t burn. Two eels and two wool and I\'ll sew you a fireproof jacket. The fisher knows where they bite.'],
     cloth: ['I buy all my cloth from the weaver.'],
-    leather: ['The tanner makes the belts and boots. I sew hides into fur coats.'],
+    leather: ['The tanner makes the belts and boots. His boots are light as anything, you\'ll fairly fly along. I sew hides into fur coats, and pelts into cloaks.'],
     shop: ['Tunics, dresses, cloaks. Made to fit!'],
     love: ['Oh, you charmer!'],
     insult: ['Hmph! And I was about to mend your sleeve.'],
     follow: ['I have a dress to finish!'],
+    ride: ['Up in all that wind? My hair! ...Oh, go on then.'],
+    aboard: ['That cloud would make a lovely cloak.', 'Ooh, my hem is flapping!'],
     joke: ['I tried to sew a joke, but it came apart at the seams!'],
     mood: ['Busy, busy!'],
     other: ['Mm-hm.', 'Stand still, would you?'],
@@ -234,12 +256,14 @@ const REPLIES = {
     name: ['Tanner. I turn hides into leather.', 'I\'m the tanner. I can make you boots, belts, a pouch or a tent.'],
     wares: ['Tool belts and hunter\'s pouches, two hides apiece. A big kit bag for four. Strong and supple!', 'Anything leather: boots, tool belts, pouches, straps.', 'A camping tent: six hides, four strings and two lengths of wood for the poles.'],
     greet: ['Ho there!', 'Don\'t mind the smell.'],
-    leather: ['A tool belt takes two hides. Its two pouches carry what your pack can\'t.', 'A hide sits weeks in the vat before it\'s ready.'],
-    hunt: ['Deer in the western woods, boar further south. Boar\'s the tastier, but it bites back.', 'Hunting? Walk, don\'t run. Deer hear a running Viking a mile off.'],
+    leather: ['A tool belt takes two hides. Its two pouches carry what your pack can\'t.', 'A hide sits weeks in the vat before it\'s ready.', 'Fox, wolf, badger, rabbit: their pelts are too fine for my vats. Take them to the seamstress, she sews them into cloaks.'],
+    hunt: ['Deer in the western woods, boar further south. Boar\'s the tastier, but it bites back.', 'Hunting? Walk, don\'t run. Deer hear a running Viking a mile off.', 'Foxes, wolves, badgers and rabbits leave a pelt as well as a hide. Every one a different colour!'],
     shop: ['Boots and belts! Strong and supple!'],
     clothes: ['Leather for boots, cloth for tunics. The seamstress does the rest.'],
     insult: ['I\'ve scraped tougher hides than you.'],
     follow: ['Can\'t leave my hides to dry crooked.'],
+    ride: ['Away from these hides for a while? Gladly.'],
+    aboard: ['Ahh, you can\'t smell the tannery up here!'],
     joke: ['A tanner\'s favourite game? Hide and seek!'],
     mood: ['Smelly, but happy.'],
     other: ['Aye.', 'Hides don\'t scrape themselves.'],
@@ -254,6 +278,8 @@ const REPLIES = {
     shop: ['Bows made better! Ask me.'],
     insult: ['I\'ve planed rougher boards than you.'],
     follow: ['Can\'t leave glue to set on its own.'],
+    ride: ['Is that saddle stitched or glued? ...Ah, why not.'],
+    aboard: ['Look at the roofs! I built half of those.'],
     joke: ['Why did the carpenter go to the healer? He had a splinter of doubt!'],
     mood: ['Happy as a saw in soft pine.'],
     other: ['Aye.', 'Measure twice, cut once.'],
@@ -274,6 +300,8 @@ const REPLIES = {
     shop: ['Seeds for coin! Have a look at my board.', 'Ottar pays well for vegetables, you know.'],
     insult: ['Well! I\'ve pulled weeds friendlier than you.'],
     follow: ['And leave my seedlings? Not likely!'],
+    ride: ['A bird\'s-eye view of my beds? Oh, yes!'],
+    aboard: ['The whole island\'s one big garden from up here!'],
     joke: ['What did the big flower say to the little flower? Hi, bud!', 'Why did the potato cross the road? It saw a fork up ahead!'],
     mood: ['Rooted and happy!', 'Blooming, thank you!'],
     other: ['Mm-hm.', 'Lovely.', 'Is that so? Fancy.'],
@@ -288,6 +316,7 @@ const REPLIES = {
     food: ['Breakfast is on the table. Eat up!', 'The baker\'s bread is lovely, but mine\'s better.'],
     help: ['Go and see the village! The smith makes a fine axe, I hear.', 'Say hello to the chief for me.'],
     follow: ['And who\'ll keep the house? Off you go!'],
+    ride: ['Absolutely not! And you hold on tight up there!'],
     stop: ['I\'m not going anywhere, dear.'],
     love: ['Love you too, {name}.'],
     thanks: ['That\'s what mothers are for.'],
@@ -311,6 +340,10 @@ const REPLIES = {
     hatched: ['It\'s SO cute! Can I pet it?', '{dragon}! That\'s the best name EVER!', 'Is {dragon} getting bigger? I think it\'s getting bigger!'],
     grown: ['{dragon} is HUGE now!', 'Take me flying! Pleeease!'],
     follow: ['Yay! An adventure!', 'Wait for me!'],
+    ride: ['YES! YES YES YES!', 'Really?! I\'m gonna be a dragon rider!'],
+    aboard: ['FASTER!', 'Do a loop! Do a loop!', 'Wheeeee!', 'Everyone\'s like ants!'],
+    loop: ['AGAIN!', 'WHOAAAA!'],
+    landed: ['AGAIN! AGAIN!', 'Wait till I tell everyone!'],
     leather: ['Phew! The tanner\'s stall stinks!'],
     places: ['The hot spring is the BEST! You can swim in it!', 'I went into the forest once. Only a little way. It was dark!'],
     hunt: ['I saw a fox up in the snowy valley! It jumped head-first into the snow!', 'There are goats on the rocks by the hot spring. One tried to eat my shoe!', 'Frogs live by the lake in the forest. If you get close they go PLOP!'],
@@ -332,6 +365,9 @@ const REPLIES = {
     dance: ['La la la~'],
     mood: ['Wonderful! Look at that sky!'],
     follow: ['Where are we going?'],
+    ride: ['Up into the sky? Oh, I\'d love to!'],
+    aboard: ['I\'m flying! I\'m really flying!', 'The clouds are even prettier up close.'],
+    landed: ['I\'ll dream about this all week.'],
   },
   archer: {
     name: ['Best shot in the village.', 'Archer. I shoot things. Quietly.'],
@@ -346,6 +382,7 @@ const REPLIES = {
       'A boar charging you? Get your shield up just before it hits, and let it bounce off.',
     ],
     follow: ['Can\'t. Practising.'],
+    ride: ['Can\'t. Practising. ...Though I\'d love a shot from up there.'],
     insult: ['I never miss, you know.'],
     joke: ['...Shh.'],
     dance: ['Absolutely not.'],
@@ -356,6 +393,7 @@ const REPLIES = {
     wares: ['I guard the gate. Nobody passes without my say.', 'Standing. Watching. It\'s harder than it looks.'],
     greet: ['Halt! ...Oh, it\'s you.', '{name}.'],
     follow: ['I cannot leave my post.'],
+    ride: ['I cannot leave my post. ...More\'s the pity.'],
     help: ['Stay close to the village.', 'The cliffs are steep. Mind your step.'],
     insult: ['Move along.', 'Careful.'],
     dance: ['Not on duty.'],
@@ -373,10 +411,14 @@ const REPLIES = {
     help: ['Go and give my sheep a pat. They love it!'],
     cloth: ['My sheep give the weaver her wool!'],
     follow: ['I can\'t leave my sheep!'],
+    ride: ['The sheep can mind themselves an hour. Let\'s go!'],
+    aboard: ['I can count the whole flock from up here!'],
     other: ['Lovely sheep, aren\'t they?', 'Baa? ...Sorry, habit.'],
   },
   fisher: {
     name: ['I\'ve sailed every wave around here.', 'Fisher. I catch fish and lend out the longship.'],
+    ride: ['A longship of the sky! Aye, I\'m game.'],
+    aboard: ['I can see the shoals from up here!', 'Wind\'s just like out at sea, only higher!'],
     wares: ['I can lend you the longship. She\'s at the dock, ready to sail.', 'Fish, mostly. And sailing tips: hold Shift for full sail!'],
     greet: ['Ahoy!', 'Ahoy there, {name}!'],
     ship: ['She\'s yours to sail. Fair winds!', 'Hold Shift for full sail!'],
@@ -457,6 +499,8 @@ const REPLIES = {
     hunt: ['Two deer share this isle with me. I never hunt them. We are old friends.'],
     eel: ['Red as embers, they swim where the sea runs hot round the fire mountain. Their skin laughs at flame.'],
     follow: ['My feet are rooted here.'],
+    ride: ['These old bones? ...Oh, why not. I\'ve waited long enough.'],
+    aboard: ['The ruin... I\'ve never seen it whole from above.', 'The wind remembers the old riders.'],
     dance: ['Heh. Once, long ago...'],
     mood: ['Peaceful. Lonely. Both.'],
     other: ['Hmm...', 'The wind whispers... of a dragon egg.', 'Indeed...'],
@@ -478,6 +522,7 @@ const REPLIES = {
     hunt: ['Raw meat, three silver a cut. Sailors get hungry!'],
     places: ['The ice cave on the frozen isle has gold in its walls. Bring me some!', 'I\'ve sailed all of Numina. Now I\'ve dropped anchor here for good.', 'Steer clear of the maelstrom, far out to the south-east. It swallows ships whole! Though a friend of mine swears he came back up out of it on a fountain...', 'See that knot of cloud out east that never moves? Sailors say there\'s a sky island on top of it. Only a dragon could get you up there.'],
     follow: ['And leave my ship? Never!'],
+    ride: ['And leave my ship? Never! Fly safe, friend.'],
     joke: ['How do Vikings send secret messages? By Norse code!'],
     bye: ['Fair winds! You know where to find me.'],
     other: ['Hmm? Buying or selling?', 'Everything has a price, friend.'],
@@ -562,7 +607,96 @@ const NIGHT_REPLIES = {
   },
 };
 
+// What villagers make of someone they can't see under the veil cloak: a voice from nowhere (`voice`), something
+// floating in the air (`float`, with {thing}), a "boo" (`boo`, or `booSeen` from someone in plain sight), a bump
+// from nobody (`bump`), and the dog barking at empty air (`dog`).
+const GHOST_REPLIES = {
+  default: {
+    voice: ['Who\'s there?', 'H-hello? Is someone there?', 'Did somebody say something?', 'I must be hearing things...'],
+    float: ['That {thing} is floating!', 'Why is that {thing} flying about by itself?!'],
+    boo: ['AAAAH! A GHOST!', 'EEEK! Spirits!'],
+    booSeen: ['Ha! Nice try.', 'Boo yourself!'],
+    bump: ['Eek! Something bumped me!', 'Who pushed me?!', 'Something cold just brushed past me!'],
+    dog: ['Fred? What are you barking at? There\'s nobody there!'],
+  },
+  chief: {
+    voice: ['Show yourself, spirit! This is my village!', 'The ancestors speak? ...Or is it the wind?'],
+    boo: ['Spirits of the old riders! Forgive us!'],
+    booSeen: ['I have been booed by better, child.'],
+  },
+  smith: {
+    voice: ['Who said that? Come out where I can see you!', 'Too long at the forge. Now I\'m hearing voices.'],
+    boo: ['GAH! Get back! I\'ve got a hammer!'],
+  },
+  baker: {
+    voice: ['Eek! Who\'s there?!', 'Is... is the oven talking to me?'],
+    boo: ['EEEK! Take the bread, take it all!'],
+  },
+  weaver: { voice: ['Who\'s whispering? ...Is it the loom?'] },
+  seamstress: {
+    voice: ['That voice... from nowhere. Someone\'s wearing my veil cloak, aren\'t they?', 'I can hear you, dear. I sewed that cloak, remember?'],
+    boo: ['Oh! ...You won\'t fool me twice with my own stitching.'],
+  },
+  tanner: { voice: ['Who\'s there? ...I\'ve smelt worse than ghosts.'] },
+  carpenter: { voice: ['Who said that? ...Must be the woodworm.'] },
+  gardener: { voice: ['Did the cabbages just speak?!'] },
+  mom: {
+    voice: ['{name}? I know that\'s you. Take off that silly cloak and come eat!'],
+    float: ['{name}, put that {thing} down and take that cloak off.'],
+    boo: ['Very funny, {name}.'],
+    bump: ['{name}! Mind where you\'re walking in that thing!'],
+  },
+  kid: {
+    voice: ['A GHOST?! COOL!', 'I know you\'re there! I can hear you breathing!'],
+    float: ['WHOA! The {thing} is FLYING!'],
+    boo: ['AAAAH! ...Do it again!'],
+    booSeen: ['Eek! ...I wasn\'t scared!'],
+    bump: ['Hey! No fair, I can\'t see you!'],
+  },
+  girl: {
+    voice: ['Is that the wind talking?', 'Hello? ...Spirits?'],
+    dog: ['Fred, hush! You\'re barking at nothing!', 'What can you smell, Fred? There\'s nobody there.'],
+  },
+  archer: {
+    voice: ['Show yourself. I never miss.', 'Something\'s there. I can feel it.'],
+    boo: ['Hmph. I heard you breathing a mile off.'],
+  },
+  guard: {
+    voice: ['HALT! Who goes there?!', 'Show yourself, or I sound the horn!'],
+    boo: ['A-a ghost?! I... I cannot leave my post!'],
+    bump: ['Halt! Who touched me?!'],
+  },
+  villager: { voice: ['Who said that? ...The sheep?!'] },
+  fisher: {
+    voice: ['A sea spirit?! Don\'t take my boat!', 'Draugr! The drowned walk again!'],
+    boo: ['DRAUGR! Back to the deep with you!'],
+  },
+  hermit: {
+    voice: ['The unseen walk among us... I knew it.', 'Ah. A veilfish cloak. I wore one, long ago.'],
+    boo: ['Heh. I was a ghost before you were born.'],
+  },
+  merchant: {
+    voice: ['Who\'s there? Whoever you are, keep your hands off my wares!', 'I don\'t trade with ghosts! Show yourself!'],
+    float: ['My stock doesn\'t walk off on its own! Who\'s got that {thing}?'],
+  },
+};
+
+// Not fooled by a "boo" from nowhere.
+const GHOST_WISE = new Set(['mom', 'seamstress', 'archer', 'hermit']);
+
 const lastReply = new Map();
+
+// One of `lines`, never the same one twice running for `key`.
+function pickLine(key, lines) {
+  let i = Math.floor(Math.random() * lines.length);
+  if (lines.length > 1 && i === lastReply.get(key)) i = (i + 1) % lines.length;
+  lastReply.set(key, i);
+  return lines[i];
+}
+
+function ghostReply(lookId, kind) {
+  return pickLine(`ghost${lookId}${kind}`, GHOST_REPLIES[lookId]?.[kind] || GHOST_REPLIES.default[kind]);
+}
 
 function chatTopic(text) {
   const t = text.toLowerCase();
@@ -579,9 +713,5 @@ function npcReply(lookId, topic) {
   const night = isNight();
   const lines = (night && NIGHT_REPLIES[lookId]?.[topic]) || REPLIES[lookId]?.[topic]
     || (night && NIGHT_REPLIES.default[topic]) || REPLIES.default[topic];
-  const key = lookId + topic;
-  let i = Math.floor(Math.random() * lines.length);
-  if (lines.length > 1 && i === lastReply.get(key)) i = (i + 1) % lines.length;
-  lastReply.set(key, i);
-  return lines[i];
+  return pickLine(lookId + topic, lines);
 }

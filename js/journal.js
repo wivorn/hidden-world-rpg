@@ -39,9 +39,9 @@ const QUESTS = [
     ],
   },
   {
-    id: 'bow', title: 'A Bow of Your Own', start: () => npcBy('archer').tipTold > 0 || npcBy('weaver').tipTold > 0 || has('string') || has('bow'),
+    id: 'bow', title: 'A Bow of Your Own', start: () => npcBy('archer').tipTold > 0 || npcBy('weaver').tipTold > 0 || haveOf('string') > 0 || has('bow'),
     steps: [
-      { id: 'string', text: 'Bring wool to the weaver to spin into string', done: () => has('string') || has('bow') },
+      { id: 'string', text: 'Bring wool to the weaver to spin into string, in any colour you like', done: () => haveOf('string') > 0 || has('bow') },
       { id: 'bow', text: 'Ask the smith for a bow (1 wood, 1 string)', done: () => has('bow') },
     ],
   },
@@ -103,6 +103,14 @@ const QUESTS = [
   {
     id: 'fishlog', title: 'Fill the Fish Log', start: () => has('fishLog'),
     steps: [{ id: 'fishlog', text: () => `Catch every kind of fish (${kindsCaught()}/${FISH_IDS.length}). Press L to read the log`, done: () => kindsCaught() >= FISH_IDS.length }],
+  },
+  {
+    id: 'veil', title: 'The Invisible Cloak', start: () => stats.ruinLanded > 0 || !!fishLog.caught.veilfish || has('veilCloak'),
+    steps: [
+      { id: 'veilfish', text: 'Catch a veilfish in the water inside the ancient ruin\'s reefs. It\'s rare: try a glow lure', done: () => !!fishLog.caught.veilfish || has('veilCloak') },
+      { id: 'veilSewn', text: 'Ask the seamstress for an invisible cloak (1 veilfish, 2 wool, 1 string)', done: () => has('veilCloak') },
+      { id: 'veilWorn', text: 'Put on the cloak (I) and walk right up to a deer without it running off', done: () => outfit === 'veilCloak' },
+    ],
   },
   {
     id: 'trade', title: 'The Merchant in the Bay', start: () => merchant.state !== 'away' || stats.sold > 0,

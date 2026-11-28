@@ -12,7 +12,7 @@ function coinWords(c) {
 }
 
 // What Ottar pays for one of each, in copper.
-const PRICES = { fish: 8, mackerel: 20, pufferfish: 100, trout: 15, salmon: 40, cod: 30, cavefish: 40, eel: 50, anglerfish: 120, emberKoi: 120, crystalFish: 150, arcticChar: 30, frostPike: 90, glacierSturgeon: 300, goldenFish: 250, wool: 15, iron: 40, gold: 100, mushroom: 25, meat: 30, hide: 35, ruby: 150, emerald: 150, goblet: 250, crown: 600, pearl: 120, deepPearl: 1500, seashell: 6, carrot: 10, potato: 12, turnip: 8, cabbage: 18 };
+const PRICES = { fish: 8, mackerel: 20, pufferfish: 100, trout: 15, salmon: 40, cod: 30, cavefish: 40, eel: 50, anglerfish: 120, emberKoi: 120, crystalFish: 150, arcticChar: 30, frostPike: 90, glacierSturgeon: 300, runeCarp: 35, veilfish: 200, goldenFish: 250, wool: 15, iron: 40, gold: 100, mushroom: 25, meat: 30, hide: 35, ruby: 150, emerald: 150, goblet: 250, crown: 600, pearl: 120, deepPearl: 1500, seashell: 6, carrot: 10, potato: 12, turnip: 8, cabbage: 18, foxPelt: 60, arcticPelt: 90, wolfPelt: 80, badgerPelt: 55, rabbitPelt: 20 };
 const WARES = [
   { id: 'torch', price: 35, text: 'Burns six hours once lit. For caves and dark nights.' },
   { id: 'arrow', n: 10, price: 60, text: 'A bundle of ten arrows.' },
@@ -79,6 +79,7 @@ const SHOPS = {
       shopWare('toolBelt', 200, 'Worn at the waist. Room for two more things.'),
       shopWare('pouch', 200, 'Worn on the belt. Room for two more things.'),
       shopWare('kitbag', 350, 'Slung over the shoulder. Room for two more things.'),
+      shopWare('boots', 180, 'Soft-soled and laced tight. Walk and run a fifth faster on land.', { name: 'Leather boots' }),
       { id: 'saddle', price: 300, text: 'Double stitched. Strap it on a grown dragon and ride.' },
       { id: 'tent', price: 400, text: 'Pitch it anywhere. Nap by day to wake at nightfall, by night to wake at dawn.' },
     ],
@@ -93,8 +94,11 @@ const SHOPS = {
       shopWare('furCoat', 300, 'Fur with a wool lining. Keeps the frozen isle\'s cold out.'),
       shopWare('fireJacket', 400, 'Fire eel skin. Walk the fire mountain without a scald.'),
       shopWare('pocketVest', 220, 'Pockets inside and out. Room for two more things.'),
+      shopWare('woolCloak', 120, 'Green wool with a bone clasp. Snug on a chilly night, though no match for the frozen isle.'),
+      ...Object.values(FURS).map((f) => shopWare(f.cloak, f.price, f.note)),
+      shopWare('veilCloak', 0, 'Sewn from veilfish skin, and nearly as hard to see. Wild beasts won\'t notice you in it.'),
     ],
-    browse: 'Bring me the makings and I\'ll sew you something. Mind, fire eel skin isn\'t easy to come by!',
+    browse: 'Bring me the makings and I\'ll sew you something. Mind, fire eel skin isn\'t easy to come by, and veilfish skin even less!',
     hello: 'Something warm, or something fireproof? Have a look.',
     sold: 'There you are! Open your equipments and try it on.',
     bye: 'Wear it well!',
@@ -103,9 +107,10 @@ const SHOPS = {
     title: 'THE WEAVER', who: 'the weaver', emblem: 'string',
     wares: () => [
       { id: 'string', price: 12, text: 'Spun fine and strong. For bowstrings and rope.', needs: { wool: 1 } },
+      ...STRINGS.slice(1).map((id) => ({ id, price: 15, text: `Dyed ${DYES[id].name.toLowerCase()}. Does anything plain string does, and clothes sewn with it are stitched ${DYES[id].name.toLowerCase()}.`, needs: { wool: 1 } })),
       shopWare('haversack', 180, 'Woven wool, worn on the back. Room for two more things.'),
     ],
-    browse: 'Every bit of wool you bring, I\'ll spin into string. One for one.',
+    browse: 'Every bit of wool you bring, I\'ll spin into string, one for one. Plain, or dyed any colour you like!',
     hello: 'Need string, dear? I always keep a few lengths spare.',
     sold: 'There you are. Strong as a troll\'s beard.',
     bye: 'Bring me wool any time!',
@@ -171,6 +176,7 @@ function openBoard(key) {
     return;
   }
   if (!shopNpc) return;
+  if (unseen()) return spook(shopNpc, true);
   faceToward(shopNpc, player.x - shopNpc.x, player.y - shopNpc.y);
   npcSay(shopNpc, coinShown() ? shopOf().hello : shopOf().browse);
 }
@@ -327,6 +333,7 @@ function renderTrade() {
   if (shop) tradeHint.textContent = shop.sells ? (coinShown() ? '' : earn)
     : `Bring the makings and ask ${shop.who} to make it${coinShown() ? ', or buy it outright.' : `. ${earn}`}`;
   tradeHint.hidden ||= !tradeHint.textContent;
+  if (unseen()) Object.assign(tradeHint, { hidden: false, textContent: 'Nobody can see you to serve you. Take off the veil cloak to buy or sell.' });
   const priceEl = (c, each) => {
     const el = Object.assign(document.createElement('span'), { className: 'price' });
     el.append(coinsEl(c, true));
@@ -342,7 +349,7 @@ function renderTrade() {
     if (k > 1) li.append(tradeButton('ALL', `Sell all ${k} for ${coinWords(PRICES[id] * k)}`, `sellAll-${id}`, true, () => sellItem(id, k)));
     return li;
   });
-  if (!sell.length && !shop) sell.push(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing he wants. He buys fish, meat, hides, wool, iron, gold, glowcaps, pearls and treasure.' }));
+  if (!sell.length && !shop) sell.push(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing he wants. He buys fish, meat, hides, pelts, wool, iron, gold, glowcaps, pearls and treasure.' }));
   tradeSell.replaceChildren(...sell);
   tradeBuy.replaceChildren(...(shop ? shop.wares() : WARES).map((w) => {
     const li = document.createElement('li');
@@ -364,7 +371,9 @@ function renderTrade() {
     li.append(Object.assign(document.createElement('span'), { className: 'ware-icon' }), what);
     li.firstChild.append(iconImg(w.id));
     if (owned) li.append(Object.assign(document.createElement('span'), { className: 'price', textContent: 'OWNED' }));
-    else if (!shop || coinShown()) {
+    else if (!w.price) {
+      if (coinShown()) li.append(Object.assign(document.createElement('span'), { className: 'price', textContent: 'NOT FOR SALE' }));
+    } else if (!shop || coinShown()) {
       li.append(priceEl(w.price));
       const room = !bagFull(w.id);
       li.append(tradeButton('BUY', `Buy ${name.toLowerCase()} for ${coinWords(w.price)}`, `buy-${w.id}-${w.tier || 0}`, coins >= w.price && room && !locked, () => buyWare(w)));
@@ -386,9 +395,8 @@ function canCraftAtSmithy(w) {
   if (!recipe || recipe.maker !== 'smith' || recipe.item !== w.id || recipe.tier !== w.tier) return false;
   const needs = Object.entries(recipe.needs || {});
   if (needs.length && !has('axe')) return false;
-  if (!needs.every(([id, n]) => (bag[id] || 0) >= n)) return false;
-  const freed = needs.filter(([id, n]) => bag[id] === n).length;
-  return !bagFull(w.id) || held().length - freed < packSize();
+  if (!needs.every(([id, n]) => haveOf(id) >= n)) return false;
+  return !bagFull(w.id) || held().length - freedBy(recipe.needs) < packSize();
 }
 
 function craftWare(w) {
@@ -406,10 +414,10 @@ function makingsEl(w, shop, canCraft) {
     el.textContent = free ? `Free! Just ask ${shop.who}.` : 'Sold for coin only';
     return el;
   }
-  const ready = Object.entries(needs).every(([id, n]) => (bag[id] || 0) >= n);
+  const ready = Object.entries(needs).every(([id, n]) => haveOf(id) >= n);
   el.append('MAKINGS ');
   for (const [id, n] of Object.entries(needs)) {
-    const have = Math.min(bag[id] || 0, n);
+    const have = Math.min(haveOf(id), n);
     const chip = Object.assign(document.createElement('span'), { className: have >= n ? 'need got' : 'need' });
     chip.append(iconImg(id, 1), `${ITEMS[id].name} ${have}/${n}`);
     chip.setAttribute('aria-label', `${ITEMS[id].name}, ${have} of ${n}`);
@@ -420,7 +428,7 @@ function makingsEl(w, shop, canCraft) {
 }
 
 function sellItem(id, k) {
-  if ((bag[id] || 0) < k) return;
+  if ((bag[id] || 0) < k || unseen()) return;
   bag[id] -= k;
   stats.sold += k;
   pay(PRICES[id] * k);
@@ -432,7 +440,7 @@ function sellItem(id, k) {
 }
 
 function buyWare(w) {
-  if (coins < w.price || w.owned?.() || w.locked?.()) return;
+  if (!w.price || unseen() || coins < w.price || w.owned?.() || w.locked?.()) return;
   coins -= w.price;
   stats.bought++;
   if (w.buy) w.buy();
@@ -474,7 +482,7 @@ function toggleTrade(open = !tradeOpen, farewell = true) {
     Sfx.door();
     renderTrade();
   } else {
-    if (farewell) {
+    if (farewell && !unseen()) {
       if (!shopOf()) npcSay(merchant.npc, 'Fair winds! Come back when your nets are full.');
       else if (shopNpc) npcSay(shopNpc, shopOf().bye);
     }

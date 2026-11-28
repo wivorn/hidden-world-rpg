@@ -65,7 +65,8 @@ const tinkerBtn = document.getElementById('tinker-btn');
 let tinkerOpen = false;
 
 const heatNear = () => !!fireNear(player.x, player.y) || objects.some((o) => o.key === 'forge' && Math.hypot(o.x - player.x, o.y - player.y) < 70);
-const countOf = (list) => list.reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {});
+// Any colour of string counts as string.
+const countOf = (list) => list.map((id) => (isString(id) ? 'string' : id)).reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {});
 const wants = (r) => r.needs;
 const recipeText = (r) => Object.entries(wants(r)).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${n > 1 && ITEMS[id].plural ? ITEMS[id].plural : itemName(id)}`).join(' + ')
   + (r.keep ? `, with ${r.keep.map((id) => `an ${itemName(id)}`).join(' and ')}` : '') + (r.fire ? ', by a fire' : '');
@@ -104,10 +105,9 @@ function judge(list) {
 }
 
 // Room for the result once the needs are used up.
-function roomFor(r) {
+function roomFor(r, dye) {
   if (!inPack(r.item) || has(r.item)) return true;
-  const freed = Object.entries(r.needs).filter(([id, k]) => bag[id] === k).length;
-  return held().length - freed < packSize();
+  return held().length - freedBy(r.needs, dye) < packSize();
 }
 
 function think(text) {
@@ -123,8 +123,9 @@ function tinkerWith(list) {
     return think(say);
   }
   if (has(r.item) && !ITEMS[r.item].stack) return think(`I've already got a ${itemName(r.item)}.`);
-  if (!roomFor(r)) return think('No room in the pack for it. Drop something first.');
-  for (const [id, k] of Object.entries(r.needs)) bag[id] -= k;
+  const dye = list.find(isString);
+  if (!roomFor(r, dye)) return think('No room in the pack for it. Drop something first.');
+  spend(r.needs, dye);
   give(r.item, r.count || 1);
   tinker.tried = [];
   stats.tinkered++;
@@ -191,7 +192,7 @@ function renderTinker() {
     const li = document.createElement('li');
     const what = Object.assign(document.createElement('span'), { className: 'what', textContent: ITEMS[r.item].name });
     what.append(Object.assign(document.createElement('small'), { textContent: recipeText(r) }));
-    const can = Object.entries(wants(r)).every(([id, k]) => (bag[id] || 0) >= k);
+    const can = Object.entries(wants(r)).every(([id, k]) => haveOf(id) >= k);
     li.append(icon(r.item), what, tradeButton('MAKE', `Make ${r.count ? r.count : 'a'} ${r.count ? ITEMS[r.item].plural : itemName(r.item)}`, `make-${r.item}`, can, () => {
       tinker.tried = Object.entries(wants(r)).flatMap(([id, k]) => Array(k).fill(id));
       tinkerWith(tinker.tried);

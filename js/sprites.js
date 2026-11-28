@@ -782,7 +782,7 @@ function pixmap(rows, colors) {
   return sprite(rows[0].length, rows.length, (g) => rows.forEach((row, y) => [...row].forEach((ch, x) => colors[ch] && px(g, x, y, colors[ch]))));
 }
 
-function buildHide() {
+function buildHide(fur = '#b07a48', mark = '#7a4e2a') {
   return pixmap([
     '..H......H..',
     '.HHH....HHH.',
@@ -794,7 +794,7 @@ function buildHide() {
     '..HHHHHHHH..',
     '.HHH....HHH.',
     '..H......H..',
-  ], { H: '#b07a48', h: '#7a4e2a' });
+  ], { H: fur, h: mark });
 }
 
 function buildSatchel() {
@@ -1016,12 +1016,28 @@ function buildSeashell() {
 }
 
 // A leather strap with a brass buckle and two tool loops.
-// What the seamstress's coats look like on the hero (see drawCharacter): the fur coat for the frozen isle, and the
-// fire eel skin jacket for the volcano.
+// What the seamstress's coats look like on the hero (see drawCharacter): the fur coat for the frozen isle, the
+// fire eel skin jacket for the volcano, a plain wool cloak, and the veilfish skin cloak (drawn see-through as well).
+// The fur cloaks join them from FURS in craft.js.
 const COATS = {
   furCoat: { id: 'fur', body: '#8a6440', dark: '#5e4228', trim: '#e8dcc0', fur: true },
   fireJacket: { id: 'fire', body: '#b8401e', dark: '#7a2412', trim: '#ffc040', scales: '#e0702a' },
+  woolCloak: { id: 'wool', body: '#4e6e4a', dark: '#34502f', trim: '#d8c49a' },
+  veilCloak: { id: 'veil', body: '#b4c6e6', dark: '#8294c4', trim: '#f0f6ff', scales: '#dce8ff' },
 };
+
+// Laced leather boots, toe to the left.
+function buildBootsIcon() {
+  return pixmap([
+    '..LLL...LLL.',
+    '..BsB...BsB.',
+    '..BBB...BBB.',
+    '..BsB...BsB.',
+    '..BBB...BBB.',
+    'BBBBB.BBBBB.',
+    'DDDDD.DDDDD.',
+  ], { B: '#8a5a30', s: '#e8d4a0', L: '#5a3418', D: '#3a2414' });
+}
 
 // A torn scrap of map with a red X on it.
 function buildMapPieceIcon() {
@@ -4346,16 +4362,18 @@ function buildPickaxe() {
   });
 }
 
-function buildString() {
+// A spool wound with string, plain or dyed `yarn`.
+function buildString(yarn = '#e8dcc0') {
+  const plain = yarn === '#e8dcc0';
   return sprite(14, 14, (g) => {
     rect(g, 2, 1, 9, 2, PAL.wood);
     rect(g, 2, 11, 9, 2, PAL.wood);
     rect(g, 2, 1, 9, 1, PAL.woodLight);
-    rect(g, 3, 3, 7, 8, '#e8dcc0');
-    for (let y = 4; y <= 10; y += 2) line(g, 3, y, 9, y - 1, '#b8a888');
-    rect(g, 4, 3, 1, 8, '#fff8e8');
-    line(g, 10, 6, 12, 9, '#e8dcc0');
-    line(g, 12, 9, 11, 12, '#e8dcc0');
+    rect(g, 3, 3, 7, 8, yarn);
+    for (let y = 4; y <= 10; y += 2) line(g, 3, y, 9, y - 1, plain ? '#b8a888' : shade(yarn, -0.25));
+    rect(g, 4, 3, 1, 8, plain ? '#fff8e8' : shade(yarn, 0.35));
+    line(g, 10, 6, 12, 9, yarn);
+    line(g, 12, 9, 11, 12, yarn);
   });
 }
 
@@ -5592,6 +5610,8 @@ function buildSprites() {
     arcticChar: buildFishKind({ body: '#4e6470', belly: '#f0844e', fin: '#e85a3a', len: 6, tall: 2.5, spots: [[5, 2], [7, 3], [9, 2], [11, 3]], spotColor: '#f4d8c8' }),
     frostPike: buildFishKind({ body: '#7aa6bc', belly: '#eef8fc', fin: '#3e6a84', len: 9, tall: 2, spots: [[6, 2], [9, 2], [12, 2], [15, 2]], spotColor: '#e0f4ff', shine: '#ffffff' }),
     glacierSturgeon: buildFishKind({ body: '#4a6a82', belly: '#cfe2ee', fin: '#233a4c', len: 9, tall: 3, spots: [[4, 2], [7, 1], [10, 1], [13, 1], [16, 2], [6, 4], [11, 4]], spotColor: '#e9f8ff', shine: '#bfe2f2' }),
+    runeCarp: buildFishKind({ body: '#8a7a4a', belly: '#d8c890', fin: '#5a5030', len: 6, tall: 3, spots: [[5, 2], [6, 3], [8, 2], [9, 3], [11, 2]], spotColor: '#9fd2fa' }),
+    veilfish: buildFishKind({ body: '#c6d4f0', belly: '#f4f8ff', fin: '#a2b4e0', len: 6, tall: 2.5, spots: [[6, 2], [9, 3], [11, 2]], spotColor: '#ffffff', shine: '#ffffff' }),
     featherLure: buildLureKind('feather'), spinner: buildLureKind('spinner'), glowLure: buildLureKind('glow'), goldenLure: buildLure(),
     bread: buildBread(), honeyCake: buildHoneyCake(),
     arrow: buildArrowIcon(), feather: buildFeather(), torch: buildTorchIcon(), gold: buildGoldNugget(), mushroom: buildGlowcapIcon(),
@@ -5606,6 +5626,9 @@ function buildSprites() {
     campfire: buildCampfireKit(), tent: buildTentIcon(), grapple: buildGrapple(),
     mapPiece: buildMapPieceIcon(), runeNote: buildNoteIcon(),
     furCoat: buildCoatIcon(COATS.furCoat), fireJacket: buildCoatIcon(COATS.fireJacket),
+    woolCloak: buildCoatIcon(COATS.woolCloak), veilCloak: buildCoatIcon(COATS.veilCloak), boots: buildBootsIcon(),
+    ...Object.fromEntries(Object.values(FURS).flatMap((f) => [[f.pelt, buildHide(f.body, f.mark)], [f.cloak, buildCoatIcon(COATS[f.cloak])]])),
+    ...Object.fromEntries(STRINGS.slice(1).map((id) => [id, buildString(DYES[id].yarn)])),
     tunic_male: buildTunicIcon(PLAYER_LOOKS.male.tunic), tunic_female: buildTunicIcon(PLAYER_LOOKS.female.tunic),
   };
   SPR.ui = { ...buildUiIcons(), tinker: buildTinkerIcon() };

@@ -55,6 +55,9 @@ function surfaceUnder(x, y) {
 
 const FLY_ALT = 46;
 let flight = null;
+// the villager riding behind the player, while there's a flight to ride
+let passenger = null;
+const riding = (n) => !!n && n === passenger && !!flight;
 let sail = null;
 let hop = null;
 // How far the dragon story has got, for NPC talk: ruin, carried, warming, hatched, grown. Never goes back.
@@ -148,7 +151,7 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
   // anyone already caught across a ledge's end can still step off it
   if (acrossTiers(x0, y0, x1, y1) && !(self && acrossTiers(self.x - 5, self.y - 4, self.x + 5, self.y))) return true;
   for (const e of entities) {
-    if (e !== self && !e.flying && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
+    if (e !== self && !e.flying && !riding(e) && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
   }
   if (swim && !sail) {
     for (const [sx0, sy0, sx1, sy1] of shipBoxes(shipObj.facing, shipObj.x, shipObj.y)) {
@@ -511,7 +514,7 @@ function updatePlayer(dt) {
   updateStamina(dt, player.running, !!(ix || iy));
   const running = player.running;
   player.runT = running ? Math.min(RUN_SLIDE, (player.runT || 0) + dt) : 0;
-  const speed = (running ? 115 : 68) * fedBoost();
+  const speed = (running ? 115 : 68) * fedBoost() * (has('boots') ? 1.2 : 1);
   const ice = onIce();
   if (ice) slideOnIce(dt, ix * speed, iy * speed);
   else {
@@ -611,6 +614,8 @@ function updateNpc(n, dt) {
   }
   if (n.emoteT > 0) n.emoteT -= dt;
   updateJump(n, dt);
+  if (n.bumpT > 0) n.bumpT -= dt;
+  else if (unseen() && grounded() && !sail && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 12) bumped(n);
   if (n.pending) {
     n.pending.t -= dt;
     if (n.pending.t <= 0) {
@@ -619,7 +624,7 @@ function updateNpc(n, dt) {
     }
   }
   if (updateReaction(n, dt)) return;
-  const near = !player.flying && Math.hypot(player.x - n.x, player.y - n.y) < 30;
+  const near = !player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 30;
   if (near || n.talkT > 0) {
     faceToward(n, player.x - n.x, player.y - n.y);
     n.frame = 0;
@@ -785,10 +790,57 @@ function nearNpc() {
 function talk() {
   const best = nearNpc();
   if (!best) return false;
+  if (unseen()) {
+    spook(best, true);
+    return true;
+  }
   const special = welcomeGift(best) || dogTalk(best) || spinWool(best) || tradeTalk(best) || archerTalk(best) || fisherTalk(best) || nurseryTalk(best) || roostTalk(best);
   if (!special) npcSay(best, eggLine(best) || tipLine(best) || skyLine(best) || nextLine(best));
   faceToward(player, best.x - player.x, best.y - player.y);
   return true;
+}
+
+// ---------- under the veil cloak ----------
+
+// What the player has in hand, which shows while they don't.
+function floatingThing() {
+  if (dog.state === 'carried') return 'dog';
+  if (carried) return 'egg';
+  const item = carriedOut();
+  return item && ITEMS[item].name.toLowerCase();
+}
+
+// A voice from nowhere: they look all about for whoever spoke, and the one spoken to says so.
+let ghostHinted = false;
+function spook(n, reply) {
+  Object.assign(n, { lookT: 1.6, emote: 'question', emoteT: 1.8 });
+  if (!reply) return;
+  const thing = floatingThing();
+  npcSay(n, thing ? ghostReply(n.look.id, 'float').replace('{thing}', thing) : ghostReply(n.look.id, 'voice'));
+  if (ghostHinted) return;
+  ghostHinted = true;
+  muse('Nobody can see me in this cloak. I\'d have to take it off to really talk to anyone.');
+}
+
+// "Boo!" from nowhere sends villagers running, all but the few who know better; in plain sight it's just a laugh.
+function booed(n, reply) {
+  faceToward(n, player.x - n.x, player.y - n.y);
+  if (!unseen()) {
+    Object.assign(n, { emote: 'smile', emoteT: 1.8 });
+    if (reply) npcSay(n, ghostReply(n.look.id, 'booSeen'));
+    return;
+  }
+  const wise = GHOST_WISE.has(n.look.id);
+  Object.assign(n, { emote: wise ? 'dots' : 'exclaim', emoteT: 1.8, jumpT: wise ? -1 : 0 });
+  if (!wise && !n.fixed && !n.stays) n.fleeT = 2.4;
+  if (reply) npcSay(n, ghostReply(n.look.id, 'boo'));
+}
+
+// Walking into someone who can't see you.
+function bumped(n) {
+  faceToward(n, player.x - n.x, player.y - n.y);
+  Object.assign(n, { bumpT: 5, jumpT: 0, emote: 'exclaim', emoteT: 1.8 });
+  npcSay(n, ghostReply(n.look.id, 'bump'));
 }
 
 // A tip some villagers give on every other word until the player has acted on it.
@@ -806,8 +858,8 @@ const TIPS = {
     text: 'Caught a fish, {name}? Hold it over a fire and grill it. Apples bake nicely too. A hot meal puts a spring in your step!',
   },
   weaver: {
-    needed: () => (!has('bow') && !has('string')) || (has('backpack') && !has('haversack') && (bag.wool || 0) >= 2),
-    text: () => (!has('bow') && !has('string')
+    needed: () => (!has('bow') && !haveOf('string')) || (has('backpack') && !has('haversack') && (bag.wool || 0) >= 2),
+    text: () => (!has('bow') && !haveOf('string')
       ? 'Got any wool, dear? Bring it to me and I\'ll spin it into string. The shepherd has plenty, if you lend him a hand.'
       : 'That\'s good wool you\'re carrying, dear. Bring me 4 wool and 2 string and ask for a haversack. Room for two more things.'),
   },
@@ -828,10 +880,10 @@ const TIPS = {
           : 'Still short of room? Bring me 4 hides and 2 string and ask for a kit bag. Two more things, slung over your shoulder.'),
   },
   seamstress: {
-    needed: () => has('backpack') && (!has('furCoat') || !has('fireJacket') || (!has('pocketVest') && packCramped())),
+    needed: () => has('backpack') && (!keeper('cold') || !has('fireJacket') || (!has('pocketVest') && packCramped())),
     text: () => (!has('pocketVest') && packCramped()
       ? 'Bursting at the seams, that pack! Bring me 1 hide, 2 wool and 1 string and ask for a pocket vest. Room for two more things.'
-      : !has('furCoat')
+      : !keeper('cold')
         ? 'Going out to the frozen isle in that tunic, {name}? You\'d freeze solid! Bring me 4 hides and 2 wool and I\'ll sew you a thick fur coat.'
         : 'Near the fire mountain the very air burns. Bring me 2 fire eels and 2 wool for a fireproof jacket. Eels love hot water, even the hot spring.'),
   },
@@ -932,7 +984,7 @@ function hear(text) {
     const d = dragonFor(dragons.filter((d) => d.stage < GROWN || d.perched), 120);
     if (d) return askToEat(d);
   }
-  if (!near.length || teachHears(text, near)) return;
+  if (!near.length || (!unseen() && teachHears(text, near))) return;
   const tools = topic === 'forge' || (topic === 'wares' && /\btools?\b/i.test(text));
   const makerId = topic === 'craft' ? recipeFor(text).maker : tools ? 'smith' : topic === 'clothes' && 'seamstress';
   const maker = makerId && near.find((n) => n.look.id === makerId);
@@ -979,6 +1031,8 @@ function storyTopic(n, topic) {
 }
 
 function react(n, { topic: heard, text, reply }) {
+  if (heard === 'boo') return booed(n, reply);
+  if (unseen()) return spook(n, reply);
   const topic = storyTopic(n, heard);
   faceToward(n, player.x - n.x, player.y - n.y);
   n.emote = TOPIC_EMOTES[topic];
@@ -990,13 +1044,14 @@ function react(n, { topic: heard, text, reply }) {
   if (egg) return npcSay(n, egg);
   if (topic === 'craft' && askCraft(n, text)) return;
   if (seamstressHears(n, text)) return;
-  if ((topic === 'string' || topic === 'cloth' || topic === 'sheep') && spinWool(n)) return;
+  if ((topic === 'string' || topic === 'cloth' || topic === 'sheep') && spinWool(n, text)) return;
   if ((topic === 'shop' || topic === 'wares') && tradeTalk(n)) return;
   if (topic === 'roost' && roostChat(n)) return;
+  if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled)) return npcSay(n, 'Ride what? You\'ll need a grown dragon with a saddle on first.');
   npcSay(n, npcReply(n.look.id, topic));
   playerSayT = Math.min(playerSayT, 0.01);
   if (n.fixed || n.stays) return;
-  if (topic === 'follow') n.followT = 45;
+  if (topic === 'follow' || topic === 'ride') n.followT = 45;
   if (topic === 'stop' && n.followT > 0) {
     n.followT = 0;
     n.home = { x: n.x, y: n.y };
@@ -1006,8 +1061,18 @@ function react(n, { topic: heard, text, reply }) {
 
 // Dancing, fleeing and following override the usual roaming; returns true when handled.
 function updateReaction(n, dt) {
+  if (riding(n)) {
+    updatePassenger(n, dt);
+    return true;
+  }
   if (n.craft) {
     updateCraft(n, dt);
+    return true;
+  }
+  if (n.lookT > 0) {
+    n.lookT -= dt;
+    n.dir = ['left', 'right', 'down', 'up'][Math.floor(n.lookT * 3) % 4];
+    n.frame = 0;
     return true;
   }
   if (n.danceT > 0) {
@@ -1173,9 +1238,49 @@ function mount(dragon) {
     d.hidden = true;
     d.col.off = true;
     takeWing(dragon, d.x, d.y, 0, 'down');
+    boardPassenger();
     dust(d.x, d.y);
     Sfx.roar();
   });
+}
+
+// A villager tagging along climbs up behind the rider, and gets down again wherever the dragon lands.
+const PASSENGER_REACH = 80;
+
+function boardPassenger() {
+  const n = npcs.find((n) => n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH);
+  if (!n) return;
+  passenger = n;
+  dust(n.x, n.y);
+  Object.assign(n, { chatT: 4 + Math.random() * 3, looped: false, jumpT: -1, danceT: 0, fleeT: 0, emote: 'exclaim', emoteT: 1.8 });
+}
+
+function updatePassenger(n, dt) {
+  const f = flight;
+  Object.assign(n, { x: f.x, y: f.y, frame: 0 });
+  if (f.loop >= 0 && !n.looped) npcSay(n, npcReply(n.look.id, 'loop'));
+  n.looped = f.loop >= 0;
+  n.chatT -= dt;
+  if (n.chatT > 0 || n.talkT > 0 || playerSayT > 0 || f.mode !== 'fly') return;
+  n.chatT = 14 + Math.random() * 10;
+  npcSay(n, npcReply(n.look.id, 'aboard'));
+}
+
+// Down beside the rider; one told to stay while aloft stays wherever they're set down.
+function alight(n, s) {
+  passenger = null;
+  const out = s.px > s.x ? 1 : -1;
+  Object.assign(n, standSpotNear(n, s.px + out * 14, s.py), { stuck: 0, jumpT: 0, emote: 'heart', emoteT: 1.8 });
+  if (n.followT > 0) n.followT = 45;
+  else n.home = { x: n.x, y: n.y };
+  dust(n.x, n.y);
+  npcSay(n, npcReply(n.look.id, 'landed'));
+}
+
+// Where a passenger's head is in the air, a little behind the rider's.
+function passengerHead() {
+  const back = -Math.sign(FACE_VEC[flight.face || flight.dir][0]) * 14;
+  return [flight.x + back, flight.y - flight.alt - 46];
 }
 
 // Up and away on the dragon's back, from where it stood or caught up out of the sea.
@@ -1259,6 +1364,7 @@ function finishLanding() {
   d.faceRight = FACE_VEC[flight.face || flight.dir][0] > 0;
   d.col.off = false;
   placeCollider(d);
+  if (riding(passenger)) alight(passenger, s);
   flight = null;
   player.x = s.x;
   player.y = s.y;
@@ -2802,7 +2908,7 @@ function herd(s, dt) {
   const dx = s.x - player.x;
   const dy = s.y - player.y;
   const d = Math.hypot(dx, dy);
-  if (inPen(s) || player.flying || d > 34) return false;
+  if (inPen(s) || player.flying || unseen() || d > 34) return false;
   const sp = 46 * dt;
   let ux = dx / (d || 1);
   let uy = dy / (d || 1);
@@ -2823,7 +2929,7 @@ function herd(s, dt) {
 // The first round-up is the shepherd's errand and earns some wool; later escapes only earn thanks.
 function updateFlock() {
   const near = !indoors && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 320;
-  if (!flockDone && !flockAsked && near && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 80) {
+  if (!flockDone && !flockAsked && near && !unseen() && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 80) {
     flockAsked = true;
     npcSay(shepherd, FLOCK_ASK);
   }
@@ -3015,6 +3121,16 @@ function updateDog(dt) {
   }
   // home: trot after the owner and sit at her heel
   const n = dogOwner;
+  // the veil cloak hides the player from eyes, not from a nose
+  if (unseen() && !indoors && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
+    dog.barkT = 3 + Math.random() * 2;
+    Sfx.bark(earshot(dog.x, dog.y));
+    Object.assign(dog, { emote: 'exclaim', emoteT: 1.2, dir: player.x > dog.x ? 'right' : 'left' });
+    if (!(n.talkT > 0)) {
+      npcSay(n, ghostReply(n.look.id, 'dog'));
+      Object.assign(n, { lookT: 1.2, emote: 'question', emoteT: 1.8 });
+    }
+  }
   const tx = n.x + (n.dir === 'left' ? 14 : -14);
   const ty = n.y + 3;
   const dx = tx - dog.x;
@@ -3820,9 +3936,10 @@ function drawObject(o, cx, cy) {
 function drawSwimmer(e, cx, cy) {
   const x = Math.round(e.x) - cx;
   const y = Math.round(e.y + Math.sin(time * 3) * 0.8) - cy - 3;
-  ctx.globalAlpha = 0.45;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * 0.45;
   ellipse(ctx, x, y, 7 + Math.sin(time * 4), 2.5, PAL.foam);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
   const carry = e === player && carrying();
   // The far arm in side views passes behind the head.
   const arms = e.sprinting ? [[-1, e.stroke % 1], [1, (e.stroke + 0.5) % 1]].filter(([, p]) => p < 0.5) : [];
@@ -3830,9 +3947,9 @@ function drawSwimmer(e, cx, cy) {
   for (const [side, p] of arms) if (behind(side)) drawStrokeArm(e, x, y, side, p * 2);
   if (carry) drawHeldEgg(x, y - 14);
   ctx.drawImage(charSprite(e.look, e.dir, e.frame % 2, carry), 0, 0, 16, 14, x - 8, y - 14, 16, 14);
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = alpha * 0.8;
   rect(ctx, x - 5, y - 1, 10, 1, PAL.foam);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
   for (const [side, p] of arms) if (!behind(side)) drawStrokeArm(e, x, y, side, p * 2);
 }
 
@@ -3844,7 +3961,18 @@ function drawStrokeArm(e, x, y, side, u) {
   rect(ctx, x + hx - 1, y + hy - 1, 2, 2, e.look.skin || PAL.skin);
 }
 
+// In the invisible cloak the player is only a faint shimmer.
+// How much of the player still shows through the veil cloak.
+const shimmer = () => 0.3 + 0.12 * Math.sin(time * 3);
+
 function drawEntity(e, cx, cy, lift = 0) {
+  if (e !== player || !unseen()) return drawBody(e, cx, cy, lift);
+  ctx.globalAlpha = shimmer();
+  drawBody(e, cx, cy, lift);
+  ctx.globalAlpha = 1;
+}
+
+function drawBody(e, cx, cy, lift) {
   // on the orca's back the player is drawn along with it
   if (e === player && pal.surf && !hop) return;
   if (e.swimming && inWater(e.x, e.y)) return drawSwimmer(e, cx, cy);
@@ -3856,9 +3984,14 @@ function drawEntity(e, cx, cy, lift = 0) {
   const run = e.running && !hop;
   const climb = e === player && hop?.climb && !carry;
   const pat = e === player && !carry && !run && !climb && patting(e);
+  // what's in hand still shows under the veil cloak
+  const faded = ctx.globalAlpha;
+  const held = e === player && unseen() ? 1 : faded;
+  ctx.globalAlpha = held;
   if (item) drawCarriedItem(item, x, top);
   else if (carry) drawHeldEgg(x, top);
   drawHeldTool(e, x, top, true);
+  ctx.globalAlpha = faded;
   const spr = charSprite(e.look, e.dir, e.jumpT >= 0 ? 1 : e.frame, carry, run, climb, pat);
   if (e.craft && e.craft.atAnvil) {
     // leave out the hanging right arm; drawSmithHammer draws it swinging
@@ -3868,7 +4001,9 @@ function drawEntity(e, cx, cy, lift = 0) {
   } else {
     ctx.drawImage(spr, x - 8, top);
   }
+  ctx.globalAlpha = held;
   drawHeldTool(e, x, top, false);
+  ctx.globalAlpha = faded;
   drawSmithHammer(e, x, top);
   if (climb) drawClimbArms(e, x, top);
   if (pat) drawPatArm(e, x, top);
@@ -3947,7 +4082,10 @@ function flightLook(f) {
   return { pose, face, view, fr: flySet(f.dragon)[view][pose?.glide ? 1 : Math.floor(f.flap) % 4] };
 }
 
-// Dragon, rider and anything carried, about the dragon's body centre.
+// Where a passenger sits from the rider's seat, by which way the rider is seen.
+const BACK_SEAT = { right: [-7, -1], left: [7, -1], down: [0, -7], up: [0, 7] };
+
+// Dragon, rider, passenger and anything carried, about the dragon's body centre.
 function paintFlight(g, { view, fr }) {
   g.drawImage(fr.under, -36 - FLY_PAD, -29 - FLY_PAD);
   const carry = carrying();
@@ -3955,7 +4093,15 @@ function paintFlight(g, { view, fr }) {
   // on anything but straight toward or away the rider is seen side on
   const side = view === 'right' || view.endsWith('e') ? 'right' : view === 'left' || view.endsWith('w') ? 'left' : view;
   const rider = charSprite(player.look, side, 0, carry);
+  const back = riding(passenger) && charSprite(passenger.look, side, 0, false);
+  const [bx, by] = BACK_SEAT[side];
+  // flying away from the eye the one behind is the nearer, so drawn over the rider
+  if (back && side !== 'up') g.drawImage(back, 0, 0, 16, 15, fr.seat[0] - 44 + bx, fr.seat[1] - 41 + by, 16, 15);
+  const alpha = g.globalAlpha;
+  if (unseen()) g.globalAlpha = alpha * shimmer();
   g.drawImage(rider, 0, 0, 16, 15, fr.seat[0] - 44, fr.seat[1] - 41, 16, 15);
+  g.globalAlpha = alpha;
+  if (back && side === 'up') g.drawImage(back, 0, 0, 16, 15, fr.seat[0] - 44 + bx, fr.seat[1] - 41 + by, 16, 15);
   if (fr.over) g.drawImage(fr.over, -36 - FLY_PAD, -29 - FLY_PAD);
 }
 
@@ -4201,7 +4347,7 @@ function drawWorld(cx, cy) {
   drawShootingLine(cx, cy);
 
   const visible = objects.filter((o) => !o.hidden && o.x > cx - 90 && o.x < cx + viewW + 90 && o.y > cy - 10 && o.y < cy + viewH + 120);
-  const walkers = entities.filter((e) => !e.flying);
+  const walkers = entities.filter((e) => !e.flying && !riding(e));
   for (const o of visible) if (SPR[o.key].flat) drawObject(o, cx, cy);
   for (const o of visible) {
     const sh = SPR[o.key].shadow;
@@ -4298,15 +4444,17 @@ function render() {
   if (indoors) maskRoom(cx, cy);
 
   for (const n of npcs) {
-    const seen = sameSpace(n) && !aloft() && !deep.on && worldScale() === 1;
+    const aboard = riding(n);
+    const seen = aboard || (sameSpace(n) && !aloft() && !deep.on && worldScale() === 1);
     if (n.bubble) n.bubble.hidden = !seen;
     if (!seen) continue;
+    const [hx, hy] = aboard ? passengerHead() : [n.x, n.y - 24];
     if (n.talkT > 0) {
-      n.bubble.style.left = `${(Math.round(n.x) - cx) * zoom}px`;
-      n.bubble.style.top = `${(Math.round(n.y) - cy - 24) * zoom}px`;
+      n.bubble.style.left = `${(Math.round(hx) - cx) * zoom}px`;
+      n.bubble.style.top = `${(Math.round(hy) - cy) * zoom}px`;
     } else if (n.emoteT > 0) {
-      drawEmote(n, cx, cy);
-    } else if (!player.flying && Math.hypot(player.x - n.x, player.y - n.y) < 36) {
+      drawEmote(n, cx, cy, aboard ? n.y - hy - 6 : 30);
+    } else if (!player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 36) {
       drawTalkHint(n, cx, cy);
     }
   }
@@ -4620,7 +4768,7 @@ window.addEventListener('pointerdown', () => Sfx.init());
 
 window.addEventListener('keydown', (e) => {
   Sfx.init();
-  if (!started || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || bagOpen || noteOpen || pileOpen || lurePickOpen || (flight && flight.warp) || document.activeElement === chatInput) return;
+  if (!started || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || bagOpen || noteOpen || pileOpen || lurePickOpen || dyePickOpen || (flight && flight.warp) || document.activeElement === chatInput) return;
   if ((hotbarEl.contains(document.activeElement) || packEl.contains(document.activeElement)) && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
   if (e.code === 'Enter' || e.code === 'NumpadEnter') {
     e.preventDefault();
@@ -4665,6 +4813,7 @@ function pressKey(code, shift) {
   if (code === 'KeyM') toggleMap(true);
   if (code === 'KeyJ') toggleJournal(true);
   if (code === 'KeyE') toggleBag(true);
+  if (code === 'KeyI') toggleVeil();
   if (code === 'KeyB' && canLowerBell()) lowerBell();
   else if (code === 'KeyB' && has('backpack')) toggleTray();
   if (code === 'KeyL') toggleFishLog(true);

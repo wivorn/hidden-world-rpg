@@ -2,11 +2,15 @@
 
 // `worn` things are carried about the person and take no backpack slot. `tool`s are the ones F swings, shoots, casts
 // or lights; they live on the hotbar and take no backpack slot either.
-// `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time.
+// `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
+// one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
 const ITEMS = {
-  furCoat: { name: 'Thick fur coat', worn: true, outfit: true },
-  fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true },
+  furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
+  fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
+  woolCloak: { name: 'Traveller\'s cloak', worn: true, outfit: true },
+  veilCloak: { name: 'Invisible cloak', worn: true, outfit: true },
   backpack: { name: 'Backpack', worn: true },
+  boots: { name: 'Pair of leather boots', worn: true, plural: 'pairs of leather boots' },
   toolBelt: { name: 'Tool belt', worn: true, slots: 2 },
   satchel: { name: 'Travel satchel', worn: true, slots: 2 },
   pouch: { name: 'Hunter\'s pouch', worn: true, slots: 2, plural: 'hunter\'s pouches' },
@@ -55,6 +59,8 @@ const ITEMS = {
   arcticChar: { name: 'Arctic char', stack: true },
   frostPike: { name: 'Frost pike', stack: true },
   glacierSturgeon: { name: 'Glacier sturgeon', stack: true },
+  runeCarp: { name: 'Rune carp', stack: true },
+  veilfish: { name: 'Veilfish', stack: true },
   featherLure: { name: 'Feather lure', stack: true, worn: true, plural: 'feather lures' },
   spinner: { name: 'Silver spinner', stack: true, worn: true, plural: 'silver spinners' },
   glowLure: { name: 'Glow lure', stack: true, worn: true, plural: 'glow lures' },
@@ -97,6 +103,48 @@ const ITEMS = {
   hoe: { name: 'Hoe', tool: true },
   wateringCan: { name: 'Watering can', tool: true },
 };
+// Furred beasts leave a pelt besides their meat and hides, by their look, and the seamstress sews `n` of them into a
+// cloak in the fur's colours: `body`, `dark` and the `trim` at collar, toggles and hem, with `mark` the pelt's own
+// markings. A `warm` cloak keeps out the frozen isle's cold. `where` is her hint for finding the beast. White fox
+// comes before red so that "white fox cloak" doesn't stop at the "fox".
+const FURS = {
+  arcticFox: {
+    pelt: 'arcticPelt', peltName: 'Arctic fox pelt', cloak: 'snowCloak', name: 'White fox cloak', words: 'white|arctic|snow\\w*', n: 2, price: 450, warm: true,
+    body: '#eef0f6', dark: '#b4bccc', trim: '#ffffff', mark: '#c8d0dc',
+    note: 'Arctic fox fur, white as snow. Warm enough for the frozen isle.',
+    where: 'Arctic foxes live on the frozen isle. You\'ll need to wrap up warm to hunt them!',
+  },
+  fox: {
+    pelt: 'foxPelt', peltName: 'Fox pelt', cloak: 'foxCloak', name: 'Red fox cloak', words: 'red|fox(es)?', n: 2, price: 280,
+    body: '#c8562a', dark: '#8a3418', trim: '#f4e6d0', mark: '#f4e6d0',
+    note: 'Fox fur, red as autumn leaves. Grand to look at, though no match for the frozen isle.',
+    where: 'Red foxes hunt mice in the snowy valley north of the village. Quick, mind. A bow helps.',
+  },
+  wolf: {
+    pelt: 'wolfPelt', peltName: 'Wolf pelt', cloak: 'wolfCloak', name: 'Wolf fur cloak', words: 'gr[ae]y|wol(f|ves)', n: 2, price: 400, warm: true,
+    body: '#7a8088', dark: '#4e545c', trim: '#d0d4da', mark: '#4e545c',
+    note: 'Thick grey wolf fur. Warm enough for the frozen isle.',
+    where: 'Wolves come out at night, in the snowy valley and on the frozen isle. They run before you get close, so take a bow.',
+  },
+  badger: {
+    pelt: 'badgerPelt', peltName: 'Badger pelt', cloak: 'badgerCloak', name: 'Badger cloak', words: 'black|badgers?', n: 2, price: 260,
+    body: '#33302e', dark: '#1c1a19', trim: '#f0ece4', mark: '#f0ece4',
+    note: 'Black badger fur with a white stripe. Very smart. Not warm enough for the frozen isle.',
+    where: 'Badgers snuffle about the western woods at night.',
+  },
+  rabbit: {
+    pelt: 'rabbitPelt', peltName: 'Rabbit pelt', cloak: 'rabbitCloak', name: 'Rabbit fur cloak', words: 'brown|tan|rabbits?|bunn(y|ies)', n: 3, price: 160,
+    body: '#b89870', dark: '#8a6e4e', trim: '#f2e8d6', mark: '#8a6e4e',
+    note: 'Soft light brown rabbit fur. Cosy, but no match for the frozen isle.',
+    where: 'Rabbits hop about the meadows east of the village.',
+  },
+};
+for (const f of Object.values(FURS)) {
+  ITEMS[f.pelt] = { name: f.peltName, stack: true, plural: `${f.peltName.toLowerCase()}s` };
+  ITEMS[f.cloak] = { name: f.name, worn: true, outfit: true, ...(f.warm && { keeps: 'cold' }) };
+  COATS[f.cloak] = { id: f.cloak, body: f.body, dark: f.dark, trim: f.trim, fur: true };
+}
+
 // The hotbar's order. Arrows show as a count on the bow.
 const TOOLS = ['axe', 'pickaxe', 'hoe', 'sword', 'spear', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
@@ -189,8 +237,19 @@ const RECIPES = [
     start: 'A vest full of pockets? A hide for the outside, wool for the lining. Arms up...',
     done: 'Pockets everywhere! Room for two more things, and the vest itself takes none.',
   },
+  // ahead of the traveller's cloak, which answers to any old cloak
   {
-    item: 'furCoat', maker: 'seamstress', words: /\b(fur ?coats?|coats?|furs?|parkas?|cloaks?)\b/, time: 3, needs: { hide: 4, wool: 2 },
+    item: 'veilCloak', maker: 'seamstress', words: /\b(invisib\w*|veil\w*|unseen|vanish\w*|sneak\w*|stealth\w*|see[ -]?through)\b/, time: 3.4, needs: { veilfish: 1, wool: 2, string: 1 },
+    start: 'A veilfish! Look, my fingers go see-through just holding it. Its skin outside, wool inside, and every stitch by feel...',
+    done: 'There. Where did it... ah, there it is. Put it on and the beasts of the wild won\'t see you coming, dear.',
+  },
+  {
+    item: 'woolCloak', maker: 'seamstress', words: /\b(cloaks?|capes?|mantles?)\b/, time: 2.4, needs: { wool: 3, string: 1 },
+    start: 'A good wool cloak for the road. Three tufts, a string for the clasp...',
+    done: 'Warm as toast on a chilly night. Mind, it\'s no fur coat. It won\'t keep out the frozen isle.',
+  },
+  {
+    item: 'furCoat', maker: 'seamstress', words: /\b(fur ?coats?|coats?|furs?|parkas?)\b/, time: 3, needs: { hide: 4, wool: 2 },
     start: 'A fur coat for the frozen isle? Four hides and a wool lining. Hold still while I measure you...',
     done: 'Warm as a bear! Put it on before you land on the ice. Open your equipments (E) and wear it.',
   },
@@ -198,6 +257,11 @@ const RECIPES = [
     item: 'fireJacket', maker: 'seamstress', words: /\b(fire[ -]?proof|jackets?)\b/, time: 3, needs: { eel: 2, wool: 2 },
     start: 'Fire eel skin! Nothing burns it. Wool underneath so it doesn\'t scald you. Let me stitch...',
     done: 'There, fireproof from collar to hem. Wear it on the volcano and the heat won\'t touch you.',
+  },
+  {
+    item: 'boots', maker: 'tanner', words: /\b(boots?|shoes?)\b/, time: 2.4, needs: { hide: 2, string: 1 },
+    start: 'Boots? Two hides, soled double, laced with string. Let me see your feet...',
+    done: 'Soft as a cat\'s paw and twice as quick. You\'ll get about a good deal faster on land.',
   },
   {
     item: 'saddle', maker: 'tanner', words: /\bsaddles?\b/, time: 2.8, needs: { hide: 3 },
@@ -210,6 +274,12 @@ const RECIPES = [
     done: 'Your own tent! Choose it on the hotbar and press F to pitch it, and F again by it to pack it up. Nap in it by day and you wake at nightfall, by night and you wake at dawn.',
   },
 ];
+
+RECIPES.splice(RECIPES.findIndex((r) => r.item === 'woolCloak'), 0, ...Object.values(FURS).map((f) => ({
+  item: f.cloak, maker: 'seamstress', words: new RegExp(`\\b(${f.words})\\b[\\w' ]*\\b(cloaks?|capes?)\\b`), time: 3, needs: { [f.pelt]: f.n, string: 1 },
+  start: `${f.n === 2 ? 'Two' : 'Three'} lovely pelts! Fur outside, a string for the clasp. Turn round, dear, let me pin the shoulders...`,
+  done: `There! A ${f.name.toLowerCase()}. ${f.warm ? 'Thick enough for the frozen isle, that.' : 'Mind, it\'s for looking fine, not for the frozen isle.'} Open your equipments (E) and wear it.`,
+})));
 
 // What the smith can make of a tool you have. Each tier adds a blow's worth to every swing and swings faster:
 // fewer chops to fell a tree, fewer strikes to crack ore or bring down game.
@@ -581,18 +651,20 @@ function askCraft(n, text) {
     return true;
   }
   if (r && MADE_AT[r.maker] && r.maker !== n.look.id) {
-    npcSay(n, `A ${ITEMS[r.item].name.toLowerCase()}? ${MADE_AT[r.maker]}`);
+    const asked = ITEMS[r.item].name.toLowerCase();
+    npcSay(n, `${/^[aeiou]/.test(asked) ? 'An' : 'A'} ${asked}? ${MADE_AT[r.maker]}`);
     return true;
   }
   if (!r || r.maker !== n.look.id) return false;
   if (r.batch) r = batchOf(r, text);
   const name = (r.tier ? tierName(r.item, r.tier) : ITEMS[r.item].name).toLowerCase();
   const needs = Object.entries(r.needs || {});
-  const short = Object.fromEntries(needs.filter(([id, k]) => (bag[id] || 0) < k).map(([id, k]) => [id, k - (bag[id] || 0)]));
+  const short = Object.fromEntries(needs.filter(([id, k]) => haveOf(id) < k).map(([id, k]) => [id, k - haveOf(id)]));
   const shortN = Object.keys(short).length;
-  const what = r.count ? `${r.count} ${ITEMS[r.item].plural}` : `a ${name}`;
+  const what = r.count ? `${r.count} ${ITEMS[r.item].plural}` : `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
+  const dye = dyeIn(text);
   // handing over every last piece of a material frees up its slot
-  const freed = needs.filter(([id, k]) => bag[id] === k).length;
+  const freed = freedBy(r.needs, dye);
   if (n.craft) npcSay(n, 'Patience! I\'m working on it.');
   else if (r.tier && !has(r.item)) npcSay(n, r.item === 'bow' ? 'Bring me a bow to work on, {lad}. The smith makes one from 1 wood and 1 string.' : `Bring me ${TOOL_TIERS[r.item][0].toLowerCase() === 'axe' ? 'an' : 'a'} ${TOOL_TIERS[r.item][0].toLowerCase()} to work on first, {lad}.`);
   else if (r.tier && tierOf(r.item) >= r.tier) npcSay(n, tierOf(r.item) === maxTier(r.item) ? `That ${toolName(r.item).toLowerCase()} is as good as they get. Nothing more I can do for it!` : `That's a ${toolName(r.item).toLowerCase()} already. Want it a ${tierName(r.item, tierOf(r.item) + 1).toLowerCase()}? Ask me for one.`);
@@ -603,22 +675,24 @@ function askCraft(n, text) {
   else if (needs.length && r.maker === 'smith' && !has('axe')) npcSay(n, `A ${name}? All in good time, {lad}. Start with an axe.`);
   else if (shortN) {
     let hint = short.iron && !has('iron') ? ` ${ironHint(n)}` : '';
-    if (short.string && !has('string')) hint += ' String comes from the weaver. She spins it from wool.';
+    if (short.string && !haveOf('string')) hint += ' String comes from the weaver. She spins it from wool, in any colour you like.';
     if (short.wool && !has('wool')) hint += ' Wool? Give the sheep a pat, they shed a tuft now and then.';
     if (short.feather && !has('feather')) hint += ' Feathers? Chase the hens round the farmyard. Now and then one drops when they flap off.';
     if (short.stone && !has('stone')) hint += ' Stones lie about on the grass and the beaches.';
     if (short.wood && !has('wood')) hint += ' Wood? Take an axe to a tree. Press F facing one to chop.';
     if (short.hide && !has('hide')) hint += ' Deer and boar give hides. The south woods are full of them.';
     if (short.eel && !has('eel')) hint += ' Fire eels live in the hot sea round the fire mountain, and in the hot spring up the east stairs from the square.';
+    for (const f of Object.values(FURS)) if (short[f.pelt] && !has(f.pelt)) hint += ` ${f.where}`;
+    if (short.veilfish && !has('veilfish')) hint += ' Veilfish only swim round the ancient ruin, inside its reefs. They\'re hard to spot and harder to hook. Take your best lure.';
     if (shortN === needs.length) npcSay(n, `${what[0].toUpperCase()}${what.slice(1)}? Get me ${listNeeds(r.needs)} and I'll make you ${r.count ? 'some' : 'one'}.${hint}`);
     else npcSay(n, `${what[0].toUpperCase()}${what.slice(1)} takes ${listNeeds(r.needs)}. You're still short ${listNeeds(short)}.${hint}`);
   }
   else if (inPack(r.item) && held().length - freed >= packSize() && !has(r.item)) npcSay(n, 'Your pack\'s full, {lad}. Drop something first.');
   else {
-    for (const [id, k] of needs) bag[id] -= k;
+    const yarn = spend(r.needs, dye);
     if (needs.length) renderInventory();
     npcSay(n, r.start || `${listNeeds(r.needs)}, that'll do. One ${name}, coming up!`);
-    startCraft(n, r);
+    startCraft(n, r, yarn);
   }
   return true;
 }
@@ -630,7 +704,7 @@ const COUNT_WORDS = { one: 1, two: 2, pair: 2, couple: 2, three: 3, four: 4, fiv
 function batchOf(r, text) {
   const words = text.toLowerCase();
   const said = words.match(/\b(\d+|one|two|pair|couple|three|four|five|six)\b/);
-  const afford = Math.min(...Object.entries(r.needs).map(([id, k]) => Math.floor((bag[id] || 0) / k)));
+  const afford = Math.min(...Object.entries(r.needs).map(([id, k]) => Math.floor(haveOf(id) / k)));
   let k = said ? Number(said[1]) || COUNT_WORDS[said[1]] : r.words.exec(words)[0].endsWith('s') ? afford : 1;
   k = Math.max(1, Math.min(r.batch, k));
   if (k === 1) return r;
@@ -638,23 +712,25 @@ function batchOf(r, text) {
   return { ...r, needs, count: k, time: r.time + k * 0.4, done: r.doneMany(k) };
 }
 
-// The weaver spins whatever wool the player brings into string, one length per wool.
-function spinWool(n) {
+// The weaver spins whatever wool the player brings into string, one length per wool, in the colour they pick
+// (see askDye); named in the asking, as in "spin me red string", she needs no picking.
+function spinWool(n, text = '') {
   if (n.look.id !== 'weaver' || !has('wool')) return false;
-  const k = bag.wool;
-  bag.wool = 0;
-  give('string', k);
-  npcSay(n, k === 1
-    ? 'Ooh, lovely wool! A twist here, a twist there... One length of string for you. Just right for a bowstring!'
-    : `Ooh, lovely wool! A twist here, a twist there... ${k} lengths of string for you. Just right for bowstrings!`);
   faceToward(n, player.x - n.x, player.y - n.y);
-  popIcon('string', player.x, player.y - 30);
-  Sfx.reward();
+  const dye = dyeIn(text) || STRINGS.find((s) => new RegExp(`\\b(${DYES[s].words})\\b`).test(text.toLowerCase()) && s !== 'string');
+  if (dye) {
+    dyeFor = n;
+    spinIn(dye);
+    return true;
+  }
+  npcSay(n, 'Ooh, lovely wool! Plain, or shall I dye it first? Pick a pot, dear.');
+  askDye(n);
   return true;
 }
 
-function startCraft(n, r) {
-  n.craft = { r, t: 0, next: 0.6 };
+// `yarn` is the colour of the string handed over for it, if any, for the stitching.
+function startCraft(n, r, yarn) {
+  n.craft = { r, t: 0, next: 0.6, yarn };
   n.stuck = 0;
 }
 
@@ -753,6 +829,7 @@ function updateCraft(n, dt) {
   n.craft = null;
   if (c.r.tier) setTier(c.r.item, c.r.tier);
   else give(c.r.item, c.r.count || 1);
+  if (c.yarn) stitch(c.r.item, c.yarn);
   if (c.r.item === 'arrow') stats.fletched++;
   if (ITEMS[c.r.item].slots) toast('UPGRADE', `Backpack: ${packSize()} slots`);
   npcSay(n, c.r.done);
@@ -1116,7 +1193,7 @@ function reelIn(f) {
 
 // The big ones fight: `taps` presses of F fill the bar, which slips back once you pause for FIGHT_REST seconds, and
 // `time` is how long it stays on the hook.
-const FIGHT = { cod: { taps: 8, time: 3.5 }, salmon: { taps: 9, time: 3.5 }, eel: { taps: 10, time: 3.5 }, anglerfish: { taps: 11, time: 4 }, emberKoi: { taps: 11, time: 4 }, frostPike: { taps: 10, time: 3.5 }, glacierSturgeon: { taps: 15, time: 5 }, goldenFish: { taps: 12, time: 4 } };
+const FIGHT = { cod: { taps: 8, time: 3.5 }, salmon: { taps: 9, time: 3.5 }, eel: { taps: 10, time: 3.5 }, anglerfish: { taps: 11, time: 4 }, emberKoi: { taps: 11, time: 4 }, frostPike: { taps: 10, time: 3.5 }, glacierSturgeon: { taps: 15, time: 5 }, veilfish: { taps: 10, time: 3.5 }, goldenFish: { taps: 12, time: 4 } };
 const FIGHT_SLIP = 0.25;
 const FIGHT_REST = 0.35;
 
@@ -1365,7 +1442,7 @@ function eat(id) {
 // ---------- cooking ----------
 
 // Raw food held over a fire turns into a hot meal; eating one puts a spring in your step for `MEALS` seconds.
-const GRILLED = ['fish', 'mackerel', 'pufferfish', 'cod', 'trout', 'salmon', 'eel', 'cavefish', 'anglerfish', 'emberKoi', 'crystalFish', 'arcticChar', 'frostPike'];
+const GRILLED = ['fish', 'mackerel', 'pufferfish', 'cod', 'trout', 'salmon', 'eel', 'cavefish', 'anglerfish', 'emberKoi', 'crystalFish', 'arcticChar', 'frostPike', 'runeCarp'];
 const COOKS = { ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])), apple: 'bakedApple', meat: 'roast' };
 const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
 const MEALS = { grilledFish: 90, bakedApple: 45, roast: 150, bread: 60, honeyCake: 120 };
@@ -1820,10 +1897,11 @@ function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + 
   const by = Math.round(top + ty + (ry - top - ty) * u - Math.sin(u * Math.PI) * 10) + (u === 1 ? dip : 0);
   const mx = (x + tx + bx) / 2;
   const my = (top + ty + by) / 2 + (u === 1 ? 4 : 0);
-  ctx.globalAlpha = 0.8;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * 0.8;
   line(ctx, x + tx, top + ty, Math.round(mx), Math.round(my), '#e8e0c8');
   line(ctx, Math.round(mx), Math.round(my), bx, by - 1, '#e8e0c8');
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
   rect(ctx, bx - 1, by - 2, 2, 1, '#c8322a');
   rect(ctx, bx - 1, by - 1, 2, 1, '#f6e7c1');
 }

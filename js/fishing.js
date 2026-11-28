@@ -17,6 +17,8 @@ const FISH = {
   arcticChar: { zone: 'ice', rarity: 'common', size: [30, 60], where: 'Through a hole in a frozen lake' },
   frostPike: { zone: 'ice', rarity: 'uncommon', size: [60, 120], where: 'Under the lake ice, now and then' },
   glacierSturgeon: { zone: 'ice', rarity: 'legendary', size: [150, 290], where: 'Deep under the lake ice, once in a long while' },
+  runeCarp: { zone: 'ruin', rarity: 'common', size: [30, 64], where: 'Inside the reefs round the ancient ruin' },
+  veilfish: { zone: 'ruin', rarity: 'rare', size: [26, 52], where: 'Inside the ruin\'s reefs, very rarely. Its skin makes an invisible cloak' },
   goldenFish: { zone: 'any', rarity: 'legendary', size: [30, 48], where: 'Anywhere at all, once in a long while' },
 };
 const FISH_IDS = Object.keys(FISH);
@@ -45,6 +47,9 @@ function fishZone(x, y) {
   if (inland[ty * MAP_W + tx]) return 'lake';
   const v = ISLANDS.find((i) => i.id === 'volcano');
   if (Math.hypot((tx - v.x) / (v.rx + 16), (ty - v.y) / (v.ry + 14)) < 1) return 'volcano';
+  const r = isle('ruin');
+  const outer = REEF_RINGS[REEF_RINGS.length - 1].grow;
+  if (Math.hypot((tx - r.x) / (r.rx + outer[0]), (ty - r.y) / (r.ry + outer[1])) < 1) return 'ruin';
   return seaDist[ty * MAP_W + tx] >= 7 ? 'deep' : 'shallows';
 }
 
@@ -165,6 +170,8 @@ const FISHER_SAYS = {
   arcticChar: 'An arctic char! You fished through the ice? Look at that red belly. Best eating there is, in the cold months.',
   frostPike: 'A frost pike! Look at the teeth on it. They lurk under the ice all winter, waiting for something to swim by.',
   glacierSturgeon: 'Is that... the glacier sturgeon? My grandfather swore it was real, older than the ice itself. And you pulled it up through a hole!',
+  runeCarp: 'A rune carp, from the ruin? Look at its scales, marked like the old stones. Some say they\'ve swum round that isle since the towers stood.',
+  veilfish: 'Where\'s... oh! It\'s right there in your hand, I just can\'t see it. A veilfish! Take that to the seamstress. Its skin makes a cloak nobody can see.',
   goldenFish: 'By Odin\'s beard... a GOLDEN FISH! Forty winters I\'ve fished and never landed one. The merchant would pay a fortune for that.',
 };
 
@@ -198,6 +205,8 @@ function fisherTip() {
     arcticChar: 'The lake on the frozen isle is iced over, but there\'s fish under it. Chop a hole with your pickaxe and drop a line in.',
     frostPike: 'Under the frozen isle\'s lake ice there are pike, long as your arm. A spinner tempts them. Hold on tight!',
     glacierSturgeon: 'There\'s a tale of a sturgeon under the frozen isle\'s lake, longer than a longship\'s oar. It almost never bites, and when it does it pulls like a troll. Keep at it.',
+    runeCarp: 'Inside the reefs round the ancient ruin the water\'s still as glass, and there are carp in it with runes on their scales.',
+    veilfish: 'Among the rune carp at the ruin swims a fish you can see right through: the veilfish. A glow lure helps. Its skin makes an invisible cloak!',
     goldenFish: 'Every so often there\'s a golden fish, anywhere at all. The merchant sells a golden lure that tempts them.',
   }[id];
 }

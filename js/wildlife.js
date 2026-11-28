@@ -1,5 +1,5 @@
-// Wild animals: deer, boar, rabbits and the desert's javelinas to hunt for meat, foxes, goats, frogs and penguins that
-// just live here, and the snakes of the jungle maze and scorpions of the dunes that lie in wait. Hedgehogs, badgers,
+// Wild animals: deer, boar, rabbits, foxes and the desert's javelinas to hunt for meat (and foxes for their pelts, see
+// FURS), goats, frogs and penguins that just live here, and the snakes of the jungle maze and scorpions of the dunes that lie in wait. Hedgehogs, badgers,
 // wolves, owls and bats only come out at night.
 
 // `hp`, `meat` and `hide` only for game animals; the bigger the beast, the more hides. Speeds in px/s; `shy` is how close the player can get before it bolts,
@@ -9,7 +9,7 @@ const WILD = {
   deer: { name: 'deer', hp: 2, meat: 2, hide: 2, walk: 20, run: 100, shy: 72, alert: 120, range: 64, box: 10, tiles: [T.GRASS, T.DIRT], call: 'snort', every: [14, 30] },
   boar: { name: 'boar', hp: 4, meat: 3, hide: 2, walk: 14, run: 70, charge: 95, shy: 0, range: 48, box: 9, tiles: [T.GRASS, T.DIRT, T.JUNGLE], call: 'grunt', every: [6, 14] },
   rabbit: { name: 'rabbit', hp: 1, meat: 1, hide: 1, walk: 28, run: 105, shy: 48, range: 40, box: 5, tiles: [T.GRASS], hops: true, pet: true },
-  fox: { name: 'fox', walk: 22, run: 90, shy: 40, watch: 90, range: 64, box: 7, tiles: [T.SNOW, T.GRASS, T.ROCK], call: 'yip', every: [16, 34], pet: true },
+  fox: { name: 'fox', hp: 2, meat: 1, walk: 22, run: 90, shy: 40, watch: 90, range: 64, box: 7, tiles: [T.SNOW, T.GRASS, T.ROCK], call: 'yip', every: [16, 34], pet: true },
   goat: { name: 'goat', walk: 12, run: 70, shy: 34, range: 44, box: 7, tiles: [T.ROCK, T.GRASS, T.SNOW], call: 'bleat', every: [10, 24] },
   frog: { name: 'frog', walk: 34, shy: 26, range: 14, box: 4, tiles: [T.GRASS, T.JUNGLE, T.SAND, T.DIRT], hops: true, call: 'croak', every: [5, 12], pet: true },
   sealion: { name: 'sea lion', hp: 2, meat: 3, hide: 3, box: 11 },
@@ -300,7 +300,7 @@ function updateAnimal(a, dt) {
   }
   ambientCall(a, dt);
   const dist = Math.hypot(player.x - a.x, player.y - a.y);
-  const near = playerAbout() && !player.swimming;
+  const near = playerAbout() && !player.swimming && !unseen();
   const shy = w.pet && !player.running ? 0 : w.shy * (player.running ? 1.4 : 1);
   if (a.state === 'petted') {
     if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 });
@@ -384,7 +384,7 @@ function updateOwl(a, dt, dist, close) {
     return;
   }
   if (close || kindOf(a.tree) !== 'tree' || a.tree.burnT !== undefined) return flyOff(a);
-  if (dist < 120) a.dir = player.x > a.x ? 'right' : 'left';
+  if (dist < 120 && !unseen()) a.dir = player.x > a.x ? 'right' : 'left';
 }
 
 function flyOff(a) {
@@ -782,7 +782,7 @@ function dropMeat(a) {
     particles.push({ type: 'dust', x: a.x + (Math.random() - 0.5) * 12, y: a.y - 4, vx: (Math.random() - 0.5) * 30, vy: -8 - Math.random() * 10, life: 0, max: 0.5 + Math.random() * 0.3 });
   }
   const w = WILD[a.kind];
-  const loot = [...Array(w.meat).fill(a.roasted ? 'roast' : 'meat'), ...Array(w.hide || 0).fill('hide')];
+  const loot = [...Array(w.meat).fill(a.roasted ? 'roast' : 'meat'), ...Array(w.hide || 0).fill('hide'), ...(FURS[a.look] ? [FURS[a.look].pelt] : [])];
   a.roasted = false;
   const n = loot.length;
   loot.forEach((item, i) => spawnDrop(item, a.x + (i - (n - 1) / 2) * 6, a.y + 2, (i - (n - 1) / 2) * 20, 6, 50));

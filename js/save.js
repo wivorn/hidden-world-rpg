@@ -85,7 +85,7 @@ function snapshot() {
     clock, dayCount, weather: weather.want,
     player: { ...spot, dir: player.dir, fedT: Math.max(0, player.fedT || 0), flight: flightSave(), sail: aboard },
     ship: { x: shipObj.x, y: shipObj.y, facing: shipObj.facing, dir: shipObj.dir },
-    bag: things, pack: packSlots, hand, outfit, stats: { ...stats }, journal,
+    bag: things, pack: packSlots, hand, outfit, stitches: { ...stitches }, dye: dyes.last, stats: { ...stats }, journal,
     npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
     flock: { asked: flockAsked, done: flockDone },
     dog: { state: dog.state, asked: dog.asked },
@@ -224,6 +224,9 @@ function restoreHotbar(s) {
 // Saves from before clothes keep their way onto the frozen isle and the volcano: whoever has already been into the
 // ice cave has a fur coat, and whoever has worked the volcano a fireproof jacket.
 function restoreOutfit(s) {
+  Object.assign(stitches, s.stitches);
+  for (const id of Object.keys(stitches)) if (COATS[id]) restitch(id);
+  if (isString(s.dye)) dyes.last = s.dye;
   if (!('outfit' in s)) {
     if (stats.caves > 0 || iceRing.some((o) => o.hidden)) bag.furCoat = 1;
     if (eggPast('warming') || stats.ore > 0 || stats.lava > 0) bag.fireJacket = 1;

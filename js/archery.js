@@ -38,7 +38,7 @@ function updateHens(dt) {
     const dx = h.x - player.x;
     const dy = h.y - player.y;
     const d = Math.hypot(dx, dy) || 1;
-    if (d < 22 && h.state !== 'flee' && !player.flying && !sail && sameSpace(h)) {
+    if (d < 22 && h.state !== 'flee' && !player.flying && !sail && !unseen() && sameSpace(h)) {
       Object.assign(h, { state: 'flee', timer: 0.9 });
       Sfx.cluck(earshot(h.x, h.y));
       if (h.featherT <= 0 && Math.random() < FEATHER_CHANCE) {
