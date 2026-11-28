@@ -659,6 +659,12 @@ body.title #toggles {
   color: #ff9a7a;
 }
 
+.trade-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
 #trade-hint {
   margin: 0;
   font-size: 7px;

@@ -90,6 +90,13 @@ const ITEMS = {
   bakedApple: { name: 'Baked apple', stack: true, plural: 'baked apples' },
   bread: { name: 'Rye bread', stack: true, plural: 'loaves of rye bread' },
   honeyCake: { name: 'Honey cake', stack: true, plural: 'honey cakes' },
+  applePie: { name: 'Apple pie', stack: true, plural: 'apple pies' },
+  berryPie: { name: 'Berry pie', stack: true, plural: 'berry pies' },
+  cherryTart: { name: 'Cherry tart', stack: true, plural: 'cherry tarts' },
+  lemonTart: { name: 'Lemon tart', stack: true, plural: 'lemon tarts' },
+  plumCake: { name: 'Plum cake', stack: true, plural: 'plum cakes' },
+  cinnamonBun: { name: 'Cinnamon bun', stack: true, plural: 'cinnamon buns' },
+  creamPuff: { name: 'Cream puff', stack: true, plural: 'cream puffs' },
   meat: { name: 'Raw meat', stack: true },
   roast: { name: 'Roast meat', stack: true },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
@@ -236,6 +243,52 @@ const RECIPES = [
     item: 'pocketVest', maker: 'seamstress', words: /\b(pocket ?vests?|vests?|waistcoats?|pockets?)\b/, time: 2.6, needs: { hide: 1, wool: 2, string: 1 },
     start: 'A vest full of pockets? A hide for the outside, wool for the lining. Arms up...',
     done: 'Pockets everywhere! Room for two more things, and the vest itself takes none.',
+  },
+  {
+    item: 'bread', maker: 'baker', words: /\b(bread|loa(f|ves)|rye)\b/, time: 2.4, needs: { wheat: 2 },
+    start: 'Wheat from your own field? I\'ll grind it down, a handful of rye, knead it well...',
+    done: 'A fresh loaf! Crust like a shield and soft as a cloud inside.',
+  },
+  {
+    item: 'cinnamonBun', maker: 'baker', words: /\b(cinnamon ?)?buns?\b/, time: 2.4, needs: { wheat: 2 },
+    start: 'Flour, butter, and a good thick line of cinnamon. Roll it up tight...',
+    done: 'A cinnamon bun, glaze still dripping. Lick your fingers after, dear.',
+  },
+  {
+    item: 'creamPuff', maker: 'baker', words: /\b(cream ?)?puffs?\b/, time: 2.2, needs: { wheat: 1 },
+    start: 'One sheaf will do for a puff. A hot oven so it rises, then all the cream I can fit...',
+    done: 'One cream puff, light as a feather! Don\'t squeeze it.',
+  },
+  {
+    item: 'honeyCake', maker: 'baker', words: /\bhoney ?cakes?\b/, time: 2.8, needs: { wheat: 3 },
+    start: 'Three sheaves, ground fine, and the last of the honey from the hives. A slow oven...',
+    done: 'Honey cake! Sticky enough to glue a longship together.',
+  },
+  // the apple and lemon ahead of the berry pie and cherry tart, which answer to any old pie or tart
+  {
+    item: 'applePie', maker: 'baker', words: /\bapple ?pies?\b/, time: 3, needs: { apple: 3, wheat: 1 },
+    start: 'Three good apples and a sheaf for the pastry! Peel, slice, a pinch of cinnamon, and a lid on top...',
+    done: 'Apple pie, hot from the oven! Mind your tongue, dear.',
+  },
+  {
+    item: 'berryPie', maker: 'baker', words: /\b(berry |berries |bramble )?pies?\b/, time: 3, needs: { berries: 3, wheat: 1 },
+    start: 'Berries! My favourite. Your wheat rolled out into a lattice on top, so they can breathe...',
+    done: 'One berry pie! It\'ll stain your chin purple, mind.',
+  },
+  {
+    item: 'lemonTart', maker: 'baker', words: /\blemon ?tarts?\b/, time: 2.6, needs: { lemon: 2, wheat: 1 },
+    start: 'Lemons? Sour as the smith first thing in the morning. A crisp wheat case, and plenty of honey to sweeten them...',
+    done: 'Lemon tart! Sharp and sweet at once. It\'ll wake you right up.',
+  },
+  {
+    item: 'cherryTart', maker: 'baker', words: /\b(cherry |cherries )?tarts?\b/, time: 2.6, needs: { cherries: 2, wheat: 1 },
+    start: 'Cherries! Stones out, the wheat pressed into a case, and in they go...',
+    done: 'A cherry tart, shiny as a ruby!',
+  },
+  {
+    item: 'plumCake', maker: 'baker', words: /\bplum ?cakes?\b/, time: 3, needs: { plum: 3, wheat: 1 },
+    start: 'Plums! Your wheat ground into a honey sponge, and the plums pressed in, cut side up...',
+    done: 'Plum cake! It keeps for days. Not that it ever lasts that long.',
   },
   // ahead of the traveller's cloak, which answers to any old cloak
   {
@@ -635,6 +688,7 @@ const MADE_AT = {
   seamstress: 'That\'s the seamstress\'s work. Her house is on the north side of the square.',
   tanner: 'That\'s the tanner\'s work. He\'s on the west road, by the forge.',
   weaver: 'That\'s the weaver\'s work. Her loom is on the north side of the square.',
+  baker: 'That\'s the baker\'s work. Follow the smell of fresh bread to her oven.',
 };
 
 // Returns true when `n` makes what was asked for and has answered.
@@ -683,6 +737,9 @@ function askCraft(n, text) {
     if (short.hide && !has('hide')) hint += ' Deer and boar give hides. The south woods are full of them.';
     if (short.eel && !has('eel')) hint += ' Fire eels live in the hot sea round the fire mountain, and in the hot spring up the east stairs from the square.';
     for (const f of Object.values(FURS)) if (short[f.pelt] && !has(f.pelt)) hint += ` ${f.where}`;
+    if (['apple', 'cherries', 'plum', 'lemon'].some((id) => short[id] && !has(id))) hint += ' Knock a fruit tree with your axe and down comes the fruit. Or plant the pips in the garden fields.';
+    if (short.berries && !has('berries')) hint += ' The best berries grow on the bushes in the forest. Cut one down and they drop.';
+    if (short.wheat && !has('wheat')) hint += ' Wheat? The gardener sells the seed. Sow it in the fields by the scarecrows and water it.';
     if (short.veilfish && !has('veilfish')) hint += ' Veilfish only swim round the ancient ruin, inside its reefs. They\'re hard to spot and harder to hook. Take your best lure.';
     if (shortN === needs.length) npcSay(n, `${what[0].toUpperCase()}${what.slice(1)}? Get me ${listNeeds(r.needs)} and I'll make you ${r.count ? 'some' : 'one'}.${hint}`);
     else npcSay(n, `${what[0].toUpperCase()}${what.slice(1)} takes ${listNeeds(r.needs)}. You're still short ${listNeeds(short)}.${hint}`);
@@ -816,6 +873,12 @@ function updateCraft(n, dt) {
           type: 'spark', x: anvil.x + (Math.random() - 0.5) * 6, y: anvil.y - 9, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 50,
           c: '#fff0a0', c2: '#ff8a2a', life: 0, max: 0.3 + Math.random() * 0.3,
         });
+      }
+    } else if (c.r.maker === 'baker') {
+      // the oven door opening and shutting: warm puffs of steam
+      Sfx.sizzle(0.5 * earshot(n.x, n.y));
+      for (let i = 0; i < 2; i++) {
+        particles.push({ type: 'steam', x: n.x + (Math.random() - 0.5) * 10, y: n.y - 16, vx: (Math.random() - 0.5) * 6, vy: -12, life: 0, max: 0.9 + Math.random() * 0.4 });
       }
     } else {
       // whittling: shavings and a soft scrape
@@ -958,7 +1021,7 @@ const TOOL_FOR = {
 // Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
 const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
 const SWUNG = new Set(Object.values(TOOL_FOR).flat());
-const EDIBLE = { apple: '#c8322a', pear: '#b5c94a', banana: '#f2d24a', pineapple: '#e8b13a', cherries: '#a01830', plum: '#5a2466', peach: '#f09a5a', orange: '#ee8a1a', lemon: '#e8d02a', berries: '#7a3fa0', coconut: '#f4efe2', grilledFish: '#c8823a', bakedApple: '#8a3a1a', bread: '#c08a4a', honeyCake: '#f2b01a', mushroom: '#5affd8', roast: '#9a4a1e', carrot: '#ee8a2a', potato: '#c8a060', turnip: '#e8dcec', cabbage: '#9ad468' };
+const EDIBLE = { apple: '#c8322a', pear: '#b5c94a', banana: '#f2d24a', pineapple: '#e8b13a', cherries: '#a01830', plum: '#5a2466', peach: '#f09a5a', orange: '#ee8a1a', lemon: '#e8d02a', berries: '#7a3fa0', coconut: '#f4efe2', grilledFish: '#c8823a', bakedApple: '#8a3a1a', bread: '#c08a4a', honeyCake: '#f2b01a', applePie: '#d8a050', berryPie: '#6a2f8a', cherryTart: '#b01c34', lemonTart: '#f0d23a', plumCake: '#6a2a6a', cinnamonBun: '#c8823a', creamPuff: '#f8f0dc', mushroom: '#5affd8', roast: '#9a4a1e', carrot: '#ee8a2a', potato: '#c8a060', turnip: '#e8dcec', cabbage: '#9ad468' };
 
 const canUseTool = () => !flight && !sail && !hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
@@ -1426,6 +1489,7 @@ function eat(id) {
     });
   }
   if (id === 'lemon') muse('Sour! My whole face just folded up.');
+  if (TREAT_SAYS[id]) muse(TREAT_SAYS[id]);
   if (id === 'mushroom') {
     player.glowT = GLOW_TIME;
     burst(player.x, player.y - 14, ['#5affd8', '#d8fff4', '#2fbfb0'], 12, 36);
@@ -1445,7 +1509,20 @@ function eat(id) {
 const GRILLED = ['fish', 'mackerel', 'pufferfish', 'cod', 'trout', 'salmon', 'eel', 'cavefish', 'anglerfish', 'emberKoi', 'crystalFish', 'arcticChar', 'frostPike', 'runeCarp'];
 const COOKS = { ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])), apple: 'bakedApple', meat: 'roast' };
 const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
-const MEALS = { grilledFish: 90, bakedApple: 45, roast: 150, bread: 60, honeyCake: 120 };
+const MEALS = {
+  grilledFish: 90, bakedApple: 45, roast: 150, bread: 60, honeyCake: 120,
+  applePie: 180, berryPie: 160, plumCake: 140, cherryTart: 100, lemonTart: 100, creamPuff: 80, cinnamonBun: 75,
+};
+// What the player says through a mouthful of the baker's sweets.
+const TREAT_SAYS = {
+  applePie: 'Warm apple and cinnamon. Just like Mum makes!',
+  berryPie: 'Mmm! I bet my chin\'s gone purple.',
+  cherryTart: 'Sweet and sharp! Careful of the... no, she got all the stones.',
+  lemonTart: 'Ooh, zingy! Much better with honey than a lemon on its own.',
+  plumCake: 'So soft! Plums and honey, all squished together.',
+  cinnamonBun: 'Sticky fingers. Worth it.',
+  creamPuff: 'Pff! Cream right up my nose.',
+};
 const COOK_TIME = 2.6;
 const FED_SPEED = 1.3;
 const fedBoost = () => (player.fedT > 0 ? FED_SPEED : 1);

@@ -389,16 +389,6 @@ function buildOven() {
   });
 }
 
-function buildSacks() {
-  return sprite(22, 14, (g) => {
-    for (const [x, y] of [[6, 7], [15, 7], [10, 4]]) {
-      ellipse(g, x, y + 2, 5, 4, '#d8c8a0');
-      rect(g, x - 2, y - 2, 4, 1, '#b8a47a');
-      px(g, x - 1, y + 2, '#b8a47a');
-    }
-  });
-}
-
 function buildLoomFrames() {
   return [5, 9, 13, 17].map((sx) => sprite(28, 34, (g) => {
     for (const x of [2, 23]) {
@@ -3759,6 +3749,67 @@ function buildHoneyCake() {
   });
 }
 
+// A round pie in its tin: a full golden lid with steam slits, or a lattice over the filling.
+function buildPie(fill, lattice) {
+  return sprite(14, 9, (g) => {
+    ellipse(g, 7, 5.5, 6.5, 3, '#8a5a2a');
+    ellipse(g, 7, 4.8, 6, 2.8, '#d8a050');
+    if (lattice) {
+      ellipse(g, 7, 4.6, 4.6, 1.9, fill);
+      for (const x of [4, 7, 10]) rect(g, x, 3, 1, 4, '#e8c07a');
+      rect(g, 3, 4, 9, 1, '#e8c07a');
+    } else {
+      ellipse(g, 7, 4.4, 5, 2.2, '#e8b866');
+      for (const x of [5, 8]) line(g, x, 3, x + 1, 5, '#a0682a');
+    }
+    px(g, 4, 3, '#f8e0a8');
+  });
+}
+
+// A little tart: a fluted pastry case and a glossy top.
+function buildTart(fill, shine, top) {
+  return sprite(11, 8, (g) => {
+    rect(g, 1, 4, 9, 3, '#c88a3a');
+    for (const x of [2, 4, 6, 8]) px(g, x, 6, '#8a5a2a');
+    ellipse(g, 5.5, 4, 4.5, 1.6, '#d8a050');
+    ellipse(g, 5.5, 3.8, 3.4, 1.1, fill);
+    if (top) top(g);
+    px(g, 4, 3, shine);
+  });
+}
+
+function buildPlumCake() {
+  return sprite(12, 10, (g) => {
+    rect(g, 1, 4, 10, 5, '#d8a050');
+    rect(g, 1, 7, 10, 1, '#c88a3a');
+    ellipse(g, 6, 4, 5, 1.5, '#e8b866');
+    for (const x of [3, 6, 9]) {
+      ellipse(g, x, 4, 1.2, 0.9, '#6a2a6a');
+      px(g, x, 4, '#e8a03a');
+    }
+    for (const [x, y] of [[2, 6], [5, 5], [8, 6], [10, 5]]) px(g, x, y, '#6a2a6a');
+  });
+}
+
+function buildCinnamonBun() {
+  return sprite(11, 9, (g) => {
+    ellipse(g, 5.5, 4.8, 4.8, 3.3, '#8a5a2a');
+    ellipse(g, 5.5, 4.4, 4.4, 3, '#d8944a');
+    for (const [x0, y0, x1, y1] of [[2, 4, 4, 2], [4, 2, 8, 3], [8, 3, 8, 6], [8, 6, 4, 6], [4, 6, 4, 4], [4, 4, 6, 4]]) line(g, x0, y0, x1, y1, '#8a4a1e');
+    for (const [x, y] of [[3, 3], [7, 2], [9, 5], [5, 7], [6, 4]]) px(g, x, y, '#fff4e0');
+  });
+}
+
+function buildCreamPuff() {
+  return sprite(11, 9, (g) => {
+    ellipse(g, 5.5, 6, 4.5, 2.4, '#c8823a');
+    ellipse(g, 5.5, 5.4, 4.2, 2, '#e8b060');
+    rect(g, 1, 4, 9, 2, '#fff8ec');
+    ellipse(g, 5.5, 3, 3.8, 1.8, '#e8b060');
+    for (const [x, y] of [[3, 2], [5, 1], [7, 2], [6, 3]]) px(g, x, y, '#ffffff');
+  });
+}
+
 function buildSailIcon() {
   return sprite(15, 13, (g) => {
     rect(g, 1, 1, 13, 2, PAL.woodDark);
@@ -4582,6 +4633,21 @@ function buildCabbage() {
   });
 }
 
+// A sheaf of wheat, bound at the waist with twine.
+function buildWheat() {
+  return sprite(11, 14, (g) => {
+    for (const [dx, top] of [[-3, 3], [0, 1], [3, 3]]) {
+      line(g, 5 + dx, top + 4, 5, 13, '#c8a040');
+      for (let y = top; y < top + 4; y++) {
+        px(g, 5 + dx - 1, y, y % 2 ? '#e8c25a' : '#c8a040');
+        px(g, 5 + dx, y, '#f4dc8a');
+      }
+      px(g, 5 + dx, top - 1, '#c8a040');
+    }
+    rect(g, 3, 9, 5, 1, '#8a5a2a');
+  });
+}
+
 // A paper packet of seeds with the crop painted on the front.
 function buildSeedPacket(crop) {
   return sprite(10, 12, (g) => {
@@ -4667,6 +4733,21 @@ function drawCrop(g, c, ripe) {
       }
       ellipse(g, mx - 4, h - 2, 2, 1.5, c.color);
       ellipse(g, mx + 4, h - 2, 2, 1.5, c.color);
+    }
+  } else if (c.shape === 'grain') {
+    // a tuft of stalks, green and bare until the ears fill out gold
+    const stalks = ripe ? [[-5, 5], [-2, 2], [1, 4], [4, 3]] : [[-4, 4], [-1, 6], [2, 4], [4, 7]];
+    for (const [i, [dx, top]] of stalks.entries()) {
+      if (ripe) {
+        line(g, mx + dx, h - 1, mx + dx, top + 4, i % 2 ? '#b8a040' : '#a89a3a');
+        rect(g, mx + dx, top, 2, 5, c.color);
+        px(g, mx + dx, top, shade(c.color, 0.35));
+        px(g, mx + dx + 1, top + 2, shade(c.color, -0.2));
+        px(g, mx + dx + 1, top - 1, shade(c.color, -0.25));
+      } else {
+        line(g, mx + dx, h - 1, mx + dx, top, i % 2 ? c.leaf : dark);
+        px(g, mx + dx + 1, top + 2, light);
+      }
     }
   } else if (c.shape === 'head') {
     for (const dx of ripe ? [-4, 4] : [-3, 3]) ellipse(g, mx + dx, h - 4, ripe ? 3 : 2.5, 2, dark);
@@ -5575,7 +5656,6 @@ function buildSprites() {
   def('shopGardener', shop('#5a8a32', seedGoods, false, ['#6a9a4a', '#8ab85e', '#4e7a36', '#36562a']));
   def('workbench', { img: buildWorkbench(), foot: { w: 26, h: 4 }, shadow: { rx: 14, ry: 2 } });
   def('oven', { img: buildOven(), foot: { w: 26, h: 7 }, shadow: { rx: 14, ry: 3 }, light: { dx: 0, dy: -8, r: 22, color: '#ff8a2a' } });
-  def('sacks', { img: buildSacks(), foot: { w: 18, h: 5 } });
   const loom = buildLoomFrames();
   def('loom', { frames: loom, foot: { w: 24, h: 4 }, pick: (t, o) => (o.active ? loom[Math.floor(t * 5) % 4] : loom[0]) });
   def('yarnBasket', { img: buildYarnBasket(), foot: { w: 14, h: 4 } });
@@ -5614,6 +5694,9 @@ function buildSprites() {
     veilfish: buildFishKind({ body: '#c6d4f0', belly: '#f4f8ff', fin: '#a2b4e0', len: 6, tall: 2.5, spots: [[6, 2], [9, 3], [11, 2]], spotColor: '#ffffff', shine: '#ffffff' }),
     featherLure: buildLureKind('feather'), spinner: buildLureKind('spinner'), glowLure: buildLureKind('glow'), goldenLure: buildLure(),
     bread: buildBread(), honeyCake: buildHoneyCake(),
+    applePie: buildPie(), berryPie: buildPie('#6a2f8a', true), plumCake: buildPlumCake(), cinnamonBun: buildCinnamonBun(), creamPuff: buildCreamPuff(),
+    cherryTart: buildTart('#b01c34', '#ff8a9a', (g) => { for (const x of [4, 7]) px(g, x, 4, '#6a0a1a'); }),
+    lemonTart: buildTart('#f0d23a', '#fff8c0', (g) => ellipse(g, 5.5, 3, 1.4, 1, '#fff8ec')),
     arrow: buildArrowIcon(), feather: buildFeather(), torch: buildTorchIcon(), gold: buildGoldNugget(), mushroom: buildGlowcapIcon(),
     lure: buildLure(), sail: buildSailIcon(), silver: buildCoin(), goldCoin: buildCoin(['#b07a1e', '#f2c94a', '#fff6c8']), copper: buildCoin(['#7a3e1c', '#c97a42', '#f4c8a0']), meat: buildMeat(false), roast: buildMeat(true),
     hide: buildHide(), satchel: buildSatchel(), pouch: buildPouch(), toolBelt: buildToolBelt(), saddle: buildSaddleIcon(),
@@ -5635,7 +5718,7 @@ function buildSprites() {
   SPR.icon.grilledFish = buildCooked(SPR.icon.fish, 'rgba(214,140,50,0.45)', true);
   SPR.icon.bakedApple = buildCooked(SPR.icon.apple, 'rgba(110,40,10,0.45)', false);
   Object.assign(SPR.icon, {
-    hoe: buildHoe(), wateringCan: buildWateringCan(), carrot: buildCarrot(), potato: buildPotato(), turnip: buildTurnip(), cabbage: buildCabbage(),
+    hoe: buildHoe(), wateringCan: buildWateringCan(), carrot: buildCarrot(), potato: buildPotato(), turnip: buildTurnip(), cabbage: buildCabbage(), wheat: buildWheat(),
     ...Object.fromEntries(Object.entries(CROPS).map(([id, c]) => [seedOf(id), c.fruit ? buildFruitSeeds(c.color, c.pip) : buildSeedPacket(c)])),
   });
   SPR.soil = [false, true].map((wet) => Array.from({ length: 16 }, (_, open) => buildSoil(wet, open)));

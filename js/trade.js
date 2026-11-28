@@ -12,7 +12,10 @@ function coinWords(c) {
 }
 
 // What Ottar pays for one of each, in copper.
-const PRICES = { fish: 8, mackerel: 20, pufferfish: 100, trout: 15, salmon: 40, cod: 30, cavefish: 40, eel: 50, anglerfish: 120, emberKoi: 120, crystalFish: 150, arcticChar: 30, frostPike: 90, glacierSturgeon: 300, runeCarp: 35, veilfish: 200, goldenFish: 250, wool: 15, iron: 40, gold: 100, mushroom: 25, meat: 30, hide: 35, ruby: 150, emerald: 150, goblet: 250, crown: 600, pearl: 120, deepPearl: 1500, seashell: 6, carrot: 10, potato: 12, turnip: 8, cabbage: 18, foxPelt: 60, arcticPelt: 90, wolfPelt: 80, badgerPelt: 55, rabbitPelt: 20 };
+const PRICES = { fish: 8, mackerel: 20, pufferfish: 100, trout: 15, salmon: 40, cod: 30, cavefish: 40, eel: 50, anglerfish: 120, emberKoi: 120, crystalFish: 150, arcticChar: 30, frostPike: 90, glacierSturgeon: 300, runeCarp: 35, veilfish: 200, goldenFish: 250, wool: 15, iron: 40, gold: 100, mushroom: 25, meat: 30, hide: 35, ruby: 150, emerald: 150, goblet: 250, crown: 600, pearl: 120, deepPearl: 1500, seashell: 6, carrot: 10, potato: 12, turnip: 8, cabbage: 18, wheat: 6, foxPelt: 60, arcticPelt: 90, wolfPelt: 80, badgerPelt: 55, rabbitPelt: 20 };
+// What the craftspeople pay for the things in their line that Ottar has no use for.
+const SHOP_PRICES = { apple: 4, pear: 4, cherries: 5, plum: 5, peach: 5, orange: 5, lemon: 5, berries: 4, wood: 4, plank: 8, string: 8, stone: 2 };
+const priceOf = (id) => PRICES[id] ?? SHOP_PRICES[id];
 const WARES = [
   { id: 'torch', price: 35, text: 'Burns six hours once lit. For caves and dark nights.' },
   { id: 'arrow', n: 10, price: 60, text: 'A bundle of ten arrows.' },
@@ -32,7 +35,8 @@ const WARES = [
 const WARE_NAMES = { sail: 'Silk sail', divingBell: 'Diving bell' };
 
 // Each craftsperson's board: what they make and from what, and once the player has had any coin, for how much. The
-// sign by their stall opens it (Space, or a click), and so does B beside them once there's coin.
+// sign by their stall opens it (Space, or a click), and so does B beside them once there's coin. Its SELL side
+// lists what they `buy` from the player, `wants` says what that is when there's none of it, and `took` thanks them.
 const coinShown = () => coins > 0 || stats.sold > 0;
 const shopWare = (id, price, text, more) => ({ id, price, text, owned: () => has(id), ...more });
 const TIER_PRICE = { bow: [120, 250, 450], tool: [0, 200, 500] };
@@ -72,6 +76,9 @@ const SHOPS = {
     hello: 'Coin, is it? Everything off my anvil is for sale.',
     sold: 'Fresh off the anvil. Use it well, {lad}.',
     bye: 'Mind the sparks on your way out.',
+    buys: ['iron', 'gold', 'stone', 'ruby', 'emerald'],
+    wants: 'Nothing for my forge. I buy iron, gold, good stone and gems.',
+    took: 'That\'ll melt down nicely. Here\'s your coin.',
   },
   tanner: {
     title: 'THE TANNERY', who: 'the tanner', emblem: 'hide',
@@ -87,6 +94,9 @@ const SHOPS = {
     hello: 'Buying, are we? Best leather on the island.',
     sold: 'Good leather, that. It\'ll outlast us both.',
     bye: 'Come back when you\'ve more coin. Or hides!',
+    buys: ['hide', 'meat', 'rabbitPelt', 'foxPelt', 'badgerPelt', 'wolfPelt', 'arcticPelt'],
+    wants: 'Nothing I can tan. I buy hides, pelts and meat.',
+    took: 'Good thick skin on that. Here\'s your coin.',
   },
   seamstress: {
     title: 'THE SEAMSTRESS', who: 'the seamstress', emblem: 'furCoat',
@@ -102,6 +112,9 @@ const SHOPS = {
     hello: 'Something warm, or something fireproof? Have a look.',
     sold: 'There you are! Open your equipments and try it on.',
     bye: 'Wear it well!',
+    buys: ['wool', 'string', 'foxPelt', 'arcticPelt'],
+    wants: 'Nothing I can sew with, dear. I buy wool, string and the finer pelts.',
+    took: 'Lovely! That\'ll line a cloak. Here\'s your coin.',
   },
   weaver: {
     title: 'THE WEAVER', who: 'the weaver', emblem: 'string',
@@ -114,17 +127,30 @@ const SHOPS = {
     hello: 'Need string, dear? I always keep a few lengths spare.',
     sold: 'There you are. Strong as a troll\'s beard.',
     bye: 'Bring me wool any time!',
+    buys: ['wool'],
+    wants: 'No wool on you, dear. That\'s all I buy.',
+    took: 'Soft as a cloud! Here\'s your coin.',
   },
   baker: {
-    title: 'THE BAKERY', who: 'the baker', emblem: 'bread', sells: true,
+    title: 'THE BAKERY', who: 'the baker', emblem: 'bread',
     wares: () => [
       { id: 'bread', price: 15, text: 'Dark and chewy. Eat it for a good long while of stamina.' },
+      { id: 'cinnamonBun', price: 20, text: 'A sticky swirl of cinnamon and honey glaze. A quick spring in your step.' },
+      { id: 'creamPuff', price: 25, text: 'Light as a cloud, full of whipped cream. Gone in one bite.' },
       { id: 'honeyCake', price: 35, text: 'Sticky and sweet. Twice the bread\'s worth of stamina.' },
+      { id: 'cherryTart', price: 30, text: 'Glossy cherries in a crisp pastry case.' },
+      { id: 'lemonTart', price: 30, text: 'Lemon curd, sweetened with honey. Sharp enough to wake you up.' },
+      { id: 'plumCake', price: 40, text: 'Honey sponge studded with plums. Keeps you going even longer than honey cake.' },
+      { id: 'berryPie', price: 45, text: 'Forest berries under a pastry lattice. The baker\'s pride.' },
+      { id: 'applePie', price: 50, text: 'Spiced apples under a golden lid. The longest stamina of anything she bakes.' },
     ],
-    browse: 'Fresh from the oven, for coin. Sell something to Ottar and come back hungry.',
+    browse: 'Everything I bake starts with wheat. Bring me some, and fruit for the pies and tarts, and I\'ll bake it for free!',
     hello: 'Fresh this morning! What\'ll it be?',
     sold: 'Mind, it\'s still warm!',
     bye: 'Come back tomorrow, there\'s always more.',
+    buys: ['wheat', 'apple', 'pear', 'cherries', 'plum', 'peach', 'orange', 'lemon', 'berries'],
+    wants: 'Nothing for my oven, dear. I buy wheat, fruit and berries.',
+    took: 'Into the next batch it goes! Here\'s your coin.',
   },
   carpenter: {
     title: 'THE CARPENTER', who: 'the carpenter', emblem: 'bow',
@@ -133,6 +159,9 @@ const SHOPS = {
     hello: 'Coin for a better bow? Fair enough.',
     sold: 'Feel that draw! Mind where you point it.',
     bye: 'Good hunting.',
+    buys: ['wood', 'plank'],
+    wants: 'Nothing for my bench. I buy wood and planks.',
+    took: 'Straight grain, that. Here\'s your coin.',
   },
   fisher: {
     title: 'THE FISHING SHACK', who: 'the fisherman', emblem: 'fish', sells: true,
@@ -144,6 +173,9 @@ const SHOPS = {
     hello: 'Lures! Feathers, spinners, glow lures. Pick your poison.',
     sold: 'Tight lines, {lad}! Choose your lure when you cast.',
     bye: 'May the fish be biting.',
+    buys: ['fish', 'trout', 'mackerel', 'cod', 'arcticChar', 'runeCarp', 'salmon', 'cavefish', 'eel', 'frostPike', 'pufferfish', 'anglerfish', 'emberKoi', 'crystalFish', 'veilfish', 'goldenFish', 'glacierSturgeon'],
+    wants: 'No fish on you. Catch me some and I\'ll buy every one.',
+    took: 'A fine catch! Here\'s your coin.',
   },
   gardener: {
     title: 'THE SEED SHOP', who: 'the gardener', emblem: 'carrot', sells: true,
@@ -152,23 +184,30 @@ const SHOPS = {
       { id: 'potatoSeed', n: 3, price: 18, text: 'Three seed potatoes. Three spuds from each plant.' },
       { id: 'turnipSeed', n: 3, price: 12, text: 'Three turnip seeds. Cheap, cheerful and quick.' },
       { id: 'cabbageSeed', n: 3, price: 25, text: 'Three cabbage seeds. One big head each, worth the wait.' },
+      { id: 'wheatSeed', n: 3, price: 15, text: 'Three wheat seeds. Three sheaves a stalk, and the baker turns them into bread and cakes.' },
       shopWare('wateringCan', 60, 'Hold it by planted soil and press F to water. Once a day grows it a step.'),
       shopWare('harvestBasket', 120, 'Wicker, strapped to your pack. Room for two more things.'),
     ],
-    browse: 'Seeds for coin, and a watering can to go with them. Sell something to Ottar first, then come see me.',
+    browse: 'Seeds for coin, and a watering can to go with them. Sell me some vegetables, or something to Ottar, and come back.',
     hello: 'Seeds, seeds! What are we growing today?',
     sold: 'Plant them in soil, water them daily, and be patient!',
     bye: 'Happy growing!',
+    buys: ['carrot', 'potato', 'turnip', 'cabbage', 'wheat', 'mushroom'],
+    wants: 'Nothing from the garden on you. I buy vegetables, wheat and glowcaps.',
+    took: 'Grown with love, I can tell! Here\'s your coin.',
   },
 };
 // The board that's open, or null while it's Ottar's; and its keeper when they're close enough to speak.
 let shopKey = null;
 let shopNpc = null;
+// whether the board shows what its keeper buys, in place of what they make
+let shopSelling = false;
 const shopOf = () => SHOPS[shopKey];
 
 function openBoard(key) {
   const n = npcs.find((q) => q.look.id === key);
   shopKey = key;
+  shopSelling = false;
   shopNpc = n && sameSpace(n) && Math.hypot(n.x - player.x, n.y - player.y) < 140 ? n : null;
   toggleTrade(true);
   if (!tradeOpen) {
@@ -287,7 +326,9 @@ const tradeEl = document.getElementById('trade');
 const tradeTitle = document.getElementById('trade-title');
 const tradeCols = tradeEl.querySelector('.trade-cols');
 const tradeSell = document.getElementById('trade-sell');
+const tradeSellTitle = document.getElementById('trade-sell-title');
 const tradeBuy = document.getElementById('trade-buy');
+const tradeMode = document.getElementById('trade-mode');
 const tradeBuyTitle = document.getElementById('trade-buy-title');
 const tradeHint = document.getElementById('trade-hint');
 const tradePurse = document.getElementById('trade-purse');
@@ -322,14 +363,20 @@ function tradeButton(label, aria, key, on, fn) {
 function renderTrade() {
   const focused = document.activeElement?.dataset?.key;
   const shop = shopOf();
+  const selling = !!shop && shopSelling;
   tradeTitle.textContent = shop ? shop.title : 'OTTAR\'S SHIP';
-  tradeSell.closest('section').hidden = !!shop;
+  tradeSell.closest('section').hidden = !!shop && !selling;
+  tradeBuy.closest('section').hidden = selling;
   tradeCols.classList.toggle('solo', !!shop);
-  tradePurse.hidden = !!shop && !coinShown();
+  tradeMode.hidden = !shop;
+  tradeMode.textContent = selling ? 'BACK' : 'SELL';
+  tradeMode.setAttribute('aria-label', selling ? `Back to what ${shop.who} makes` : `Sell things to ${shop?.who}`);
+  tradePurse.hidden = !!shop && !selling && !coinShown();
   tradePurse.replaceChildren(document.createTextNode('YOUR PURSE '), coinsEl(coins));
+  tradeSellTitle.textContent = selling ? `SELL TO ${shop.who.toUpperCase()}` : 'SELL';
   tradeBuyTitle.textContent = !shop ? 'BUY' : shop.sells ? 'FOR SALE' : coinShown() ? 'MADE HERE   ·   OR BUY FOR COIN' : 'MADE HERE';
-  tradeHint.hidden = !shop;
-  const earn = 'Sell your catch to the merchant Ottar for coin to buy things here.';
+  tradeHint.hidden = !shop || selling;
+  const earn = 'Press SELL to sell things here, or take your catch to the merchant Ottar, for coin to buy with.';
   if (shop) tradeHint.textContent = shop.sells ? (coinShown() ? '' : earn)
     : `Bring the makings and ask ${shop.who} to make it${coinShown() ? ', or buy it outright.' : `. ${earn}`}`;
   tradeHint.hidden ||= !tradeHint.textContent;
@@ -340,18 +387,23 @@ function renderTrade() {
     if (each) el.append(' EACH');
     return el;
   };
-  const sell = shop ? [] : Object.keys(PRICES).filter(has).map((id) => {
+  const buys = !shop ? Object.keys(PRICES) : selling ? shop.buys : [];
+  const sell = buys.filter(has).map((id) => {
     const li = document.createElement('li');
     const k = bag[id];
     const name = ITEMS[id].name;
-    li.append(icon(id), Object.assign(document.createElement('span'), { className: 'what', textContent: `${name} ×${k}` }), priceEl(PRICES[id], true));
-    li.append(tradeButton('SELL 1', `Sell one ${name.toLowerCase()} for ${coinWords(PRICES[id])}`, `sell1-${id}`, true, () => sellItem(id, 1)));
-    if (k > 1) li.append(tradeButton('ALL', `Sell all ${k} for ${coinWords(PRICES[id] * k)}`, `sellAll-${id}`, true, () => sellItem(id, k)));
+    const price = priceOf(id);
+    li.append(icon(id), Object.assign(document.createElement('span'), { className: 'what', textContent: `${name} ×${k}` }), priceEl(price, true));
+    li.append(tradeButton('SELL 1', `Sell one ${name.toLowerCase()} for ${coinWords(price)}`, `sell1-${id}`, true, () => sellItem(id, 1)));
+    if (k > 1) li.append(tradeButton('ALL', `Sell all ${k} for ${coinWords(price * k)}`, `sellAll-${id}`, true, () => sellItem(id, k)));
     return li;
   });
-  if (!sell.length && !shop) sell.push(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Nothing he wants. He buys fish, meat, hides, pelts, wool, iron, gold, glowcaps, pearls and treasure.' }));
+  if (!sell.length && (!shop || selling)) {
+    const none = shop ? shop.wants : 'Nothing he wants. He buys fish, meat, hides, pelts, wool, iron, gold, glowcaps, pearls and treasure.';
+    sell.push(Object.assign(document.createElement('li'), { className: 'none', textContent: none }));
+  }
   tradeSell.replaceChildren(...sell);
-  tradeBuy.replaceChildren(...(shop ? shop.wares() : WARES).map((w) => {
+  tradeBuy.replaceChildren(...(selling ? [] : shop ? shop.wares() : WARES).map((w) => {
     const li = document.createElement('li');
     const owned = w.owned?.();
     const locked = !owned && w.locked?.();
@@ -431,11 +483,13 @@ function sellItem(id, k) {
   if ((bag[id] || 0) < k || unseen()) return;
   bag[id] -= k;
   stats.sold += k;
-  pay(PRICES[id] * k);
+  pay(priceOf(id) * k);
   renderInventory();
   Sfx.coin();
-  if (id === 'goldenFish') npcSay(merchant.npc, 'A golden fish! By the gods, I\'ll hang it over my bunk!');
-  if (id === 'glacierSturgeon') npcSay(merchant.npc, 'The glacier sturgeon?! I\'ll need a bigger bunk. Sailors will come from every isle to see it!');
+  if (shopOf()) {
+    if (shopNpc) npcSay(shopNpc, shopOf().took);
+  } else if (id === 'goldenFish') npcSay(merchant.npc, 'A golden fish! By the gods, I\'ll hang it over my bunk!');
+  else if (id === 'glacierSturgeon') npcSay(merchant.npc, 'The glacier sturgeon?! I\'ll need a bigger bunk. Sailors will come from every isle to see it!');
   renderTrade();
 }
 
@@ -487,10 +541,16 @@ function toggleTrade(open = !tradeOpen, farewell = true) {
       else if (shopNpc) npcSay(shopNpc, shopOf().bye);
     }
     shopKey = shopNpc = null;
+    shopSelling = false;
   }
 }
 
 tradeClose.addEventListener('click', () => toggleTrade(false));
+tradeMode.addEventListener('click', () => {
+  shopSelling = !shopSelling;
+  renderTrade();
+  if (shopSelling && shopNpc && !unseen() && !shopOf().buys.some(has)) npcSay(shopNpc, shopOf().wants);
+});
 tradeEl.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' && !(e.code === 'KeyB' && shopKey)) return;
   e.preventDefault();

@@ -1052,8 +1052,10 @@ function react(n, { topic: heard, text, reply }) {
   playerSayT = Math.min(playerSayT, 0.01);
   if (n.fixed || n.stays) return;
   if (topic === 'follow' || topic === 'ride') n.followT = 45;
+  if (topic === 'ride') n.wantsRide = true;
   if (topic === 'stop' && n.followT > 0) {
     n.followT = 0;
+    n.wantsRide = false;
     n.home = { x: n.x, y: n.y };
   }
   if (topic === 'insult') n.fleeT = 0.7;
@@ -1096,6 +1098,7 @@ function updateReaction(n, dt) {
     n.followT -= dt;
     if (n.followT <= 0) {
       n.home = { x: n.x, y: n.y };
+      n.wantsRide = false;
       npcSay(n, 'I\'d best stay here.');
       return true;
     }
@@ -1244,15 +1247,16 @@ function mount(dragon) {
   });
 }
 
-// A villager tagging along climbs up behind the rider, and gets down again wherever the dragon lands.
+// A villager who was asked along for a ride climbs up behind the rider, and gets down again wherever the dragon lands.
 const PASSENGER_REACH = 80;
 
 function boardPassenger() {
-  const n = npcs.find((n) => n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH);
+  const n = npcs.find((n) => n.wantsRide && n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH);
   if (!n) return;
   passenger = n;
   dust(n.x, n.y);
-  Object.assign(n, { chatT: 4 + Math.random() * 3, looped: false, jumpT: -1, danceT: 0, fleeT: 0, emote: 'exclaim', emoteT: 1.8 });
+  Object.assign(n, { chatT: 6 + Math.random() * 3, looped: false, jumpT: -1, danceT: 0, fleeT: 0, emote: 'exclaim', emoteT: 1.8 });
+  npcSay(n, npcReply(n.look.id, 'takeoff'));
 }
 
 function updatePassenger(n, dt) {

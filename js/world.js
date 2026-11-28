@@ -532,7 +532,7 @@ const ROOMS = {
     name: 'the gardener\'s cottage', w: 8, h: 5,
     wall: [['window', 2], ['shelf', 6]],
     rugs: [[3, 2.6, 3, 2, '#5a8a32']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['planter', 6.4, 1.4], ['table', 6, 3.6], ['stool', 4.7, 3.4], ['sacks', 0.9, 4.7], ['sacks', 7.2, 4.7]],
+    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['planter', 6.4, 1.4], ['table', 6, 3.6], ['stool', 4.7, 3.4]],
   },
   hall: {
     name: 'the great hall', w: 16, h: 9,
@@ -548,7 +548,7 @@ const ROOMS = {
     name: 'the forge', w: 8, h: 5,
     wall: [['rack', 1.5], ['window', 4], ['rack', 6.5]],
     rugs: [],
-    furniture: [['bed', 7, 2.1], ['hearth', 4, 0.2], ['anvil', 4, 2.8], ['vat', 2.4, 4.5], ['table', 1.5, 1.6], ['barrel', 0.6, 4.6], ['sacks', 7.2, 4.7]],
+    furniture: [['bed', 7, 2.1], ['hearth', 4, 0.2], ['anvil', 4, 2.8], ['vat', 2.4, 4.5], ['table', 1.5, 1.6], ['barrel', 0.6, 4.6]],
   },
   hut: {
     name: 'the hermit\'s hut', w: 6, h: 4,
@@ -570,7 +570,7 @@ const ROOMS = {
     name: 'the seamstress\'s house', w: 8, h: 5,
     wall: [['shelf', 2], ['window', 5.5]],
     rugs: [[2.6, 2.4, 3, 2, '#b04a6e']],
-    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['dressForm', 0.8, 1.7], ['dressForm', 2, 1.7], ['table', 5, 3.9], ['stool', 3.6, 3.7], ['sacks', 0.9, 4.7]],
+    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['dressForm', 0.8, 1.7], ['dressForm', 2, 1.7], ['table', 5, 3.9], ['stool', 3.6, 3.7]],
   },
   tannery: {
     name: 'the tannery', w: 8, h: 5,
@@ -582,19 +582,19 @@ const ROOMS = {
     name: 'the bakery', w: 9, h: 5,
     wall: [['shelf', 3], ['window', 6.5]],
     rugs: [[3.2, 2.6, 3, 1.8, '#c98a3c']],
-    furniture: [['oven', 1.4, 1.5], ['table', 4.7, 3.4], ['stool', 3.3, 3.2], ['stool', 6.1, 3.2], ['bed', 8, 2.1], ['sacks', 8.1, 4.6], ['sacks', 7.1, 4.8], ['barrel', 0.6, 4.6]],
+    furniture: [['oven', 1.4, 1.5], ['table', 4.7, 3.4], ['stool', 3.3, 3.2], ['stool', 6.1, 3.2], ['bed', 8, 2.1], ['barrel', 0.6, 4.6]],
   },
   workshop: {
     name: 'the carpenter\'s workshop', w: 9, h: 5,
     wall: [['rack', 1.5], ['window', 4.5], ['shelf', 7.4]],
     rugs: [],
-    furniture: [['workbench', 4.5, 2.2], ['logPile', 1.4, 1.4], ['stool', 4.5, 3.6], ['bed', 8, 2.1], ['barrel', 0.6, 4.6], ['sacks', 8.1, 4.7]],
+    furniture: [['workbench', 4.5, 2.2], ['logPile', 1.4, 1.4], ['stool', 4.5, 3.6], ['bed', 8, 2.1], ['barrel', 0.6, 4.6]],
   },
   shepherdHouse: {
     name: 'the shepherd\'s house', w: 8, h: 5,
     wall: [['window', 2], ['shelf', 6]],
     rugs: [[2.5, 2.6, 3, 2, '#8f3b2e']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['table', 6, 3.1], ['stool', 4.7, 2.9], ['yarnBasket', 7.3, 4.6], ['sacks', 0.9, 4.7]],
+    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['table', 6, 3.1], ['stool', 4.7, 2.9], ['yarnBasket', 7.3, 4.6]],
   },
   archerHouse: {
     name: 'the archer\'s house', w: 8, h: 5,
@@ -606,13 +606,13 @@ const ROOMS = {
     name: 'the guard\'s house', w: 9, h: 5,
     wall: [['shield', 1.2], ['window', 3], ['shield', 7.5]],
     rugs: [[3, 2.6, 3, 2, '#6b4a2e']],
-    furniture: [['bed', 1, 2.1], ['bed', 2.6, 2.1], ['hearth', 5, 0.2], ['table', 7, 3.4], ['stool', 5.6, 3.2], ['barrel', 8.4, 4.6], ['sacks', 0.9, 4.7]],
+    furniture: [['bed', 1, 2.1], ['bed', 2.6, 2.1], ['hearth', 5, 0.2], ['table', 7, 3.4], ['stool', 5.6, 3.2], ['barrel', 8.4, 4.6]],
   },
   fisherHouse: {
     name: 'the fisherman\'s house', w: 8, h: 5,
     wall: [['window', 2], ['shelf', 6]],
     rugs: [[2.5, 2.6, 3, 2, '#3b5c6c']],
-    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['table', 1.8, 3.3], ['stool', 3.2, 3.1], ['barrel', 0.6, 4.6], ['barrel', 1.6, 4.8], ['sacks', 7.2, 4.6]],
+    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['table', 1.8, 3.3], ['stool', 3.2, 3.1], ['barrel', 0.6, 4.6], ['barrel', 1.6, 4.8]],
   },
   chiefHouse: {
     name: 'the chief\'s house', w: 10, h: 6,
@@ -631,7 +631,7 @@ const ROOMS = {
     name: 'the fisherman\'s shack', w: 6, h: 4,
     wall: [['window', 1.5], ['rack', 4.5]],
     rugs: [[2.2, 2.2, 2.4, 1.5, '#3b5c6c']],
-    furniture: [['bed', 0.9, 2.1], ['barrel', 5.4, 3.7], ['barrel', 4.5, 3.9], ['sacks', 5.3, 1.4], ['stool', 3.4, 2.6]],
+    furniture: [['bed', 0.9, 2.1], ['barrel', 5.4, 3.7], ['barrel', 4.5, 3.9], ['stool', 3.4, 2.6]],
   },
   // reached only by being swallowed by the maelstrom, and left only on the jet (see whirlpool.js)
   grotto: { name: 'the drowned grotto', cave: true, sea: true, w: 76, h: 62, wall: [], rugs: [], furniture: [] },
@@ -1884,7 +1884,7 @@ const VILLAGE_NPCS = [
   },
   {
     look: 'baker', x: 69.5, y: 68.6, job: { station: [67, 68.6], face: 'left', prop: 'oven' },
-    lines: ['Fresh bread! Still warm.', 'I bake rye loaves, honey cakes and berry pies.', 'Mind the oven, dear. It bites!', 'The best berries grow on the bushes in the forest.'],
+    lines: ['Fresh bread! Still warm.', 'I bake rye loaves, honey cakes and berry pies.', 'Bring me apples and a sheaf of wheat and I\'ll bake you a pie. Cherries, plums and lemons too!', 'Grow me some wheat and I\'ll bake it into bread, buns or honey cake.', 'Mind the oven, dear. It bites!', 'The best berries grow on the bushes in the forest.'],
     nightLines: ['The oven\'s still warm. I\'m setting the dough for the morning.', 'Up late, dear? The first loaves come out at dawn.', 'Night baking is the best baking. Nobody pinching the buns.', 'Mind the oven in the dark, dear. It still bites!'],
   },
   {
@@ -1963,7 +1963,7 @@ const NPCS = [
   },
   {
     look: 'gardener', x: 91.4 + OX, y: 57 + OY, job: { station: [89 + OX, 57.6 + OY], face: 'left', prop: 'planter' },
-    lines: ['Seeds! Carrots, potatoes, turnips, cabbages. Plant them and watch them come up.', 'Dig a patch with a hoe, {lad}, out in the fields by the scarecrows. The smith makes hoes.', 'Water your patch once a day and it grows a little each time.', 'Eat a fruit and keep the pips. They grow too, you know.'],
+    lines: ['Seeds! Carrots, potatoes, turnips, cabbages, wheat. Plant them and watch them come up.', 'Wheat for the baker, {lad}! She\'ll bake whatever you grow.', 'Dig a patch with a hoe, {lad}, out in the fields by the scarecrows. The smith makes hoes.', 'Water your patch once a day and it grows a little each time.', 'Eat a fruit and keep the pips. They grow too, you know.'],
     nightLines: ['The seeds sleep in the dark, same as us.', 'A drop of water before bed, and they\'ll be taller by morning.', 'Still up, {lad}? I can sell you seeds by moonlight.'],
   },
 ];
@@ -2012,7 +2012,6 @@ function placeObjects() {
   signBy('seamstress', 83.1, 53.9);
   shopAt('shopBaker', 69.5, 69.6, 'bakery');
   addObj('oven', 65.6, 68.9);
-  addObj('sacks', 65.4, 70.7);
   signBy('baker', 67.2, 70.7);
   // the carpenter's, out in the open south-east of the square
   shopAt('shopCarpenter', 94, 68.5, 'workshop');
@@ -2041,7 +2040,7 @@ function placeObjects() {
   addObj('barrel', 98.3, 58.2);
   addObj('barrel', 99.2, 58);
   for (const [k, x, y] of [
-    ['bushPink', 73.6, 78.2], ['bushPink', 64.6, 86.2], ['barrel', 73.2, 86.3], ['bushYellow', 82.6, 86.2], ['sacks', 82.2, 77.6],
+    ['bushPink', 73.6, 78.2], ['bushPink', 64.6, 86.2], ['barrel', 73.2, 86.3], ['bushYellow', 82.6, 86.2],
     ['bench', 74.2, 62.6], ['bench', 82.8, 62.6],
     ['oak', 74.5, 75.6], ['oak', 83.2, 83.4], ['bushYellow', 91.8, 79.2],
   ]) addObj(k, x, y);
@@ -2066,7 +2065,6 @@ function placeObjects() {
   }
   addObj('scarecrow', 111.5, 68.8);
   addObj('scarecrow', 120.4, 76.6);
-  addObj('sacks', 114.2, 71.6);
   addObj('barrel', 123.4, 61.2);
 
   // the palisade, with the southern gate and the west gate to the forest
@@ -2094,7 +2092,6 @@ function placeObjects() {
   signBy('fisher', 77.9, 98.8);
   addObj('barrel', 78.3, 96.7);
   addObj('barrel', 83.2, 97.4);
-  addObj('sacks', 86.2, 97.8);
   addObj('ship', 84.2, 102.5).dir = 'right';
 
   // hot spring among the rocks

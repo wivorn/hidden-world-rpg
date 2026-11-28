@@ -7,6 +7,7 @@ const CROPS = {
   potato: { shape: 'bush', leaf: '#4e8a34', color: '#c8a060', yield: 3 },
   turnip: { shape: 'root', leaf: '#6aa84a', color: '#e8dcec', top: '#a04a9a', yield: 2 },
   cabbage: { shape: 'head', leaf: '#4e9a3a', color: '#9ad468', yield: 1 },
+  wheat: { shape: 'grain', leaf: '#7aa83a', color: '#e8c25a', yield: 3 },
   ...Object.fromEntries([
     ['apple', '#3a2414'], ['pear', '#3a2414'], ['cherries', '#c8a878'], ['plum', '#c8a060'], ['peach', '#8a5a3a'],
     ['orange', '#f4e8c8'], ['lemon', '#f4ecc8'], ['berries', '#2a1a0e'],
@@ -22,6 +23,7 @@ Object.assign(ITEMS, {
   potato: { name: 'Potato', stack: true, plural: 'potatoes' },
   turnip: { name: 'Turnip', stack: true, plural: 'turnips' },
   cabbage: { name: 'Cabbage', stack: true, plural: 'cabbages' },
+  wheat: { name: 'Wheat', stack: true, plural: 'sheaves of wheat' },
   ...Object.fromEntries(Object.keys(CROPS).map((id) => {
     const name = `${SEED_NAMES[id] || ITEMS[id]?.name || id[0].toUpperCase() + id.slice(1)} seed`;
     return [seedOf(id), { name, stack: true, plural: `${name.toLowerCase()}s` }];

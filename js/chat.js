@@ -3,7 +3,7 @@
 // First match wins, so more specific topics come first.
 const TOPICS = [
   ['boo', /^\W*(boo+|o{3,}h?)\b/],
-  ['ride', /\b(want|wanna|fancy|like|come for|go for|take you for) (to |a )?(ride|flight|fly)\b|\b(ride|fly) with me\b|\b(come|go) flying\b|\btake you (up|flying)\b|\b(hop|climb|jump) on\b|\blet'?s fly\b|\bride my dragon\b/],
+  ['ride', /\b(want|wanna|fancy|like|come for|go for|take you for) (to |a )?(ride|flight|fly)\b|\b(ride|fly) with me\b|\b(come|go) flying\b|\btake you (up|flying)\b|\bride my dragon\b/],
   ['follow', /\b(follow me|come with me|come along|join me|let'?s go)\b/],
   ['stop', /\b(stop|stay|wait|go home|leave me)\b/],
   ['insult', /\b(stupid|idiot|dumb|ugly|hate you|shut up|smelly?|loser|fool|moron)\b/],
@@ -37,7 +37,7 @@ const TOPICS = [
   ['clothes', /\b(cloth(es|ing)|dress(es)?|tunics?|shirts?|cloaks?|coats?|jackets?|sew|sewing|stitch\w*|needles?|thread|outfits?|wear\w*|garments?|gear|hats?|hoods?|gloves?|mittens?|scarf|scarves|trousers|pants|sleeves?|apparel|attire|fire ?proof|warm|cold|freezing)\b/],
   ['cloth', /\b(cloth|fabric|weave|weaving|woven|looms?|yarn|wool|linen|spinning)\b/],
   ['leather', /\b(leather|hides?|tanning|tanned|boots?|belts?|pelts?|pouch(es)?)\b/],
-  ['farm', /\b(farm(ing)?|garden\w*|seeds?|plant\w*|grow(ing)?|crops?|soil|carrots?|potato(es)?|turnips?|cabbages?|vegetables?|veg|watering( ?cans?)?|harvest\w*|pips?)\b/],
+  ['farm', /\b(farm(ing)?|garden\w*|seeds?|plant\w*|grow(ing)?|crops?|soil|carrots?|potato(es)?|turnips?|cabbages?|wheat|vegetables?|veg|watering( ?cans?)?|harvest\w*|pips?)\b/],
   ['food', /\b(bread|food|hungry|eat|bake|baking|baked|cakes?|pies?|buns?|loaf|loaves|oven)\b/],
   ['shop', /\b(buy|sell|trade|gold|coins?|shops?|stores?|stalls?|market|wares|goods|price)\b/],
   ['backpack', /\b(back ?packs?|bag ?packs?|bags?|satchel|knapsack)\b/],
@@ -79,6 +79,7 @@ const REPLIES = {
   default: {
     follow: ['Lead the way!', 'Right behind you.'],
     ride: ['A ride on a dragon? Yes please!', 'Up there? ...Alright. Not too fast, mind!'],
+    takeoff: ['Here we go! Hold on tight!', 'Up we go! Don\'t let go of me!'],
     aboard: ['Look how small everything is!', 'I can see my house from here!', 'Hold on... hold ON!', 'The wind up here!'],
     loop: ['AAAAAH!', 'Not upside down!'],
     landed: ['What a ride! Thank you!', 'My legs have gone all wobbly...'],
@@ -133,7 +134,7 @@ const REPLIES = {
     forge: ['The smith can help you with that.', 'Ask the smith. He makes all kinds of tools.'],
     craft: ['The smith can make you one. He\'s by the forge.', 'Ask the smith, he makes all our tools.'],
     farm: ['The gardener keeps the seed shop, just east of the square.', 'Want to grow your own? A hoe from the smith, seeds from the gardener, a patch in the fields by the scarecrows, and water every day.'],
-    food: ['The baker sells fresh bread on the square.', 'Follow the smell of bread to the baker\'s oven.'],
+    food: ['The baker sells fresh bread on the square.', 'Follow the smell of bread to the baker\'s oven.', 'Bring the baker a few apples and a sheaf of wheat and she\'ll bake you a pie. Best on the island!'],
     shop: ['The market is round the square: bread, cloth, clothes and leather.', 'Seeds and watering cans at the gardener\'s shop, east of the square.', 'Need a tool? The smith makes those.', 'The carpenter, south-east of the square, can make your bow shoot farther.', 'Ottar the merchant has his ship anchored in the bay. He pays good coin for fish and wool.'],
     clothes: ['The seamstress on the north side of the square makes fine clothes.', 'Need a new tunic? See the seamstress.'],
     cloth: ['The weaver works her loom on the north side of the square.', 'The weaver makes all our cloth.'],
@@ -194,10 +195,11 @@ const REPLIES = {
   },
   baker: {
     name: ['I\'m the baker! Best bread in the village.', 'Baker, dear. I can bake you anything with flour in it.'],
-    wares: ['Rye loaves, honey cakes and berry pies!', 'Bread, buns, cakes and pies. All fresh this morning!'],
+    wares: ['Rye loaves, cinnamon buns, cream puffs, tarts and pies! Bring me wheat or fruit and I\'ll bake you something.', 'Apple pie, berry pie, plum cake, lemon tart... You bring the fruit and a sheaf of wheat, I\'ll do the rest!'],
     greet: ['Welcome! Fresh bread!', 'Hello, dear!'],
-    food: ['Rye loaves and honey cakes, fresh from the oven!', 'Baked this morning!'],
-    shop: ['Bread, two coins! Honey cake, three!'],
+    food: ['Rye loaves and honey cakes, fresh from the oven!', 'Bring me three apples and a sheaf of wheat and I\'ll bake you an apple pie, dear.', 'Three berries for a pie, two cherries for a tart, and a sheaf of wheat for the pastry. Easy as pie!', 'Two sheaves of wheat makes a loaf, three makes a honey cake.'],
+    shop: ['Everything\'s for coin, or bring me the makings and it\'s free! Wheat for everything, and fruit too for the pies and tarts.'],
+    farm: ['Grow me some wheat, dear! The gardener sells the seed, and I\'ll bake whatever you bring.', 'Two sheaves for a loaf or a bun, one for a cream puff, three for a honey cake.'],
     clothes: ['Flour gets everywhere. The seamstress keeps patching my aprons!'],
     follow: ['And leave my oven? Never!'],
     ride: ['Ooh! Just a quick one, the bread\'s rising.'],
@@ -286,7 +288,7 @@ const REPLIES = {
   },
   gardener: {
     name: ['I\'m the gardener. If it grows, I\'ve grown it.', 'Gardener, seed seller, and chief carrot taster.'],
-    wares: ['Carrot, potato, turnip and cabbage seeds, watering cans to go with them, and a harvest basket to carry it all home.', 'Seeds by the three, and a sturdy watering can.'],
+    wares: ['Carrot, potato, turnip, cabbage and wheat seeds, watering cans to go with them, and a harvest basket to carry it all home.', 'Seeds by the three, and a sturdy watering can.'],
     greet: ['Hello, hello! Mind the seedlings.', 'Morning! Lovely day for growing.'],
     farm: [
       'Dig a patch with a hoe in the fields by the scarecrows, east of the village. The hermit has a little garden too. The smith makes hoes.',
@@ -341,6 +343,7 @@ const REPLIES = {
     grown: ['{dragon} is HUGE now!', 'Take me flying! Pleeease!'],
     follow: ['Yay! An adventure!', 'Wait for me!'],
     ride: ['YES! YES YES YES!', 'Really?! I\'m gonna be a dragon rider!'],
+    takeoff: ['WHEEEEE! I\'m a dragon rider!'],
     aboard: ['FASTER!', 'Do a loop! Do a loop!', 'Wheeeee!', 'Everyone\'s like ants!'],
     loop: ['AGAIN!', 'WHOAAAA!'],
     landed: ['AGAIN! AGAIN!', 'Wait till I tell everyone!'],

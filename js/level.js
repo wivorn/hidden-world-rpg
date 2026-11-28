@@ -92,7 +92,7 @@ function decodeLevel(s) {
   for (let j = 0; j < LEVEL_TILES; j++) if (INDOOR_TILES.has(tiles[j])) tiles[j] = T.WATER;
   return {
     v: LEVEL_VERSION, name: s.name || 'Untitled', tiles, spawn: s.spawn || null, ship: s.ship || null, species: s.species || {},
-    things: (s.things || []).map((t) => ({ ...t, id: ++thingIds })),
+    things: (s.things || []).filter((t) => t.type !== 'object' || SPR[t.key]).map((t) => ({ ...t, id: ++thingIds })),
   };
 }
 
@@ -757,7 +757,6 @@ function defaultLevel() {
   prop('logPile', camp.x + 9, camp.y - 1, 2);
   prop('chest', camp.x + 7.5, camp.y + 3.5);
   prop('barrel', camp.x + 9.5, camp.y + 3.2);
-  prop('sacks', camp.x + 10.8, camp.y + 1.8);
   prop('workbench', camp.x - 7.5, camp.y + 3.5);
   prop('anvil', camp.x - 5, camp.y + 4.2);
   for (const [dx, dy] of [[-8.5, -5], [9.5, -5], [-9, 5.2], [10, 5.2]]) prop('torch', camp.x + dx, camp.y + dy);
