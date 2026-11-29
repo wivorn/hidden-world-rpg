@@ -26,7 +26,7 @@ const PIRATE_SINK_TIME = 3.5;
 const BOARD_REACH = 32;
 const CASTAWAY_LIFE = 16;
 // Seconds a pirate lies knocked out (or lulled to sleep) before he gets back up, and how long getting up takes.
-const PIRATE_WAKE = 10;
+const PIRATE_WAKE = 20;
 const PIRATE_SLEEP = 15;
 const PIRATE_RISE = 0.4;
 // Frost locks a ship and her crew in ice for PIRATE_ICE seconds. Each water tap fills her hull by FLOOD_HIT, the
@@ -61,7 +61,10 @@ const PIRATE_LOOKS = [
 // Where the crew and the chest stand on deck, in px along the keel from amidships.
 const CREW_SPOTS = { 2: [-20, 10], 3: [-30, -8, 14] };
 const CHEST_SPOT = 32;
-const KEEL = { right: [1, 0], left: [1, 0], down: [0, 0.45], up: [0, 0.45], ne: [0.8, -0.45], sw: [0.8, -0.45], nw: [0.8, 0.45], se: [0.8, 0.45] };
+const KEEL = {
+  right: [1, 0], left: [1, 0], down: [0, 0.45], up: [0, 0.45], ne: [0.8, -0.45], sw: [0.8, -0.45], nw: [0.8, 0.45], se: [0.8, 0.45],
+  ene: [0.92, -0.22], wsw: [0.92, -0.22], ese: [0.92, 0.22], wnw: [0.92, 0.22], nne: [0.42, -0.42], ssw: [0.42, -0.42], sse: [0.42, 0.42], nnw: [0.42, 0.42],
+};
 
 // What a crew shouts as their ship burns: on deck as it spreads, going over the side, and swimming off.
 const PIRATE_SAYS = {
@@ -152,8 +155,11 @@ function pirateWaters(rng, apart) {
   return { x, y };
 }
 
+// Wrecks know their ship by `i`, so it's never handed out twice, even once a ship is taken off a level.
+let pirateIds = 0;
+
 function addPirate(home, size, rng = Math.random) {
-  const p = { key: 'pirateShip', i: pirates.length, home, size, phase: rng() * 6, circle: rng() < 0.5 ? -1 : 1, day: -1 };
+  const p = { key: 'pirateShip', i: pirateIds++, home, size, phase: rng() * 6, circle: rng() < 0.5 ? -1 : 1, day: -1 };
   launchPirate(p);
   pirates.push(p);
   return p;
@@ -359,12 +365,7 @@ function sailPirate(p, dt, tgt) {
   if (pirateFree(p, p.facing, p.x, ny)) p.y = ny;
   else [p.vy, p.heading] = [p.vy * -0.3, p.heading + Math.PI * 0.7];
   if (Math.hypot(p.vx, p.vy) < 14) return;
-  const step = Math.PI / 4;
-  const a = Math.atan2(p.vy, p.vx);
-  const off = Math.abs(((a - SHIP_FACINGS.indexOf(p.facing) * step + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-  if (off <= step / 2 + 0.2) return;
-  const nf = SHIP_FACINGS[(Math.round(a / step) + 8) % 8];
-  if (pirateFree(p, nf, p.x, p.y)) [p.facing, p.dir] = [nf, FACING_DIR[nf] || nf];
+  steerShip(p, Math.atan2(p.vy, p.vx), dt, (f) => pirateFree(p, f, p.x, p.y));
 }
 
 function spotPlayer(p) {
@@ -454,7 +455,7 @@ function aimedPirate() {
 // From the deck the bow turns itself to the pirates; how hard it's drawn is all the player decides.
 function shotDir() {
   const p = aimedPirate();
-  if (!p) return FACE_VEC[shipObj.facing];
+  if (!p) return [Math.cos(shipAngle(shipObj.facing)), Math.sin(shipAngle(shipObj.facing))];
   const [x, y] = leadPoint(p);
   const m = Math.hypot(x - player.x, y - player.y) || 1;
   return [(x - player.x) / m, (y - player.y) / m];
@@ -1361,6 +1362,24 @@ function drawPirateAim(cx, cy) {
   rect(ctx, x, y - 4, 1, 3, c);
   rect(ctx, x, y + 2, 1, 3, c);
   ctx.globalAlpha = 1;
+}
+
+// ---------- levels ----------
+
+// Every ship, wreck, castaway and stray chest cleared away, and none scattered about later: a level sets out its own.
+function clearPirates() {
+  for (const who of [...pirateTalk]) hush(who);
+  for (const list of [pirates, pirateArrows, castaways, landedChests, pirateWrecks, pirateCalls]) list.length = 0;
+  clutched = null;
+  piratesPlaced = true;
+}
+
+// A ship taken off the map: any of her crew swimming back to her give up and swim off instead.
+function removePirate(p) {
+  const i = pirates.indexOf(p);
+  if (i >= 0) pirates.splice(i, 1);
+  for (const c of p.crew) hush(c);
+  p.state = 'sunk';
 }
 
 // ---------- saving ----------

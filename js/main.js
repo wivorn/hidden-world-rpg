@@ -3176,21 +3176,59 @@ function drawDog(cx, cy) {
 // ---------- sailing ----------
 
 const isHorizontal = (dir) => dir === 'left' || dir === 'right';
-// shipObj.facing is 8-way (clockwise from east in 45° steps); shipObj.dir stays 4-way for the rider.
-const SHIP_FACINGS = ['right', 'se', 'down', 'sw', 'left', 'nw', 'up', 'ne'];
-const FACING_DIR = { ne: 'right', se: 'right', nw: 'left', sw: 'left' };
-const isDiagonal = (f) => f in FACING_DIR;
+// shipObj.facing is 16-way (clockwise from east in 22.5° steps); shipObj.dir stays 4-way for the rider.
+const SHIP_FACINGS = ['right', 'ese', 'se', 'sse', 'down', 'ssw', 'sw', 'wsw', 'left', 'wnw', 'nw', 'nnw', 'up', 'nne', 'ne', 'ene'];
+const FACING_STEP = Math.PI / 8;
+const FACING_DIR = {
+  ene: 'right', ne: 'right', ese: 'right', se: 'right', wnw: 'left', nw: 'left', wsw: 'left', sw: 'left',
+  sse: 'down', ssw: 'down', nne: 'up', nnw: 'up',
+};
+const shipAngle = (f) => SHIP_FACINGS.indexOf(f) * FACING_STEP;
+const onAxis = (f) => isHorizontal(f) || f === 'up' || f === 'down';
 
-function shipBox(facing, x, y) {
-  if (isDiagonal(facing)) return [x - 35, y - 36, x + 35, y + 2];
-  return isHorizontal(facing) ? [x - 44, y - 12, x + 44, y + 2] : [x - 16, y - 50, x + 16, y + 2];
+function faceShip(o, f) {
+  o.facing = f;
+  o.dir = FACING_DIR[f] || f;
 }
 
-// A diagonal hull is covered by three boxes stepped along the keel instead of its loose bounding box.
+// How far along the keel, on screen, each of a slanted hull's three boxes sits from the next.
+function keelStep(facing) {
+  const a = shipAngle(facing);
+  return [27 * Math.cos(a), 16.3 * Math.sin(a)];
+}
+
+function shipBox(facing, x, y) {
+  if (isHorizontal(facing)) return [x - 44, y - 12, x + 44, y + 2];
+  if (onAxis(facing)) return [x - 16, y - 50, x + 16, y + 2];
+  const [dx, dy] = keelStep(facing).map(Math.abs);
+  return [x - dx - 16, y - 24 - dy, x + dx + 16, y - 10 + dy];
+}
+
+// A slanted hull is covered by three boxes stepped along the keel instead of its loose bounding box.
 function shipBoxes(facing, x, y) {
-  if (!isDiagonal(facing)) return [shipBox(facing, x, y)];
-  const s = facing === 'ne' || facing === 'sw' ? -1 : 1;
-  return [-1, 0, 1].map((k) => [x + k * 19 - 16, y - 24 + s * k * 11.5, x + k * 19 + 16, y - 10 + s * k * 11.5]);
+  if (onAxis(facing)) return [shipBox(facing, x, y)];
+  const [dx, dy] = keelStep(facing);
+  return [-1, 0, 1].map((k) => [x + k * dx - 16, y - 24 + k * dy, x + k * dx + 16, y - 10 + k * dy]);
+}
+
+// Ships come round a point at a time toward heading `a` rather than snapping to it, so going about takes a
+// moment; `free(f)` says whether the hull has room to swing to facing f.
+const SHIP_TURN = 0.075;  // seconds per point of the compass
+function steerShip(o, a, dt, free) {
+  const i = SHIP_FACINGS.indexOf(o.facing);
+  // points still to turn, -8..8, held a little past each sector's edge so near-boundary courses don't flicker
+  const off = ((a / FACING_STEP - i) % 16 + 24) % 16 - 8;
+  if (Math.abs(off) < 0.8) {
+    o.helm = null;
+    return;
+  }
+  // dead astern either way round will do, so keep going whichever way she's already swinging
+  const way = Math.abs(off) > 7 && o.helm ? o.helm.way : Math.sign(off);
+  if (!o.helm || o.helm.way !== way) o.helm = { way, t: SHIP_TURN };
+  if ((o.helm.t += dt) < SHIP_TURN) return;
+  o.helm.t = 0;
+  const nf = SHIP_FACINGS[(i + way + 16) % 16];
+  if (free(nf)) faceShip(o, nf);
 }
 
 // `self` is a pirate ship testing its own way, which mustn't run into itself.
@@ -3288,11 +3326,9 @@ function sternPos() {
   if (facing === 'right') return [x - 44, y - 2];
   if (facing === 'left') return [x + 44, y - 2];
   if (facing === 'down') return [x, y - 50];
-  if (facing === 'ne') return [x - 30, y - 8];
-  if (facing === 'nw') return [x + 30, y - 8];
-  if (facing === 'se') return [x - 28, y - 34];
-  if (facing === 'sw') return [x + 28, y - 34];
-  return [x, y + 2];
+  if (facing === 'up') return [x, y + 2];
+  const a = shipAngle(facing);
+  return [x - 42 * Math.cos(a), y - 21 - 19 * Math.sin(a)];
 }
 
 // The ship goes where it's sailed plus wherever the water under it is running (see seaCurrent), and turns to face
@@ -3319,18 +3355,9 @@ function updateSail(dt) {
   if (!shipBlocked(o.facing, o.x, ny)) o.y = ny;
   else [s.vy, s.cy] = [s.vy * -0.2, s.cy * -0.2];
 
-  if (Math.hypot(gx, gy) > 15) {
-    const step = Math.PI / 4;
-    const a = Math.atan2(gy, gx);
-    const off = Math.abs(((a - SHIP_FACINGS.indexOf(o.facing) * step + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-    // hold the current facing a bit past its sector edge so near-diagonal courses don't flicker
-    if (off > step / 2 + 0.2) {
-      const nf = SHIP_FACINGS[(Math.round(a / step) + 8) % 8];
-      if (!shipBlocked(nf, o.x, o.y)) {
-        o.facing = nf;
-        o.dir = FACING_DIR[nf] || nf;
-      }
-    }
+  // she comes round to the helm straight away, even while the way she's carrying still has her going the old way
+  if (ix || iy || Math.hypot(gx, gy) > 15) {
+    steerShip(o, ix || iy ? Math.atan2(iy, ix) : Math.atan2(gy, gx), dt, (f) => !shipBlocked(f, o.x, o.y));
   }
   player.x = o.x;
   player.y = o.y;
@@ -3341,12 +3368,12 @@ function updateSail(dt) {
     s.wakeT = full ? 0.025 : 0.045;
     const [wx, wy] = sternPos();
     const r = (Math.random() - 0.5) * 6;
-    const slope = o.facing === 'ne' || o.facing === 'sw' ? -1 : 1;
-    const spread = isDiagonal(o.facing) ? [r * 0.7, -slope * r * 0.7] : isHorizontal(o.facing) ? [0, r] : [r, 0];
+    const a = shipAngle(o.facing);
+    const spread = [-Math.sin(a) * r, Math.cos(a) * r];
     particles.push({ type: 'wake', layer: 'water', x: wx + spread[0], y: wy + spread[1], vx: -s.vx * 0.15, vy: -s.vy * 0.15, life: 0, max: 1.4 });
     const side = Math.random() < 0.5 ? -1 : 1;
     const t = Math.random() * 2 - 1;
-    const [hx, hy] = isDiagonal(o.facing) ? [o.x + t * 26, o.y - 14 + slope * t * 15 + side * 6]
+    const [hx, hy] = !onAxis(o.facing) ? [o.x + t * 37 * Math.cos(a), o.y - 14 + t * 21 * Math.sin(a) + side * 6]
       : isHorizontal(o.facing) ? [o.x + (Math.random() - 0.5) * 70, o.y + 2] : [o.x + side * 15, o.y - Math.random() * 48];
     particles.push({ type: 'wake', layer: 'water', x: hx, y: hy, vx: 0, vy: 0, life: 0, max: 0.8 });
   }

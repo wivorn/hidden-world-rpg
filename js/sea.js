@@ -581,20 +581,25 @@ function updateSpyHop(p, near, dt) {
 }
 
 // Sharks cruise the deep water in lazy loops, fins cutting the surface. One that scents a swimmer out of their depth
-// makes straight for them and knocks the wind out of them, then sheers off a while. The shallows are safe.
+// makes straight for them and knocks the wind out of them, then sheers off a while. The shallows are safe, and so is
+// anyone with an orca for a friend: it rams the shark away, sending it skidding off and keeping it away longer.
 const SHARK_CRUISE = 22;
 const SHARK_RUSH = 68;
 const SHARK_SCENT = 150;
 const SHARK_REST = 9;
+const SHARK_RAMMED = 16;
+const SHARK_SHOVE = 170;
 
 function updateShark(s, dt) {
   if (s.restT > 0) s.restT -= dt;
   const dx = player.x - s.x;
   const dy = player.y - s.y;
   const d = Math.hypot(dx, dy);
-  s.rush = player.swimming && !pal.surf && !deep.on && !indoors && !sail && !flight && !(s.restT > 0) && d < SHARK_SCENT && depthAt(player.x, player.y) >= 2;
+  s.rush = !s.shove && player.swimming && !pal.surf && !deep.on && !indoors && !sail && !flight && !(s.restT > 0) && d < SHARK_SCENT && depthAt(player.x, player.y) >= 2;
   const ox = s.x;
-  if (s.rush) {
+  if (s.shove) {
+    shoveShark(s, dt);
+  } else if (s.rush) {
     const turn = Math.atan2(dy, dx) - s.heading;
     s.heading += Math.max(-dt * 3, Math.min(dt * 3, Math.atan2(Math.sin(turn), Math.cos(turn))));
     const nx = s.x + Math.cos(s.heading) * SHARK_RUSH * dt;
@@ -621,6 +626,24 @@ function sharkBite(s) {
   Sfx.thunk(0.8);
   stats.sharked = (stats.sharked || 0) + 1;
   muse(['A shark! Back to the shallows, quick!', 'That shark nearly had me! I\'m all out of breath...', 'Sharks again! Better keep to the shallows.'][Math.min(2, stats.sharked - 1)]);
+}
+
+// Rammed side on, heading (ux, uy): it's sent skidding that way, and swims off the same way once it's got over it.
+function ramShark(s, ux, uy) {
+  Object.assign(s, { rush: false, restT: SHARK_RAMMED, heading: Math.atan2(uy, ux), shove: { vx: ux * SHARK_SHOVE, vy: uy * SHARK_SHOVE } });
+}
+
+function shoveShark(s, dt) {
+  const v = s.shove;
+  const nx = s.x + v.vx * dt;
+  const ny = s.y + v.vy * dt;
+  if (depthAt(nx, ny) >= 2) Object.assign(s, { x: nx, y: ny });
+  else v.vx = v.vy = 0;
+  const k = Math.exp(-dt * 2.5);
+  v.vx *= k;
+  v.vy *= k;
+  if (Math.random() < dt * 20) particles.push({ type: 'wake', layer: 'water', x: s.x, y: s.y, vx: 0, vy: 0, life: 0, max: 0.8 });
+  if (Math.hypot(v.vx, v.vy) < SHARK_CRUISE) s.shove = null;
 }
 
 // A sea lion lounges and barks on the shore, flops into the sea when someone comes close,
@@ -1000,8 +1023,8 @@ function drawOrcaTop(s, face, h, x, y) {
   ctx.drawImage(img, 0, 0, img.width, h, left, y - h, img.width, h);
 }
 
-function drawOrcaBack(p, m, cx, cy) {
-  const u = ((time + m.phase) % ORCA_CYCLE) / ORCA_UP;
+// `u` is how far through rolling up and back down it is, 0.5 at the top.
+function drawOrcaBack(p, m, cx, cy, u = ((time + m.phase) % ORCA_CYCLE) / ORCA_UP) {
   const s = orcaStill(m.look, 'back');
   const h = Math.round(Math.sin(u * Math.PI) * s.rise);
   const x = Math.round(p.x + m.ox + (u - 0.5) * 16 * ORCA_SEA_K * p.face - cx);

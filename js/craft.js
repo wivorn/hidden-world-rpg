@@ -1171,7 +1171,10 @@ function toolHint() {
 // ---------- fishing ----------
 
 // From the deck the bobber goes over the near gunwale, a little ahead of the rider; offsets are from the ship's waterline point.
-const BOAT_CAST = { right: [-2, 14], left: [2, 14], down: [32, -8], up: [32, -30], ne: [16, 4], nw: [-16, 4], se: [44, 8], sw: [-44, 8] };
+const BOAT_CAST = {
+  right: [-2, 14], left: [2, 14], down: [32, -8], up: [32, -30], ne: [16, 4], nw: [-16, 4], se: [44, 8], sw: [-44, 8],
+  ene: [7, 9], wnw: [-7, 9], ese: [21, 11], wsw: [-21, 11], sse: [38, 0], ssw: [-38, 0], nne: [24, -13], nnw: [-24, -13],
+};
 
 // Where the bobber lands: just into the first water in front of the player, and with a held cast (`power` 0-1)
 // up to CAST_REACH farther, though never past where the water runs out.

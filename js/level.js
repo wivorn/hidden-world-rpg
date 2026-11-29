@@ -6,6 +6,8 @@
 const LEVEL_VERSION = 1;
 const LEVEL_TILES = MAP_W * MAP_H;
 const outdoors = (o) => o.y < MAP_H * TILE;
+// Tiles of sea between a pirate ship and the nearest land: her hull turned any way clears it, and she can sail.
+const PIRATE_SEA = 4;
 
 // Ground that only belongs in rooms and caves, or that the game cuts itself (ice-fishing holes).
 const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE]);
@@ -105,11 +107,12 @@ const live = new Map();
 let levelMode = false;
 
 // The story's people, places and puzzles step out of the way: villagers and the dog wait off the map, the
-// merchant, the maelstrom, the storm and the festival never come, and nothing is saved over the real adventure.
+// merchant, the maelstrom, the storm and the festival never come, pirates sail only where the level sets them out,
+// and nothing is saved over the real adventure.
 function enterLevelMode() {
   if (levelMode) return;
   levelMode = true;
-  for (const name of ['saveGame', 'updateMerchant', 'updateWhirlpool', 'drawWhirlpool', 'drawCurrents', 'updateTor', 'drawTorBolts', 'updateRuin',
+  for (const name of ['saveGame', 'callPirates', 'updateMerchant', 'updateWhirlpool', 'drawWhirlpool', 'drawCurrents', 'updateTor', 'drawTorBolts', 'updateRuin',
     'updateDunes', 'drawSphinxBubble', 'updatePeak', 'updateFestival', 'drawFestival', 'updateNpc', 'updateDog', 'updateHens', 'updateFlock', 'updateJournal']) {
     window[name] = () => {};
   }
@@ -215,7 +218,8 @@ function removeObject(o) {
 
 // Back on firm ground with nothing on the go: out of the saddle, off the ship, no egg or fish on the line.
 function calmPlayer() {
-  flight = sail = hop = fade = null;
+  if (plunder) plunder.rider = null;
+  flight = sail = hop = fade = plunder = null;
   carried = null;
   whirl.sink = whirl.jet = null;
   shipObj.rider = null;
@@ -262,6 +266,7 @@ function clearOutdoors() {
   follower = null;
   animals.length = 0;
   for (const list of Object.values(seaLife)) list.length = 0;
+  clearPirates();
   for (const list of [floaters, particles, drops, arrows, fireballs, beams, bolts, shocks, marks, burning, smoulder, placed]) list.length = 0;
   ores = [];
   snowyTrees.clear();
@@ -346,7 +351,7 @@ function applyLevel(L, play) {
   map.set(L.tiles);
   deriveTiles();
   // trees go in first, for owls to perch in and dragons and sea lions to keep clear of
-  for (const type of ['object', 'egg', 'dragon', 'animal', 'sea']) for (const t of L.things) if (t.type === type) spawnThing(t, play);
+  for (const type of ['object', 'egg', 'dragon', 'animal', 'sea', 'pirate']) for (const t of L.things) if (t.type === type) spawnThing(t, play);
   placeShip(L.ship);
   if (L.spawn) Object.assign(villageFire, { x: L.spawn.x, y: L.spawn.y });
   refreshGround();
@@ -383,7 +388,7 @@ function despawnThing(t) {
     spliceOut(dragons, h);
     if (h.obj) removeObject(h.obj);
     if (follower === h) follower = null;
-  }
+  } else if (t.type === 'pirate') removePirate(h);
 }
 
 const PERCHES_NEAR = 40;
@@ -418,6 +423,8 @@ function placeProblem(type, kind, x, y) {
     if (depthAt(x, y) < 1) return `${SEA_KINDS[kind].name} need water`;
   }
   if (type === 'ship' && tileAt(tx, ty) !== T.WATER) return 'The longship needs water';
+  // as far out as she needs to turn and sail without running aground
+  if (type === 'pirate' && seaDepth(x, y) < PIRATE_SEA) return `Pirates keep to the open sea, ${PIRATE_SEA} tiles or more from land`;
   return null;
 }
 
@@ -504,6 +511,14 @@ const SPAWN = {
     eggs.push(e);
     return e;
   },
+
+  // Her home waters are where she's set out, and she sails back to them after a chase.
+  pirate(t) {
+    const p = addPirate({ x: t.x, y: t.y }, t.crew === 2 ? 2 : 3, thingRng(t));
+    const facing = SHIP_FACINGS.includes(t.dir) ? t.dir : 'left';
+    Object.assign(p, { facing, dir: FACING_DIR[facing] || facing });
+    return p;
+  },
 };
 
 // ---------- playing a level ----------
@@ -564,7 +579,7 @@ function startPlay(L, at) {
 // One large island ringed by ocean: snowy mountains and a frozen lake to the north, forest round a lake to the west,
 // jungle to the east, desert with an oasis to the south-west, a smoking volcano to the south-east, and meadows,
 // a farm and a camp in the middle, with every kind of dragon waiting at the camp. Small isles lie off its coasts,
-// and the sea round it holds every kind of sea creature.
+// the sea round it holds every kind of sea creature, and pirates lie in wait further out.
 function defaultLevel() {
   const L = { v: LEVEL_VERSION, name: 'Dragon Isle', tiles: new Uint8Array(LEVEL_TILES), spawn: null, ship: null, things: [], species: {} };
   const g = L.tiles;
@@ -894,6 +909,18 @@ function defaultLevel() {
     if (lionSpots.some(([x, y]) => Math.hypot(x - tx, y - ty) < 18)) continue;
     lionSpots.push([tx, ty]);
     add('sea', { kind: 'lions' }, tx + 0.5, ty + 0.5);
+  }
+  // a few pirate ships out on the open sea, well apart and none lurking off the jetty
+  const pirateSpots = [];
+  for (let i = 0; i < 20000 && pirateSpots.length < 3; i++) {
+    const tx = Math.floor(C.x - C.rx - 60 + rng() * (C.rx * 2 + 120));
+    const ty = Math.floor(C.y - C.ry - 50 + rng() * (C.ry * 2 + 100));
+    if (!inMap(tx, ty)) continue;
+    const j = ty * MAP_W + tx;
+    if (g[j] !== T.WATER || lakes[j] || depth[j] < 12 || depth[j] > 22 || Math.hypot(tx - jx, ty - coast) < 60) continue;
+    if (pirateSpots.some(([x, y]) => Math.hypot(x - tx, y - ty) < 90)) continue;
+    pirateSpots.push([tx, ty]);
+    add('pirate', { dir: rng() < 0.5 ? 'left' : 'right', crew: 2 + (pirateSpots.length % 2) }, tx + 0.5, ty + 0.5);
   }
   return L;
 }

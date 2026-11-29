@@ -789,6 +789,7 @@ function updatePal(dt) {
     pal.shown = false;
     return;
   }
+  if (palGuard(dt)) return;
   const [tx, ty] = palTarget(at);
   const speed = sail ? Math.hypot(sail.vx, sail.vy) : 0;
   steerPal(tx, ty, sail ? speed * 1.1 + 70 : 85, dt);
@@ -815,12 +816,66 @@ function updatePal(dt) {
   }
 }
 
-function steerPal(tx, ty, top, dt) {
+// A shark rushing the player while they swim: the orca makes straight for it at the surface, rams it away and leaps
+// clear of the water. Returns true while it's on its way.
+const PAL_GUARD = 170;
+const PAL_RAM = 230;
+const PAL_RAM_HIT = 16 * ORCA_SEA_K;
+const PAL_RAM_GIVEUP = 3;
+
+function palGuard(dt) {
+  if (!player.swimming || sail || deep.on || hop || pal.breach) {
+    pal.ram = null;
+    return false;
+  }
+  if (!pal.ram) {
+    const s = seaLife.sharks
+      .filter((q) => q.rush && Math.hypot(q.x - player.x, q.y - player.y) < PAL_GUARD)
+      .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+    if (!s) return false;
+    pal.ram = { s, t: 0 };
+    seaSplash(pal.x, pal.y, 0.8);
+    Sfx.orca(earshot(pal.x, pal.y));
+  }
+  const r = pal.ram;
+  const s = r.s;
+  if (!s.rush || (r.t += dt) > PAL_RAM_GIVEUP) {
+    pal.ram = null;
+    return false;
+  }
+  // aims a little ahead of the shark, where it'll be by the time they meet
+  const lead = Math.min(0.3, Math.hypot(s.x - pal.x, s.y - pal.y) / PAL_RAM);
+  steerPal(s.x + Math.cos(s.heading) * SHARK_RUSH * lead, s.y + Math.sin(s.heading) * SHARK_RUSH * lead, PAL_RAM, dt, 7, 10);
+  if (Math.random() < dt * 25) particles.push({ type: 'wake', layer: 'water', x: pal.x - pal.face * 14 * ORCA_SEA_K, y: pal.y, vx: -pal.vx * 0.1, vy: -pal.vy * 0.1, life: 0, max: 1 });
+  const dx = s.x - pal.x;
+  const dy = s.y - pal.y;
+  const d = Math.hypot(dx, dy);
+  if (d < PAL_RAM_HIT) ramFromPal(s, dx / (d || 1), dy / (d || 1));
+  return true;
+}
+
+function ramFromPal(s, ux, uy) {
+  pal.ram = null;
+  ramShark(s, ux, uy);
+  Object.assign(pal, { vx: pal.vx * 0.3, vy: pal.vy * 0.3, breach: { m: pal.m, t: 0 }, breachT: 12 + Math.random() * 16 });
+  if (Math.abs(ux) > 0.2) pal.face = ux > 0 ? 1 : -1;
+  const k = earshot(s.x, s.y);
+  seaSplash(s.x, s.y, 1.8);
+  burst(s.x, s.y - 6, ['#ffffff', '#9fd2fa', PAL.foam], 14, 60);
+  Sfx.thunk(k);
+  Sfx.splash(k);
+  Sfx.orca(k);
+  stats.sharkRammed = (stats.sharkRammed || 0) + 1;
+  muse(['Whoa! The orca rammed that shark clean away!', 'Ha! Off you go, shark. Nobody bothers me with this orca about.', 'Another shark sent packing. Good orca!'][Math.min(2, stats.sharkRammed - 1)]);
+}
+
+// `rate` is how quickly it gets up to speed, and `ease` how soon it slows coming up on the spot.
+function steerPal(tx, ty, top, dt, rate = 2.5, ease = 1.8) {
   const dx = tx - pal.x;
   const dy = ty - pal.y;
   const d = Math.hypot(dx, dy);
-  const want = Math.min(top, d * 1.8);
-  const k = 1 - Math.exp(-dt * 2.5);
+  const want = Math.min(top, d * ease);
+  const k = 1 - Math.exp(-dt * rate);
   pal.vx += ((d > 1 ? (dx / d) * want : 0) - pal.vx) * k;
   pal.vy += ((d > 1 ? (dy / d) * want : 0) - pal.vy) * k;
   const nx = pal.x + pal.vx * dt;
@@ -897,12 +952,14 @@ function palSprites(cx, cy) {
   if (pal.surf) return [{ y: pal.y, draw: () => drawSurf(cx, cy) }];
   const p = { x: pal.x, y: pal.y, face: pal.face, breach: pal.breach };
   if (pal.breach) return [{ y: pal.y, draw: () => drawBreach(p, pal.m, cx, cy) }];
+  // charging a shark, its back and fin stay up out of the water
+  if (pal.ram) return [{ y: pal.y, draw: () => drawOrcaBack(p, pal.m, cx, cy, 0.5) }];
   if (orcaUp(pal.m)) return [{ y: pal.y, draw: () => drawOrcaBack(p, pal.m, cx, cy) }];
   return [];
 }
 
 function drawPalUnder(cx, cy) {
-  if (!pal.shown || deep.on || pal.surf || pal.breach || orcaUp(pal.m) || !onScreen(pal.x, pal.y, cx, cy, 80 * ORCA_SEA_K)) return;
+  if (!pal.shown || deep.on || pal.surf || pal.breach || orcaUp(pal.m) || pal.ram || !onScreen(pal.x, pal.y, cx, cy, 80 * ORCA_SEA_K)) return;
   ctx.globalAlpha = 0.3;
   ellipse(ctx, Math.round(pal.x - cx), Math.round(pal.y - cy), 12 * ORCA_SEA_K * pal.m.look.size, 3 * ORCA_SEA_K, '#16304f');
   ctx.globalAlpha = 1;

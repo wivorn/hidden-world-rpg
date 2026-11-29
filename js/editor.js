@@ -1,5 +1,5 @@
 // The level editor, opened as index.html?editor: the game itself with a level swapped in for the story world (see
-// level.js), and panels to paint the ground and set out trees, props, animals, sea creatures and dragons. In edit
+// level.js), and panels to paint the ground and set out trees, props, animals, sea creatures, pirates and dragons. In edit
 // mode the game stands still under a free camera; in play mode it runs as ever, with every control. Going back to
 // edit leaves the game as it stands, edits and all, to carry on with; Restart starts it afresh. Palettes are read off the game's own tables, so a new dragon,
 // animal, tree or kind of ground shows up here without the editor being touched.
@@ -124,6 +124,7 @@ function artFor(s) {
       return { img, ax: img.width / 2, ay: img.height / 2 };
     }
     case 'ship': return objectArt('ship', s.dir || 'right');
+    case 'pirate': return objectArt('pirateShip', s.dir || 'left');
     case 'spawn': {
       const img = charSprite(player.look, 'down', 0);
       return { img, ax: img.width / 2, ay: img.height - 1 };
@@ -285,6 +286,7 @@ function thingBox(t) {
   const h = live.get(t);
   if (t.type === 'animal' && h) return boxOf(t, h.x, h.y - (h.lift || 0));
   if ((t.type === 'dragon' || t.type === 'egg') && h && !h.hidden) return boxOf(t, h.x, h.y);
+  if (t.type === 'pirate' && h && h.state !== 'sunk') return boxOf({ type: 'pirate', dir: h.facing }, h.x, h.y);
   if (t.type === 'sea' && SEA_KINDS[t.kind].shore) return { x0: t.x - 40, y0: t.y - 32, x1: t.x + 40, y1: t.y + 32 };
   return boxOf(t, t.x, t.y);
 }
@@ -320,6 +322,7 @@ function labelOf(s) {
     case 'object': return pretty(s.key);
     case 'animal': return s.look ? pretty(s.look) : capital(WILD[s.kind].name);
     case 'sea': return SEA_KINDS[s.kind].name;
+    case 'pirate': return 'Pirate ship';
     case 'egg': return `${DRAGON_SPECIES[s.species].name} egg`;
     case 'dragon': return `${s.name || DRAGON_SPECIES[s.species].defaultName}: ${stageName(s.stage)} ${DRAGON_SPECIES[s.species].name}`;
     case 'terrain': return terrainName(Object.keys(T).find((id) => T[id] === s.t));
@@ -510,6 +513,7 @@ function placeAt(p) {
   }
   const { type, ...props } = spec;
   if (type === 'dragon') Object.assign(props, { name: DRAGON_SPECIES[spec.species].defaultName, saddled: spec.stage >= GROWN });
+  if (type === 'pirate') Object.assign(props, { dir: 'left', crew: 3 });
   const t = newThing(type, props, x, y);
   ed.L.things.push(t);
   spawnThing(t, false);
@@ -573,7 +577,7 @@ function moveSel(d, p) {
   Object.assign(s, { x, y });
   spawnThing(s, false);
   changed();
-  if (s.type === 'animal' || s.type === 'sea') {
+  if (s.type === 'animal' || s.type === 'sea' || s.type === 'pirate') {
     const problem = placeProblem(s.type, s.kind, x, y);
     if (problem) notice(`${problem}: it won't be happy there`, true);
   }
@@ -646,6 +650,7 @@ function pick(p) {
       ed.stage = t.type === 'egg' ? -1 : t.stage;
       return choose({ type: 'dragon', species: t.species }, 'dragons');
     }
+    if (t.type === 'pirate') return choose({ type: 'pirate' }, 'sea');
     const tab = t.type === 'object' ? (TABS.find(([id]) => objectTabs[id] && objectTabs[id].includes(t.key)) || ['props'])[0] : t.type === 'animal' ? 'animals' : 'sea';
     const { id, x, y, name, stage, saddled, flip, ...item } = t;
     return choose(item, tab);
@@ -680,7 +685,7 @@ function toPlay(here) {
 // The editor's changes are already in the world. Off a dragon or ship that was taken away, and out of ground painted
 // over, onto somewhere to stand; with `at`, on foot there instead.
 function resumePlay(at) {
-  if ((flight && !dragons.includes(flight.dragon)) || (sail && shipObj.hidden)) calmPlayer();
+  if ((flight && !dragons.includes(flight.dragon)) || (sail && shipObj.hidden) || (plunder && !pirates.includes(plunder))) calmPlayer();
   const free = !flight && !sail && !hop && !player.swimming;
   if (free && (at || !canStand(player, player.x, player.y))) {
     const spot = standableNear((at || player).x, (at || player).y);
@@ -939,7 +944,7 @@ function paletteItems(tab) {
     case 'props':
     case 'buildings': return objectTabs[tab].map((key) => ({ type: 'object', key }));
     case 'animals': return animalItems();
-    case 'sea': return Object.keys(SEA_KINDS).map((kind) => ({ type: 'sea', kind }));
+    case 'sea': return [...Object.keys(SEA_KINDS).map((kind) => ({ type: 'sea', kind })), { type: 'pirate' }];
     case 'dragons': return Object.keys(DRAGON_SPECIES).map((species) => ({ type: 'dragon', species }));
     case 'special': return [{ type: 'spawn' }, { type: 'ship' }];
     default: return [];
@@ -1030,6 +1035,8 @@ function syncTop() {
   ui.snapBtn.setAttribute('aria-pressed', String(ed.snap));
 }
 
+const FACING_NAMES = { right: 'Right', se: 'Down right', down: 'Down', sw: 'Down left', left: 'Left', nw: 'Up left', up: 'Up', ne: 'Up right' };
+
 function speciesSelect(value, onchange, label) {
   const s = el('select', { 'aria-label': label, onchange: () => onchange(s.value) },
     Object.entries(DRAGON_SPECIES).map(([id, sp]) => el('option', { value: id }, sp.name)));
@@ -1104,6 +1111,15 @@ function renderInspector() {
       box.append(el('div', { class: 'row' }, el('label', {}, 'Look'), look));
     }
   }
+  if (t.type === 'pirate') {
+    const dir = el('select', { 'aria-label': 'Facing', onchange: () => changeThing(t, (d) => { d.dir = dir.value; }) },
+      SHIP_FACINGS.map((f) => el('option', { value: f }, FACING_NAMES[f] || f.toUpperCase())));
+    dir.value = t.dir || 'left';
+    const crew = el('select', { 'aria-label': 'Crew', onchange: () => changeThing(t, (d) => { d.crew = Number(crew.value); }) },
+      [2, 3].map((n) => el('option', { value: String(n) }, `${n} pirates`)));
+    crew.value = String(t.crew === 2 ? 2 : 3);
+    box.append(el('div', { class: 'row' }, el('label', {}, 'Facing'), dir), el('div', { class: 'row' }, el('label', {}, 'Crew'), crew));
+  }
   if (t.type === 'object' && (SPR[t.key].dirs || /^dragon_/.test(t.key))) box.append(el('div', { class: 'row' }, el('label', {}, 'Facing'), button('Flip', 'Turn it round', () => changeThing(t, (d) => { d.flip = !d.flip; }))));
   box.append(el('p', {}, `At ${Math.floor(t.x / TILE)}, ${Math.floor(t.y / TILE)}`));
   box.append(el('div', { class: 'row' }, button('Delete', 'Take it away (Del)', () => {
@@ -1113,8 +1129,8 @@ function renderInspector() {
   })));
 }
 
-// Every kind of dragon to pick two parents from, in the editor's side column. Clicking a picked one lets it go
-// again; a third pick takes the second one's place.
+// The game's own kinds of dragon to pick two parents from, in the editor's side column; bred kinds are under
+// Dragons, to set out. Clicking a picked one lets it go again; a third pick takes the second one's place.
 function pickParent(id) {
   const p = ed.parents;
   const i = p.indexOf(id);
@@ -1134,14 +1150,14 @@ function combinePicked() {
 }
 
 function renderCombine() {
-  const p = ed.parents.filter((id) => DRAGON_SPECIES[id]);
+  const p = ed.parents.filter((id) => GAME_SPECIES.includes(id));
   ed.parents = p;
   const name = (id) => DRAGON_SPECIES[id].name;
   const pair = p.length === 2 ? `${name(p[0])} + ${name(p[1])}` : p.length ? `${name(p[0])} + pick one more` : 'Pick two kinds of dragon';
   const bred = ed.bred && DRAGON_SPECIES[ed.bred];
   ui.combineEdit.replaceChildren(
     el('p', { class: 'pair' }, pair),
-    el('ul', { class: 'ed-kinds', 'aria-label': 'Kinds of dragon' }, Object.keys(DRAGON_SPECIES).map((id) => {
+    el('ul', { class: 'ed-kinds', 'aria-label': 'Kinds of dragon' }, GAME_SPECIES.map((id) => {
       const k = p.indexOf(id);
       return el('li', {}, button([
         iconCanvas({ type: 'dragon', species: id, stage: GROWN }),
@@ -1462,7 +1478,7 @@ function buildUi() {
   ];
   ui.help = el('div', { id: 'ed-help', class: 'ed', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ed-help-title', hidden: true },
     el('h3', { id: 'ed-help-title' }, 'LEVEL EDITOR'),
-    el('p', {}, 'Paint ground and set out trees, props, animals, sea creatures and dragons, then press ` to play the level with every game control. Everything is saved in this browser as you go; Save file keeps a copy.'),
+    el('p', {}, 'Paint ground and set out trees, props, animals, sea creatures, pirate ships and dragons, then press ` to play the level with every game control. Everything is saved in this browser as you go; Save file keeps a copy.'),
     el('dl', {}, keysHelp.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     el('p', {}, 'Dragons: choose a stage (or Egg) above the dragon palette. Combine: pick two kinds from the list and breed them into a new one, kept with the level. In play mode the editor bar hatches the egg nearest you, grows your dragon, and Combine lists the grown dragons on the map: pick two and they lay an egg of a new kind at your feet.'),
     button('Close', 'Close (Esc)', () => toggleHelp(false)));

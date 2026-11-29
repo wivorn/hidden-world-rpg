@@ -117,12 +117,10 @@ function seaCurrent(s, o, dt) {
 }
 
 // The facing nearest a heading, for a ship being thrown about rather than sailed.
-const facingFor = (a) => SHIP_FACINGS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
+const facingFor = (a) => SHIP_FACINGS[(Math.round(a / FACING_STEP) % 16 + 16) % 16];
 
 function aimShip(o, a) {
-  const nf = facingFor(a);
-  o.facing = nf;
-  o.dir = FACING_DIR[nf] || nf;
+  faceShip(o, facingFor(a));
 }
 
 // ---------- down the maelstrom ----------

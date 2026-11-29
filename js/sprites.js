@@ -44,11 +44,11 @@ const JOLLY_ROGER = [
   '##.......##',
 ];
 
-// The skull and crossbones on a pirate sail: full size on the broad views, and from behind (`up`, `ne`) in shadow.
+// The skull and crossbones on a pirate sail: full size on the broad views, and from behind (heading up) in shadow.
 // Side on, the sail's nearly edge-on, so it's drawn small.
 function drawJollyRoger(g, view) {
-  const bone = view === 'up' || view === 'ne' ? '#a8a296' : '#ece6d6';
-  const at = { side: [49, 25, 1], down: [21, 20, 2], up: [21, 20, 2], ne: [41, 22, 2], se: [41, 22, 2] }[view];
+  const bone = view === 'up' || SHIP_TURNS[view] < 0 ? '#a8a296' : '#ece6d6';
+  const at = { side: [49, 25, 1], down: [21, 20, 2], up: [21, 20, 2], ne: [41, 22, 2], se: [41, 22, 2] }[view] || [41, 24, 2];
   glyph(g, JOLLY_ROGER, at[0], at[1], bone, at[2]);
 }
 
@@ -5172,15 +5172,21 @@ function buildShipVertical(down) {
   });
 }
 
-// Three-quarter views of the longship heading up-right (NE) or down-right (SE), 104x100.
-// Ship-local u runs stern->bow, v across toward the viewer, z up; (cx, cy) is mid-deck.
-function buildShipDiagonal(down) {
+// The ship's views drawn by buildShipView, by heading; the left-hand ones are mirrored from these.
+const SHIP_TURNS = { ene: -Math.PI / 8, ne: -Math.PI / 4, nne: -3 * Math.PI / 8, ese: Math.PI / 8, se: Math.PI / 4, sse: 3 * Math.PI / 8 };
+const SHIP_MIRRORS = [['ese', 'wsw'], ['sse', 'ssw'], ['ene', 'wnw'], ['nne', 'nnw']];
+
+// Three-quarter views of the longship heading off to the right at angle `a` (clockwise from east, between
+// straight up and straight down), 104x100. Ship-local u runs stern->bow, v across toward the viewer, z up; (cx, cy)
+// is mid-deck.
+function buildShipView(a) {
   return sprite(104, 100, (g) => {
     const cx = 52;
     const cy = 64;
     const K = 0.6;
-    const f = down ? [0.71, 0.71] : [0.71, -0.71];
-    const n = down ? [-0.71, 0.71] : [0.71, 0.71];
+    const f = [Math.cos(a), Math.sin(a)];
+    const n = [-f[1], f[0]];
+    const down = f[1] > 0;
     const P = (u, v, z = 0) => [cx + u * f[0] + v * n[0], cy + (u * f[1] + v * n[1]) * K - z];
     const L = 44;
     const N = 22;
@@ -5240,8 +5246,9 @@ function buildShipDiagonal(down) {
 
     const [mx, my] = P(0, 0, -3);
     rect(g, mx - 2, my - 61, 4, 61, PAL.woodDark);
-    const hw = 24;
-    const sl = down ? -0.3 : 0.3;
+    // the sail's across the keel, so it narrows as she comes side-on and its yard tips with her
+    const hw = Math.round(24 * Math.sqrt(Math.abs(n[0]) / Math.SQRT1_2));
+    const sl = Math.max(-0.6, Math.min(0.6, (0.5 * n[1] * K) / n[0]));
     const top = my - 52;
     for (let x = -hw; x <= hw; x++) {
       const t = (x + hw) / (2 * hw);
@@ -5902,11 +5909,11 @@ function buildSprites() {
     const keep = { red: PAL.red, cream: PAL.cream };
     Object.assign(PAL, { red, cream });
     const side = buildShip();
-    const ne = buildShipDiagonal(false);
-    const se = buildShipDiagonal(true);
     const down = buildShipVertical(true);
     const up = buildShipVertical(false);
-    if (mark) for (const [img, view] of [[side, 'side'], [ne, 'ne'], [se, 'se'], [down, 'down'], [up, 'up']]) mark(img.getContext('2d'), view);
+    const turns = Object.fromEntries(Object.entries(SHIP_TURNS).map(([view, a]) => [view, buildShipView(a)]));
+    if (mark) for (const [img, view] of [[side, 'side'], [down, 'down'], [up, 'up'], ...Object.entries(turns).map(([v, img]) => [img, v])]) mark(img.getContext('2d'), view);
+    const { ne, se } = turns;
     // seat = where the rider's waist meets the gunwale
     const dirs = {
       right: { img: side, ox: 52, oy: 80, seat: [30, 62] },
@@ -5918,6 +5925,11 @@ function buildSprites() {
       se: { img: se, ox: 52, oy: 88, seat: [60, 69] },
       sw: { img: mirror(se), ox: 52, oy: 88, seat: [44, 69] },
     };
+    for (const [view, flip] of SHIP_MIRRORS) {
+      const seat = [52 + Math.sign(SHIP_TURNS[view]) * 8, 69];
+      dirs[view] = { img: turns[view], ox: 52, oy: 88, seat };
+      dirs[flip] = { img: mirror(turns[view]), ox: 52, oy: 88, seat: [104 - seat[0], seat[1]] };
+    }
     Object.assign(PAL, keep);
     return dirs;
   };
@@ -5932,12 +5944,14 @@ function buildSprites() {
       const w = 3 + Math.round(Math.sin(t * 2) * 2);
       g.globalAlpha = 0.6;
       const f = o.facing || o.dir;
-      if (f === 'ne' || f === 'nw' || f === 'se' || f === 'sw') {
+      if (!onAxis(f)) {
         // the near waterline climbs toward the far end of the hull
-        const s = f === 'ne' || f === 'sw' ? -1 : 1;
-        for (let i = -2; i <= 2; i++) rect(g, x + i * 13 - 5, y - 11 + s * i * 7, 10, 1, '#9fd2fa');
-        rect(g, x - 40 - w, y - 13 + s * 16, 8 + w, 1, PAL.foam);
-        rect(g, x + 34, y - 13 - s * 16, 8 + w, 1, PAL.foam);
+        const a = shipAngle(f);
+        const c = Math.abs(Math.cos(a));
+        const s = Math.sin(a) * Math.sign(Math.cos(a));
+        for (let i = -2; i <= 2; i++) rect(g, x + Math.round(i * 18.4 * c) - 5, y - 11 + Math.round(s * i * 9.9), 10, 1, '#9fd2fa');
+        rect(g, x - Math.round(56 * c) - w, y - 13 + Math.round(s * 22.6), 8 + w, 1, PAL.foam);
+        rect(g, x + Math.round(48 * c), y - 13 - Math.round(s * 22.6), 8 + w, 1, PAL.foam);
       } else if (f === 'up' || f === 'down') {
         rect(g, x - 20 - w, y + 2, 8 + w, 1, PAL.foam);
         rect(g, x + 12, y + 2, 8 + w, 1, PAL.foam);
