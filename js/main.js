@@ -1393,7 +1393,10 @@ function updateFlight(dt) {
   if (f.mode === 'dive') {
     f.diveT = Math.min(1, f.diveT + dt / 1.2);
     f.alt = FLY_ALT * (1 - Math.sin(f.diveT * Math.PI) * 0.92);
-    if (f.diveT > 0.35 && f.diveT < 0.65) scoopFish(f);
+    if (f.diveT > 0.35 && f.diveT < 0.65) {
+      scoopFish(f);
+      grabPirate(f);
+    }
     if (!f.splashed && f.diveT >= 0.5) {
       f.splashed = true;
       splash(f.x, f.y);
@@ -3190,10 +3193,11 @@ function shipBoxes(facing, x, y) {
   return [-1, 0, 1].map((k) => [x + k * 19 - 16, y - 24 + s * k * 11.5, x + k * 19 + 16, y - 10 + s * k * 11.5]);
 }
 
-function shipBlocked(facing, x, y) {
-  const hull = merchantHull();
+// `self` is a pirate ship testing its own way, which mustn't run into itself.
+function shipBlocked(facing, x, y, self = null) {
+  const hulls = [merchantHull(), ...pirateHulls(self)].filter(Boolean);
   for (const [x0, y0, x1, y1] of shipBoxes(facing, x, y)) {
-    if (hull && hullsMeet(hull, [x0, y0, x1, y1])) return true;
+    if (hulls.some((h) => hullsMeet(h, [x0, y0, x1, y1]))) return true;
     for (let ty = Math.floor(y0 / TILE); ty <= Math.floor(y1 / TILE); ty++) {
       for (let tx = Math.floor(x0 / TILE); tx <= Math.floor(x1 / TILE); tx++) {
         if (!inBounds(tx, ty) || tileAt(tx, ty) !== T.WATER || isReef(tx, ty)) return true;
@@ -3529,13 +3533,16 @@ function action() {
       if (nearSkyEgg()) scoopSkyEgg(nearSkyEgg());
       return;
     }
+    if (pirateFlightAct()) return;
     if (overCrater()) dropInCrater();
     else if (floatersNear(flight).length && overWater(flight)) splashDive();
     else if (landingSpot()) land();
     else splashDive();
     return;
   }
-  if (sail) shipAct();
+  if (plunder) plunderAct();
+  else if (sail) shipAct();
+  else if (landedChestNear()) openLandedChest(landedChestNear());
   else if (nearMount() === 'ship' && !treasureFirst()) board();
   else if (swimAct()) swimAct()[1]();
   else if (feedTarget()) feedByHand(feedTarget());
@@ -3750,6 +3757,7 @@ function update(dt) {
   if (fade) updateFade(dt);
   if (started && (hop || sail || flight || fade)) updateStamina(dt, false, false);
   if (hop) updateHop(dt);
+  else if (plunder) player.anim = player.frame = 0;
   else if (sail) updateSail(dt);
   else if (flight) updateFlight(dt);
   else if (fade) player.anim = player.frame = 0;
@@ -3802,6 +3810,7 @@ function update(dt) {
   updateCooking(dt);
   updateJournal(dt);
   updateSea(dt);
+  updatePirates(dt);
   updateFireballs(dt);
   updateRainbowTrails(dt);
   updateAmbience(dt);
@@ -4382,7 +4391,7 @@ function drawWorld(cx, cy) {
   const dropItems = drops.filter((d) => onScreen(d.x, d.y, cx, cy, 20)).map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
   const dogItems = dog.state !== 'carried' && !indoors && onScreen(dog.x, dog.y, cx, cy, 20) ? [{ y: dog.y, draw: () => drawDog(cx, cy) }] : [];
   const henItems = indoors ? [] : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
-  const list = visible.filter((o) => !SPR[o.key].flat).concat(walkers, seaSprites(cx, cy), dragonItems, sheepItems, dropItems, dogItems, henItems, wildItems(cx, cy), cropItems(cx, cy)).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+  const list = visible.filter((o) => !SPR[o.key].flat).concat(walkers, seaSprites(cx, cy), pirateSprites(cx, cy), dragonItems, sheepItems, dropItems, dogItems, henItems, wildItems(cx, cy), cropItems(cx, cy)).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
   for (const it of list) {
     if (it.draw) it.draw();
     else if (it.isEntity) drawEntity(it, cx, cy, it.jumpT >= 0 ? Math.round(jumpLift(it)) : it.danceT > 0 ? Math.round(Math.abs(Math.sin(time * 10)) * 4) : 0);
@@ -4424,11 +4433,14 @@ function render() {
   inSkyPose(cx, cy, () => {
     if (skyBaby) drawBaby(skyBaby, cx, cy);
     if (flight) drawFlight(cx, cy);
+    if (flight && clutched) drawClutched(cx, cy);
   });
   drawSkyHigh(cx, cy);
   drawRushLines();
   drawFireballs(cx, cy);
+  drawPirateAim(cx, cy);
   drawArrows(cx, cy);
+  drawPirateArrows(cx, cy);
   drawDrawMeter(cx, cy);
   drawCooking(cx, cy);
   drawSkyHint(cx, cy);
@@ -4463,6 +4475,7 @@ function render() {
     }
   }
   drawSphinxBubble(cx, cy);
+  drawPirateTalk(cx, cy);
   for (const d of dragons) {
     if (d.emoteT <= 0 || (flight && flight.dragon === d) || aloft() || deep.on) continue;
     const h = d.stage === GROWN ? (d.perched ? 44 + (d.obj.lift || 0) - DRAGON_POSES[d.obj.pose || 'stand'].sink * 2 : 52) : SPR.babyDragon[d.species][d.stage].top + 4;
@@ -4483,6 +4496,7 @@ function render() {
     setPrompt(sky.shift.up ? 'Climbing up through the clouds...' : 'Dropping down through the clouds...');
   } else if (flight && flight.mode === 'fly') {
     const space = aloft() ? skySpacePrompt()
+      : pirateFlightPrompt() ? pirateFlightPrompt()
       : floatersNear(flight).length && overWater(flight) ? 'SPACE  Swoop down for the fish'
       : landingSpot() ? 'SPACE  Land' : overWater(flight) ? 'SPACE  Splash dive' : 'Find open ground to land';
     const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
@@ -4493,6 +4507,8 @@ function render() {
     setPrompt(`${overCrater() ? 'SPACE  Drop the egg into the volcano' : space}  ·  ${breath}  ·  R  Loop  ·  SHIFT  Boost${egg}`);
   } else if (player.downT > 0) {
     setPrompt('Bitten! You can\'t move until the venom wears off...');
+  } else if (plunder) {
+    setPrompt(plunderPrompt());
   } else if (sail && player.fishing) {
     setPrompt(toolHint());
   } else if (sail) {
@@ -4502,6 +4518,8 @@ function render() {
     setPrompt(`${shore}   ·   SHIFT  Full sail${bellHint()}${rod ? `   ·   ${rod}` : ''}${fish}`);
   } else if (player.fishing) {
     setPrompt(toolHint());
+  } else if (landedChestNear()) {
+    setPrompt('SPACE  Open the pirates\' chest');
   } else if (nearMount() === 'ship' && !treasureFirst()) {
     setPrompt(`SPACE  Board the ship${diveHint()}`);
   } else if (swimAct()) {
@@ -4905,6 +4923,8 @@ function flightActions() {
   const act = (code, name, label, on) => ({ code, shift: false, name, label, off: !on });
   const space = aloft() ? (nearSkyEgg() ? ['SCOOP', 'Scoop up the egg'] : null)
     : overCrater() ? ['DROP EGG', 'Drop the egg into the volcano']
+    : clutched ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
+    : snatchable() ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
     : floatersNear(f).length && overWater(f) ? ['SWOOP', 'Swoop down for the fish']
     : landingSpot() ? ['LAND', 'Land'] : overWater(f) ? ['DIVE', 'Splash dive'] : null;
   return [

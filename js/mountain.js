@@ -238,6 +238,21 @@ function climbFace(c) {
   Sfx.thunk(0.4);
 }
 
+// Swimming at the foot of a low rock face that rises out of the sea, facing up it: a climb out onto the top.
+function swimClimb() {
+  if (!player.swimming || indoors || hop || fade || deep.on || pal.surf || player.dir !== 'up') return null;
+  const c = cliffAhead();
+  return c && c.s < 0 && c.k <= CLIMB_REACH ? c : null;
+}
+
+function climbOutOfWater(c) {
+  player.swimming = false;
+  player.sprinting = false;
+  seaSplash(player.x, player.y, 0.4);
+  Sfx.splash(0.3);
+  climbFace(c);
+}
+
 function hopDown(to) {
   Sfx.jump();
   startHop(to.x, to.y, 0, 0, () => {

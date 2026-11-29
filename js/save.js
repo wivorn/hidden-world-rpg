@@ -73,8 +73,8 @@ function movedRooms(s) {
 }
 
 function snapshot() {
-  // underwater off the ship, the game picks up again aboard it
-  const aboard = !!sail || (deep.on && deep.ship);
+  // underwater off the ship, or over on a pirate deck, the game picks up again aboard it
+  const aboard = !!sail || !!plunder || (deep.on && deep.ship);
   const spot = aboard && !sail ? { x: shipObj.x, y: shipObj.y, room: null } : sail || onFirmGround() || !safeSpot ? { x: player.x, y: player.y, room: roomId() } : safeSpot;
   const things = { ...bag };
   if (player.cook) things[player.cook.id] = (things[player.cook.id] || 0) + 1;
@@ -110,6 +110,7 @@ function snapshot() {
     dunes: saveDunes(),
     sky: saveSkyIsle(),
     deep: saveDeep(),
+    pirates: savePirates(),
     tinker: saveTinker(),
     build: saveBuild(),
     ice: saveIce(),
@@ -198,6 +199,7 @@ function restore(s) {
   restoreDunes(s.dunes);
   restoreSkyIsle(s.sky);
   restoreDeep(s.deep);
+  restorePirates(s.pirates);
   restoreDragons(s.dragons);
   restoreFlight(s.player.flight);
 

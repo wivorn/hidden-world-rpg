@@ -157,7 +157,7 @@ const TOOLS = ['axe', 'pickaxe', 'hoe', 'sword', 'spear', 'bow', 'rod', 'waterin
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0 };
+const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0 };
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
 const RECIPES = [
@@ -568,21 +568,29 @@ function pickUp(d, auto = false, quiet = false) {
   }
 }
 
-// With auto pick up on, anything the player walks over goes in the bag if there's room. Things they put down
-// themselves (`left`) stay put until they've walked away from them, and so does a fish a dragon is making for.
+// With auto pick up on, anything the player walks over goes in the bag if there's room, and aboard the longship
+// anything floating alongside the hull is scooped out over the side. Things they put down themselves (`left`) stay
+// put until they've moved away from them, and so does a fish a dragon is making for.
 const AUTO_REACH = 16;
+const HULL_REACH = 8;
 let autoPick = localStorage.getItem('hw-autopick') === '1';
 
+const byHull = (d, pad) => shipBoxes(shipObj.facing, shipObj.x, shipObj.y)
+  .some(([x0, y0, x1, y1]) => d.x > x0 - pad && d.x < x1 + pad && d.y > y0 - pad && d.y < y1 + pad);
+
 function autoPickUp() {
-  if (!autoPick || !started || fade || flight || sail || hop || deep.on) return;
+  if (!autoPick || !started || fade || flight || hop || deep.on) return;
   for (const d of [...drops]) {
     const dist = Math.hypot(d.x - player.x, d.y - 2 - player.y);
     if (d.left) {
-      if (dist > AUTO_REACH * 2 || !sameSpace(d)) d.left = false;
+      if (sail ? !byHull(d, HULL_REACH + AUTO_REACH) : dist > AUTO_REACH * 2 || !sameSpace(d)) d.left = false;
       continue;
     }
-    if (d.z > 0 || dist >= AUTO_REACH || !sameSpace(d) || bagFull(d.item) || dragons.some((b) => b.meal === d || b.fetch?.drop === d)) continue;
+    if (d.z > 0 || !(sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) || !sameSpace(d) || bagFull(d.item) || dragons.some((b) => b.meal === d || b.fetch?.drop === d)) continue;
     pickUp(d, true);
+    if (!sail) continue;
+    popIcon(d.item, d.x, d.y - 10);
+    if (d.floating) skipRipple(d.x, d.y);
   }
 }
 
@@ -1027,6 +1035,8 @@ const canUseTool = () => !flight && !sail && !hop && !carrying() && !player.swim
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
 const shipStill = () => Math.hypot(sail.vx, sail.vy) < 20;
 const canCast = () => (sail ? !hop && !carrying() && shipStill() : canUseTool());
+// The bow works from the deck too, under way or not.
+const canShoot = () => (sail ? !hop && !carrying() : canUseTool());
 const mendable = (o) => o.broken && o.axe === 'fence' && !o.mendNow;
 
 // The closest thing within arm's length that `tool` can deal with. A log patches a broken fence.
@@ -1067,7 +1077,7 @@ const itemName = (id) => ITEMS[id].name.toLowerCase();
 function useTool() {
   if (hop || fade || naming || player.cook) return;
   const id = primary();
-  if (sail) return id === 'rod' ? useRod() : undefined;
+  if (sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
   if (!id || !canUseTool()) return;
   if (id === 'rod') return useRod();
   player.fishing = null;
@@ -1129,6 +1139,11 @@ function toolHint() {
   const readyRod = id === 'rod' ? `F  Cast your line   ·   Hold F to cast farther${lure}` : `${slotKey('rod')}  Ready the rod to fish`;
   const need = EXPOSE[exposedTo()]?.outfit;
   if (need && outfit !== need && has(need)) return `E  Put on your ${itemName(need)}`;
+  if (sail && aimedPirate() && has('bow')) {
+    if (id !== 'bow') return `${slotKey('bow')}  Ready the bow`;
+    if (player.nock) return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
+    return has('arrow') ? 'Hold F to draw, let go to shoot at the pirates. The longer the draw, the farther it flies' : 'Out of arrows!';
+  }
   if (sail) return has('rod') && castSpot() ? readyRod : '';
   if (!canUseTool()) return '';
   const build = buildHint(id) || farmHint(id);
@@ -1348,15 +1363,16 @@ function loose() {
   if (!player.nock) return;
   const power = drawPower();
   player.nock = null;
-  if (primary() !== 'bow' || !has('arrow') || !canUseTool()) return;
+  if (primary() !== 'bow' || !has('arrow') || !canShoot()) return;
   bag.arrow--;
   renderInventory();
   stats.shots++;
   player.bowT = 0.45;
-  const [vx, vy] = DIR_VEC[player.dir];
+  const [vx, vy] = sail ? shotDir() : DIR_VEC[player.dir];
   const { reach, speed } = bowTier();
   const life = (ARROW_MIN + (reach - ARROW_MIN) * power) / speed;
-  arrows.push({ x: player.x + vx * 6, y: player.y + 1 + vy * 4, h: 9, vx: vx * speed, vy: vy * speed, t: 0, life, lob: 3 + 9 * power, stuck: 0, from: { x: player.x, y: player.y } });
+  const h0 = sail ? deckPos().lift + 9 : 9;
+  arrows.push({ x: player.x + vx * 6, y: player.y + 1 + vy * 4, h: h0, h0, vx: vx * speed, vy: vy * speed, t: 0, life, lob: 3 + 9 * power, stuck: 0, from: { x: player.x, y: player.y } });
   Sfx.twang();
 }
 
@@ -1366,7 +1382,7 @@ function updateDraw(dt) {
     else player.windup.t += dt;
   }
   if (!player.nock) return;
-  if (primary() !== 'bow' || !canUseTool()) player.nock = null;
+  if (primary() !== 'bow' || !canShoot()) player.nock = null;
   else player.nock.t += dt;
 }
 
@@ -1415,7 +1431,11 @@ function updateArrows(dt) {
     a.x += a.vx * dt;
     a.y += a.vy * dt;
     const u = Math.min(1, a.t / a.life);
-    a.h = 9 * (1 - u) + a.lob * Math.sin(Math.PI * u);
+    a.h = (a.h0 ?? 9) * (1 - u) + a.lob * Math.sin(Math.PI * u);
+    if (arrowAtPirates(a)) {
+      arrows.splice(i, 1);
+      continue;
+    }
     const prey = animalAt(a.x, a.y);
     if (prey) {
       arrows.splice(i, 1);
@@ -1439,7 +1459,7 @@ function updateArrows(dt) {
         if (pinned.length > PINNED_MAX) arrows.splice(arrows.indexOf(pinned[0]), 1);
       } else a.keep = { x: target.x + (Math.random() - 0.5) * 8, y: target.y + 6 };
       arrowHit(target, a);
-    } else if (a.t > a.life || blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player)) {
+    } else if (a.t > a.life || (!((!indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))) {
       if ((!indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
         seaSplash(a.x, a.y, 0.3);
         arrows.splice(i, 1);
@@ -1457,16 +1477,21 @@ function drawArrows(cx, cy) {
   for (const a of arrows) {
     if (!sameSpace(a)) continue;
     ctx.globalAlpha = a.stuck > 1.2 ? (1.6 - a.stuck) / 0.4 : 1;
-    const dx = Math.sign(a.vx);
-    const dy = Math.sign(a.vy);
-    const x = Math.round(a.x) - cx;
-    const y = Math.round(a.y - a.h) - cy;
-    line(ctx, x - dx * 6, y - dy * 6, x, y, PAL.woodLight);
-    px(ctx, x + dx, y + dy, '#c9ccd4');
-    px(ctx, x - dx * 6 - dy, y - dy * 6 - dx, PAL.red);
-    px(ctx, x - dx * 6 + dy, y - dy * 6 + dx, PAL.red);
+    const m = Math.hypot(a.vx, a.vy) || 1;
+    drawShaft(Math.round(a.x) - cx, Math.round(a.y - a.h) - cy, a.vx / m, a.vy / m, PAL.red);
   }
   ctx.globalAlpha = 1;
+}
+
+// An arrow with its tip at x, y pointing along the unit vector ux, uy.
+function drawShaft(x, y, ux, uy, fletch) {
+  const tx = Math.round(x - ux * 6);
+  const ty = Math.round(y - uy * 6);
+  const [nx, ny] = [Math.round(-uy), Math.round(ux)];
+  line(ctx, tx, ty, x, y, PAL.woodLight);
+  px(ctx, Math.round(x + ux), Math.round(y + uy), '#c9ccd4');
+  px(ctx, tx + nx, ty + ny, fletch);
+  px(ctx, tx - nx, ty - ny, fletch);
 }
 
 function raiseShield() {
@@ -1713,10 +1738,11 @@ function ripen(o) {
 
 function shedLeaves(o, n) {
   const img = SPR[o.tree || o.key].img;
+  const colors = leafColors(o);
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'leaf', x: o.x + (Math.random() - 0.5) * img.width * 0.7, y: o.y - img.height * (0.45 + Math.random() * 0.4),
-      vx: (Math.random() - 0.5) * 10, vy: 12 + Math.random() * 10, c: i % 2 ? PAL.leaf : PAL.leafLight, life: 0, max: 1 + Math.random() * 0.8,
+      vx: (Math.random() - 0.5) * 10, vy: 12 + Math.random() * 10, c: colors[(i + 1) % colors.length], life: 0, max: 1 + Math.random() * 0.8,
     });
   }
 }
@@ -1909,7 +1935,7 @@ function drawFallingTree(o, cx, cy) {
   ctx.globalAlpha = f.landed ? Math.max(0, 1 - (f.t - FALL_TIME) / 0.5) : 1;
   ctx.translate(Math.round(o.x - cx), Math.round(o.y - cy) - 4);
   ctx.rotate(f.dir * (Math.PI / 2) * u * u);
-  ctx.drawImage(s.pick ? s.pick(time, o) : s.img, -s.ox, -s.oy + 4);
+  ctx.drawImage(seasonalImg(s.pick ? s.pick(time, o) : s.img, o, o.tree), -s.ox, -s.oy + 4);
   ctx.restore();
 }
 

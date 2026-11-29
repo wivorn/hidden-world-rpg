@@ -30,6 +30,28 @@ const EMBLEM = [
   '..#.#..',
 ];
 
+const JOLLY_ROGER = [
+  '...#####...',
+  '..#######..',
+  '..#..#..#..',
+  '..#######..',
+  '...##.##...',
+  '....###....',
+  '##.......##',
+  '..##...##..',
+  '....###....',
+  '..##...##..',
+  '##.......##',
+];
+
+// The skull and crossbones on a pirate sail: full size on the broad views, and from behind (`up`, `ne`) in shadow.
+// Side on, the sail's nearly edge-on, so it's drawn small.
+function drawJollyRoger(g, view) {
+  const bone = view === 'up' || view === 'ne' ? '#a8a296' : '#ece6d6';
+  const at = { side: [49, 25, 1], down: [21, 20, 2], up: [21, 20, 2], ne: [41, 22, 2], se: [41, 22, 2] }[view];
+  glyph(g, JOLLY_ROGER, at[0], at[1], bone, at[2]);
+}
+
 const SPR = {};
 
 function sprite(w, h, draw, outlined = true) {
@@ -5874,19 +5896,23 @@ function buildSprites() {
   SPR.dog = buildDog();
   SPR.dogHeld = buildDogHeld();
 
-  // The sail stripes are PAL.red and PAL.cream, so swapping those repaints the whole ship.
-  const shipDirs = ([red, cream]) => {
+  // The sail stripes are PAL.red and PAL.cream, so swapping those repaints the whole ship. `mark` paints something
+  // on each view's sail, before the left-facing ones are mirrored from the right.
+  const shipDirs = ([red, cream], mark) => {
     const keep = { red: PAL.red, cream: PAL.cream };
     Object.assign(PAL, { red, cream });
     const side = buildShip();
     const ne = buildShipDiagonal(false);
     const se = buildShipDiagonal(true);
+    const down = buildShipVertical(true);
+    const up = buildShipVertical(false);
+    if (mark) for (const [img, view] of [[side, 'side'], [ne, 'ne'], [se, 'se'], [down, 'down'], [up, 'up']]) mark(img.getContext('2d'), view);
     // seat = where the rider's waist meets the gunwale
     const dirs = {
       right: { img: side, ox: 52, oy: 80, seat: [30, 62] },
       left: { img: mirror(side), ox: 52, oy: 80, seat: [74, 62] },
-      down: { img: buildShipVertical(true), ox: 32, oy: 86, seat: [32, 69] },
-      up: { img: buildShipVertical(false), ox: 32, oy: 86, seat: [32, 73] },
+      down: { img: down, ox: 32, oy: 86, seat: [32, 69] },
+      up: { img: up, ox: 32, oy: 86, seat: [32, 73] },
       ne: { img: ne, ox: 52, oy: 88, seat: [44, 69] },
       nw: { img: mirror(ne), ox: 52, oy: 88, seat: [60, 69] },
       se: { img: se, ox: 52, oy: 88, seat: [60, 69] },
@@ -5926,4 +5952,6 @@ function buildSprites() {
   });
   def('merchantShip', { ...SPR.ship, dirs: shipDirs(['#2f7d5a', '#e8c860']) });
   SPR.merchantShip.img = SPR.merchantShip.dirs.right.img;
+  def('pirateShip', { ...SPR.ship, dirs: shipDirs(['#18161c', '#222026'], drawJollyRoger) });
+  SPR.pirateShip.img = SPR.pirateShip.dirs.right.img;
 }

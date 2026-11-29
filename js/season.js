@@ -102,11 +102,22 @@ const TURNS = new Set([...BLOSSOMS, 'bushPink', 'bushYellow', 'bushCut']);
 const SNOWS = new Set([...TURNS, 'pine', 'pine2', 'orangeTree', 'lemonTree', 'house', 'houseB', 'houseC', 'houseD', 'hall', 'torMound']);
 const turnedImgs = new Map();
 
-function seasonalImg(img, o) {
+function seasonalImg(img, o, key = o.key) {
   const S = SEASONS[seasonShown];
   if (!S) return img;
-  if (TURNS.has(o.key) && (S.leaves || (S.blossom && BLOSSOMS.has(o.key)))) img = turnedImg(img, seasonShown, S.leaves ? Math.floor(o.phase * 7) % S.leaves.length : 0);
-  return S.snow && SNOWS.has(o.key) ? snowyImg(img) : img;
+  if (TURNS.has(key) && (S.leaves || (S.blossom && BLOSSOMS.has(key)))) img = turnedImg(img, seasonShown, leafVariant(S, o));
+  return S.snow && SNOWS.has(key) ? snowyImg(img) : img;
+}
+
+const leafVariant = (S, o) => (S.leaves ? Math.floor(o.phase * 7) % S.leaves.length : 0);
+
+// The colours of the leaves knocked off `o`, turned to match the tree or bush they fell from.
+function leafColors(o, key = o.tree || o.key) {
+  const greens = [PAL.leaf, PAL.leafLight];
+  const S = SEASONS[seasonShown];
+  if (!S || !TURNS.has(key)) return greens;
+  if (S.leaves) return greens.map((c) => S.leaves[leafVariant(S, o)][c] || c);
+  return S.blossom && BLOSSOMS.has(key) ? [...greens, '#f8bcd4'] : greens;
 }
 
 function turnedImg(img, s, v) {

@@ -312,7 +312,7 @@ const DEEP_ACTS = { chest: 'Open the sunken chest', trench: 'Reach into the gian
 function deepNear() {
   const b = seabed();
   const reach = (o, r) => Math.abs(o.x - player.x) < r && Math.abs(o.y - player.y) < r && Math.hypot(o.x - player.x, o.y - player.y) < r;
-  const chest = b.chests.find((c) => !c.opened && reach(c, 18));
+  const chest = [...b.chests, ...pirateWrecks.map((w) => w.chest)].find((c) => !c.opened && reach(c, 18));
   if (chest) return { kind: 'chest', o: chest };
   if (!b.trench.taken && reach(b.trench, 22)) return { kind: 'trench', o: b.trench };
   const clam = b.clams.find((c) => clamReady(c) && reach(c, 16));
@@ -343,15 +343,17 @@ function openSunkChest(c) {
   c.opened = true;
   pay(c.loot.coins);
   for (const id of c.loot.items) give(id);
-  stats.sunkChests++;
+  if (c.pirate) stats.pirateWrecks++;
+  else stats.sunkChests++;
   stats.treasure++;
   popIcon('goldCoin', c.x, c.y - 18);
   c.loot.items.forEach((id, i) => popIcon(id, c.x + (i + 1) * 9, c.y - 18, 0.15 * (i + 1)));
   Sfx.coin();
   Sfx.reward();
   const things = c.loot.items.map((id) => ITEMS[id].name.toLowerCase()).join(' and a ');
-  toast(c.wreck ? 'THE SUNKEN LONGSHIP' : 'SUNKEN CHEST', `${coinWords(c.loot.coins)} and a ${things}`);
-  muse(c.wreck ? 'The longship\'s treasure! A golden crown, still shining after all these years.' : 'Treasure, from the bottom of the sea!');
+  toast(c.pirate ? 'THE PIRATE WRECK' : c.wreck ? 'THE SUNKEN LONGSHIP' : 'SUNKEN CHEST', `${coinWords(c.loot.coins)} and a ${things}`);
+  muse(c.pirate ? 'The pirates\' hoard! They won\'t be coming back down for it.'
+    : c.wreck ? 'The longship\'s treasure! A golden crown, still shining after all these years.' : 'Treasure, from the bottom of the sea!');
 }
 
 function takeDeepPearl(t) {
@@ -468,13 +470,15 @@ function lowerBell() {
 
 // SPACE on the ship: the orca first, then going ashore, then over the side into the sea.
 function shipAct() {
-  if (orcaFeedable()) feedOrca();
+  if (pirateToBoard()) boardPirate(pirateToBoard());
+  else if (orcaFeedable()) feedOrca();
   else if (player.fishing) return;
   else if (shoreSpot()) disembark();
   else if (overboardSpot()) jumpOverboard();
 }
 
 function shipSpaceHint() {
+  if (pirateToBoard()) return 'SPACE  Board the pirate ship';
   if (orcaFeedable()) return 'SPACE  Toss a fish to the orca';
   if (player.fishing) return '';
   if (sail.shore) return 'SPACE  Go ashore';
@@ -537,7 +541,8 @@ function swimAct() {
   if (!player.swimming || deep.on || indoors || fade) return null;
   if (pal.surf) return ['Jump off the orca', hopOffOrca];
   if (orcaFeedable()) return ['Toss a fish to the orca', feedOrca];
-  return palNear() ? ['Hop on the orca', hopOnOrca] : null;
+  if (palNear()) return ['Hop on the orca', hopOnOrca];
+  return swimClimb() ? ['Climb up the rock', () => climbOutOfWater(swimClimb())] : null;
 }
 
 function swimHint() {
@@ -545,7 +550,7 @@ function swimHint() {
   const z = d ? zoneAt(d) : 0;
   const note = z > gearZone() ? `Too deep to dive here without ${DEEP_ZONES[z].needs}` : '';
   const dive = diveAct() ? `U  ${diveAct()[0]}` : '';
-  return [note, dive, 'Swim to a beach or low shore to climb out'].filter(Boolean).join('   ·   ');
+  return [note, dive, 'Swim to a beach or a low rock face to climb out'].filter(Boolean).join('   ·   ');
 }
 
 // ---------- surfing on the orca ----------
@@ -1444,7 +1449,10 @@ function bedItems(cx, cy, out) {
   }
   const w = wreckAt();
   if (onScreen(w.x, w.y, cx, cy, 90)) out.push({ y: w.y - 6, draw: () => ctx.drawImage(A.wreck, Math.round(w.x - 40 - cx), Math.round(w.y - 20 - cy)) });
-  for (const c of b.chests) {
+  for (const pw of pirateWrecks) {
+    if (onScreen(pw.x, pw.y, cx, cy, 90)) out.push({ y: pw.y - 6, draw: () => ctx.drawImage(A.wreck, Math.round(pw.x - 40 - cx), Math.round(pw.y - 20 - cy)) });
+  }
+  for (const c of [...b.chests, ...pirateWrecks.map((pw) => pw.chest)]) {
     if (onScreen(c.x, c.y, cx, cy, 20)) out.push({ y: c.y, draw: () => ctx.drawImage(c.opened ? A.chestOpen : A.chest, Math.round(c.x - 7 - cx), Math.round(c.y - 11 - cy)) });
   }
   const t = b.trench;

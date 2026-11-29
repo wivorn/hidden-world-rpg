@@ -263,6 +263,7 @@ const MAP_ICONS = {
   cloud: (g) => { ['#e8443a', '#f4b43a', '#4fa648', '#3a7ad8'].forEach((c, i) => { for (let x = 1 + i; x <= 11 - i; x++) px(g, x, 1 + i + Math.round(Math.abs(x - 6) ** 2 / (8 - i)), c); }); ellipse(g, 4, 8, 3, 2, '#f4f6ff'); ellipse(g, 8, 8, 3.5, 2.5, '#ffffff'); rect(g, 1, 10, 10, 1, '#b8c4dc'); },
   kelp: (g) => { rect(g, 0, 10, 12, 2, '#c8b47a'); for (const [x, h, c] of [[2, 8, '#3e6a1e'], [5, 10, '#5a8a2a'], [8, 7, '#3e6a1e'], [10, 9, '#5a8a2a']]) { rect(g, x, 10 - h, 1, h, c); px(g, x + 1, 10 - h + 2, '#7aa83a'); px(g, x - 1, 10 - h + 5, '#7aa83a'); } },
   wreck: (g) => { poly(g, [[0, 8], [2, 5], [10, 5], [12, 8], [10, 10], [2, 10]], '#5a4632'); rect(g, 3, 6, 6, 3, '#2a2018'); for (let x = 3; x < 9; x += 2) rect(g, x, 6, 1, 3, '#7a6448'); line(g, 3, 1, 9, 11, '#8a6a48'); px(g, 11, 4, '#e8d06a'); },
+  pirateWreck: (g) => { ellipse(g, 6, 9, 6, 2, '#2a6f94'); poly(g, [[1, 7], [3, 9], [9, 9], [11, 6], [8, 7], [2, 6]], '#5a4632'); line(g, 4, 8, 8, 1, MAP_INK); poly(g, [[6, 2], [10, 3], [9, 6], [6, 5]], '#1e1c22'); px(g, 8, 4, '#f4e6c0'); },
   trench: (g) => { ellipse(g, 6, 6, 6, 5, '#1d3f63'); poly(g, [[1, 3], [5, 5], [7, 4], [11, 8], [7, 7], [5, 8]], '#050a14'); ellipse(g, 6, 6, 1.5, 1.2, '#9fc0ff'); px(g, 6, 5, '#ffffff'); },
   jungle: (g) => { ellipse(g, 6, 9, 5, 2, '#e8d49a'); rect(g, 6, 3, 1, 6, '#8a5a3a'); poly(g, [[1, 4], [6, 1], [11, 4], [6, 3]], '#2f7d3a'); poly(g, [[2, 6], [6, 2], [10, 6], [6, 4]], '#4fa648'); },
 };
@@ -369,12 +370,18 @@ function drawMap() {
     if (d === follower || (flight && flight.dragon === d)) continue;
     marks.push({ icon: mapDragonIcon(d.species), name: d.name, x: d.x, y: d.y });
   }
+  // where pirate ships went down: faded once their treasure's been brought up
+  for (const w of pirateWrecks) {
+    if (w.settled) marks.push({ icon: mapIcons.pirateWreck, name: w.chest.opened ? '' : 'Pirate wreck', x: w.x, y: w.y, faded: w.chest.opened });
+  }
   for (const m of marks) {
     const x = Math.round((m.x / TILE - ox) * S);
     const y = Math.round((m.y / TILE - oy) * S);
     if (x < -iconPx || y < -iconPx || x > W + iconPx || y > H + iconPx) continue;
+    g.globalAlpha = m.faded ? 0.5 : 1;
     g.drawImage(m.icon, x - iconPx / 2, y - iconPx / 2, iconPx, iconPx);
-    label(m.name, x, y);
+    g.globalAlpha = 1;
+    if (m.name) label(m.name, x, y);
   }
   for (const [text, x, y] of labels) {
     g.lineWidth = 4;

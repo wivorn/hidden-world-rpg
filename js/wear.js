@@ -93,8 +93,30 @@ function exposedTo() {
   return null;
 }
 
+// Once the player has a dragon of their own, they change into the right outfit from their bag as they land in the
+// cold or the heat, and back into what they had on when they set off again by ship or dragon.
+let landedIn = null;
+let dressedFrom;
+function autoDress(kind) {
+  if (kind !== landedIn) {
+    landedIn = kind;
+    const own = kind && dragons.length && ITEMS[outfit]?.keeps !== kind && keeper(kind);
+    if (own) {
+      if (dressedFrom === undefined) dressedFrom = outfit;
+      wear(own);
+      const name = ITEMS[own].name.toLowerCase();
+      muse(kind === 'cold' ? `Brrr, it's bitter out here! Good thing I packed my ${name}.` : `Phew, the ground's baking! On goes my ${name}.`);
+    }
+  }
+  if (!kind && dressedFrom !== undefined && (sail || flight)) {
+    wear(dressedFrom && has(dressedFrom) ? dressedFrom : null);
+    dressedFrom = undefined;
+  }
+}
+
 function updateExposure(dt) {
   const kind = exposedTo();
+  autoDress(kind);
   const e = EXPOSE[kind];
   const bare = e && ITEMS[outfit]?.keeps !== kind;
   if (bare) {

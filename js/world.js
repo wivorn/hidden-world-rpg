@@ -1929,7 +1929,7 @@ const VILLAGE_NPCS = [
   },
   {
     look: 'fisher', x: 80, y: 99.5, roam: 2,
-    lines: ['She\'s yours to sail. Fair winds!', () => merchantNews(), 'Hold Shift for full sail!', 'The deep water is where the big fish hide.', 'Sail north-east and you\'ll find an old hermit.', () => merchantNews(), 'Due north a volcano smokes day and night. Far to the north-west lies a frozen isle.', 'South-east, a long way out, there\'s a jungle isle with palms as tall as masts.', 'Little skerries dot the open sea. Old sailors stashed their loot on them, so the story goes.'],
+    lines: ['She\'s yours to sail. Fair winds!', () => merchantNews(), 'Hold Shift for full sail!', 'The deep water is where the big fish hide.', 'Sail north-east and you\'ll find an old hermit.', () => merchantNews(), 'Due north a volcano smokes day and night. Far to the north-west lies a frozen isle.', 'South-east, a long way out, there\'s a jungle isle with palms as tall as masts.', 'Little skerries dot the open sea. Old sailors stashed their loot on them, so the story goes.', 'Mind the black sails out on the open sea. Pirates! Keep a bow handy, and don\'t let them get close.'],
     nightLines: ['A calm night on the water. Just you and the stars.', () => merchantNews(), 'Sailing in the dark? Keep the village fires behind you and you\'ll find your way home.', 'Fish don\'t mind the dark. Cast away, if you\'ve the patience.'],
   },
 ];

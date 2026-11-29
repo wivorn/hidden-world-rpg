@@ -131,6 +131,7 @@ function stormBolt(f) {
   // above the clouds, nothing below is in reach
   const below = !aloft();
   if (below) shockWater(x, y, SHOCK_REACH, r);
+  if (below) stormPirates(x, y, r);
   const main = strikeBolt({ x0, y0, h0, face }, x, y, PLASMA, true, 1.6);
   main.ring = r;
   main.life = STORM_TIME;
@@ -406,6 +407,7 @@ const tileUnder = (x, y) => tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TI
 // Above the clouds it lands on cloud, not on the world below (see skyHit).
 function breathHit(x, y, el, pal, big, beam = false) {
   if (aloft()) return skyHit(x, y, el, pal, big);
+  const ship = pirateBreath(x, y, el, beam);
   const tile = tileUnder(x, y);
   const near = earshot(x, y);
   particles.push({ type: 'flash', layer: 'sky', x, y: y - 4, vx: 0, vy: 0, c: pal[0], life: 0, max: big ? 0.3 : 0.2 });
@@ -415,7 +417,8 @@ function breathHit(x, y, el, pal, big, beam = false) {
   } else if (FUSED_HITS[el]) {
     FUSED_HITS[el](x, y, pal, big, isWet(tile), tile);
   } else if (isWet(tile)) {
-    hitWater(x, y, el, big, near, beam);
+    // a frozen ship has her own floe; ice tiles laid under her would jam her once she thaws
+    if (el !== 'frost' || !ship) hitWater(x, y, el, big, near, beam);
   } else {
     hitGround(x, y, el, pal, big, tile, beam);
     affect(x, y, el, BREATHS[el].radius * (big ? 1 : 0.7), beam);
