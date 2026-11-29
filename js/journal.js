@@ -93,7 +93,7 @@ const QUESTS = [
     ],
   },
   {
-    id: 'hunt', title: 'The Hunt', start: () => has('bow') || has('spear') || stats.hunted > 0,
+    id: 'hunt', title: 'The Hunt', start: () => has('bow') || stats.hunted > 0,
     steps: [
       { id: 'hunted', text: 'Hunt a rabbit, deer or boar for meat. Deer graze in the western forest', done: () => stats.hunted > 0 },
       { id: 'roasted', text: 'Roast the meat over a fire', done: () => stats.roasted > 0 },

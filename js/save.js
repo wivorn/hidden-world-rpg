@@ -85,7 +85,7 @@ function snapshot() {
     clock, dayCount, weather: weather.want,
     player: { ...spot, dir: player.dir, fedT: Math.max(0, player.fedT || 0), flight: flightSave(), sail: aboard },
     ship: { x: shipObj.x, y: shipObj.y, facing: shipObj.facing, dir: shipObj.dir },
-    bag: things, pack: packSlots, hand, outfit, stitches: { ...stitches }, dye: dyes.last, stats: { ...stats }, journal,
+    bag: things, pack: packSlots, hand, outfit, stitches: { ...stitches }, dye: dyes.last, lure: lureChoice, stats: { ...stats }, journal,
     npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
     flock: { asked: flockAsked, done: flockDone },
     dog: { state: dog.state, asked: dog.asked },
@@ -221,6 +221,7 @@ function restore(s) {
 function restoreHotbar(s) {
   const id = typeof s.hand === 'string' ? s.hand : s.hotbar ? s.hotbar[s.hand] : s.focus === 'tools' ? s.activeTool : null;
   hand = ITEMS[id]?.tool ? id : null;
+  if (s.lure === null || LURE_IDS.includes(s.lure)) lureChoice = s.lure;
 }
 
 // Saves from before clothes keep their way onto the frozen isle and the volcano: whoever has already been into the

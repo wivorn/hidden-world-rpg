@@ -54,24 +54,23 @@ function tierWare(id, tier) {
     buy: () => setTier(id, tier),
   };
 }
-const tierWares = (id) => [1, 2].map((t) => tierWare(id, t));
+// Just the next step up a tool, or its top step (owned) once there's nothing higher.
+const nextTierWare = (id) => tierWare(id, Math.min(maxTier(id), tierOf(id) + 1));
 const LURE_WARE = (id, price) => ({ id, n: 3, price, text: `Three of them. ${LURES[id].note}` });
 
 const SHOPS = {
   smith: {
-    title: 'THE SMITHY', who: 'the smith', emblem: 'sword',
+    title: 'THE SMITHY', who: 'the smith', emblem: 'shield',
     wares: () => [
       shopWare('axe', 60, 'Fells trees and hacks through brambles.', { name: 'Axe' }),
       shopWare('pickaxe', 150, 'Breaks ore and boulders.', { name: 'Pickaxe' }),
       shopWare('hoe', 40, 'Digs a patch of soil in the garden fields by the scarecrows, ready for seeds.', { name: 'Hoe' }),
       shopWare('bow', 120, 'Wood and string. Arrows from the archer.', { name: 'Bow' }),
-      shopWare('spear', 150, 'Long and sharp, for the hunt.', { name: 'Spear' }),
       shopWare('shield', 180, 'Iron-rimmed. Raise it to block.'),
-      shopWare('sword', 250, 'The finest blade this side of the sea.', { name: 'Sword' }),
       { id: 'torch', price: 40, text: 'Burns six hours once lit.' },
       { id: 'lightningRod', price: 100, text: 'An iron spike that draws the lightning down.' },
-      ...tierWares('axe'), ...tierWares('pickaxe'), ...tierWares('sword'), ...tierWares('spear'),
     ],
+    tiers: () => Object.keys(TOOL_TIERS).map(nextTierWare),
     browse: 'Bring me the makings and I\'ll forge any of it. Already got a tool? Ask me to upgrade it.',
     hello: 'Coin, is it? Everything off my anvil is for sale.',
     sold: 'Fresh off the anvil. Use it well, {lad}.',
@@ -154,10 +153,15 @@ const SHOPS = {
   },
   carpenter: {
     title: 'THE CARPENTER', who: 'the carpenter', emblem: 'bow',
-    wares: () => tierWares('bow'),
-    browse: 'I make bows that shoot farther. Bring me your bow and the makings and I\'ll better it.',
-    hello: 'Coin for a better bow? Fair enough.',
-    sold: 'Feel that draw! Mind where you point it.',
+    wares: () => [
+      { id: 'plank', n: 2, price: 25, text: 'Sawn true and planed smooth. Ladders and bridges start with these.' },
+      { id: 'ladder', price: 90, text: 'Leans up a low cliff, or lies across a stream.' },
+      { id: 'bridge', price: 130, text: 'Planks roped together. Lay it over a stream or a narrow channel.' },
+    ],
+    tiers: () => [nextTierWare('bow')],
+    browse: 'Bring me wood and string and I\'ll make you planks, ladders and bridges. Got a bow? I can better it.',
+    hello: 'Coin for a ladder, or a better bow? Fair enough.',
+    sold: 'Measure twice, cut once. That\'ll last you years.',
     bye: 'Good hunting.',
     buys: ['wood', 'plank'],
     wants: 'Nothing for my bench. I buy wood and planks.',
@@ -200,14 +204,16 @@ const SHOPS = {
 // The board that's open, or null while it's Ottar's; and its keeper when they're close enough to speak.
 let shopKey = null;
 let shopNpc = null;
-// whether the board shows what its keeper buys, in place of what they make
-let shopSelling = false;
+// which side of the board is up: what its keeper makes ('make'), the next step up for the tools in hand ('tiers', where
+// the shop has `tiers`), or what they buy from the player ('sell'). A shop with no `wares` opens on its tiers.
+let shopTab = 'make';
 const shopOf = () => SHOPS[shopKey];
+const homeTab = () => (shopOf().wares ? 'make' : 'tiers');
 
 function openBoard(key) {
   const n = npcs.find((q) => q.look.id === key);
   shopKey = key;
-  shopSelling = false;
+  shopTab = homeTab();
   shopNpc = n && sameSpace(n) && Math.hypot(n.x - player.x, n.y - player.y) < 140 ? n : null;
   toggleTrade(true);
   if (!tradeOpen) {
@@ -329,6 +335,7 @@ const tradeSell = document.getElementById('trade-sell');
 const tradeSellTitle = document.getElementById('trade-sell-title');
 const tradeBuy = document.getElementById('trade-buy');
 const tradeMode = document.getElementById('trade-mode');
+const tradeTiers = document.getElementById('trade-tiers');
 const tradeBuyTitle = document.getElementById('trade-buy-title');
 const tradeHint = document.getElementById('trade-hint');
 const tradePurse = document.getElementById('trade-purse');
@@ -363,7 +370,8 @@ function tradeButton(label, aria, key, on, fn) {
 function renderTrade() {
   const focused = document.activeElement?.dataset?.key;
   const shop = shopOf();
-  const selling = !!shop && shopSelling;
+  const selling = !!shop && shopTab === 'sell';
+  const tiers = !!shop?.tiers && shopTab === 'tiers';
   tradeTitle.textContent = shop ? shop.title : 'OTTAR\'S SHIP';
   tradeSell.closest('section').hidden = !!shop && !selling;
   tradeBuy.closest('section').hidden = selling;
@@ -371,10 +379,14 @@ function renderTrade() {
   tradeMode.hidden = !shop;
   tradeMode.textContent = selling ? 'BACK' : 'SELL';
   tradeMode.setAttribute('aria-label', selling ? `Back to what ${shop.who} makes` : `Sell things to ${shop?.who}`);
+  tradeTiers.hidden = !shop?.tiers || !shop.wares;
+  tradeTiers.textContent = tiers ? 'BACK' : 'UPGRADES';
+  tradeTiers.setAttribute('aria-label', tiers ? `Back to what ${shop.who} makes` : `Upgrades ${shop?.who} can make to your tools`);
   tradePurse.hidden = !!shop && !selling && !coinShown();
   tradePurse.replaceChildren(document.createTextNode('YOUR PURSE '), coinsEl(coins));
   tradeSellTitle.textContent = selling ? `SELL TO ${shop.who.toUpperCase()}` : 'SELL';
-  tradeBuyTitle.textContent = !shop ? 'BUY' : shop.sells ? 'FOR SALE' : coinShown() ? 'MADE HERE   ·   OR BUY FOR COIN' : 'MADE HERE';
+  const made = tiers ? 'UPGRADES' : 'MADE HERE';
+  tradeBuyTitle.textContent = !shop ? 'BUY' : shop.sells ? 'FOR SALE' : coinShown() ? `${made}   ·   OR BUY FOR COIN` : made;
   tradeHint.hidden = !shop || selling;
   const earn = 'Press SELL to sell things here, or take your catch to the merchant Ottar, for coin to buy with.';
   if (shop) tradeHint.textContent = shop.sells ? (coinShown() ? '' : earn)
@@ -403,7 +415,7 @@ function renderTrade() {
     sell.push(Object.assign(document.createElement('li'), { className: 'none', textContent: none }));
   }
   tradeSell.replaceChildren(...sell);
-  tradeBuy.replaceChildren(...(selling ? [] : shop ? shop.wares() : WARES).map((w) => {
+  tradeBuy.replaceChildren(...(selling ? [] : !shop ? WARES : tiers ? shop.tiers() : shop.wares()).map((w) => {
     const li = document.createElement('li');
     const owned = w.owned?.();
     const locked = !owned && w.locked?.();
@@ -541,15 +553,19 @@ function toggleTrade(open = !tradeOpen, farewell = true) {
       else if (shopNpc) npcSay(shopNpc, shopOf().bye);
     }
     shopKey = shopNpc = null;
-    shopSelling = false;
+    shopTab = 'make';
   }
 }
 
 tradeClose.addEventListener('click', () => toggleTrade(false));
 tradeMode.addEventListener('click', () => {
-  shopSelling = !shopSelling;
+  shopTab = shopTab === 'sell' ? homeTab() : 'sell';
   renderTrade();
-  if (shopSelling && shopNpc && !unseen() && !shopOf().buys.some(has)) npcSay(shopNpc, shopOf().wants);
+  if (shopTab === 'sell' && shopNpc && !unseen() && !shopOf().buys.some(has)) npcSay(shopNpc, shopOf().wants);
+});
+tradeTiers.addEventListener('click', () => {
+  shopTab = shopTab === 'tiers' ? 'make' : 'tiers';
+  renderTrade();
 });
 tradeEl.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' && !(e.code === 'KeyB' && shopKey)) return;

@@ -39,9 +39,7 @@ const ITEMS = {
   iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes' },
   wool: { name: 'Wool', stack: true },
   bow: { get name() { return bowTier().name; }, tool: true },
-  sword: { get name() { return toolName('sword'); }, tool: true },
   shield: { name: 'Shield', tool: true },
-  spear: { get name() { return toolName('spear'); }, tool: true },
   rod: { name: 'Fishing rod', tool: true },
   fishLog: { name: 'Fish log', worn: true },
   fish: { name: 'Herring', stack: true },
@@ -153,7 +151,7 @@ for (const f of Object.values(FURS)) {
 }
 
 // The hotbar's order. Arrows show as a count on the bow.
-const TOOLS = ['axe', 'pickaxe', 'hoe', 'sword', 'spear', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
+const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
@@ -172,6 +170,22 @@ const RECIPES = [
     start: 'Hide for the glue, iron to cap the grip, and a new string. Now to curve the tips back...',
     done: 'A horn bow. Nothing on the island shoots farther.',
   },
+  // what you could tinker yourself from planks and rope, he makes straight from the wood and string
+  {
+    item: 'plank', count: 2, maker: 'carpenter', words: /\bplanks?\b/, time: 1.8, needs: { wood: 1 },
+    start: 'One log? I\'ll saw it down the middle and plane both halves...',
+    done: 'Two planks, smooth as glass. No splinters, I promise.',
+  },
+  {
+    item: 'ladder', maker: 'carpenter', words: /\bladders?\b/, time: 2.4, needs: { wood: 1, string: 3 },
+    start: 'Two rails from the log, and the string twisted into rope to lash the rungs...',
+    done: 'A good stout ladder. Lean it on a low cliff and up you go, or lay it over a stream.',
+  },
+  {
+    item: 'bridge', maker: 'carpenter', words: /\bbridges?\b/, time: 2.8, needs: { wood: 2, string: 3 },
+    start: 'Boards for the walkway, rope to tie them together. Mind your toes...',
+    done: 'There\'s your bridge kit. Lay it over a stream or a narrow channel.',
+  },
   {
     item: 'axe', maker: 'smith', words: /(?<!pick[ -]?)\b(axes?|hatchet)\b/, time: 1.8,
     start: 'An axe? Give me a moment...',
@@ -186,16 +200,8 @@ const RECIPES = [
     done: 'A good pickaxe. Ore and boulders won\'t stand a chance.',
   },
   {
-    item: 'spear', maker: 'smith', words: /\bspears?\b/, time: 2, needs: { wood: 2, iron: 1 },
-    done: 'Long and sharp. Point it away from me, {lad}.',
-  },
-  {
     item: 'shield', maker: 'smith', words: /\bshields?\b/, time: 2.2, needs: { wood: 3, iron: 1 },
     done: 'A proper Viking shield, iron-rimmed. Red as a sunset.',
-  },
-  {
-    item: 'sword', maker: 'smith', words: /\b(swords?|blades?)\b/, time: 2.6, needs: { wood: 1, iron: 2 },
-    done: 'Finest blade this side of the sea. Use it well, {lad}.',
   },
   {
     item: 'hoe', maker: 'smith', words: /\bhoes?\b/, time: 1.8, needs: { wood: 1, stone: 1 },
@@ -339,12 +345,10 @@ RECIPES.splice(RECIPES.findIndex((r) => r.item === 'woolCloak'), 0, ...Object.va
 const TOOL_TIERS = {
   axe: ['Axe', 'Steel axe', 'Runed axe'],
   pickaxe: ['Pickaxe', 'Steel pickaxe', 'Runed pickaxe'],
-  sword: ['Sword', 'Steel sword', 'Runed sword'],
-  spear: ['Spear', 'Steel spear', 'Runed spear'],
 };
 const TIER_NEEDS = [null, { iron: 2, wood: 1 }, { iron: 2, gold: 2 }];
-const TIER_WORDS = { axe: '(?<!pick[ -]?)axes?', pickaxe: 'pick[ -]?axes?', sword: 'swords?', spear: 'spears?' };
-const TIER_NOTE = { axe: 'Fells trees and game in fewer blows', pickaxe: 'Cracks ore and rock in fewer blows', sword: 'Strikes harder and faster', spear: 'Strikes harder and faster' };
+const TIER_WORDS = { axe: '(?<!pick[ -]?)axes?', pickaxe: 'pick[ -]?axes?' };
+const TIER_NOTE = { axe: 'Fells trees and game in fewer blows', pickaxe: 'Cracks ore and rock in fewer blows' };
 const UPGRADE_ASK = /\b(upgrade\w*|improve\w*|better|stronger|sharper|steel|run(ed|ic))\b/;
 const tierOf = (id) => (id === 'bow' ? upgrades.bow : upgrades.tools[id] || 0);
 const maxTier = (id) => (id === 'bow' ? BOWS : TOOL_TIERS[id]).length - 1;
@@ -691,8 +695,9 @@ function popIcon(item, x, y, delay = 0) {
 
 let anvil = null;
 
-// Who to see for what the smith doesn't make (the archer and carpenter are sent for above).
+// Who to see for what the smith doesn't make (the archer, and the carpenter for bows, are sent for above).
 const MADE_AT = {
+  carpenter: 'That\'s the carpenter\'s work. His bench is south-east of the square.',
   seamstress: 'That\'s the seamstress\'s work. Her house is on the north side of the square.',
   tanner: 'That\'s the tanner\'s work. He\'s on the west road, by the forge.',
   weaver: 'That\'s the weaver\'s work. Her loom is on the north side of the square.',
@@ -708,7 +713,7 @@ function askCraft(n, text) {
     npcSay(n, 'Arrows? Ask the archer at the range. He fletches his own.');
     return true;
   }
-  if (r && r.maker === 'carpenter' && n.look.id !== 'carpenter') {
+  if (r && r.item === 'bow' && r.maker === 'carpenter' && n.look.id !== 'carpenter') {
     npcSay(n, 'A better bow? That\'s the carpenter\'s work. His shop\'s south-east of the square.');
     return true;
   }
@@ -1021,10 +1026,10 @@ function kindOf(o) {
 
 // Which tools can hit each kind of thing.
 const TOOL_FOR = {
-  tree: ['axe'], stump: ['axe'], fence: ['axe'], barrel: ['axe', 'sword'],
-  bush: ['sword', 'spear', 'axe'], target: ['sword', 'spear', 'axe'],
+  tree: ['axe'], stump: ['axe'], fence: ['axe'], barrel: ['axe'],
+  bush: ['axe'], target: ['axe'],
   ore: ['pickaxe'], gold: ['pickaxe'], boulder: ['pickaxe'], crystal: ['pickaxe'],
-  bramble: ['sword', 'axe', 'spear'], log: ['axe'],
+  bramble: ['axe'], log: ['axe'],
 };
 // Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
 const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
@@ -1135,7 +1140,7 @@ function toolHint() {
   if (f && id === 'rod') return f.biting ? 'F  Reel it in!' : `${f.missT > 0 ? 'It got away!' : 'Waiting for a bite...'}${f.lure ? `   ·   ${ITEMS[f.lure].name} on` : ''}   ·   F  Reel in`;
   if (f) return f.biting ? `${slotKey('rod')}  Ready the rod to reel it in!` : 'Waiting for a bite...';
   if (player.windup) return castPower() < 1 ? 'Winding up...   ·   Let go of F to cast' : 'Full cast!   ·   Let go of F to cast';
-  const lure = lureToPick() ? '   ·   Pick a lure' : lureOn() ? `   ·   ${ITEMS[lureOn()].name} ×${bag[lureOn()]}` : '';
+  const lure = lureOn() ? `   ·   ${ITEMS[lureOn()].name} ×${bag[lureOn()]}` : '';
   const readyRod = id === 'rod' ? `F  Cast your line   ·   Hold F to cast farther${lure}` : `${slotKey('rod')}  Ready the rod to fish`;
   const need = EXPOSE[exposedTo()]?.outfit;
   if (need && outfit !== need && has(need)) return `E  Put on your ${itemName(need)}`;
@@ -1236,10 +1241,7 @@ function useRod() {
     player.fishing = null;
     return Sfx.swish(0.6);
   }
-  if (!player.windup && castSpot()) {
-    if (lureToPick()) return openLurePick();
-    player.windup = { t: 0 };
-  }
+  if (!player.windup && castSpot()) player.windup = { t: 0 };
 }
 
 const castPower = () => (player.windup ? Math.min(1, player.windup.t / CAST_TIME) : 0);
@@ -1253,6 +1255,7 @@ function releaseCast() {
   if (!spot) return;
   const [x, y] = spot;
   const lure = lureOn();
+  if (lure) lureChoice = lure;
   player.fishing = { x, y, px: player.x, py: player.y, boat: !!sail, t: 0, bite: biteWait(x, y, lure), missT: 0, lure };
   Sfx.swish(0.6 + 0.4 * power);
 }

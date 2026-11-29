@@ -4817,7 +4817,7 @@ window.addEventListener('pointerdown', () => Sfx.init());
 
 window.addEventListener('keydown', (e) => {
   Sfx.init();
-  if (!started || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || bagOpen || noteOpen || pileOpen || lurePickOpen || dyePickOpen || (flight && flight.warp) || document.activeElement === chatInput) return;
+  if (!started || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || bagOpen || noteOpen || pileOpen || dyePickOpen || (flight && flight.warp) || document.activeElement === chatInput) return;
   if ((hotbarEl.contains(document.activeElement) || packEl.contains(document.activeElement)) && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
   if (e.code === 'Enter' || e.code === 'NumpadEnter') {
     e.preventDefault();
@@ -4866,6 +4866,7 @@ function pressKey(code, shift) {
   if (code === 'KeyB' && canLowerBell()) lowerBell();
   else if (code === 'KeyB' && has('backpack')) toggleTray();
   if (code === 'KeyL') toggleFishLog(true);
+  if (code === 'KeyN') nextLure();
   if (code === 'KeyK') toggleDragonLog(true);
   if (code === 'KeyC') toggleTinker(true);
   if (code === 'KeyX') {

@@ -3023,17 +3023,6 @@ function buildBow() {
   });
 }
 
-function buildSword() {
-  return sprite(14, 14, (g) => {
-    line(g, 4, 9, 11, 2, '#c9ccd4', 2);
-    line(g, 5, 9, 11, 3, '#8b8b94');
-    px(g, 12, 1, '#e8eaf0');
-    line(g, 2, 7, 6, 11, '#c89a3a', 2);
-    line(g, 2, 12, 4, 10, PAL.woodDark, 2);
-    px(g, 1, 13, '#c89a3a');
-  });
-}
-
 function buildShield() {
   return sprite(14, 14, (g) => {
     ellipse(g, 7, 7, 6, 6, PAL.wood);
@@ -3041,16 +3030,6 @@ function buildShield() {
     poly(g, [[1, 7], [7, 13], [7, 7]], '#b8342a');
     ellipse(g, 7, 7, 2, 2, '#8b8b94');
     px(g, 6, 6, '#c9ccd4');
-  });
-}
-
-function buildSpear() {
-  return sprite(16, 16, (g) => {
-    line(g, 1, 14, 11, 4, PAL.woodLight, 2);
-    line(g, 2, 14, 11, 5, PAL.wood);
-    poly(g, [[10, 3], [14, 1], [12, 5]], '#c9ccd4');
-    px(g, 13, 1, '#e8eaf0');
-    rect(g, 10, 4, 2, 2, '#56565e');
   });
 }
 
@@ -4838,28 +4817,6 @@ function buildPlanter() {
   });
 }
 
-function buildHeldSword() {
-  return sprite(8, 16, (g) => {
-    rect(g, 3, 1, 2, 10, '#c9ccd4');
-    rect(g, 4, 1, 1, 10, '#8b8b94');
-    px(g, 3, 0, '#e8eaf0');
-    rect(g, 1, 11, 6, 1, '#c89a3a');
-    rect(g, 3, 12, 2, 2, PAL.woodDark);
-    rect(g, 3, 14, 2, 1, '#c89a3a');
-  });
-}
-
-function buildHeldSpear() {
-  return sprite(8, 22, (g) => {
-    rect(g, 3, 5, 2, 16, PAL.woodLight);
-    rect(g, 4, 5, 1, 16, PAL.wood);
-    rect(g, 3, 0, 2, 1, '#e8eaf0');
-    rect(g, 2, 1, 4, 3, '#c9ccd4');
-    rect(g, 4, 1, 2, 3, '#8b8b94');
-    rect(g, 3, 4, 2, 1, '#56565e');
-  });
-}
-
 function buildTarget() {
   return sprite(22, 30, (g) => {
     line(g, 6, 28, 9, 14, PAL.woodDark, 2);
@@ -5703,7 +5660,7 @@ function buildSprites() {
     apple: buildApple(), pear: buildPear(), banana: buildBanana(), pineapple: buildPineapple(),
     cherries: buildCherries(), plum: buildPlum(), peach: buildPeach(), orange: buildOrange(), lemon: buildLemon(),
     berries: buildBerries(), coconut: buildCoconut(), stone: buildPebble(), iceCube: buildIceCube(), wool: buildWool(),
-    bow: buildBow(), sword: buildSword(), shield: buildShield(), spear: buildSpear(),
+    bow: buildBow(), shield: buildShield(),
     rod: buildRod(), fish: buildFish(), pickaxe: buildPickaxe(), iron: buildIron(), string: buildString(),
     cod: buildFishKind({ body: '#9a8a56', belly: '#e4dcc0', fin: '#6e6238', len: 6, tall: 3, spots: [[6, 2], [9, 3], [11, 2], [8, 5]] }),
     trout: buildFishKind({ body: '#7a8a4a', belly: '#e8d8c0', fin: '#4e5a2e', len: 5, tall: 2.5, stripe: '#e07a8a', spots: [[5, 2], [8, 2], [10, 3]] }),
@@ -5752,7 +5709,7 @@ function buildSprites() {
   });
   SPR.soil = [false, true].map((wet) => Array.from({ length: 16 }, (_, open) => buildSoil(wet, open)));
   SPR.crop = Object.fromEntries(Object.entries(CROPS).map(([id, c]) => [id, buildCropStages(c)]));
-  SPR.held = { axe: SPR.axe, sword: buildHeldSword(), spear: buildHeldSpear(), pickaxe: buildHeldPickaxe(), hoe: buildHeldHoe(), torch: [buildHeldTorch(0), buildHeldTorch(1)] };
+  SPR.held = { axe: SPR.axe, pickaxe: buildHeldPickaxe(), hoe: buildHeldHoe(), torch: [buildHeldTorch(0), buildHeldTorch(1)] };
   def('ore', { img: buildOre(false), foot: { w: 18, h: 6 }, shadow: { rx: 11, ry: 3 } });
   def('oreSpent', { img: buildOre(true) });
   def('goldOre', { img: buildOre(false, 'gold'), foot: { w: 18, h: 6 }, shadow: { rx: 11, ry: 3 }, light: { dx: 0, dy: -8, r: 10, color: '#f2c94a' } });

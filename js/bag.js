@@ -93,6 +93,7 @@ function renderInventory(changed) {
   if (!worn) return;
   if (!bagBtn.querySelector('img').src) bagBtn.querySelector('img').replaceWith(iconImg('backpack', hudScale(iconOf('backpack'))));
   renderFold();
+  const lure = lureControl();
   hotbarSlots.replaceChildren(...hotbar.map((id, i) => {
     const li = document.createElement('li');
     const live = id === hand;
@@ -112,6 +113,7 @@ function renderInventory(changed) {
     btn.setAttribute('aria-label', `${keyOf(i)}, ${itemLabel(id)}${live ? ', in hand' : ''}. Press to ${picking() ? 'take it in hand' : 'use it'}`);
     btn.setAttribute('aria-pressed', String(live));
     li.append(key, btn);
+    if (live && id === 'rod' && lure) li.append(lure);
     if (id === changed || (id === 'bow' && changed === 'arrow')) li.classList.add('bump');
     return li;
   }));
@@ -233,9 +235,10 @@ function useSlot(btn) {
   useTool();
 }
 
+// The lure beside the rod handles its own presses.
 hotbarSlots.addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('button');
-  if (!btn || e.button) return;
+  if (!btn || e.button || btn.closest('.lure')) return;
   e.preventDefault();
   if (picking()) {
     pickSlot(btn);
@@ -248,7 +251,7 @@ hotbarSlots.addEventListener('pointerdown', (e) => {
 // Enter or Space on a focused slot; pointer presses were dealt with on the way down.
 hotbarSlots.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
-  if (!btn || e.detail) return;
+  if (!btn || e.detail || btn.closest('.lure')) return;
   if (picking()) {
     pickSlot(btn);
     hotbarSlots.querySelector('li.primary button')?.focus();
@@ -459,7 +462,7 @@ function renderPick() {
       else bagWhat.textContent += ' Stand by a grown dragon and press SPACE to strap it on.';
     }
     if (id === 'runeNote') btn('READ', () => toggleBag(false) || toggleNote(true));
-    if (LURES[id]) bagWhat.textContent += ` ${LURES[id].note} Cast with the rod to pick a lure; it's used up when you land a fish.`;
+    if (LURES[id]) bagWhat.textContent += ` ${LURES[id].note} With the rod in hand, pick the lure beside it on the hotbar${touchScreen.matches ? '' : ' (N)'}; it's used up when you land a fish.`;
     if (id === 'mapPiece') bagWhat.textContent += ` Each piece marks a dragon egg on your map (${bag.mapPiece}/${EGG_MARKS.length}).`;
     if (inPack(id) && has(id)) btn('DROP', () => dropItem(id), false);
     if (inPack(id) && bag[id] > 1) btn('DROP ALL', () => dropAll(id), false);

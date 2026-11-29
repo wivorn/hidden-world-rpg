@@ -236,7 +236,7 @@ function closeMenus() {
     if (open) close(false);
   }
   if (pileOpen) closePile();
-  if (lurePickOpen) closeLurePick();
+  if (lureTrayOpen) toggleLureTray(false);
   if (dyePickOpen) closeDyePick();
   keys.clear();
 }

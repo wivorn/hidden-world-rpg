@@ -285,63 +285,39 @@ fishLogEl.addEventListener('keydown', (e) => {
 });
 fishLogEl.addEventListener('pointerdown', (e) => { if (e.target === fishLogEl) toggleFishLog(false); });
 
-// ---------- picking a lure ----------
+// ---------- the lure on the hook ----------
 
-// Casting with lures in the bag first asks which one goes on the hook. The choice holds while you fish the same spot,
-// and is asked again once you move on or run out of it.
-const lurePickEl = document.getElementById('lurepick');
-const lurePickList = document.getElementById('lurepick-list');
-const lurePick = { set: false, id: null, x: 0, y: 0 };
-const LURE_STAY = 24;
-let lurePickOpen = false;
+// With the rod picked and lures in the bag, a button beside the rod shows the one each cast goes out with; pressing it
+// folds out the lures carried underneath to pick another, and N steps to the next. It's the last one cast with until
+// that runs out, and then the first one left. A bare hook, once picked, holds too (`lureChoice` null; undefined is
+// unpicked). While the tools are spread out to pick from, it keeps out of the way.
+let lureChoice;
+let lureTrayOpen = false;
 
-const lureSpot = () => (sail ? [shipObj.x, shipObj.y] : [player.x, player.y]);
-const lureOn = () => (lurePick.set && lurePick.id && has(lurePick.id) ? lurePick.id : null);
-
-function lureToPick() {
-  if (!LURE_IDS.some(has)) return false;
-  const [x, y] = lureSpot();
-  return !lurePick.set || Math.hypot(x - lurePick.x, y - lurePick.y) > LURE_STAY || (!!lurePick.id && !has(lurePick.id));
-}
-
-function openLurePick() {
-  lurePickOpen = true;
-  player.windup = null;
-  keys.clear();
-  const ids = [...LURE_IDS.filter(has), null];
-  lurePickList.replaceChildren(...ids.map((id, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.lure = id || '';
-    const key = Object.assign(document.createElement('b'), { textContent: i + 1 });
-    key.setAttribute('aria-hidden', 'true');
-    const text = document.createElement('span');
-    text.append(
-      Object.assign(document.createElement('strong'), { textContent: id ? `${ITEMS[id].name}  ×${bag[id]}` : 'No lure' }),
-      Object.assign(document.createElement('small'), { textContent: id ? LURES[id].note : 'Just the bare hook. Saves your lures.' }),
-    );
-    b.append(key, id ? iconImg(id, 2) : Object.assign(document.createElement('i'), { className: 'hook' }), text);
-    li.append(b);
-    return li;
-  }));
-  lurePickEl.hidden = false;
-  Sfx.drop();
-  (lurePickList.querySelector(`[data-lure="${lurePick.set ? lurePick.id || '' : ids[0]}"]`) || lurePickList.querySelector('button')).focus();
-}
-
-function closeLurePick() {
-  lurePickOpen = false;
-  lurePickEl.hidden = true;
-  keys.clear();
-}
+const lureOn = () => (lureChoice === null ? null : has(lureChoice) ? lureChoice : LURE_IDS.find(has) || null);
+const lureShown = () => primary() === 'rod' && !picking() && LURE_IDS.some(has);
+const lureName = (id) => (id ? ITEMS[id].name : 'Bare hook');
+const hookIcon = () => Object.assign(document.createElement('i'), { className: 'hook' });
 
 function chooseLure(id) {
-  const [x, y] = lureSpot();
-  Object.assign(lurePick, { set: true, id, x, y });
-  closeLurePick();
+  lureTrayOpen = false;
+  if (id !== lureOn()) muse(id ? `${ITEMS[id].name} on the hook.` : 'Bare hook it is. That saves my lures.');
+  lureChoice = id;
+  renderInventory();
   Sfx.drop();
-  muse(id ? `${ITEMS[id].name} on the hook. Now to cast!` : 'Bare hook it is. Now to cast!');
+}
+
+function toggleLureTray(open = !lureTrayOpen) {
+  lureTrayOpen = open;
+  renderInventory();
+  Sfx.drop();
+}
+
+// N: the next lure carried, then the bare hook, and round again.
+function nextLure() {
+  if (!lureShown()) return;
+  const ids = [...LURE_IDS.filter(has), null];
+  chooseLure(ids[(ids.indexOf(lureOn()) + 1) % ids.length]);
 }
 
 // A lure is spent once a fish is landed on it.
@@ -349,32 +325,52 @@ function useLure(id) {
   if (!id || !has(id)) return;
   bag[id]--;
   renderInventory();
-  if (!has(id)) muse(`That was my last ${ITEMS[id].name.toLowerCase()}.`);
+  if (!has(id)) muse(`That was my last ${ITEMS[id].name.toLowerCase()}.${lureOn() ? ` On with a ${ITEMS[lureOn()].name.toLowerCase()}.` : ''}`);
 }
 
-lurePickList.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) chooseLure(b.dataset.lure || null);
-});
-lurePickEl.addEventListener('pointerdown', (e) => { if (e.target === lurePickEl) closeLurePick(); });
-// Registered before the game's own keys, so while the picker is open they never reach it.
-window.addEventListener('keydown', (e) => {
-  if (!lurePickOpen) return;
-  e.stopImmediatePropagation();
-  const btns = [...lurePickList.querySelectorAll('button')];
-  if (e.code === 'Escape') {
-    e.preventDefault();
-    closeLurePick();
-  } else if (/^Digit[1-9]$/.test(e.code) && btns[+e.code[5] - 1]) {
-    e.preventDefault();
-    btns[+e.code[5] - 1].click();
-  } else if (/^(ArrowUp|ArrowDown|KeyW|KeyS)$/.test(e.code)) {
-    e.preventDefault();
-    const i = btns.indexOf(document.activeElement);
-    const step = /Up|W/.test(e.code) ? -1 : 1;
-    btns[(i + step + btns.length) % btns.length].focus();
-  } else if (e.code === 'KeyF' && !e.repeat) {
-    e.preventDefault();
-    document.activeElement?.closest('#lurepick-list button')?.click();
+// The button and its tray, for the rod's slot on the hotbar; null while it's not shown.
+function lureControl() {
+  if (!lureShown()) {
+    lureTrayOpen = false;
+    return null;
   }
-});
+  const on = lureOn();
+  const box = Object.assign(document.createElement('div'), { className: 'lure' });
+  const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'lure-btn toggle', title: `${lureName(on)} (N)` });
+  btn.dataset.key = 'N';
+  btn.setAttribute('aria-expanded', String(lureTrayOpen));
+  btn.setAttribute('aria-label', `Lure: ${on ? `${itemLabel(on)}` : 'bare hook'}. Press to pick another`);
+  btn.append(on ? iconImg(on, hudScale(iconOf(on))) : hookIcon());
+  const n = on && countTag(on);
+  if (n) btn.append(n);
+  box.append(btn);
+  if (lureTrayOpen) {
+    const tray = Object.assign(document.createElement('section'), { className: 'lure-tray' });
+    const head = Object.assign(document.createElement('h3'), { textContent: 'LURE ' });
+    head.append(Object.assign(document.createElement('small'), { textContent: lureName(on) }));
+    const list = document.createElement('ul');
+    list.replaceChildren(...[...LURE_IDS.filter(has), null].map((id) => {
+      const li = document.createElement('li');
+      li.classList.toggle('on', id === on);
+      const b = Object.assign(document.createElement('button'), { type: 'button', title: id ? `${ITEMS[id].name}: ${LURES[id].note}` : 'Bare hook: saves your lures' });
+      b.dataset.lure = id || '';
+      b.setAttribute('aria-label', id ? `${itemLabel(id)}. ${LURES[id].note}` : 'Bare hook. Saves your lures');
+      b.setAttribute('aria-pressed', String(id === on));
+      b.append(id ? iconImg(id, 2) : hookIcon());
+      const c = id && countTag(id);
+      if (c) b.append(c);
+      li.append(b);
+      return li;
+    }));
+    tray.append(head, list);
+    box.append(tray);
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    b.blur();
+    if (b === btn) toggleLureTray();
+    else chooseLure(b.dataset.lure || null);
+  });
+  return box;
+}

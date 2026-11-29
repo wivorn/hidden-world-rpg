@@ -452,14 +452,12 @@ body.title #toggles {
   align-items: stretch;
 }
 
-#lurepick img,
 #dyepick img {
   width: 20px;
   flex: none;
   image-rendering: pixelated;
 }
 
-#lurepick-list,
 #dyepick-list {
   display: flex;
   flex-direction: column;
@@ -469,7 +467,6 @@ body.title #toggles {
   list-style: none;
 }
 
-.panel #lurepick-list button,
 .panel #dyepick-list button {
   display: flex;
   align-items: center;
@@ -484,30 +481,18 @@ body.title #toggles {
   font-size: 8px;
 }
 
-.panel #lurepick-list button:hover,
-.panel #lurepick-list button:focus-visible,
 .panel #dyepick-list button:hover,
 .panel #dyepick-list button:focus-visible {
   border-color: #ffd36b;
   background: rgba(60, 40, 20, 0.8);
 }
 
-#lurepick-list b,
 #dyepick-list b {
   flex: none;
   width: 14px;
   color: #ffd36b;
 }
 
-#lurepick-list .hook {
-  flex: none;
-  width: 20px;
-  height: 28px;
-  background: linear-gradient(#c9ccd4, #c9ccd4) 9px 0 / 2px 20px no-repeat,
-    linear-gradient(#c9ccd4, #c9ccd4) 9px 20px / 7px 2px no-repeat;
-}
-
-#lurepick-list span,
 #dyepick-list span {
   display: flex;
   flex-direction: column;
@@ -515,7 +500,6 @@ body.title #toggles {
   line-height: 1.4;
 }
 
-#lurepick-list small,
 #dyepick-list small {
   font-size: 7px;
   color: #c8b48a;
@@ -946,7 +930,7 @@ body.title #toast {
 
 .toggle[data-key]::before,
 .fold[data-key]::before,
-#hotbar-slots li > b {
+#hotbar-slots > li > b {
   position: absolute;
   top: -7px;
   right: -7px;
@@ -1049,7 +1033,7 @@ body.title #toast {
   display: none;
 }
 
-#hotbar.folded #hotbar-slots li:not(.primary) {
+#hotbar.folded #hotbar-slots > li:not(.primary) {
   display: none;
 }
 
@@ -1312,7 +1296,7 @@ body.title #toast {
   list-style: none;
 }
 
-#hotbar-slots li,
+#hotbar-slots > li,
 .bag-grid li {
   position: relative;
   box-sizing: border-box;
@@ -1322,19 +1306,19 @@ body.title #toast {
   border: 3px solid #e1a03c;
 }
 
-#hotbar-slots li.empty {
+#hotbar-slots > li.empty {
   background: rgba(40, 24, 12, 0.45);
   border-color: rgba(138, 101, 52, 0.7);
 }
 
 /* The slot F works from is lit and wears a little F on the corner opposite its number. */
-#hotbar-slots li.primary {
+#hotbar-slots > li.primary {
   border-color: #fff0a0;
   background: rgba(92, 56, 18, 0.92);
   box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
 }
 
-#hotbar-slots li.primary::after {
+#hotbar-slots > li.primary::after {
   content: 'F';
   position: absolute;
   top: -7px;
@@ -1348,7 +1332,7 @@ body.title #toast {
   pointer-events: none;
 }
 
-#hotbar-slots li.primary.empty::after {
+#hotbar-slots > li.primary.empty::after {
   content: none;
 }
 
@@ -1362,7 +1346,7 @@ body.title #toast {
   pointer-events: none;
 }
 
-#hotbar-slots button,
+#hotbar-slots > li > button,
 #bag .bag-grid button {
   position: relative;
   display: grid;
@@ -1376,12 +1360,12 @@ body.title #toast {
   cursor: pointer;
 }
 
-#hotbar-slots button:hover,
+#hotbar-slots > li > button:hover,
 #bag .bag-grid button:hover {
   background: rgba(255, 211, 107, 0.15);
 }
 
-#hotbar-slots button:focus-visible,
+#hotbar-slots > li > button:focus-visible,
 #bag .bag-grid button:focus-visible {
   outline: 2px solid #ffd36b;
   outline-offset: 2px;
@@ -1428,6 +1412,104 @@ body.title #toast {
 
 #hotbar .burn.lit::after {
   background: #ffe27a;
+}
+
+/* Beside the rod in hand: the lure on the hook, and folding out under it the lures carried to pick from. */
+#hotbar .lure {
+  position: absolute;
+  top: -3px;
+  left: calc(100% + 9px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#hotbar .lure-btn {
+  width: var(--slot);
+  height: var(--slot);
+  background: rgba(40, 24, 12, 0.8);
+  border-color: #e1a03c;
+}
+
+#hotbar .lure-btn[aria-expanded='true'] {
+  border-color: #fff0a0;
+  background: rgba(92, 56, 18, 0.92);
+}
+
+#hotbar .lure-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(40, 24, 12, 0.85);
+  border: 3px solid #e1a03c;
+  white-space: nowrap;
+}
+
+#hotbar .lure-tray h3 {
+  margin: 0;
+  font: 8px/1 'Press Start 2P', monospace;
+  color: #ffd36b;
+}
+
+#hotbar .lure-tray small {
+  font: inherit;
+  color: #c8b48a;
+}
+
+#hotbar .lure-tray ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hotbar .lure-tray li {
+  position: relative;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  background: rgba(20, 12, 6, 0.6);
+  border: 2px solid #a8783a;
+}
+
+#hotbar .lure-tray li.on {
+  border-color: #fff0a0;
+  background: rgba(92, 56, 18, 0.92);
+  box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
+}
+
+#hotbar .lure-tray button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+#hotbar .lure-tray button:hover {
+  background: rgba(255, 211, 107, 0.15);
+}
+
+#hotbar .lure-tray button:focus-visible {
+  outline: 2px solid #ffd36b;
+  outline-offset: 2px;
+}
+
+/* A bare hook, for no lure: the shank and the bend. */
+.hook {
+  display: block;
+  width: 20px;
+  height: 28px;
+  background: linear-gradient(#c9ccd4, #c9ccd4) 9px 0 / 2px 20px no-repeat,
+    linear-gradient(#c9ccd4, #c9ccd4) 9px 20px / 7px 2px no-repeat;
 }
 
 /* The bag button: the backpack, and how full it is in a tag at the bottom right. */
@@ -1931,11 +2013,10 @@ body.title #prompt {
   /* No keys to press, so no key tags or keyboard help. */
   .toggle[data-key]::before,
   .fold[data-key]::before,
-  #hotbar-slots li > b,
-  #hotbar-slots li.primary::after,
+  #hotbar-slots > li > b,
+  #hotbar-slots > li.primary::after,
   #pack-slots li.carried::after,
   #bag .bag-grid button b,
-  #lurepick-list b,
   #dyepick-list b,
   #pile-list b,
   .pile-help,
@@ -1973,6 +2054,13 @@ body.title #prompt {
   #hotbar-slots {
     flex-flow: column-reverse wrap;
     max-height: calc(100dvh - var(--top) - var(--hud) - 16px - var(--bottom) - 26px);
+  }
+
+  /* The bar's at the bottom here, so the lures fold out over the button instead. */
+  #hotbar .lure {
+    top: auto;
+    bottom: -3px;
+    flex-direction: column-reverse;
   }
 
   .fold img {

@@ -705,7 +705,7 @@ function updateWildlife(dt) {
 
 // ---------- hunting ----------
 
-const MELEE = { sword: 2, spear: 3, axe: 1 };
+const MELEE = { axe: 1 };
 const ARROW_DAMAGE = 2;
 const alive = (a) => a.state !== 'down' && a.state !== 'gone' && a.state !== 'dive';
 
@@ -715,12 +715,11 @@ function* prey() {
   for (const c of seaLife.lions) for (const s of c.members) if (lionAlive(s) && depthAt(s.x, s.y) <= 0) yield s;
 }
 
-// The game animal within reach of a swung blade, for whichever way the player is facing.
+// The game animal within reach of a swung axe, for whichever way the player is facing.
 function nearPrey(tool) {
   if (!MELEE[tool] || !has(tool) || !canUseTool() || indoors) return null;
-  const reach = tool === 'spear' ? 30 : 22;
   let best = null;
-  let bd = reach;
+  let bd = 22;
   for (const a of prey()) {
     if (!huntable(a) || !alive(a)) continue;
     const d = Math.hypot(a.x - player.x, (a.y - player.y) * 1.4);
@@ -736,7 +735,7 @@ function animalAt(x, y) {
 }
 
 function strikePrey(a, tool) {
-  if (!alive(a) || Math.hypot(a.x - player.x, a.y - player.y) > (tool === 'spear' ? 36 : 28)) return;
+  if (!alive(a) || Math.hypot(a.x - player.x, a.y - player.y) > 28) return;
   hurtAnimal(a, MELEE[tool] + tierOf(tool));
 }
 

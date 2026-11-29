@@ -386,7 +386,8 @@ function orcaStill(look, kind) {
   const sheet = orcaSheet(look, [{ L: ORCA_SEA_LEN * look.size, a: 0, phi: orcaTilt(0), still: true, arch: spy ? 0 : 0.16, pitch: spy ? 1.4 : 0 }]);
   const img = sheet.frame(0).img;
   const [cx] = sheet.at(0, spy ? 0.1 : 0.45, 0, 0);
-  const rise = Math.round(sheet.at(0, spy ? 0.5 : 0.45, 0, 0)[1]);
+  // a spy-hop stops short of the dorsal fin (see orcaFin), which stays under
+  const rise = Math.round(sheet.at(0, spy ? 0.33 : 0.45, 0, 0)[1]);
   s = { img, imgL: mirror(img), cx, rise };
   look.views.set(kind, s);
   return s;

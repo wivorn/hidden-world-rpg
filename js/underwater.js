@@ -656,6 +656,7 @@ function updateSurf(dt) {
   if (surfFree(player.x, ny)) player.y = ny;
   else surfBlocked('vy');
   Object.assign(pal, { x: player.x, y: player.y });
+  if (!hop) surfRam();
   if (moving) faceToward(player, ix, iy);
   player.frame = 0;
   const v = Math.hypot(pal.vx, pal.vy);
@@ -859,14 +860,45 @@ function ramFromPal(s, ux, uy) {
   ramShark(s, ux, uy);
   Object.assign(pal, { vx: pal.vx * 0.3, vy: pal.vy * 0.3, breach: { m: pal.m, t: 0 }, breachT: 12 + Math.random() * 16 });
   if (Math.abs(ux) > 0.2) pal.face = ux > 0 ? 1 : -1;
+  ramSplash(s);
+  stats.sharkRammed = (stats.sharkRammed || 0) + 1;
+  muse(['Whoa! The orca rammed that shark clean away!', 'Ha! Off you go, shark. Nobody bothers me with this orca about.', 'Another shark sent packing. Good orca!'][Math.min(2, stats.sharkRammed - 1)]);
+}
+
+function ramSplash(s) {
   const k = earshot(s.x, s.y);
   seaSplash(s.x, s.y, 1.8);
   burst(s.x, s.y - 6, ['#ffffff', '#9fd2fa', PAL.foam], 14, 60);
   Sfx.thunk(k);
   Sfx.splash(k);
   Sfx.orca(k);
-  stats.sharkRammed = (stats.sharkRammed || 0) + 1;
-  muse(['Whoa! The orca rammed that shark clean away!', 'Ha! Off you go, shark. Nobody bothers me with this orca about.', 'Another shark sent packing. Good orca!'][Math.min(2, stats.sharkRammed - 1)]);
+}
+
+// Riding the orca into a shark bowls it out of the way, sent off along the way they were going and away from the
+// orca's side; the orca only checks a little, and keeps its rider.
+const SURF_HIT = 16;  // px from the orca's spine a shark has to come to be struck
+function surfRam() {
+  const L = SURF_LEN * pal.m.look.size;
+  const [cx, cy] = [Math.cos(orcaAngle(pal.dir)), Math.sin(orcaAngle(pal.dir))];
+  for (const s of seaLife.sharks) {
+    if (s.shove) continue;
+    // nearest point on the spine, from the nose 0.45 of its length ahead of the rider to the tail behind
+    const t = Math.max(-0.55 * L, Math.min(0.45 * L, (s.x - pal.x) * cx + (s.y - pal.y) * cy));
+    const dx = s.x - (pal.x + cx * t);
+    const dy = s.y - (pal.y + cy * t);
+    const d = Math.hypot(dx, dy) || 1;
+    if (d >= SURF_HIT) continue;
+    const v = Math.hypot(pal.vx, pal.vy);
+    const [hx, hy] = v > 20 ? [pal.vx / v, pal.vy / v] : [0, 0];
+    const ux = dx / d + hx;
+    const uy = dy / d + hy;
+    const u = Math.hypot(ux, uy) || 1;
+    ramShark(s, ux / u, uy / u);
+    Object.assign(pal, { vx: pal.vx * 0.7, vy: pal.vy * 0.7 });
+    ramSplash(s);
+    stats.sharkSurfRammed = (stats.sharkSurfRammed || 0) + 1;
+    muse(['Ha! Rammed that shark clean out of our way!', 'Out of the way, shark! Coming through!', 'Bowled another one over. Nothing stops this orca!'][Math.min(2, stats.sharkSurfRammed - 1)]);
+  }
 }
 
 // `rate` is how quickly it gets up to speed, and `ease` how soon it slows coming up on the spot.

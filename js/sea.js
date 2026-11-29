@@ -589,6 +589,8 @@ const SHARK_SCENT = 150;
 const SHARK_REST = 9;
 const SHARK_RAMMED = 16;
 const SHARK_SHOVE = 170;
+// drawn at about two-thirds the length of a grown orca; the shapes below are 28px nose to tail at 1
+const SHARK_K = (ORCA_SEA_LEN * 2) / 3 / 28;
 
 function updateShark(s, dt) {
   if (s.restT > 0) s.restT -= dt;
@@ -605,7 +607,7 @@ function updateShark(s, dt) {
     const nx = s.x + Math.cos(s.heading) * SHARK_RUSH * dt;
     const ny = s.y + Math.sin(s.heading) * SHARK_RUSH * dt;
     if (depthAt(nx, ny) >= 2) Object.assign(s, { x: nx, y: ny });
-    if (d < 12) sharkBite(s);
+    if (d < 12 * SHARK_K) sharkBite(s);
   } else {
     s.heading += (Math.sin(time * 0.4 + s.phase) * 0.8 + (Math.random() - 0.5)) * dt;
     swimAlong(s, SHARK_CRUISE, 4, dt);
@@ -831,7 +833,7 @@ function drawSharkShadow(s, cx, cy) {
   const c = Math.cos(s.heading);
   const n = Math.sin(s.heading);
   const sway = Math.sin(time * (s.rush ? 10 : 4) + s.phase) * 2;
-  const at = ([fx, fy]) => [Math.round(s.x - cx + fx * c - fy * n), Math.round(s.y - cy + (fx * n + fy * c) * 0.7)];
+  const at = ([fx, fy]) => [Math.round(s.x - cx + (fx * c - fy * n) * SHARK_K), Math.round(s.y - cy + (fx * n + fy * c) * 0.7 * SHARK_K)];
   poly(ctx, [[12, 0], [7, -3], [-6, -2], [-11, 0], [-6, 2], [7, 3]].map(at), '#16304f');
   poly(ctx, [[4, -2], [-1, -8], [-1, -2]].map(at), '#16304f');
   poly(ctx, [[4, 2], [-1, 8], [-1, 2]].map(at), '#16304f');
@@ -992,27 +994,27 @@ function seaSprites(cx, cy) {
 
 // The dorsal fin above the water in a collar of foam, a wake trailing behind when it rushes; now and then the tail flicks up.
 function drawSharkFin(s, cx, cy) {
-  const f = s.face;
+  const f = s.face * SHARK_K;
   const x = Math.round(s.x - cx);
   const y = Math.round(s.y - cy);
-  const h = s.rush ? 10 : 9 + Math.round(Math.sin(time * 1.5 + s.phase) * 0.6);
+  const h = Math.round((s.rush ? 10 : 9 + Math.sin(time * 1.5 + s.phase) * 0.6) * SHARK_K);
   ctx.globalAlpha = 0.7;
-  ellipse(ctx, x, y, s.rush ? 6 : 4 + Math.sin(time * 3 + s.phase), 1.2, PAL.foam);
+  ellipse(ctx, x, y, (s.rush ? 6 : 4 + Math.sin(time * 3 + s.phase)) * SHARK_K, 1.2 * SHARK_K, PAL.foam);
   if (s.rush) {
     for (let i = 1; i <= 4; i++) {
-      px(ctx, x - f * (4 + i * 3), y - i, PAL.foam);
-      px(ctx, x - f * (4 + i * 3), y + i, PAL.foam);
+      px(ctx, Math.round(x - f * (4 + i * 3)), Math.round(y - i * SHARK_K), PAL.foam);
+      px(ctx, Math.round(x - f * (4 + i * 3)), Math.round(y + i * SHARK_K), PAL.foam);
     }
   }
   ctx.globalAlpha = 1;
-  poly(ctx, [[x + 4 * f, y], [x - f, y - h], [x - 2 * f, y - h + 1], [x - 2 * f, y - 3], [x - 4 * f, y]], '#4a5462');
-  line(ctx, x + 3 * f, y - 1, x - f, y - h + 1, '#8a97a8');
+  poly(ctx, [[x + 4 * f, y], [x - f, y - h], [x - 2 * f, y - h + 1], [x - 2 * f, y - 3 * SHARK_K], [x - 4 * f, y]], '#4a5462');
+  line(ctx, Math.round(x + 3 * f), y - 1, Math.round(x - f), y - h + 1, '#8a97a8');
   if (Math.sin(time * 2.2 + s.phase) < 0.4) return;
-  const tx = Math.round(s.x - Math.cos(s.heading) * 14 - cx);
-  const ty = Math.round(s.y - Math.sin(s.heading) * 10 - cy);
-  poly(ctx, [[tx + f, ty], [tx - f, ty - 4], [tx - f, ty]], '#4a5462');
+  const tx = Math.round(s.x - Math.cos(s.heading) * 14 * SHARK_K - cx);
+  const ty = Math.round(s.y - Math.sin(s.heading) * 10 * SHARK_K - cy);
+  poly(ctx, [[tx + f, ty], [tx - f, ty - 4 * SHARK_K], [tx - f, ty]], '#4a5462');
   ctx.globalAlpha = 0.6;
-  rect(ctx, tx - 2, ty, 4, 1, PAL.foam);
+  rect(ctx, Math.round(tx - 2 * SHARK_K), ty, Math.round(4 * SHARK_K), 1, PAL.foam);
   ctx.globalAlpha = 1;
 }
 
