@@ -1393,8 +1393,14 @@ function updateFlight(dt) {
   if (f.mode === 'dive') {
     f.diveT = Math.min(1, f.diveT + dt / 1.2);
     f.alt = FLY_ALT * (1 - Math.sin(f.diveT * Math.PI) * 0.92);
+    const at = f.swoopAt;
+    if (at && f.diveT < 0.5 && (floaters.includes(at) || drops.includes(at))) {
+      const k = 1 - Math.exp(-dt * 8);
+      f.x += (at.x - f.x) * k;
+      f.y += (at.y - f.y) * k;
+    }
     if (f.diveT > 0.35 && f.diveT < 0.65) {
-      scoopFish(f);
+      scoopFloating(f);
       grabPirate(f);
     }
     if (!f.splashed && f.diveT >= 0.5) {
@@ -1565,28 +1571,78 @@ function splashDive() {
   f.diveT = 0;
   f.splashed = false;
   f.fullSaid = false;
+  // a swoop for something floating homes in on the nearest of it, so it doesn't overshoot
+  const near = swoopPickings(f);
+  f.swoopAt = near.length ? nearestTo(near, f.x, f.y) : null;
   Sfx.whoosh();
 }
 
 // Stunned fish floating close enough under the dragon for a swoop to reach.
 const SCOOP_REACH = 40;
 const floatersNear = (f, r = SCOOP_REACH) => floaters.filter((o) => o.t >= 0 && Math.hypot(o.x - f.x, o.y - f.y) < r);
+const nearestTo = (list, x, y) => list.reduce((a, b) => (Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a));
 
-// Skimming low over the water, the rider grabs every floating fish the dragon passes over.
-function scoopFish(f) {
-  for (const o of floatersNear(f, 26)) {
-    if (bagFull(o.id)) {
-      if (!f.fullSaid) muse('My pack\'s full! No room for more fish.');
-      f.fullSaid = true;
-      continue;
-    }
-    floaters.splice(floaters.indexOf(o), 1);
-    if (o.cooked) give(o.id, 1);
-    else catchFish({ fish: o.id });
-    popIcon(o.id, o.x, o.y - 10);
-    seaSplash(o.x, o.y - 1, 0.5);
-    Sfx.reward();
+// Takes a floating fish into the pack, if there's room for it.
+function takeFloater(o) {
+  if (bagFull(o.id)) return false;
+  floaters.splice(floaters.indexOf(o), 1);
+  if (o.cooked) give(o.id, 1);
+  else catchFish({ fish: o.id });
+  popIcon(o.id, o.x, o.y - 10);
+  seaSplash(o.x, o.y - 1, 0.5);
+  Sfx.reward();
+  return true;
+}
+
+// Any item lying on the water (wood, fruit, meat and the like), less what a dragon is making for.
+const floatingDropsNear = (f, r = SCOOP_REACH) => drops.filter((d) => onSea(d) && Math.hypot(d.x - f.x, d.y - f.y) < r
+  && !dragons.some((b) => b.meal === d || b.fetch?.drop === d));
+// Everything a swoop over the water could scoop up.
+const swoopPickings = (f) => [...floatersNear(f), ...floatingDropsNear(f)];
+const swoopable = (f) => overWater(f) && swoopPickings(f).length > 0;
+const swoopLabel = (f) => (swoopPickings(f).every((o) => floaters.includes(o) || FISH_IDS.includes(o.item))
+  ? 'Swoop down for the fish' : 'Swoop down and scoop it up');
+
+// Takes a floating drop into the pack, if there's room for it.
+function takeFloatingDrop(d) {
+  if (bagFull(d.item)) return false;
+  pickUp(d, true, true);
+  popIcon(d.item, d.x, d.y - 10);
+  skipRipple(d.x, d.y);
+  seaSplash(d.x, d.y - 1, 0.5);
+  Sfx.reward();
+  return true;
+}
+
+// Skimming low over the water, the rider grabs everything floating that the dragon passes over.
+function scoopFloating(f) {
+  for (const o of floatersNear(f)) {
+    if (takeFloater(o) || f.fullSaid) continue;
+    muse('My pack\'s full! No room for more fish.');
+    f.fullSaid = true;
   }
+  for (const d of floatingDropsNear(f)) {
+    if (takeFloatingDrop(d) || f.fullSaid) continue;
+    muse('My pack\'s full! No room for that.');
+    f.fullSaid = true;
+  }
+}
+
+// A swimmer can reach out and grab anything floating right beside them: a stunned fish or any item.
+const SWIM_GRAB = 22;
+const swimFloater = () => {
+  const near = [...floatersNear(player, SWIM_GRAB), ...floatingDropsNear(player, SWIM_GRAB)];
+  return near.length ? nearestTo(near, player.x, player.y) : null;
+};
+const swimGrabLabel = (o) => (floaters.includes(o) ? 'Grab the fish' : `Grab the ${itemName(o.item)}`);
+
+function grabFloater() {
+  const o = swimFloater();
+  if (!o) return;
+  faceToward(player, o.x - player.x, o.y - player.y);
+  strokeSplash(1);
+  const fish = floaters.includes(o);
+  if (!(fish ? takeFloater(o) : takeFloatingDrop(o))) muse(`My pack's full! No room for ${fish ? 'more fish' : 'that'}.`);
 }
 
 function burst(x, y, colors, n, speed) {
@@ -3562,7 +3618,7 @@ function action() {
     }
     if (pirateFlightAct()) return;
     if (overCrater()) dropInCrater();
-    else if (floatersNear(flight).length && overWater(flight)) splashDive();
+    else if (swoopable(flight)) splashDive();
     else if (landingSpot()) land();
     else splashDive();
     return;
@@ -4524,7 +4580,7 @@ function render() {
   } else if (flight && flight.mode === 'fly') {
     const space = aloft() ? skySpacePrompt()
       : pirateFlightPrompt() ? pirateFlightPrompt()
-      : floatersNear(flight).length && overWater(flight) ? 'SPACE  Swoop down for the fish'
+      : swoopable(flight) ? `SPACE  ${swoopLabel(flight)}`
       : landingSpot() ? 'SPACE  Land' : overWater(flight) ? 'SPACE  Splash dive' : 'Find open ground to land';
     const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
     const egg = (carried && !overCrater() ? '  ·  Fly over the volcano to drop the egg in' : '') + up;
@@ -4953,7 +5009,7 @@ function flightActions() {
     : overCrater() ? ['DROP EGG', 'Drop the egg into the volcano']
     : clutched ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
     : snatchable() ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
-    : floatersNear(f).length && overWater(f) ? ['SWOOP', 'Swoop down for the fish']
+    : swoopable(f) ? ['SWOOP', swoopLabel(f)]
     : landingSpot() ? ['LAND', 'Land'] : overWater(f) ? ['DIVE', 'Splash dive'] : null;
   return [
     act('Space', ...(space || (aloft() ? ['SCOOP', 'Nothing to scoop up here'] : ['LAND', 'Find open ground to land'])), free && !!space && !sky.shift),

@@ -624,8 +624,8 @@ function updateDrops(dt) {
       drops.splice(i, 1);
       skipRipple(d.x, d.y);
       Sfx.plip(earshot(d.x, d.y), 1);
-    } else if (d.thrown && d.item !== 'stone' && !SINKS.has(d.item) && wetAt(d.x, d.y)) {
-      // wood, fruit and the rest are lighter than water, so they float where they land
+    } else if (d.item !== 'stone' && !SINKS.has(d.item) && wetAt(d.x, d.y)) {
+      // wood, fruit, meat and the rest are lighter than water, so they float where they land, thrown or dropped
       Object.assign(d, { thrown: false, floating: true, vx: d.vx * 0.2, vy: (d.vy || 0) * 0.2 });
       skipRipple(d.x, d.y);
       Sfx.plip(earshot(d.x, d.y), 1);
@@ -647,6 +647,9 @@ function updateDrops(dt) {
     }
   }
 }
+
+// Lying on the water, floating or not (one saved out at sea comes back just lying there).
+const onSea = (d) => d.z <= 0 && (d.floating || wetAt(d.x, d.y));
 
 const wetAt = (x, y) => y >= 0 && y < MAP_H * TILE && tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
 

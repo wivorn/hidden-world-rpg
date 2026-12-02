@@ -540,6 +540,7 @@ const bellHint = () => (canLowerBell() ? '   ·   B  Lower the diving bell' : ''
 function swimAct() {
   if (!player.swimming || deep.on || indoors || fade) return null;
   if (pal.surf) return ['Jump off the orca', hopOffOrca];
+  if (swimFloater()) return [swimGrabLabel(swimFloater()), grabFloater];
   if (orcaFeedable()) return ['Toss a fish to the orca', feedOrca];
   if (palNear()) return ['Hop on the orca', hopOnOrca];
   return swimClimb() ? ['Climb up the rock', () => climbOutOfWater(swimClimb())] : null;

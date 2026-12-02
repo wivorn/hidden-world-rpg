@@ -207,7 +207,7 @@ function restore(s) {
   for (const [item, x, y, mark] of s.drops) {
     if (!ITEMS[item]) continue;
     spawnDrop(item, x, y, 0, 0, 0);
-    Object.assign(drops[drops.length - 1], { left: true }, mark && { mark });
+    Object.assign(drops[drops.length - 1], { left: true, floating: wetAt(x, y) && item !== 'stone' && !SINKS.has(item) }, mark && { mark });
   }
   restoreSkerryPapers();
   restoreTrade(s);
