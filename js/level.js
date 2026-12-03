@@ -524,12 +524,15 @@ const SPAWN = {
 // ---------- playing a level ----------
 
 // Everything there is to do something with, so every control has something to work on.
-const PLAY_KIT = { backpack: 1, toolBelt: 1, map: 1, fishLog: 1, saddle: 3, arrow: 40, fish: 9, meat: 3, featherLure: 5, spinner: 5, furCoat: 1, fireJacket: 1, campfire: 2, rope: 2, plank: 4, bridge: 1, ladder: 1 };
+const PLAY_KIT = { backpack: 1, toolBelt: 1, map: 1, fishLog: 1, saddle: 3, arrow: 40, fish: 9, meat: 3, featherLure: 5, spinner: 5, furCoat: 1, fireJacket: 1, campfire: 2, rope: 2, plank: 4, bridge: 1, ladder: 1,
+  // all the diving gear, so every depth can be tried
+  divingMask: 1, swimFins: 1, divingHelmet: 1, glowLantern: 1 };
 
 function giveKit() {
   for (const id of Object.keys(bag)) delete bag[id];
   for (const id of TOOLS) if (ITEMS[id]) bag[id] = 1;
   for (const [id, n] of Object.entries(PLAY_KIT)) if (ITEMS[id]) bag[id] = n;
+  upgrades.bell = true;
   packSlots.length = 0;
   hand = null;
   wearBackpack();
