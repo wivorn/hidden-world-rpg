@@ -26,7 +26,7 @@ function clearSave() {
 }
 
 const roomId = () => (indoors ? Object.keys(ROOMS).find((k) => ROOMS[k] === indoors) : null);
-const onFirmGround = () => !flight && !sail && !hop && !fade && !player.swimming && !player.flying && player.jumpT < 0;
+const onFirmGround = () => !flight && !sail && !hop && !fade && !player.seat && !player.swimming && !player.flying && player.jumpT < 0;
 
 // The explored parts of the map, as run lengths of alternating unseen and seen tiles.
 function packSeen() {
@@ -77,7 +77,9 @@ function movedRooms(s) {
 function snapshot() {
   // underwater off the ship, or over on a pirate deck, the game picks up again aboard it
   const aboard = !!sail || !!plunder || (deep.on && deep.ship);
-  const spot = aboard && !sail ? { x: shipObj.x, y: shipObj.y, room: null } : sail || onFirmGround() || !safeSpot ? { x: player.x, y: player.y, room: roomId() } : safeSpot;
+  // seated on a stool, they're saved standing on the floor in front of it
+  const seat = player.seat && { ...standSpotNear(player, player.seat.x, player.seat.y + 10), room: roomId() };
+  const spot = seat || (aboard && !sail ? { x: shipObj.x, y: shipObj.y, room: null } : sail || onFirmGround() || !safeSpot ? { x: player.x, y: player.y, room: roomId() } : safeSpot);
   const things = { ...bag };
   if (player.cook) things[player.cook.id] = (things[player.cook.id] || 0) + 1;
   return {

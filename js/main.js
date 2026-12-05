@@ -3819,7 +3819,8 @@ function action() {
     else splashDive();
     return;
   }
-  if (plunder) plunderAct();
+  if (player.seat) standUp();
+  else if (plunder) plunderAct();
   else if (sail) shipAct();
   else if (landedChestNear()) openLandedChest(landedChestNear());
   else if (nearMount() === 'ship' && !treasureFirst()) board();
@@ -3845,6 +3846,7 @@ function action() {
   else if (nearBackpack()) pickUpBackpack();
   else if (nearHomeBelt()) pickUpBelt();
   else if (nearStew()) takeStew();
+  else if (nearStool()) sitOnStool(nearStool());
   else if (nearBed()) sleep();
   else if (nearTent()) napInTent();
   else if (inHotSpring()) chillInHotSpring();
@@ -4042,6 +4044,7 @@ function update(dt) {
   else if (flight) updateFlight(dt);
   else if (fade) player.anim = player.frame = 0;
   else if (deep.on) updateDeep(dt);
+  else if (player.seat) updateSeat(dt);
   else updatePlayer(dt);
   for (const n of npcs) updateNpc(n, dt);
   for (const s of sheep) updateSheep(s, dt);
@@ -4269,6 +4272,7 @@ function drawEntity(e, cx, cy, lift = 0) {
 function drawBody(e, cx, cy, lift) {
   // on the orca's back the player is drawn along with it
   if (e === player && pal.surf && !hop) return;
+  if (e === player && e.seat) return drawSeated(e, cx, cy);
   if (e.swimming && inWater(e.x, e.y)) return drawSwimmer(e, cx, cy);
   if (e.downT > 0) return drawFallen(e, cx, cy);
   const x = Math.round(e.x) - cx;
@@ -4776,6 +4780,8 @@ function render() {
 
   if (deep.on) {
     setPrompt(deepPrompt());
+  } else if (player.seat) {
+    setPrompt(seatPrompt());
   } else if (flight && flight.mode === 'fly' && sky.shift) {
     setPrompt(sky.shift.up ? 'Climbing up through the clouds...' : 'Dropping down through the clouds...');
   } else if (flight && flight.mode === 'fly') {
@@ -4863,6 +4869,8 @@ function render() {
     setPrompt('SPACE  Pick up the tool belt');
   } else if (nearStew()) {
     setPrompt('SPACE  Take the bowl of stew');
+  } else if (nearStool()) {
+    setPrompt('SPACE  Sit on the stool');
   } else if (nearBed()) {
     const hut = indoors === ROOMS.hut;
     setPrompt(sleepy() ? (hut ? 'SPACE  Sleep over at the hermit\'s until morning' : 'SPACE  Sleep until morning')
