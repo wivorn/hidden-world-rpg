@@ -8,7 +8,10 @@
     "dev": "vite",
     "start": "node server.mjs",
     "eval:npc": "node eval/npc-dialogue.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "predeploy": "if gcloud meta list-files-for-upload | grep -Eq '(^|/)\\.env$'; then echo 'Stopped: .env would be uploaded. Check .gcloudignore.' >&2; exit 1; fi",
+    "deploy": "gcloud run deploy numina --source . --project gen-lang-client-0668138382 --region us-central1 --allow-unauthenticated --max-instances 1 --set-secrets GEMINI_API_KEY=gemini-api-key:latest,DIALOGUE_KEY=dialogue-key:latest",
+    "deploy:hosting": "firebase deploy --only hosting"
   },
   "devDependencies": {
     "vite": "^8.4.0"

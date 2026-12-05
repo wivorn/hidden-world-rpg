@@ -2,3 +2,7 @@
 /node_modules/
 .DS_STORE
 .env
+
+# Firebase CLI
+.firebase/
+firebase-debug*.log

@@ -282,7 +282,10 @@ export async function handleRequest(req, res) {
     };
     if (routes[path] && req.method === 'POST') {
       if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) throw httpError(415, 'Expected JSON');
-      if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host && req.headers.origin !== 'https://' + req.headers.host) throw httpError(403, 'Origin mismatch');
+      // Only the game's own pages may call these. Behind Firebase Hosting the request arrives under the Cloud Run
+      // address, with the address the player used in X-Forwarded-Host (a page on another site can't set that header).
+      const hosts = [req.headers.host, String(req.headers['x-forwarded-host'] || '').split(',')[0].trim()].filter(Boolean);
+      if (req.headers.origin && !hosts.some(h => req.headers.origin === 'http://' + h || req.headers.origin === 'https://' + h)) throw httpError(403, 'Origin mismatch');
       if (!unlocked(req.headers.authorization)) throw httpError(401, 'Dialogue is locked');
       const [read, run] = routes[path];
       const result = await run(await read(req));

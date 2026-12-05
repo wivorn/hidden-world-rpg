@@ -1195,12 +1195,14 @@ async function replyAsMom(message, topic) {
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('Empty reply');
     if (memory && conversationId === id) saveMomMemory(memory, id);
     if (!turn.stale && withinMomEarshot()) npcSay(mom, reply, true);
+    window.trackEvent?.('mom_chat', { live: true });
   } catch (e) {
     // a request that can't even be sent means there's nothing at the other end (opened as a file, say)
     if (e instanceof TypeError) dialogueServer = false;
     if (!turn.stale && withinMomEarshot()) {
       npcSay(mom, npcReply('mom', topic));
       if (dialogueServer) toast('DIALOGUE OFFLINE', 'Mom is using her usual lines.');
+      window.trackEvent?.('mom_chat', { live: false });
     }
   } finally {
     if (!turn.stale && withinMomEarshot()) playerSayT = Math.min(playerSayT, 0.01);
@@ -5550,6 +5552,7 @@ startForm.addEventListener('submit', (e) => {
   } catch (err) { /* storage unavailable */ }
   clearSave();
   beginGame();
+  window.trackEvent?.('game_start', { mode: 'new', hero: look });
   setTimeout(() => {
     npcSay(mom, 'Good morning, {name}! Are you ready for a new adventure today?');
     setTimeout(() => {

@@ -11,3 +11,9 @@ eval/
 test/
 vite.config.mjs
 .DS_Store
+
+# Firebase Hosting setup, deployed separately with the Firebase CLI
+firebase.json
+.firebaserc
+firebase-public/
+.firebase/

@@ -384,6 +384,7 @@ continueBtn.addEventListener('click', () => {
     console.error('Could not load the saved game', e);
   }
   beginGame();
+  window.trackEvent?.('game_start', { mode: 'continue', hero: player.look.id });
   setTimeout(() => toast('WELCOME BACK', `${player.name}, day ${dayCount}`), 600);
 });
 

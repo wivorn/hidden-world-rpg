@@ -112,6 +112,13 @@ test('a compatible provider, memory carried by the game, recall, and the scripte
   assert.equal(trimmed.memory.insights[0].length, 200);
   assert.equal((await post('/api/npcs/mom/chat', { turnId: randomUUID(), message: 'x', context, memory: { pad: 'x'.repeat(100 * 1024) } })).status, 413);
 
+  // only the game's own pages may call in: directly, or through Firebase Hosting, which forwards the address the
+  // player used in X-Forwarded-Host
+  const fromPage = (origin, headers = {}) => post('/api/npcs/mom/chat', { turnId: randomUUID(), message: 'Do you remember?', context, memory }, { origin, ...headers });
+  assert.equal((await fromPage(base)).status, 200);
+  assert.equal((await fromPage('https://numina.web.app', { 'x-forwarded-host': 'numina.web.app' })).status, 200);
+  assert.equal((await fromPage('https://evil.example')).status, 403);
+  assert.equal((await fromPage('https://evil.example', { 'x-forwarded-host': 'numina.web.app' })).status, 403);
   assert.equal((await post('/api/npcs/mom/chat', { turnId: '../bad', message: 'hi', context, memory })).status, 400);
   assert.equal((await fetch(base + '/server.mjs')).status, 404);
   assert.equal((await fetch(base + '/.env')).status, 404);

@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "site": "numina-rpg",
+    "public": "firebase-public",
+    "ignore": ["firebase.json"],
+    "rewrites": [{ "source": "**", "run": { "serviceId": "numina", "region": "us-central1" } }]
+  }
+}

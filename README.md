@@ -83,6 +83,24 @@ gcloud run deploy numina --source . --region us-central1 --allow-unauthenticated
 
 It prints the game's address. To unlock live dialogue in your browser, open that address with `?dialogue=` and the key from `gcloud secrets versions access latest --secret=dialogue-key`. To change a key, add a new version (`... | gcloud secrets versions add dialogue-key --data-file=-`) and deploy again.
 
+## Firebase Hosting and Analytics
+
+Firebase Hosting gives the game a `web.app` address and forwards every request to the Cloud Run service (`firebase.json`; `firebase-public/` stays empty, so nothing is served from Firebase itself). The server accepts Mom's dialogue requests through it, using the address Firebase forwards in `X-Forwarded-Host`. Deploy the Cloud Run service first, then:
+
+```sh
+firebase deploy --only hosting
+```
+
+The game is then at https://numina-rpg.web.app, the `numina-rpg` site named in `firebase.json`. (The project's default site, https://gen-lang-client-0668138382.web.app, isn't deployed to any more.) To use another name, create a site (the name must be unused across Firebase), set it as `site` in `firebase.json`, and deploy again:
+
+```sh
+firebase hosting:sites:create another-name
+```
+
+A custom domain can be added to the site in the Firebase console under Hosting > Add custom domain.
+
+`js/analytics.js` loads Firebase Analytics from Google's CDN on the deployed game only (not on localhost or opened as a file) and records page views plus two events: `game_start` (`mode`: new or continue, and the hero) and `mom_chat` (`live`: whether Mom answered with the model or a scripted line). Nothing the player types is sent. Use `window.trackEvent(name, params)` to log more. To check it after deploying, open the game and watch Firebase console > Analytics > Realtime. Analytics sets cookies, so depending on where your players are you may need to ask for consent first.
+
 ## Evaluate NPC dialogue
 
 With Ollama running, pull the candidate models and run the eval.
