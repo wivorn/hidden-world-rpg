@@ -198,13 +198,13 @@ function updateDeep(dt) {
   const nx = player.x + deep.vx * dt;
   if (deepFree(nx, player.y)) player.x = nx;
   else {
-    tooDeep(nx, player.y);
+    warnTooDeep(nx, player.y);
     deep.vx = 0;
   }
   const ny = player.y + deep.vy * dt;
   if (deepFree(player.x, ny)) player.y = ny;
   else {
-    tooDeep(player.x, ny);
+    warnTooDeep(player.x, ny);
     deep.vy = 0;
   }
   if (moving) {
@@ -249,7 +249,7 @@ function updateDeep(dt) {
 }
 
 // Pushing on past where the gear allows: why not, said once a dive and shown a moment in the prompt.
-function tooDeep(x, y) {
+function warnTooDeep(x, y) {
   const d = seaDepth(x, y);
   if (!d) return;
   const text = deep.ride && d < PAL_DEPTH ? 'The orca won\'t swim into the shallows'
@@ -372,14 +372,15 @@ function deepAct() {
   if (fade) return;
   const n = deepNear();
   if (n) ({ chest: openSunkChest, trench: takeDeepPearl, clam: openClam, shell: takeShell })[n.kind](n.o);
-  else if (deep.ride) letGo();
+  else if (deep.ride) letGoOfFin();
   else if (palNear()) {
     deep.ride = true;
     Sfx.orca(0.7);
   }
 }
 
-function letGo() {
+// (Not called letGo: that's pirates.js's, for what the dragon has in its claws.)
+function letGoOfFin() {
   if (seaDepth(player.x, player.y) > DEEP_ZONES[gearZone()].to && !nearBell(player.x, player.y)) {
     muse('Too deep to let go here! I\'d never make it on my own.');
     return;

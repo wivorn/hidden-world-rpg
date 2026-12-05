@@ -959,7 +959,7 @@ function updateMarks(dt) {
     addMark('flames', x, y, r, gen);
     for (let i = 0; i < 2; i++) particles.push({ type: 'ember', layer: 'sky', x, y: y - 2, vx: (Math.random() - 0.5) * 30, vy: -25 - Math.random() * 25, life: 0, max: 0.5 + Math.random() * 0.3 });
   }
-  updateIce(dt);
+  thawIce(dt);
 }
 
 // ---------- frozen ground and snowy trees ----------
@@ -1028,7 +1028,8 @@ function sinkThrough() {
   muse(`Whoa! The ice gave way! ${b.name}!`);
 }
 
-function updateIce(dt) {
+// (Not called updateIce: that's ice.js's, which melts the ice-cave wall; every script shares one global scope.)
+function thawIce(dt) {
   let sank = false;
   for (const [i, f] of iced) {
     if ((f.t += dt) < f.max) continue;

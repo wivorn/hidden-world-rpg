@@ -488,7 +488,8 @@ const wakeAt = (c) => (c.asleep ? PIRATE_SLEEP : PIRATE_WAKE);
 // Out cold or iced in, she's there for the taking: board her or swoop on her chest.
 const subdued = (p) => p.state === 'beaten' || (p.state === 'sail' && p.iceT > 0);
 
-function fell(c, asleep) {
+// (Not called `fell`: craft.js's fell(o) topples a tree, and every script shares one global scope.)
+function knockDown(c, asleep) {
   Object.assign(c, { down: true, asleep, fallT: 0, downT: 0, emote: null, emoteT: 0 });
 }
 
@@ -506,7 +507,7 @@ function beatenNow(p, line) {
 function knockPirate(p) {
   const up = standing(p);
   if (!up.length) return;
-  fell(up[Math.floor(Math.random() * up.length)], false);
+  knockDown(up[Math.floor(Math.random() * up.length)], false);
   const k = earshot(p.x, p.y);
   Sfx.thunk(k);
   Sfx.grunt(0.8 * k);
@@ -517,7 +518,7 @@ function knockPirate(p) {
 function knockAll(p) {
   const up = standing(p);
   if (!up.length) return;
-  for (const c of up) fell(c, false);
+  for (const c of up) knockDown(c, false);
   const k = earshot(p.x, p.y);
   Sfx.thunk(k);
   Sfx.grunt(k);
@@ -528,7 +529,7 @@ function knockAll(p) {
 function lullPirates(p) {
   const up = standing(p);
   if (!up.length) return;
-  for (const c of up) fell(c, true);
+  for (const c of up) knockDown(c, true);
   beatenNow(p, 'Sound asleep, the lot of them! Quietly now... alongside and board her.');
 }
 
