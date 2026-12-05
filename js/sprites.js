@@ -3740,6 +3740,20 @@ function buildBread() {
   });
 }
 
+function buildStew() {
+  return sprite(12, 9, (g) => {
+    rect(g, 1, 4, 10, 3, '#7a5230');
+    rect(g, 2, 7, 8, 1, '#5a3a1e');
+    rect(g, 4, 8, 4, 1, '#4a2e16');
+    ellipse(g, 6, 3, 5, 1.5, '#5a3a1e');
+    ellipse(g, 6, 3, 4, 1, '#8a4a24');
+    px(g, 4, 3, '#ee8a2a');
+    px(g, 7, 2, '#ee8a2a');
+    px(g, 8, 3, '#e8dcec');
+    rect(g, 2, 5, 8, 1, '#946a40');
+  });
+}
+
 function buildHoneyCake() {
   return sprite(12, 10, (g) => {
     rect(g, 1, 4, 10, 5, '#c88a3a');
@@ -5679,7 +5693,7 @@ function buildSprites() {
     runeCarp: buildFishKind({ body: '#8a7a4a', belly: '#d8c890', fin: '#5a5030', len: 6, tall: 3, spots: [[5, 2], [6, 3], [8, 2], [9, 3], [11, 2]], spotColor: '#9fd2fa' }),
     veilfish: buildFishKind({ body: '#c6d4f0', belly: '#f4f8ff', fin: '#a2b4e0', len: 6, tall: 2.5, spots: [[6, 2], [9, 3], [11, 2]], spotColor: '#ffffff', shine: '#ffffff' }),
     featherLure: buildLureKind('feather'), spinner: buildLureKind('spinner'), glowLure: buildLureKind('glow'), goldenLure: buildLure(),
-    bread: buildBread(), honeyCake: buildHoneyCake(),
+    bread: buildBread(), honeyCake: buildHoneyCake(), stew: buildStew(),
     applePie: buildPie(), berryPie: buildPie('#6a2f8a', true), plumCake: buildPlumCake(), cinnamonBun: buildCinnamonBun(), creamPuff: buildCreamPuff(),
     cherryTart: buildTart('#b01c34', '#ff8a9a', (g) => { for (const x of [4, 7]) px(g, x, 4, '#6a0a1a'); }),
     lemonTart: buildTart('#f0d23a', '#fff8c0', (g) => ellipse(g, 5.5, 3, 1.4, 1, '#fff8ec')),

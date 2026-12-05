@@ -628,6 +628,8 @@ function updateNpc(n, dt) {
     }
   }
   if (updateReaction(n, dt)) return;
+  // Mom keeps at her cooking with the player beside her; only talking to her stops her
+  if (n === mom && !(n.talkT > 0) && momChore(n, dt)) return;
   const near = !player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 30;
   if (near || n.talkT > 0) {
     faceToward(n, player.x - n.x, player.y - n.y);
@@ -1054,7 +1056,8 @@ function react(n, { topic: heard, text, reply }) {
   if ((topic === 'shop' || topic === 'wares') && tradeTalk(n)) return;
   if (topic === 'roost' && roostChat(n)) return;
   if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled)) return npcSay(n, 'Ride what? You\'ll need a grown dragon with a saddle on first.');
-  if (n === mom) return replyAsMom(text, topic);
+  // asking Mom for food gets a pot on the hearth, before she answers, so what she says can follow what she does
+  if (n === mom) return replyAsMom(text, topic, topic === 'food' && startStew());
   npcSay(n, npcReply(n.look.id, topic));
   playerSayT = Math.min(playerSayT, 0.01);
   if (n.fixed || n.stays) return;
@@ -1167,7 +1170,7 @@ function endMomSession() {
 
 const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mom.x, player.y - mom.y) < 80;
 
-async function replyAsMom(message, topic) {
+async function replyAsMom(message, topic, startedStew = false) {
   if (!withinMomEarshot()) return;
   if (momTurn) return toast('MOM', 'Give her a moment to answer.');
   const turn = { stale: false };
@@ -1182,7 +1185,7 @@ async function replyAsMom(message, topic) {
     momSession ||= crypto.randomUUID();
     const context = {
       name: player.name, hero: player.look.id, day: dayCount, night: isNight(), backpack: has('backpack'),
-      toolBelt: has('toolBelt'), eggStage,
+      toolBelt: has('toolBelt'), eggStage, stew: startedStew ? 'started' : stewStatus(),
     };
     const response = await fetch('/api/npcs/mom/chat', {
       method: 'POST', headers: dialogueHeaders(),
@@ -1200,7 +1203,8 @@ async function replyAsMom(message, topic) {
     // a request that can't even be sent means there's nothing at the other end (opened as a file, say)
     if (e instanceof TypeError) dialogueServer = false;
     if (!turn.stale && withinMomEarshot()) {
-      npcSay(mom, npcReply('mom', topic));
+      const food = topic === 'food' && (startedStew ? pickLine('stewAsked', ['Stew it is. Give me a few minutes.', 'Hungry? Sit. I\'ll get the pot on.']) : stewLine());
+      npcSay(mom, food || npcReply('mom', topic));
       if (dialogueServer) toast('DIALOGUE OFFLINE', 'Mom is using her usual lines.');
       window.trackEvent?.('mom_chat', { live: false });
     }
@@ -3799,6 +3803,7 @@ function action() {
   else if (nearCache()) openCache(nearCache());
   else if (nearBackpack()) pickUpBackpack();
   else if (nearHomeBelt()) pickUpBelt();
+  else if (nearStew()) takeStew();
   else if (nearBed()) sleep();
   else if (nearTent()) napInTent();
   else if (inHotSpring()) chillInHotSpring();
@@ -4042,6 +4047,7 @@ function update(dt) {
   if (started) updateClock(dt);
   updateWeather(dt);
   updateCooking(dt);
+  updateStew(dt);
   updateJournal(dt);
   updateSea(dt);
   updatePirates(dt);
@@ -4626,7 +4632,7 @@ function drawWorld(cx, cy) {
   const dropItems = drops.filter((d) => onScreen(d.x, d.y, cx, cy, 20)).map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
   const dogItems = dog.state !== 'carried' && !indoors && onScreen(dog.x, dog.y, cx, cy, 20) ? [{ y: dog.y, draw: () => drawDog(cx, cy) }] : [];
   const henItems = indoors ? [] : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
-  const list = visible.filter((o) => !SPR[o.key].flat).concat(walkers, seaSprites(cx, cy), pirateSprites(cx, cy), dragonItems, sheepItems, dropItems, dogItems, henItems, wildItems(cx, cy), cropItems(cx, cy)).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+  const list = visible.filter((o) => !SPR[o.key].flat).concat(walkers, seaSprites(cx, cy), pirateSprites(cx, cy), dragonItems, sheepItems, dropItems, dogItems, henItems, wildItems(cx, cy), cropItems(cx, cy), stewItems(cx, cy)).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
   for (const it of list) {
     if (it.draw) it.draw();
     else if (it.isEntity) drawEntity(it, cx, cy, it.jumpT >= 0 ? Math.round(jumpLift(it)) : it.danceT > 0 ? Math.round(Math.abs(Math.sin(time * 10)) * 4) : 0);
@@ -4811,6 +4817,8 @@ function render() {
     setPrompt('SPACE  Pick up your backpack');
   } else if (nearHomeBelt()) {
     setPrompt('SPACE  Pick up the tool belt');
+  } else if (nearStew()) {
+    setPrompt('SPACE  Take the bowl of stew');
   } else if (nearBed()) {
     const hut = indoors === ROOMS.hut;
     setPrompt(sleepy() ? (hut ? 'SPACE  Sleep over at the hermit\'s until morning' : 'SPACE  Sleep until morning')

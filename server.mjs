@@ -144,6 +144,15 @@ function recentTalk(turns, session) {
   return { now, before };
 }
 
+// What Mom is doing about supper, as the game reports it, so her words match what the player sees her do.
+const STEW_SCENES = {
+  none: '',
+  started: ' Your child just asked for food, and you are heading to the hearth to cook a pot of stew. Tell them it\'s coming.',
+  cooking: ' You are stirring a pot of stew on the hearth right now; you\'ll put a bowl on the table when it\'s ready.',
+  onTable: ' A hot bowl of your stew is waiting on the table for your child.',
+  eaten: ' You already made stew today and your child took their bowl. You won\'t cook another pot today.',
+};
+
 async function chooseMomReply(message, context, soul, turns, memory, pending, insights, session) {
   // Game events are handled in the browser. Here only a standalone, direct request
   // can take precedence over the model's interpretation of the conversation.
@@ -164,7 +173,7 @@ async function chooseMomReply(message, context, soul, turns, memory, pending, in
   }
 
   const notes = memory.facts.map(f => f.key + ': ' + f.quote);
-  const { eggStage, hero, ...scene } = context;
+  const { eggStage, hero, stew, ...scene } = context;
   const relationship = hero === 'female' ? 'Your child is your daughter. She uses she/her pronouns.'
     : hero === 'male' ? 'Your child is your son. He uses he/him pronouns.'
       : 'Use gender-neutral language for your child.';
@@ -189,7 +198,7 @@ async function chooseMomReply(message, context, soul, turns, memory, pending, in
       + JSON.stringify({ scene, dragonProgress: Object.hasOwn(dragonProgress, eggStage) ? dragonProgress[eggStage] : undefined, pending })
       + understood + lastTime },
     ...now.flatMap(t => [{ role: 'user', content: t.player }, { role: 'assistant', content: t.mom }]),
-    { role: 'user', content: `Things your child told you, oldest first. Use the latest statement when they change their mind: ${JSON.stringify(notes)}. Scene right now: ${context.name} is speaking. It is ${context.night ? 'night' : 'daytime'}. ${context.backpack ? 'Your child is wearing their backpack.' : 'Their backpack is still by the bed.'} ${context.toolBelt ? 'They have their tool belt on.' : 'Their tool belt is beside the bed.'}\nYour child says: ${JSON.stringify(message)}` },
+    { role: 'user', content: `Things your child told you, oldest first. Use the latest statement when they change their mind: ${JSON.stringify(notes)}. Scene right now: ${context.name} is speaking. It is ${context.night ? 'night' : 'daytime'}. ${context.backpack ? 'Your child is wearing their backpack.' : 'Their backpack is still by the bed.'} ${context.toolBelt ? 'They have their tool belt on.' : 'Their tool belt is beside the bed.'}${STEW_SCENES[stew] || ''}\nYour child says: ${JSON.stringify(message)}` },
   ]);
 }
 
@@ -265,9 +274,10 @@ async function readTurn(req) {
       || typeof message !== 'string' || !message.trim() || message.length > 80 || !context || !Number.isInteger(context.day)
       || typeof context.name !== 'string' || context.name.length > 12 || typeof context.night !== 'boolean'
       || typeof context.backpack !== 'boolean' || typeof context.toolBelt !== 'boolean'
-      || typeof context.eggStage !== 'string' || context.eggStage.length > 32) throw httpError(400, 'Invalid turn');
-  const { day, name, night, backpack, toolBelt, eggStage, hero } = context;
-  return { turnId, message, session, memory: readMemory(memory), context: { day, name, night, backpack, toolBelt, eggStage, hero } };
+      || typeof context.eggStage !== 'string' || context.eggStage.length > 32
+      || (context.stew !== undefined && !Object.hasOwn(STEW_SCENES, context.stew))) throw httpError(400, 'Invalid turn');
+  const { day, name, night, backpack, toolBelt, eggStage, hero, stew } = context;
+  return { turnId, message, session, memory: readMemory(memory), context: { day, name, night, backpack, toolBelt, eggStage, hero, stew } };
 }
 
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.webmanifest':'application/manifest+json', '.png':'image/png' };

@@ -97,6 +97,7 @@ const ITEMS = {
   creamPuff: { name: 'Cream puff', stack: true, plural: 'cream puffs' },
   meat: { name: 'Raw meat', stack: true },
   roast: { name: 'Roast meat', stack: true },
+  stew: { name: 'Mom\'s stew', stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
   plank: { name: 'Plank', stack: true, plural: 'planks' },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
@@ -155,7 +156,7 @@ const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0 };
+const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0 };
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
 const RECIPES = [
@@ -1037,7 +1038,7 @@ const TOOL_FOR = {
 // Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
 const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
 const SWUNG = new Set(Object.values(TOOL_FOR).flat());
-const EDIBLE = { apple: '#c8322a', pear: '#b5c94a', banana: '#f2d24a', pineapple: '#e8b13a', cherries: '#a01830', plum: '#5a2466', peach: '#f09a5a', orange: '#ee8a1a', lemon: '#e8d02a', berries: '#7a3fa0', coconut: '#f4efe2', grilledFish: '#c8823a', bakedApple: '#8a3a1a', bread: '#c08a4a', honeyCake: '#f2b01a', applePie: '#d8a050', berryPie: '#6a2f8a', cherryTart: '#b01c34', lemonTart: '#f0d23a', plumCake: '#6a2a6a', cinnamonBun: '#c8823a', creamPuff: '#f8f0dc', mushroom: '#5affd8', roast: '#9a4a1e', carrot: '#ee8a2a', potato: '#c8a060', turnip: '#e8dcec', cabbage: '#9ad468' };
+const EDIBLE = { apple: '#c8322a', pear: '#b5c94a', banana: '#f2d24a', pineapple: '#e8b13a', cherries: '#a01830', plum: '#5a2466', peach: '#f09a5a', orange: '#ee8a1a', lemon: '#e8d02a', berries: '#7a3fa0', coconut: '#f4efe2', grilledFish: '#c8823a', bakedApple: '#8a3a1a', bread: '#c08a4a', honeyCake: '#f2b01a', applePie: '#d8a050', berryPie: '#6a2f8a', cherryTart: '#b01c34', lemonTart: '#f0d23a', plumCake: '#6a2a6a', cinnamonBun: '#c8823a', creamPuff: '#f8f0dc', mushroom: '#5affd8', roast: '#9a4a1e', stew: '#8a4a24', carrot: '#ee8a2a', potato: '#c8a060', turnip: '#e8dcec', cabbage: '#9ad468' };
 
 const canUseTool = () => !flight && !sail && !hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
@@ -1544,7 +1545,7 @@ const GRILLED = ['fish', 'mackerel', 'pufferfish', 'cod', 'trout', 'salmon', 'ee
 const COOKS = { ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])), apple: 'bakedApple', meat: 'roast' };
 const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
 const MEALS = {
-  grilledFish: 90, bakedApple: 45, roast: 150, bread: 60, honeyCake: 120,
+  grilledFish: 90, bakedApple: 45, roast: 150, stew: 240, bread: 60, honeyCake: 120,
   applePie: 180, berryPie: 160, plumCake: 140, cherryTart: 100, lemonTart: 100, creamPuff: 80, cinnamonBun: 75,
 };
 // What the player says through a mouthful of the baker's sweets.
@@ -1556,6 +1557,7 @@ const TREAT_SAYS = {
   plumCake: 'So soft! Plums and honey, all squished together.',
   cinnamonBun: 'Sticky fingers. Worth it.',
   creamPuff: 'Pff! Cream right up my nose.',
+  stew: 'Carrots, turnip, and something I won\'t ask about. Nobody makes stew like Mum.',
 };
 const COOK_TIME = 2.6;
 const FED_SPEED = 1.3;

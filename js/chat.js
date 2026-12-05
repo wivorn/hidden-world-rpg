@@ -38,7 +38,7 @@ const TOPICS = [
   ['cloth', /\b(cloth|fabric|weave|weaving|woven|looms?|yarn|wool|linen|spinning)\b/],
   ['leather', /\b(leather|hides?|tanning|tanned|boots?|belts?|pelts?|pouch(es)?)\b/],
   ['farm', /\b(farm(ing)?|garden\w*|seeds?|plant\w*|grow(ing)?|crops?|soil|carrots?|potato(es)?|turnips?|cabbages?|wheat|vegetables?|veg|watering( ?cans?)?|harvest\w*|pips?)\b/],
-  ['food', /\b(bread|food|hungry|eat|bake|baking|baked|cakes?|pies?|buns?|loaf|loaves|oven)\b/],
+  ['food', /\b(bread|food|hungry|starving|starved|eat|bake|baking|baked|cakes?|pies?|buns?|loaf|loaves|oven|stew|soup|supper|dinner|lunch|breakfast)\b/],
   ['shop', /\b(buy|sell|trade|gold|coins?|shops?|stores?|stalls?|market|wares|goods|price)\b/],
   ['backpack', /\b(back ?packs?|bag ?packs?|bags?|satchel|knapsack)\b/],
   ['sheep', /\b(sheep|lamb)\b/],
