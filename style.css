@@ -1926,7 +1926,6 @@ body.title #prompt {
   color: #3a2414;
   font: inherit;
   cursor: pointer;
-  width: 100%;
 }
 
 .panel button:hover {
