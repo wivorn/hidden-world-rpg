@@ -1,3 +1,7 @@
+* {
+  box-sizing: border-box;
+}
+
 /* Every button round the edge of the screen is one size, kept clear of notches, rounded corners and the home bar. */
 :root {
   --hud: 48px;
@@ -765,7 +769,7 @@ body.title #toggles {
 
 #toast {
   position: fixed;
-  top: calc(var(--top) + 118px);
+  top: calc(var(--top) + 56px);
   left: 50%;
   transform: translate(-50%, -12px);
   padding: 10px 16px;
@@ -788,6 +792,7 @@ body.title #toggles {
   display: block;
   font-size: 8px;
   color: #ffd36b;
+  margin-bottom: 6px;
 }
 
 body.title #toast {
@@ -1804,7 +1809,7 @@ body.title #prompt {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  padding: 28px 32px;
+  padding: 32px 36px;
   background: rgba(40, 24, 12, 0.9);
   border: 3px solid #e1a03c;
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
@@ -1898,7 +1903,7 @@ body.title #prompt {
 }
 
 .name-input {
-  width: 200px;
+  width: 100%;
   padding: 8px 10px;
   background: rgba(20, 24, 40, 0.85);
   border: 3px solid rgba(246, 231, 193, 0.35);
@@ -1921,6 +1926,7 @@ body.title #prompt {
   color: #3a2414;
   font: inherit;
   cursor: pointer;
+  width: 100%;
 }
 
 .panel button:hover {
