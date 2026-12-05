@@ -5768,6 +5768,8 @@ function buildSprites() {
   const hearth = buildHearthFrames();
   def('hearth', { frames: hearth, fps: 7, foot: { w: 32, h: 6 }, light: { dx: 0, dy: -8, r: 52, color: '#ff9a3a' } });
   def('table', { img: buildTable(32, homeFood), foot: { w: 28, h: 9 }, shadow: { rx: 15, ry: 3 } });
+  // the player's own table, cleared for Mom's stew
+  def('bareTable', { img: buildTable(32, () => {}), foot: { w: 28, h: 9 }, shadow: { rx: 15, ry: 3 } });
   def('longTable', { img: buildTable(66, feastFood), foot: { w: 62, h: 9 }, shadow: { rx: 31, ry: 3 } });
   def('stool', { img: buildStool(), foot: { w: 8, h: 3 } });
   def('bench', { img: buildBench(), foot: { w: 32, h: 3 } });

@@ -11,7 +11,7 @@ const ITEMS = {
   veilCloak: { name: 'Invisible cloak', worn: true, outfit: true },
   backpack: { name: 'Backpack', worn: true },
   boots: { name: 'Pair of leather boots', worn: true, plural: 'pairs of leather boots' },
-  toolBelt: { name: 'Tool belt', worn: true, slots: 2 },
+  toolBelt: { name: 'Tool belt', worn: true, slots: 4 },
   satchel: { name: 'Travel satchel', worn: true, slots: 2 },
   pouch: { name: 'Hunter\'s pouch', worn: true, slots: 2, plural: 'hunter\'s pouches' },
   haversack: { name: 'Woollen haversack', worn: true, slots: 2 },
@@ -156,7 +156,7 @@ const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0 };
+const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0, ottarSeen: 0, momAxe: 0, momBag: 0, craftTold: 0 };
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
 const RECIPES = [
@@ -228,7 +228,7 @@ const RECIPES = [
   {
     item: 'toolBelt', maker: 'tanner', words: /\b(tool ?)?belts?\b/, time: 2.4, needs: { hide: 2 },
     start: 'Two hides for a tool belt? Let me cut you a good long strap...',
-    done: 'There! Two good pouches on it, so you can carry two more things.',
+    done: 'There! Four good pouches on it, so you can carry four more things.',
   },
   // ahead of the pouch, which answers to any old bag
   {
@@ -612,8 +612,7 @@ function updateDrops(dt) {
     if (d.float) d.vz = Math.max(d.vz - 120 * dt, -14);
     else d.vz -= DROP_GRAVITY * dt;
     d.z += d.vz * dt;
-    d.x += (d.vx + (d.float ? Math.sin(time * 4 + d.phase) * 16 : 0)) * dt;
-    d.y += (d.vy || 0) * dt;
+    moveDrop(d, (d.vx + (d.float ? Math.sin(time * 4 + d.phase) * 16 : 0)) * dt, (d.vy || 0) * dt);
     if (d.z > 0) continue;
     d.z = 0;
     d.vz = 0;
@@ -647,6 +646,38 @@ function updateDrops(dt) {
       }
     }
   }
+}
+
+// The walls of a house or a cave, and its doorway: things in the air bounce off them rather than flying through.
+const DROP_BOUNCE = 0.45;
+const dropWall = (x, y) => {
+  const t = tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
+  return t === T.WALL || t === T.DOOR || t === T.VOID;
+};
+
+// Moves a drop in the air by (dx, dy), one axis at a time, so a wall it hits sends it back the way it came along that
+// axis only: a sideways throw at the back wall still carries on sideways. One that starts inside a wall (thrown from
+// right up against it) isn't held there, so it can come out.
+function moveDrop(d, dx, dy) {
+  if (dropWall(d.x, d.y)) {
+    d.x += dx;
+    d.y += dy;
+    return;
+  }
+  let hit = false;
+  if (dropWall(d.x + dx, d.y)) {
+    d.vx = -d.vx * DROP_BOUNCE;
+    hit = true;
+  } else {
+    d.x += dx;
+  }
+  if (dropWall(d.x, d.y + dy)) {
+    d.vy = -(d.vy || 0) * DROP_BOUNCE;
+    hit = true;
+  } else {
+    d.y += dy;
+  }
+  if (hit) Sfx.thunk(0.25 * earshot(d.x, d.y));
 }
 
 // Lying on the water, floating or not (one saved out at sea comes back just lying there).
@@ -1136,6 +1167,7 @@ function toolHit(c) {
 // The prompt for what F does with the selection, or a nudge to pick the thing that would help here.
 function toolHint() {
   const out = carriedOut();
+  if (out && EDIBLE[out]) return [plantHint(out), `F  Eat the ${itemName(out)}`, `SHIFT+F  Throw the ${itemName(out)}`].filter(Boolean).join('   ·   ');
   if (out) return [plantHint(out), `F  Throw ${out === 'wood' ? 'a log' : `the ${itemName(out)}`}`, bag[out] > 1 && `SHIFT+F  ${throwAllLabel(out)}`].filter(Boolean).join('   ·   ');
   if (player.cook) return `${COOK_VERB[player.cook.id].replace(/e?$/, 'ing')} the ${itemName(player.cook.id)}...`;
   const id = primary();
@@ -1538,6 +1570,12 @@ function eat(id) {
   Sfx.reward();
 }
 
+// F with food carried out of the pack eats one; eating the last of it folds the pack away, as throwing it would.
+function eatCarried(id) {
+  eat(id);
+  if (!has(id)) stowPack();
+}
+
 // ---------- cooking ----------
 
 // Raw food held over a fire turns into a hot meal; eating one puts a spring in your step for `MEALS` seconds.
@@ -1654,7 +1692,9 @@ function throwItem(id, all = false) {
   if (player.chop || player.bowT > 0 || player.throwT > 0 || !has(id) || flight || sail || hop || player.swimming) return;
   if (id === 'wood' && fireNear(player.x, player.y)) return all ? dropAll('wood') : dropItem('wood');
   const dir = DIR_VEC[player.dir];
-  const [x, y] = [player.x + dir[0] * 6, player.y + 2 + dir[1] * 4];
+  let [x, y] = [player.x + dir[0] * 6, player.y + 2 + dir[1] * 4];
+  // right up against a wall, it leaves from where they stand, so it bounces off the wall instead of starting inside it
+  if (dropWall(x, y)) [x, y] = [player.x, player.y];
   if (SINKS.has(id) && throwsWet(x, y, dir, all)) {
     return muse(`My ${itemName(id)} would sink to the bottom. Better not throw it in the water.`);
   }

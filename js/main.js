@@ -880,7 +880,7 @@ const TIPS = {
     text: () => (needsSaddle()
       ? 'Grown yourself a dragon, have you? You\'ll want a saddle before you climb on. Bring me 3 hides and ask for one.'
       : !has('toolBelt')
-        ? 'Pack filling up, {name}? Bring me two hides and I\'ll make you a tool belt with two pouches on it. Deer and boar in the south woods give hides.'
+        ? 'Pack filling up, {name}? Bring me two hides and I\'ll make you a tool belt with four pouches on it. Deer and boar in the south woods give hides.'
         : !has('pouch')
           ? 'That\'s a fine hide you\'ve got! Bring me two and I\'ll stitch you a hunter\'s pouch. Room for two more things in your pack.'
           : 'Still short of room? Bring me 4 hides and 2 string and ask for a kit bag. Two more things, slung over your shoulder.'),
@@ -954,6 +954,13 @@ function npcSay(n, text, generated = false) {
       .replace(/\{dragon\}/g, pet ? pet.name : 'your dragon');
     learnFrom(n, text);
   }
+  // Mom reminding them about their backpack, or sending them to the smith for an axe, starts that quest
+  if (n === mom && withinMomEarshot()) {
+    if (/\bback ?pack\b/i.test(text)) stats.momBag = 1;
+    if (/\baxe\b/i.test(text)) stats.momAxe = 1;
+  }
+  // the smith telling them they can craft things themselves opens up crafting
+  if (n.look.id === 'smith' && /\bcraft/i.test(text) && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 80) stats.craftTold = 1;
   n.bubble.textContent = text;
   n.bubble.classList.add('show');
   n.talkT = 2.5 + text.length * 0.05;
@@ -3662,17 +3669,19 @@ function enterBuilding(b) {
 }
 
 function leaveRoom() {
-  // she won't let them out without the backpack, and calls them back for the belt the first time
+  // she won't let them out without the backpack or their breakfast stew, and calls them back for the belt the first time
   const belt = !has('toolBelt') && !homeBelt.hidden && (!beltNagged || momNagT > 0);
-  if (indoors === ROOMS.home && (!has('backpack') || belt)) {
+  const stew = breakfastWaiting();
+  if (indoors === ROOMS.home && (!has('backpack') || belt || stew)) {
     player.y = (indoors.ry + indoors.h + 2) * TILE - 2;
     player.dir = 'up';
     if (momNagT <= 0) {
       momNagT = 2.5;
       npcSay(mom, !has('backpack') ? '{name}! Your backpack! You\'ll forget your head one day.'
-        : 'Wait, {name}! Take your father\'s old tool belt too, it\'s by your bed. Room for two more things!');
+        : belt ? 'Wait, {name}! Take your father\'s old tool belt too, it\'s by your bed. Room for four more things!'
+          : '{name}! Your stew! Nobody leaves this house on an empty stomach.');
       Object.assign(mom, { emote: 'exclaim', emoteT: 1.2 });
-      if (has('backpack')) beltNagged = true;
+      if (has('backpack') && belt) beltNagged = true;
     }
     return;
   }
@@ -3707,8 +3716,9 @@ function pickUpBackpack() {
   toast('BACKPACK', touchScreen.matches ? 'Tap a tool to take it in hand, and tap it again to use it. The backpack button opens your backpack, the tunic your equipments'
     : 'Number keys or Tab pick a tool and F uses it, or click a tool to pick it and again to use it. B opens your backpack, E your equipments');
   faceToward(player, backpack.x - player.x, backpack.y - player.y);
-  npcSay(mom, has('toolBelt') ? 'That\'s it! Off you go then, and be back for supper.'
-    : 'That\'s it! And take your father\'s old tool belt too, it\'s right beside it.');
+  npcSay(mom, !has('toolBelt') ? 'That\'s it! And take your father\'s old tool belt too, it\'s right beside it.'
+    : breakfastWaiting() ? 'That\'s it! Now, there\'s stew on the table. Nobody leaves this house on an empty stomach.'
+      : 'That\'s it! Off you go then, and be back for supper.');
 }
 
 function nearHomeBelt() {
@@ -3719,10 +3729,11 @@ function pickUpBelt() {
   homeBelt.hidden = true;
   give('toolBelt');
   Sfx.pickup();
-  toast('TOOL BELT', 'Worn at the waist: room for two more things in your backpack');
+  toast('TOOL BELT', 'Worn at the waist: room for four more things in your backpack');
   faceToward(player, homeBelt.x - player.x, homeBelt.y - player.y);
-  npcSay(mom, has('backpack') ? 'Your father\'s old belt! It suits you. Off you go, and be back for supper.'
-    : 'Good, the belt. Now your backpack, love, it\'s right there by the bed.');
+  npcSay(mom, !has('backpack') ? 'Good, the belt. Now your backpack, love, it\'s right there by the bed.'
+    : breakfastWaiting() ? 'Your father\'s old belt! It suits you. Now, there\'s stew on the table. You\'re not going anywhere until you take it.'
+      : 'Your father\'s old belt! It suits you. Off you go, and be back for supper.');
   setMomLines();
 }
 
@@ -3731,23 +3742,23 @@ function wearBackpack() {
   bag.backpack = 1;
   renderInventory();
   player.look = { ...player.look, pack: true };
-  journalBtn.hidden = false;
-  dragonLogBtn.hidden = false;
   setMomLines();
 }
 
 // What mom says depends on what's still lying by the bed.
 function setMomLines() {
   const belt = !has('toolBelt') && !homeBelt.hidden;
+  const food = breakfastWaiting() ? 'Your stew\'s on the table, {name}. Eat before you go.' : 'Hungry? Just ask, and I\'ll put the stew on.';
   if (!has('backpack')) {
     mom.lines = belt
-      ? ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', 'Breakfast is on the table if you\'re hungry.']
-      : ['Now your backpack, love. It\'s by your bed.', 'Don\'t forget your backpack when you go out!', 'Breakfast is on the table if you\'re hungry.'];
+      ? ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', food]
+      : ['Now your backpack, love. It\'s by your bed.', 'Don\'t forget your backpack when you go out!', food];
     mom.nightLines = [`Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.`, 'It\'s dark out! Adventures can wait for the morning.', 'There\'s stew keeping warm by the fire.'];
   } else {
-    mom.lines = ['Be home before dark, {name}!', 'The smith makes a fine axe, I hear. Go and ask him.', 'Say hello to the chief for me.', 'Off you go! The island won\'t explore itself.', 'When it gets dark, come home. Your bed\'s made.'];
+    mom.lines = ['The smith makes a fine axe, I hear. Go and ask him.', 'Be home before dark, {name}!', 'Say hello to the chief for me.', 'Off you go! The island won\'t explore itself.', 'When it gets dark, come home. Your bed\'s made.'];
     mom.nightLines = ['There you are! It\'s late, {name}. Your bed\'s made.', 'Get some sleep, love. The island will still be there in the morning.', 'There\'s stew keeping warm by the fire.', 'Going out again in the dark? Take a torch, and don\'t be long.'];
-    if (belt) mom.lines.unshift('Your father\'s old tool belt is still by your bed. It holds two more things!');
+    if (belt) mom.lines.unshift('Your father\'s old tool belt is still by your bed. It holds four more things!');
+    if (breakfastWaiting()) mom.lines.unshift(food);
   }
   mom.lineI = 0;
 }
@@ -4563,7 +4574,7 @@ function touchPrompt(text) {
 if (touchScreen.matches) chatInput.placeholder = 'Tap here to chat';
 
 let promptText = null;
-let hintsOn = false;
+let hintsOn = true;
 
 // `text`, and T to pat the dragon beside the player, or else pet a small critter, if there is one.
 function withPat(text) {
@@ -4579,11 +4590,13 @@ function patNear() {
   if (c) petCritter(c);
 }
 
+// A new hint swaps straight in; a hint going away keeps its words while it fades out, rather than emptying first.
 function setPrompt(text) {
   if (text === promptText) return;
   promptText = text;
-  promptEl.textContent = touchPrompt(text);
-  promptEl.classList.toggle('show', !!promptEl.textContent && hintsOn);
+  const words = touchPrompt(text);
+  if (words) promptEl.textContent = words;
+  promptEl.classList.toggle('show', !!words && hintsOn);
 }
 
 // The world from above, drawn under the clouds; underwater drawDeep stands in for it.
@@ -4994,7 +5007,7 @@ const hintsBtn = document.getElementById('hints');
 function toggleHints() {
   hintsOn = !hintsOn;
   hintsBtn.setAttribute('aria-pressed', String(hintsOn));
-  promptEl.classList.toggle('show', !!promptEl.textContent && hintsOn);
+  promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && hintsOn);
 }
 
 const autoPickBtn = document.getElementById('autopick');
@@ -5062,6 +5075,8 @@ function pressKey(code, shift) {
     if (flight) chargeBreath();
     else if (carried) setDownEgg();
     else if (ladderKey()) return;
+    // food carried out of the pack is eaten, and SHIFT+F throws one instead (to a dragon, say); anything else is thrown
+    else if (carriedOut() && EDIBLE[carriedOut()]) shift ? throwItem(carriedOut()) : eatCarried(carriedOut());
     else if (carriedOut()) throwItem(carriedOut(), shift);
     else useTool();
   }
@@ -5083,7 +5098,7 @@ function pressKey(code, shift) {
   else if (code === 'KeyB' && has('backpack')) toggleTray();
   if (code === 'KeyL') toggleFishLog(true);
   if (code === 'KeyN') nextLure();
-  if (code === 'KeyK') toggleDragonLog(true);
+  if (code === 'KeyK' && dragons.length) toggleDragonLog(true);
   if (code === 'KeyC') toggleTinker(true);
   if (code === 'KeyX') {
     const id = carriedOut();
@@ -5197,6 +5212,10 @@ function touchActions() {
     if (m) add(m[1], m[2]);
   }
   const id = carriedOut();
+  if (id && EDIBLE[id]) {
+    add('F', `Eat the ${itemName(id)}`);
+    add('SHIFT+F', `Throw the ${itemName(id)}`);
+  }
   if (id) add('F', `Throw the ${itemName(id)}`);
   if (id && bag[id] > 1) add('SHIFT+F', throwAllLabel(id));
   if (id && !hop && !naming) add('X', `Drop the ${itemName(id)}`);
@@ -5560,6 +5579,7 @@ startForm.addEventListener('submit', (e) => {
   } catch (err) { /* storage unavailable */ }
   clearSave();
   beginGame();
+  serveBreakfast();
   window.trackEvent?.('game_start', { mode: 'new', hero: look });
   setTimeout(() => {
     npcSay(mom, 'Good morning, {name}! Are you ready for a new adventure today?');

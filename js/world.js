@@ -525,7 +525,7 @@ const ROOMS = {
     name: 'your house', w: 10, h: 6,
     wall: [['window', 1.5], ['shelf', 7.5], ['shield', 9.4]],
     rugs: [[2.5, 3, 4, 2.4, '#a8432f']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4.5, 0.2], ['backpack', 2.4, 1.6], ['toolBelt', 3.4, 1.7], ['table', 7, 3.9], ['stool', 5.6, 3.7], ['stool', 8.4, 3.7], ['chest', 9.2, 1], ['barrel', 0.6, 5.7]],
+    furniture: [['bed', 1, 2.1], ['hearth', 4.5, 0.2], ['backpack', 2.4, 1.6], ['toolBelt', 3.4, 1.7], ['bareTable', 7, 3.9], ['stool', 5.6, 3.7], ['stool', 8.4, 3.7], ['chest', 9.2, 1], ['barrel', 0.6, 5.7]],
   },
   // the gardener's, behind her seed shop
   cottage: {
@@ -1879,8 +1879,8 @@ const VILLAGE_NPCS = [
   },
   {
     look: 'smith', x: 61.6, y: 59, roam: 1,
-    lines: ['I can make all kinds of tools for you. Just ask!', 'Mind the sparks, {lad}!', 'Those woods won\'t chop themselves. Bring me wood and stone and I\'ll make you more tools.', 'Hot iron waits for no one.', 'The best timber grows in the forest, out past the west gate.'],
-    nightLines: ['The forge is banked for the night, but I can still make you something. Just ask.', 'Late one, {lad}. Even hot iron has to cool some time.', 'Best light in the village, these coals.', 'Heading out in the dark? Bring me 1 wood and 1 wool and I\'ll make you a torch.'],
+    lines: ['You don\'t need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.', 'I can make all kinds of tools for you. Just ask!', 'Mind the sparks, {lad}!', 'Those woods won\'t chop themselves. Bring me wood and stone and I\'ll make you more tools.', 'Hot iron waits for no one.', 'The best timber grows in the forest, out past the west gate.'],
+    nightLines: ['You don\'t need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.', 'The forge is banked for the night, but I can still make you something. Just ask.', 'Late one, {lad}. Even hot iron has to cool some time.', 'Best light in the village, these coals.', 'Heading out in the dark? Bring me 1 wood and 1 wool and I\'ll make you a torch.'],
   },
   {
     look: 'baker', x: 69.5, y: 68.6, job: { station: [67, 68.6], face: 'left', prop: 'oven' },
@@ -1946,7 +1946,7 @@ const NPCS = [
   },
   {
     look: 'mom', ...xy(roomSpot(ROOMS.home, 5.8, 2.4)), roam: 1.2, stays: true,
-    lines: ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', 'Breakfast is on the table if you\'re hungry.'],
+    lines: ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', 'Hungry? Just ask, and I\'ll put the stew on.'],
     nightLines: ['Your backpack and tool belt are by your bed, sweetheart.', 'It\'s dark out! Adventures can wait for the morning.', 'There\'s stew keeping warm by the fire.'],
   },
   // the merchant waits out of the world until the game starts and he's put ashore by his ship

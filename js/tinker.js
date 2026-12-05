@@ -206,7 +206,9 @@ function renderTinker() {
   (again || stay || tinkerEl.querySelector('#tinker-bag button:not(:disabled)') || tinkerClose).focus();
 }
 
-const canTinker = () => started && has('backpack') && !flight && !sail && !hop && !naming && !fade;
+// Crafting opens up once the smith has told them about it (or, in older saves, once they'd already started).
+const craftOpen = () => has('backpack') && (stats.craftTold > 0 || tinker.told || tinker.known.size > 0);
+const canTinker = () => started && craftOpen() && !flight && !sail && !hop && !naming && !fade;
 
 function toggleTinker(open = !tinkerOpen) {
   if (open && (!canTinker() || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen)) return;
@@ -263,8 +265,8 @@ function initTinker() {
 
 // The first time there's a couple of things to put together, a word on how.
 function updateTinker() {
-  tinkerBtn.hidden = !has('backpack');
-  if (tinker.told || !has('backpack') || tinkerable().length < 2) return;
+  tinkerBtn.hidden = !craftOpen();
+  if (tinker.told || !craftOpen() || tinkerable().length < 2) return;
   tinker.told = true;
   toast('CRAFT', 'Press C to put things together and see what you can make');
 }

@@ -477,8 +477,9 @@ function sleep() {
       clock = 0.27;
       setWeather('clear', true);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
+      if (!hut) serveMorningStew();
       setTimeout(() => {
-        if (!hut) npcSay(mom, 'Morning, sleepyhead! Did you sleep well?');
+        if (!hut) npcSay(mom, pickLine('morning', ['Morning, sleepyhead! There\'s stew on the table.', 'Up at last! Your stew\'s on the table, still hot.', 'Morning, {name}. Stew\'s on the table. Eat before you go running off.']));
         else if (sameSpace(hermit)) npcSay(hermit, 'Morning. The sea kept watch, and so did I.');
         else muse('A good night\'s sleep at the hermit\'s. Time to get going.');
       }, 1500);

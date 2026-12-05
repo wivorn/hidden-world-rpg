@@ -61,7 +61,7 @@
   <div id="toggles">
     <button id="menu-btn" class="toggle" type="button" aria-expanded="true" aria-controls="menu-items" aria-label="Menu" title="Menu (O)" data-key="O"><img alt="" /></button>
     <div id="menu-items">
-      <button id="hints" class="toggle" type="button" aria-pressed="false" aria-label="Hints" title="Hints (H)" data-key="H"><img alt="" /></button>
+      <button id="hints" class="toggle" type="button" aria-pressed="true" aria-label="Hints" title="Hints (H)" data-key="H"><img alt="" /></button>
       <button id="sound" class="toggle" type="button" aria-pressed="true" aria-label="Sound" title="Sound (P)" data-key="P"><img alt="" /></button>
       <button id="autopick" class="toggle" type="button" aria-pressed="false" aria-label="Auto pick up" title="Auto pick up (/)" data-key="/"><img alt="" /></button>
       <button id="stick-btn" class="toggle" type="button" aria-pressed="false" aria-label="Joystick" title="Joystick" hidden><img alt="" /></button>
@@ -105,7 +105,11 @@
     <div class="panel journal-panel">
       <h2 id="journal-title">QUEST JOURNAL</h2>
       <p id="journal-when"></p>
-      <ul id="journal-list"></ul>
+      <div id="journal-tabs" role="tablist" aria-label="Quests">
+        <button id="journal-tab-open" role="tab" type="button" aria-selected="true" aria-controls="journal-list">ACTIVE</button>
+        <button id="journal-tab-done" role="tab" type="button" aria-selected="false" aria-controls="journal-list" tabindex="-1">COMPLETED</button>
+      </div>
+      <ul id="journal-list" role="tabpanel" aria-labelledby="journal-tab-open"></ul>
       <button id="journal-close" type="button">CLOSE</button>
     </div>
   </div>
@@ -164,19 +168,25 @@
     </div>
   </div>
   <div id="chest" class="overlay" role="dialog" aria-modal="true" aria-labelledby="chest-title" hidden>
-    <div class="panel trade-panel">
+    <div class="panel chest-panel">
       <h2 id="chest-title">STORAGE CHEST</h2>
-      <p id="chest-sum"></p>
-      <div class="trade-cols">
+      <p class="chest-hint">Click a stack to move all of it across.</p>
+      <div class="chest-cols">
         <section aria-labelledby="chest-bag-title">
-          <h3 id="chest-bag-title">BACKPACK</h3>
-          <ul id="chest-bag"></ul>
+          <h3 id="chest-bag-title">BACKPACK <span id="chest-bag-room"></span></h3>
+          <ul id="chest-bag" class="chest-grid"></ul>
         </section>
         <section aria-labelledby="chest-store-title">
-          <h3 id="chest-store-title">CHEST</h3>
-          <ul id="chest-store"></ul>
+          <h3 id="chest-store-title">CHEST <span id="chest-store-room"></span></h3>
+          <ul id="chest-store" class="chest-grid"></ul>
+          <div class="chest-pager">
+            <button id="chest-prev" type="button" aria-label="Previous page" title="Previous page ([)">&lsaquo;</button>
+            <span id="chest-page" aria-live="polite"></span>
+            <button id="chest-next" type="button" aria-label="Next page" title="Next page (])">&rsaquo;</button>
+          </div>
         </section>
       </div>
+      <p id="chest-say" role="status" aria-live="polite"></p>
       <button id="chest-close" type="button">CLOSE</button>
     </div>
   </div>

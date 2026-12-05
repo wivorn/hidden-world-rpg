@@ -593,6 +593,136 @@ body.title #toggles {
   flex: none;
 }
 
+/* The chest: the backpack's slots beside the chest's, both laid out like the backpack tray (B). */
+.chest-panel {
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 80px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.chest-hint {
+  margin: -6px 0 0;
+  font-size: 8px;
+  color: #c8b48a;
+}
+
+.chest-cols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.chest-cols section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chest-cols h3 {
+  margin: 0;
+  font: 10px/1.4 'Press Start 2P', monospace;
+  color: #ffd36b;
+}
+
+.chest-cols h3 span {
+  color: #c8b48a;
+}
+
+.chest-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), 44px);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a page of the chest: 12 slots, 4 across like the backpack's, 3 down */
+#chest-store {
+  --cols: 4;
+}
+
+.chest-grid li {
+  position: relative;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  background: rgba(20, 12, 6, 0.6);
+  border: 2px solid #a8783a;
+}
+
+.chest-grid li.empty {
+  background: rgba(20, 12, 6, 0.3);
+  border-color: rgba(138, 101, 52, 0.5);
+}
+
+.panel .chest-grid button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.panel .chest-grid button:hover {
+  background: rgba(255, 211, 107, 0.15);
+}
+
+.panel .chest-grid button:focus-visible {
+  outline: 2px solid #ffd36b;
+  outline-offset: 2px;
+}
+
+.chest-grid img {
+  image-rendering: pixelated;
+}
+
+.chest-grid span {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font: 8px/1 'Press Start 2P', monospace;
+  color: #f6e7c1;
+  text-shadow: 2px 2px 0 #3a2414;
+  pointer-events: none;
+}
+
+.chest-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 8px;
+  color: #c8b48a;
+}
+
+.panel .chest-pager button {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.panel .chest-pager button:disabled {
+  background: #6a5a44;
+  cursor: default;
+}
+
+#chest-say {
+  min-height: 1.6em;
+  margin: 0;
+  font-size: 8px;
+  line-height: 1.6;
+  color: #ff9a7a;
+}
+
 .trade-cols .what {
   display: flex;
   flex-direction: column;
@@ -772,11 +902,12 @@ body.title #toggles {
   top: calc(var(--top) + 56px);
   left: 50%;
   transform: translate(-50%, -12px);
+  max-width: 600px;
   padding: 10px 16px;
   background: rgba(40, 24, 12, 0.92);
   color: #f6e7c1;
   border: 3px solid #e1a03c;
-  font: 11px/1.5 'Press Start 2P', monospace;
+  font: 11px/1.9 'Press Start 2P', monospace;
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -828,9 +959,11 @@ body.title #toast {
 .dialogue-notice.bad { color: #ff7a6a; }
 .dialogue-notice.gone { opacity: 0; }
 
+/* A fixed height, so it doesn't jump about between tabs or as quests come and go; the list scrolls inside it. */
 .journal-panel {
+  box-sizing: border-box;
   width: min(560px, calc(100vw - 48px));
-  max-height: calc(100dvh - 80px);
+  height: min(520px, calc(100dvh - 80px));
   align-items: stretch;
 }
 
@@ -841,7 +974,45 @@ body.title #toast {
   text-align: center;
 }
 
+/* the panel centres its contents; the tabs and the quests run the full width of it */
+#journal-tabs,
 #journal-list {
+  align-self: stretch;
+}
+
+#journal-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.panel #journal-tabs button {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+  padding: 8px 10px;
+  font-size: 9px;
+  background: transparent;
+  border-color: #e1a03c;
+  color: #e1a03c;
+}
+
+.panel #journal-tabs button[aria-selected="true"] {
+  background: #e1a03c;
+  border-color: #3a2414;
+  color: #3a2414;
+}
+
+.panel #journal-tabs button:hover {
+  background: rgba(225, 160, 60, 0.25);
+}
+
+.panel #journal-tabs button[aria-selected="true"]:hover {
+  background: #ffd36b;
+}
+
+#journal-list {
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0 4px 0 0;
   list-style: none;
@@ -2143,7 +2314,7 @@ body.title #prompt {
   }
 
   #toast {
-    max-width: calc(100vw - var(--left) - var(--right) - 32px);
+    max-width: min(600px, calc(100vw - var(--left) - var(--right) - 32px));
   }
 
   /* The bottom right is the chat button's, so the freezing meter goes up under the clock. */

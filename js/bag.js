@@ -150,7 +150,7 @@ function renderTray(changed) {
     const n = countTag(id);
     if (n) btn.append(n);
     btn.title = ITEMS[id].name;
-    btn.setAttribute('aria-label', `${itemLabel(id)}${id === carriedItem ? ', carrying it. Press F to throw one' : ', carry it'}`);
+    btn.setAttribute('aria-label', `${itemLabel(id)}${id === carriedItem ? `, carrying it. Press F to ${EDIBLE[id] ? 'eat' : 'throw'} one` : ', carry it'}`);
     btn.setAttribute('aria-pressed', String(id === carriedItem));
     li.classList.toggle('carried', id === carriedItem);
     if (id === changed) li.classList.add('bump');

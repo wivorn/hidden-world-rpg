@@ -1,29 +1,42 @@
-// Mom's stew. Once a day, a little while after you come home, Mom hangs a pot over the hearth, stirs it, ladles out a
-// bowl and carries it over to the table. SPACE at the table takes it. Ask her for food and she starts a pot straight
-// away, if she hasn't made one today. Whether a bowl is waiting, and the day she last cooked, are kept in `stats` so
+// Mom's stew. Ask her for food and she hangs a pot over the hearth, stirs it, ladles out a bowl and carries it over to
+// the table, once a day. SPACE at the table takes it. Whether a bowl is waiting, and the day she last cooked, are kept in `stats` so
 // they're saved with the game; a pot still on the fire isn't, and she simply makes it again.
 
 const STEW_COOK = 7;
-// How long the player has to be home before she thinks of supper.
-const STEW_SETTLE = 4;
 const STEW_REACH = 26;
 
 // step: null (not cooking), 'toHearth', 'stir' or 'toTable'
-const stew = { step: null, t: 0, beatT: 0, homeT: 0, spot: null };
+const stew = { step: null, t: 0, beatT: 0, spot: null };
 let stewHearth = null;
 let stewTable = null;
 
 function stewFurniture() {
   stewHearth ||= objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o));
-  stewTable ||= objects.find((o) => o.key === 'table' && inRoom(ROOMS.home, o));
+  stewTable ||= objects.find((o) => o.key === 'bareTable' && inRoom(ROOMS.home, o));
   return stewHearth && stewTable;
 }
 
-// Where the bowl sits: on the plate at the left end of the table.
-const stewBowlAt = () => ({ x: stewTable.x - 7, y: stewTable.y - 12 });
+// Where the bowl sits: in the middle of the table.
+const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
 const stewCooking = () => !!stew.step;
 const stewWaiting = () => !!stats.stewOnTable;
 const stewStatus = () => (stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stats.stewDay === dayCount ? 'eaten' : 'none');
+
+// A new game starts with a bowl of stew on the table, and Mom won't let them out of the door until they've taken it.
+// Later bowls they can leave where they are.
+const breakfastWaiting = () => !!stats.breakfastStew && stewWaiting();
+
+function serveBreakfast() {
+  Object.assign(stats, { stewOnTable: 1, stewDay: dayCount, breakfastStew: 1 });
+  setMomLines();
+}
+
+// Every morning they wake up at home there's a bowl on the table: that day's pot, so she won't make another today.
+// A pot she had on the fire when they went to bed has become this bowl.
+function serveMorningStew() {
+  stew.step = null;
+  Object.assign(stats, { stewOnTable: 1, stewDay: dayCount });
+}
 
 // Starts a pot unless one's on, a bowl's waiting, or she's cooked today already. Returns whether she started.
 function startStew() {
@@ -32,14 +45,9 @@ function startStew() {
   return true;
 }
 
-// Runs every frame. Mom remembers supper once the player has been home a little while (and has their backpack, so
-// she isn't cooking through the first morning's reminders).
+// Runs every frame: a bowl waiting on the table steams.
 function updateStew(dt) {
   if (!stewFurniture()) return;
-  stew.homeT = indoors === ROOMS.home && !fade ? stew.homeT + dt : 0;
-  if (stew.homeT > STEW_SETTLE && has('backpack') && !(mom.talkT > 0) && !momTurn && startStew()) {
-    npcSay(mom, pickLine('stewStart', ['You look half starved, {name}. I\'ll put the stew on.', 'Sit down before you fall down. Stew\'s going on.', 'Right. Supper.']));
-  }
   if (stewWaiting() && indoors === ROOMS.home && Math.random() < dt * 2.5) {
     const b = stewBowlAt();
     particles.push({ type: 'steam', x: b.x + (Math.random() - 0.5) * 6, y: b.y - 3, vx: (Math.random() - 0.5) * 3, vy: -8 - Math.random() * 4, life: 0, max: 1 });
@@ -99,6 +107,10 @@ function takeStew() {
   faceToward(player, b.x - player.x, b.y - player.y);
   if (!stats.stews) toast('MOM\'S STEW', 'The heartiest meal on the island. Eat it from your backpack for a long burst of energy');
   stats.stews = (stats.stews || 0) + 1;
+  const breakfast = stats.breakfastStew;
+  stats.breakfastStew = 0;
+  setMomLines();
+  if (breakfast && has('backpack') && (has('toolBelt') || homeBelt.hidden)) return npcSay(mom, 'Good. Now off you go, and be back for supper.');
   npcSay(mom, pickLine('stewTaken', ['Mind, it\'s hot.', 'Take it with you if you must. Bring the bowl back.', 'That\'s the last of the carrots. Blame the hens.']));
 }
 

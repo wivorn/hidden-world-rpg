@@ -8,11 +8,11 @@ const eggPast = (stage) => STAGES.indexOf(eggStage) >= STAGES.indexOf(stage);
 // `text` may be a function, for steps that count something.
 const QUESTS = [
   {
-    id: 'backpack', title: 'Off You Go', start: () => true,
+    id: 'backpack', title: 'Off You Go', start: () => stats.momBag > 0 || has('backpack'),
     steps: [{ id: 'backpack', text: 'Pick up your backpack at home', done: () => has('backpack') }],
   },
   {
-    id: 'axe', title: 'Every Viking Needs an Axe', start: () => has('backpack'),
+    id: 'axe', title: 'Every Viking Needs an Axe', start: () => stats.momAxe > 0 || has('axe'),
     steps: [{ id: 'axe', text: 'Visit the smith at the forge', done: () => has('axe') }],
   },
   {
@@ -113,7 +113,7 @@ const QUESTS = [
     ],
   },
   {
-    id: 'trade', title: 'The Merchant in the Bay', start: () => merchant.state !== 'away' || stats.sold > 0,
+    id: 'trade', title: 'The Merchant in the Bay', start: () => stats.ottarSeen > 0 || stats.sold > 0,
     steps: [
       { id: 'sold', text: () => 'Sell something to Ottar, on the beach by his ship', done: () => stats.sold > 0 },
       { id: 'bought', text: 'Buy something with your coins', done: () => stats.bought > 0 },
@@ -211,6 +211,8 @@ let journalT = 0;
 function updateJournal(dt) {
   if (!started || (journalT -= dt) > 0) return;
   journalT = 0.5;
+  // the dragon log turns up with the first dragon
+  dragonLogBtn.hidden = !dragons.length;
   for (const q of QUESTS) {
     if (!journal.started[q.id]) {
       if (!q.start()) continue;
@@ -221,6 +223,8 @@ function updateJournal(dt) {
     for (const s of q.steps) if (!journal.done[s.id] && s.done()) journal.done[s.id] = true;
     if (!was && questDone(q)) toast('QUEST COMPLETE', q.title);
   }
+  // the journal turns up with the backpack
+  journalBtn.hidden = !has('backpack');
   if (journalOpen) renderJournal();
 }
 
@@ -256,6 +260,25 @@ const journalEl = document.getElementById('journal');
 const journalWhen = document.getElementById('journal-when');
 const journalList = document.getElementById('journal-list');
 const journalClose = document.getElementById('journal-close');
+const journalTabOpen = document.getElementById('journal-tab-open');
+const journalTabDone = document.getElementById('journal-tab-done');
+// Which list the journal shows: the quests under way ('open') or the ones finished ('done').
+let journalTab = 'open';
+
+function pickJournalTab(tab, focus = false) {
+  journalTab = tab;
+  renderJournal();
+  if (focus) (tab === 'done' ? journalTabDone : journalTabOpen).focus();
+}
+
+journalTabOpen.addEventListener('click', () => pickJournalTab('open'));
+journalTabDone.addEventListener('click', () => pickJournalTab('done'));
+// the arrow keys move between the tabs
+document.getElementById('journal-tabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  pickJournalTab(journalTab === 'open' ? 'done' : 'open', true);
+});
 let journalOpen = false;
 
 function flashJournalButton() {
@@ -277,39 +300,45 @@ function renderJournal() {
   journalWhen.textContent = `DAY ${dayCount}  ·  ${d.month.toUpperCase()} ${d.day}, ${d.season.name.toUpperCase()}  ·  ${timeOfDay().toUpperCase()}  ·  ${weatherName().toUpperCase()}`;
   const open = QUESTS.filter((q) => journal.started[q.id] && !questDone(q));
   const done = QUESTS.filter((q) => journal.started[q.id] && questDone(q));
-  const items = [];
-  for (const q of open) {
-    const li = document.createElement('li');
-    li.className = 'quest';
-    li.append(Object.assign(document.createElement('h3'), { textContent: q.title }));
-    const steps = document.createElement('ul');
-    for (const s of q.steps) {
-      const fin = !!journal.done[s.id];
-      const step = document.createElement('li');
-      step.className = fin ? 'step done' : 'step';
-      step.textContent = stepText(s);
-      if (fin) step.prepend(Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Done: ' }));
-      steps.append(step);
-      if (!fin) break;
-    }
-    li.append(steps);
-    items.push(li);
+  journalTabOpen.textContent = `ACTIVE (${open.length})`;
+  journalTabDone.textContent = `COMPLETED (${done.length})`;
+  const showDone = journalTab === 'done';
+  for (const [tab, on] of [[journalTabOpen, !showDone], [journalTabDone, showDone]]) {
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
   }
-  if (!open.length) items.push(Object.assign(document.createElement('li'), { className: 'quest empty', textContent: 'Nothing to do right now. Go and explore, or talk to the villagers!' }));
-  if (done.length) {
-    const li = document.createElement('li');
-    li.className = 'quest finished';
-    li.append(Object.assign(document.createElement('h3'), { textContent: `COMPLETED (${done.length})` }));
-    const list = document.createElement('ul');
-    for (const q of done) list.append(Object.assign(document.createElement('li'), { className: 'step done', textContent: q.title }));
-    li.append(list);
-    items.push(li);
+  journalList.setAttribute('aria-labelledby', showDone ? journalTabDone.id : journalTabOpen.id);
+  const items = (showDone ? done : open).map((q) => questCard(q, showDone));
+  if (!items.length) {
+    items.push(Object.assign(document.createElement('li'), {
+      className: 'quest empty',
+      textContent: showDone ? 'No quests finished yet. Off you go!' : 'Nothing to do right now. Go and explore, or talk to the villagers!',
+    }));
   }
   journalList.replaceChildren(...items);
 }
 
+// A quest and its steps: an open one up to the step the player is on, a finished one with every step ticked off.
+function questCard(q, finished) {
+  const li = document.createElement('li');
+  li.className = finished ? 'quest finished' : 'quest';
+  li.append(Object.assign(document.createElement('h3'), { textContent: q.title }));
+  const steps = document.createElement('ul');
+  for (const s of q.steps) {
+    const fin = finished || !!journal.done[s.id];
+    const step = document.createElement('li');
+    step.className = fin ? 'step done' : 'step';
+    step.textContent = stepText(s);
+    if (fin) step.prepend(Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Done: ' }));
+    steps.append(step);
+    if (!fin) break;
+  }
+  li.append(steps);
+  return li;
+}
+
 function toggleJournal(open = !journalOpen) {
-  if (open && (!has('backpack') || naming || mapOpen || dragonLogOpen)) return;
+  if (open && (journalBtn.hidden || naming || mapOpen || dragonLogOpen)) return;
   journalOpen = open;
   journalEl.hidden = !open;
   journalBtn.setAttribute('aria-expanded', String(open));

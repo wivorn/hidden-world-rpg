@@ -106,7 +106,7 @@ function snapshot() {
       marked: POIS.filter((p) => p.marked).map((p) => p.id),
     },
     drops: drops.filter((d) => d.z <= 0 && !d.fuel && !d.thrown).map((d) => (d.mark ? [d.item, Math.round(d.x), Math.round(d.y), d.mark] : [d.item, Math.round(d.x), Math.round(d.y)])),
-    coins, upgrades: { ...upgrades }, fishLog, chest: { ...chestStore }, hermitChest: { ...hermitStore },
+    coins, upgrades: { ...upgrades }, fishLog, chest: { ...chestStore }, hermitChest: { ...hermitStore }, chestSlots: saveChestSlots(),
     archery: { stage: archery.stage, active: archery.active, intro: archery.intro },
     ruin: { solved: ruin.solved },
     dunes: saveDunes(),
@@ -254,6 +254,7 @@ function restoreTrade(s) {
     for (const id of Object.keys(hermitStore)) delete hermitStore[id];
     Object.assign(hermitStore, s.hermitChest);
   }
+  restoreChestSlots(s.chestSlots);
   if (s.fishLog) {
     Object.assign(fishLog.caught, s.fishLog.caught);
     Object.assign(fishLog.told, s.fishLog.told);

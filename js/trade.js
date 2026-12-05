@@ -82,7 +82,7 @@ const SHOPS = {
   tanner: {
     title: 'THE TANNERY', who: 'the tanner', emblem: 'hide',
     wares: () => [
-      shopWare('toolBelt', 200, 'Worn at the waist. Room for two more things.'),
+      shopWare('toolBelt', 200, 'Worn at the waist. Room for four more things.'),
       shopWare('pouch', 200, 'Worn on the belt. Room for two more things.'),
       shopWare('kitbag', 350, 'Slung over the shoulder. Room for two more things.'),
       shopWare('boots', 180, 'Soft-soled and laced tight. Walk and run a fifth faster on land.', { name: 'Leather boots' }),
@@ -273,13 +273,22 @@ const merchantHere = () => merchant.state === 'docked';
 
 // Once the game's under way he's put in port, ship moored and him on the beach.
 function updateMerchant() {
-  if (!started || merchantHere()) return;
+  if (!started) return;
+  if (merchantHere()) return noticeMerchant();
   merchant.state = 'docked';
   merchant.ship.hidden = false;
   const n = merchant.npc;
   Object.assign(n, { x: MERCHANT_STAND.x * TILE, y: MERCHANT_STAND.y * TILE });
   n.home = { x: n.x, y: n.y };
   n.origin = { ...n.home };
+}
+
+// The first time the player has Ottar or his ship in view, out in the open world, his quest can start.
+function noticeMerchant() {
+  if (stats.ottarSeen || indoors || deep.on || aloft()) return;
+  const n = merchant.npc;
+  const s = merchant.ship;
+  if (onScreen(n.x, n.y, cam.x, cam.y, 0) || onScreen(s.x, s.y, cam.x, cam.y, 0)) stats.ottarSeen = 1;
 }
 
 // Box of water the merchant's hull takes up, for the longship to bump into.
