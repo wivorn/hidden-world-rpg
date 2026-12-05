@@ -83,6 +83,41 @@ gcloud run deploy numina --source . --region us-central1 --allow-unauthenticated
 
 It prints the game's address. To unlock live dialogue in your browser, open that address with `?dialogue=` and the key from `gcloud secrets versions access latest --secret=dialogue-key`. To change a key, add a new version (`... | gcloud secrets versions add dialogue-key --data-file=-`) and deploy again.
 
+### Deploy automatically from GitHub
+
+`.github/workflows/deploy.yml` runs the tests and then `npm run deploy` on every push to `master` (it can also be started by hand from the Actions tab). It signs in to Google Cloud through Workload Identity Federation, so no service account key is stored in GitHub. Set it up once:
+
+```sh
+PROJECT_ID=gen-lang-client-0668138382
+REPO=wivorn/hidden-world-rpg
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+SA="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --project "$PROJECT_ID"
+
+# The service account the workflow deploys as, with what `gcloud run deploy --source` needs
+gcloud iam service-accounts create github-deployer --project "$PROJECT_ID" --display-name "GitHub Actions deployer"
+for role in roles/run.admin roles/cloudbuild.builds.editor roles/artifactregistry.writer \
+            roles/storage.admin roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$SA" --role "$role" --condition None
+done
+# Lets it deploy the service to run as (and build as) the default compute service account
+gcloud iam service-accounts add-iam-policy-binding "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+  --project "$PROJECT_ID" --member "serviceAccount:$SA" --role roles/iam.serviceAccountUser
+
+# Trust GitHub's sign-in, but only for this repository
+gcloud iam workload-identity-pools create github --project "$PROJECT_ID" --location global --display-name "GitHub"
+gcloud iam workload-identity-pools providers create-oidc github --project "$PROJECT_ID" --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository' \
+  --attribute-condition "assertion.repository == '$REPO'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$PROJECT_ID" \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}"
+```
+
+The workflow names the provider and service account directly in its `auth` step; they're identifiers, not secrets. If you set this up in a different project, update those two lines. Firebase Hosting isn't part of the workflow; it only needs deploying again when `firebase.json` changes.
+
 ## Firebase Hosting and Analytics
 
 Firebase Hosting gives the game a `web.app` address and forwards every request to the Cloud Run service (`firebase.json`; `firebase-public/` stays empty, so nothing is served from Firebase itself). The server accepts Mom's dialogue requests through it, using the address Firebase forwards in `X-Forwarded-Host`. Deploy the Cloud Run service first, then:
