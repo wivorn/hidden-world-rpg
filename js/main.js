@@ -4608,7 +4608,8 @@ function touchPrompt(text) {
 if (touchScreen.matches) chatInput.placeholder = 'Tap here to chat';
 
 let promptText = null;
-let hintsOn = true;
+// On by default, but not on a touch screen, where the action buttons already show what can be done.
+let hintsOn = !touchScreen.matches;
 
 // `text`, and T to pat the dragon beside the player, or else pet a small critter, if there is one.
 function withPat(text) {
@@ -5042,6 +5043,9 @@ soundBtn.addEventListener('click', () => {
 });
 
 const hintsBtn = document.getElementById('hints');
+hintsBtn.setAttribute('aria-pressed', String(hintsOn));
+// a touch screen has the action buttons instead, so no hints and no button for them
+hintsBtn.hidden = touchScreen.matches;
 
 function toggleHints() {
   hintsOn = !hintsOn;
