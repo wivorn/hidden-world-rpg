@@ -1564,9 +1564,184 @@ function decorTile(g, x, y, X, Y) {
   }
 }
 
+// ---------- split tiles ----------
+
+// Where two kinds of ground meet in a step, the tile on the step's corner is split along its diagonal and takes the
+// other kind in the half towards it, so the border runs at a slant instead of in square steps. Ground on another
+// ledge is another kind, and so is water of another depth. Along a run of steps the tiles on both sides could each
+// take the other's corner; the higher kind wins there, so the run makes one straight slant. Planks, stairs,
+// waterfalls and garden patches keep their square edges.
+const SPLIT_RANK = {
+  [T.WATER]: 1, [T.SPRING]: 2, [T.LAVA]: 3, [T.CLIFF]: 4, [T.MOUNT]: 5, [T.ICE]: 6, [T.SNOW]: 7, [T.ASH]: 8, [T.ROCK]: 9,
+  [T.SAND]: 10, [T.HAY]: 11, [T.PATH]: 12, [T.DIRT]: 13, [T.JUNGLE]: 14, [T.GRASS]: 15,
+};
+const SPLIT_CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+// ground that draws a rocky lip where it meets water
+const RIMMED = new Set([T.GRASS, T.ROCK, T.SNOW, T.ASH, T.JUNGLE]);
+const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
+
+// How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
+function waterBand(i) {
+  if (reef[i]) return 5;
+  const d = seaDist[i];
+  return d <= 1 ? 4 : d < 6 ? 3 : d === 6 ? 2 : d === 7 ? 1 : 0;
+}
+
+// The kind of ground on tile (x, y), higher kinds winning; 0 for one that never splits.
+function kindAt(x, y) {
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return 0;
+  const i = y * MAP_W + x;
+  const r = SPLIT_RANK[map[i]];
+  return r ? r * 64 + tier[i] * 8 + (map[i] === T.WATER ? waterBand(i) : 0) : 0;
+}
+
+// The kind tile (x, y), of kind `a`, could take in its (sx, sy) corner: the kind along both sides of the corner, so
+// long as neither far side is that kind too. Across the corner it mustn't be `a` again, or the split would cut it off
+// from there. 0 for none.
+function splitInto(x, y, a, sx, sy) {
+  const b = kindAt(x + sx, y);
+  if (!b || b === a || kindAt(x, y + sy) !== b || kindAt(x + sx, y + sy) === a) return 0;
+  return kindAt(x - sx, y) === b || kindAt(x, y - sy) === b ? 0 : b;
+}
+
+// The corner tile (x, y) is split off in, or null when it's whole: `t` is the tile there and (x, y) a tile whose
+// ground it has, alongside.
+function splitAt(x, y) {
+  const a = kindAt(x, y);
+  if (!a) return null;
+  for (const [sx, sy] of SPLIT_CORNERS) {
+    const b = splitInto(x, y, a, sx, sy);
+    if (b && (b > a || (!splitInto(x + sx, y, b, -sx, -sy) && !splitInto(x, y + sy, b, -sx, -sy)))) {
+      return { t: tileAt(x + sx, y), x: x + sx, y, sx, sy };
+    }
+  }
+  return null;
+}
+
+// Whether tile (x, y) is split between two different tiles, not just two depths of water or two ledges.
+function mixedAt(x, y) {
+  const s = splitAt(x, y);
+  return !!s && s.t !== tileAt(x, y);
+}
+
+// How far the pixel at (i, j) in a split tile lies from its split-off corner, in pixels across plus down; the
+// corner's half is everything under 15.
+const splitReach = (s, i, j) => (s.sx < 0 ? i : 15 - i) + (s.sy < 0 ? j : 15 - j);
+
+// The kind of tile at a point, minding which half of a split tile it's in.
+function groundAt(x, y) {
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor(y / TILE);
+  const s = splitAt(tx, ty);
+  return s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15 ? s.t : tileAt(tx, ty);
+}
+
+// Which halves of split tile (tx, ty) the box from (x0, y0) to (x1, y1) reaches: [its own, the corner's].
+function halvesReached(s, tx, ty, x0, y0, x1, y1) {
+  const X = tx * TILE;
+  const Y = ty * TILE;
+  const i0 = Math.max(0, Math.floor(x0) - X);
+  const i1 = Math.min(15, Math.ceil(x1) - 1 - X);
+  const j0 = Math.max(0, Math.floor(y0) - Y);
+  const j1 = Math.min(15, Math.ceil(y1) - 1 - Y);
+  const near = splitReach(s, s.sx < 0 ? i0 : i1, s.sy < 0 ? j0 : j1);
+  const far = splitReach(s, s.sx < 0 ? i1 : i0, s.sy < 0 ? j1 : j0);
+  return [far >= 15, near < 15];
+}
+
+// Whether the box from (x0, y0) to (x1, y1) reaches ground on tile (tx, ty) that `stops(tile, x, y)` it, minding
+// which halves of a split tile it reaches into.
+function tileStops(tx, ty, x0, y0, x1, y1, stops) {
+  const own = stops(tileAt(tx, ty), tx, ty);
+  const s = splitAt(tx, ty);
+  if (!s) return own;
+  const off = stops(s.t, s.x, s.y);
+  if (own === off) return own;
+  const [a, b] = halvesReached(s, tx, ty, x0, y0, x1, y1);
+  return (a && own) || (b && off);
+}
+
+// The line tile `t`, with the ground of tile (x, y), draws along its side of a split where it meets `o`, with the
+// ground of (ox, oy), outermost first. `north` when its half lies above the other.
+function seamOf(t, x, y, o, ox, oy, north) {
+  const k = tierAt(x, y);
+  const ok = tierAt(ox, oy);
+  if (t === T.WATER) return o === T.WATER ? null : [north ? '#a9d7f7' : PAL.foam];
+  if (t === T.LAVA) return [PAL.basalt, PAL.basalt];
+  if (t === T.SPRING) return north ? ['#b8ae9c', '#b8ae9c', PAL.springLight] : ['#e2dacb', '#cfc6b6', PAL.springDeep];
+  if (t === T.MOUNT) {
+    const dark = elev[y * MAP_W + x] === 255;
+    return north ? [dark ? PAL.basalt : PAL.rockDeep, dark ? PAL.ashDark : PAL.rockDark] : [dark ? '#6a6163' : PAL.rockLight];
+  }
+  if (t === T.CLIFF) {
+    if (north || !isLand(o)) return [k ? rockOf(k).deep : o === T.ASH ? PAL.basalt : PAL.rockDeep];
+    const [base, hi, lo] = k ? lipColors(o, ok) : LIPS[o] ? LIPS[o]() : [PAL.grass, PAL.grassLight, PAL.grassDark];
+    return [hi, base, base, lo];
+  }
+  if (!isLand(t) || !(isLand(o) || o === T.WATER)) return null;
+  if (o === T.WATER) return RIMMED.has(t) ? (north ? [PAL.rockDark] : [PAL.rockDark, PAL.rock]) : null;
+  if (ok > k) return LEDGE_SHADE;
+  if (ok < k) return [rockOf(k).deep, shade(rockOf(k).lit, 0.1)];
+  return null;
+}
+
+// Gives tile i everything the painters know of tile j, until the function it returns is called.
+function borrow(i, j) {
+  const all = [map, tier, seaDist, elev, reef];
+  const was = all.map((a) => a[i]);
+  for (const a of all) a[i] = a[j];
+  return () => all.forEach((a, n) => { a[i] = was[n]; });
+}
+
+let splitCanvas = null;
+
+// Paints the corner's ground over its half of a split tile, then the seam between the halves. Without a seam to
+// draw, the border is roughed up a pixel here and there.
+function paintSplit(g, x, y, X, Y, s) {
+  splitCanvas ||= makeCanvas(TILE, TILE);
+  const sg = splitCanvas.getContext('2d');
+  sg.setTransform(1, 0, 0, 1, -X, -Y);
+  const giveBack = borrow(y * MAP_W + x, s.y * MAP_W + s.x);
+  paintGround(sg, x, y, X, Y);
+  giveBack();
+  const a = tileAt(x, y);
+  const sa = seamOf(a, x, y, s.t, s.x, s.y, s.sy > 0);
+  const sb = seamOf(s.t, s.x, s.y, a, x, y, s.sy < 0);
+  const rough = !sa && !sb;
+  for (let j = 0; j < TILE; j++) {
+    const w = Math.min(TILE, 15 - (s.sy < 0 ? j : 15 - j) + (rough && hash(X, Y + j, 27) < 0.5 ? 1 : 0));
+    if (w <= 0) continue;
+    const sx = s.sx < 0 ? 0 : TILE - w;
+    g.drawImage(splitCanvas, sx, j, w, 1, X + sx, Y + j, w, 1);
+  }
+  const seam = (k, c) => {
+    for (let j = 0; j < TILE; j++) {
+      const u = k - (s.sy < 0 ? j : 15 - j);
+      if (u >= 0 && u < TILE) px(g, s.sx < 0 ? X + u : X + 15 - u, Y + j, c);
+    }
+  };
+  sb?.forEach((c, n) => seam(14 - n, c));
+  sa?.forEach((c, n) => seam(15 + n, c));
+}
+
 function groundTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
+  const i = y * MAP_W + x;
+  const s = splitAt(x, y);
+  // a neighbour split towards this tile has this tile's ground all along the side they share, so it's painted as that
+  const lent = [];
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    const n = splitAt(x + dx, y + dy);
+    if (n && (dx ? n.sx === -dx : n.sy === -dy)) lent.push(i + dy * MAP_W + dx);
+  }
+  const giveBack = lent.map((j) => borrow(j, i));
+  paintGround(g, x, y, X, Y);
+  if (s) paintSplit(g, x, y, X, Y, s);
+  for (const f of giveBack.reverse()) f();
+}
+
+function paintGround(g, x, y, X, Y) {
   switch (tileAt(x, y)) {
     case T.GRASS: grassTile(g, x, y, X, Y); break;
     case T.PATH: cobbleTile(g, x, y, X, Y); break;
@@ -1685,7 +1860,8 @@ function markSeaChunks() {
       for (let y = cj * CHUNK; open && y < (cj + 1) * CHUNK; y++) {
         for (let x = ci * CHUNK; x < (ci + 1) * CHUNK; x++) {
           const i = y * MAP_W + x;
-          if (map[i] !== T.WATER || seaDist[i] < 8) { open = false; break; }
+          // the deep next to the dithered rows splits towards them
+          if (map[i] !== T.WATER || seaDist[i] < 9) { open = false; break; }
         }
       }
       const v = (ci * 7 + cj * 13) % 4;
@@ -1781,7 +1957,7 @@ function wadeIn(ix, iy) {
   if (!ix && !iy) return false;
   const x = player.x + ix * 7;
   const y = player.y + iy * 7;
-  if (tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)) !== T.SPRING || blocked(x - 5, y - 4, x + 5, y, player, true)) return false;
+  if (groundAt(x, y - 1) !== T.SPRING || blocked(x - 5, y - 4, x + 5, y, player, true)) return false;
   Object.assign(player, { x, y, swimming: true });
   splash(x, y);
   Sfx.splash();

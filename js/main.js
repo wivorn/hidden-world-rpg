@@ -143,8 +143,7 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
   for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
     for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
       if (!inBounds(tx, ty)) return true;
-      const t = tileAt(tx, ty);
-      if (isWet(t) ? !swim || isReef(tx, ty) : isSolidTile(t)) return true;
+      if (tileStops(tx, ty, x0, y0, x1, y1, (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t)))) return true;
     }
   }
   if (solidAt(x0, y0, x1, y1)) return true;
@@ -164,7 +163,7 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
 
 const canStand = (e, x, y) => !blocked(x - 5, y - 4, x + 5, y, e, e.swimming);
 const onLand = (x, y) => !blocked(x - 5, y - 4, x + 5, y, player);
-const inWater = (x, y) => isWet(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)));
+const inWater = (x, y) => isWet(groundAt(x, y - 1));
 
 // Slides the entity sideways when it pushes straight into a corner.
 function nudge(e, dx, dy) {
@@ -368,7 +367,7 @@ function lavaSpot() {
   for (let d = 4; d <= 28; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
-    const t = tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE));
+    const t = groundAt(x, y - 1);
     if (t === T.LAVA) return { x: player.x + vx * (d + 6), y: player.y + vy * (d + 6) };
     if (t !== T.ASH && t !== T.ROCK) return null;
   }
@@ -1468,11 +1467,22 @@ function rescuer() {
   return [lastRidden, follower].find(ok) || null;
 }
 
+// The dragon on the wing over a swimmer, near enough to call down to scoop them up.
+function dragonOverhead() {
+  const b = rescuer();
+  return b && !b.rescue && !b.perched && !b.ridden && Math.hypot(b.x - player.x, b.y - player.y) < 200 ? b : null;
+}
+
+function callDown(b) {
+  b.rescue = true;
+  muse(`${b.name}! Down here!`);
+}
+
 // A low swoop over the water to the player, who's caught up onto its back as it passes.
 const RESCUE_SPEED = 240;
 function updateRescue(b, dt) {
   if (b.perched) takeOff(b);
-  if (!player.swimming || flight || sail || hop) {
+  if (!player.swimming || flight || sail || hop || deep.on) {
     b.rescue = false;
     return;
   }
@@ -1722,6 +1732,25 @@ function loopTrick() {
   // it sets off too slowly at the foot of the arch to turn by its speed, so it's turned side on here
   f.dir = f.face = s > 0 ? 'right' : 'left';
   startRainbowTrail();
+}
+
+// The rider lets go and drops into the sea, and the dragon circles overhead till it's called back down.
+function leapOff() {
+  const f = flight;
+  const b = f.dragon;
+  flight = null;
+  b.stayBy = true;
+  Object.assign(player, { x: f.x, y: f.y });
+  startHop(f.x, f.y + 6, f.alt + 10, 0, () => {
+    player.flying = false;
+    player.swimming = true;
+    splash(player.x, player.y);
+    seaSplash(player.x, player.y - 2, 1.4);
+    Sfx.splash(1.2);
+  });
+  hop.dur = 0.7;
+  Sfx.whoosh();
+  muse(`In I go! ${b.name} will circle up there till I call.`);
 }
 
 function splashDive() {
@@ -3454,7 +3483,7 @@ function shipBlocked(facing, x, y, self = null) {
     if (hulls.some((h) => hullsMeet(h, [x0, y0, x1, y1]))) return true;
     for (let ty = Math.floor(y0 / TILE); ty <= Math.floor(y1 / TILE); ty++) {
       for (let tx = Math.floor(x0 / TILE); tx <= Math.floor(x1 / TILE); tx++) {
-        if (!inBounds(tx, ty) || tileAt(tx, ty) !== T.WATER || isReef(tx, ty)) return true;
+        if (!inBounds(tx, ty) || tileStops(tx, ty, x0, y0, x1 + 1, y1 + 1, (t, rx, ry) => t !== T.WATER || isReef(rx, ry))) return true;
       }
     }
   }
@@ -3783,7 +3812,8 @@ function action() {
       return;
     }
     if (pirateFlightAct()) return;
-    if (overCrater()) dropInCrater();
+    if (wreckBelow()) leapOff();
+    else if (overCrater()) dropInCrater();
     else if (swoopable(flight)) splashDive();
     else if (landingSpot()) land();
     else splashDive();
@@ -4129,7 +4159,7 @@ function drawAnimatedTiles(cx, cy) {
       if (t === T.WATER) {
         const h = hash(x, y, 21);
         const s = Math.sin(time * 1.6 + h * 40);
-        if (s > 0.55) {
+        if (s > 0.55 && !mixedAt(x, y)) {
           ctx.globalAlpha = Math.min(1, (s - 0.55) * 1.8);
           rect(ctx, X + 2 + Math.floor(h * 9), Y + 2 + Math.floor(hash(x, y, 22) * 11), s > 0.85 ? 4 : 3, 1, '#ffffff');
           ctx.globalAlpha = 1;
@@ -4154,7 +4184,7 @@ function drawAnimatedTiles(cx, cy) {
             clippedStreak(X, Y, i, wy0, base + k * period, period * 0.6, h < 0.5 ? '#a8d6fa' : '#e6f6ff');
           }
         }
-      } else if (t === T.SPRING || t === T.LAVA) {
+      } else if ((t === T.SPRING || t === T.LAVA) && !mixedAt(x, y)) {
         animTile(t, x, y, X, Y);
       }
     }
@@ -4751,6 +4781,7 @@ function render() {
   } else if (flight && flight.mode === 'fly') {
     const space = aloft() ? skySpacePrompt()
       : pirateFlightPrompt() ? pirateFlightPrompt()
+      : wreckBelow() ? 'SPACE  Jump off and dive for the wreck'
       : swoopable(flight) ? `SPACE  ${swoopLabel(flight)}`
       : landingSpot() ? 'SPACE  Land' : overWater(flight) ? 'SPACE  Splash dive' : 'Find open ground to land';
     const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
@@ -5184,6 +5215,7 @@ function flightActions() {
     : overCrater() ? ['DROP EGG', 'Drop the egg into the volcano']
     : clutched ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
     : snatchable() ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
+    : wreckBelow() ? ['JUMP OFF', 'Jump off and dive for the wreck']
     : swoopable(f) ? ['SWOOP', swoopLabel(f)]
     : landingSpot() ? ['LAND', 'Land'] : overWater(f) ? ['DIVE', 'Splash dive'] : null;
   return [

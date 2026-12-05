@@ -102,13 +102,15 @@ function tentSpot() {
   return { x, y };
 }
 
-// Repaints the ground round tiles that changed.
+// Repaints the ground round tiles that changed, out to the tiles across their corners, which split by them.
 function retile(tiles) {
   for (const [x, y] of tiles) {
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      const k = Math.floor((y + dy) / CHUNK) * CW + Math.floor((x + dx) / CHUNK);
-      chunks.delete(k);
-      chunkSea[k] = -1;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const k = Math.floor((y + dy) / CHUNK) * CW + Math.floor((x + dx) / CHUNK);
+        chunks.delete(k);
+        chunkSea[k] = -1;
+      }
     }
   }
 }

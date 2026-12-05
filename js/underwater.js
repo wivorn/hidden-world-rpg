@@ -533,25 +533,31 @@ function diveAct() {
   const d = seaDepth(player.x, player.y);
   return d >= 1 && d <= DEEP_ZONES[gearZone()].to ? ['Dive', () => startDive()] : null;
 }
-const diveHint = () => (diveAct() ? `   ·   U  ${diveAct()[0]}` : '');
+const diveHint = () => (diveAct() ? `   ·   U  ${diveAct()[0]}` : tooDeep() ? `   ·   ${tooDeep()}` : '');
+
+function tooDeep() {
+  const d = seaDepth(player.x, player.y);
+  const z = d ? zoneAt(d) : 0;
+  return z > gearZone() ? `Too deep to dive here without ${DEEP_ZONES[z].needs}` : '';
+}
 const bellHint = () => (canLowerBell() ? '   ·   B  Lower the diving bell' : '');
 
-// What SPACE does for a swimmer out at sea, as [label, do it].
+// What SPACE does for a swimmer out at sea, as [label, do it]: the orca first, then a rock to climb, then the
+// dragon overhead to call down.
 function swimAct() {
   if (!player.swimming || deep.on || indoors || fade) return null;
   if (pal.surf) return ['Jump off the orca', hopOffOrca];
   if (swimFloater()) return [swimGrabLabel(swimFloater()), grabFloater];
   if (orcaFeedable()) return ['Toss a fish to the orca', feedOrca];
   if (palNear()) return ['Hop on the orca', hopOnOrca];
-  return swimClimb() ? ['Climb up the rock', () => climbOutOfWater(swimClimb())] : null;
+  if (swimClimb()) return ['Climb up the rock', () => climbOutOfWater(swimClimb())];
+  const b = dragonOverhead();
+  return b ? [`Call ${b.name} down`, () => callDown(b)] : null;
 }
 
 function swimHint() {
-  const d = seaDepth(player.x, player.y);
-  const z = d ? zoneAt(d) : 0;
-  const note = z > gearZone() ? `Too deep to dive here without ${DEEP_ZONES[z].needs}` : '';
   const dive = diveAct() ? `U  ${diveAct()[0]}` : '';
-  return [note, dive, 'Swim to a beach or a low rock face to climb out'].filter(Boolean).join('   ·   ');
+  return [tooDeep(), dive, 'Swim to a beach or a low rock face to climb out'].filter(Boolean).join('   ·   ');
 }
 
 // ---------- surfing on the orca ----------

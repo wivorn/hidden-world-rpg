@@ -523,16 +523,19 @@ const SPAWN = {
 
 // ---------- playing a level ----------
 
-// Everything there is to do something with, so every control has something to work on.
-const PLAY_KIT = { backpack: 1, toolBelt: 1, map: 1, fishLog: 1, saddle: 3, arrow: 40, fish: 9, meat: 3, featherLure: 5, spinner: 5, furCoat: 1, fireJacket: 1, campfire: 2, rope: 2, plank: 4, bridge: 1, ladder: 1,
-  // all the diving gear, so every depth can be tried
-  divingMask: 1, swimFins: 1, divingHelmet: 1, glowLantern: 1 };
+// Everything there is to do something with, so every control has something to work on: every tool at its best,
+// every outfit and every bit of gear, and the longship with her silk sail and diving bell. The map pieces and the
+// rune note belong to the story, so they're left out.
+const PLAY_KIT = { saddle: 3, arrow: 40, fish: 9, meat: 3, featherLure: 5, spinner: 5, glowLure: 5, goldenLure: 5, campfire: 2, rope: 2, plank: 4, bridge: 1, ladder: 1 };
+const NOT_IN_KIT = new Set(['mapPiece', 'runeNote']);
 
 function giveKit() {
   for (const id of Object.keys(bag)) delete bag[id];
-  for (const id of TOOLS) if (ITEMS[id]) bag[id] = 1;
+  for (const id of [...TOOLS, ...OUTFIT_IDS, ...GEAR]) if (ITEMS[id] && !NOT_IN_KIT.has(id)) bag[id] = 1;
   for (const [id, n] of Object.entries(PLAY_KIT)) if (ITEMS[id]) bag[id] = n;
-  upgrades.bell = true;
+  const tools = Object.fromEntries(Object.keys(TOOL_TIERS).map((id) => [id, maxTier(id)]));
+  Object.assign(upgrades, { sail: true, bow: maxTier('bow'), tools, bell: true });
+  applySail();
   packSlots.length = 0;
   hand = null;
   wearBackpack();

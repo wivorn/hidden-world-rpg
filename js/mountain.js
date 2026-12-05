@@ -162,11 +162,22 @@ function reachable([sx, sy]) {
   return seen;
 }
 
-// Whether a box lies across ground of two tiers, half off the end of a ledge: nobody walks across there.
+// Whether a box lies across ground of two tiers, half off the end of a ledge: nobody walks across there. A tile split
+// between two tiers counts as each where the box reaches into it.
 function acrossTiers(x0, y0, x1, y1) {
   const [tx0, ty0, tx1, ty1] = [Math.floor(x0 / TILE), Math.floor(y0 / TILE), Math.floor((x1 - 0.001) / TILE), Math.floor((y1 - 0.001) / TILE)];
-  const k = tierAt(tx0, ty0);
-  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (tierAt(tx, ty) !== k) return true;
+  let k = -1;
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const s = splitAt(tx, ty);
+      const [own, off] = s ? halvesReached(s, tx, ty, x0, y0, x1, y1) : [true, false];
+      for (const t of [own ? tierAt(tx, ty) : -1, off ? tierAt(s.x, s.y) : -1]) {
+        if (t < 0) continue;
+        if (k < 0) k = t;
+        else if (t !== k) return true;
+      }
+    }
+  }
   return false;
 }
 

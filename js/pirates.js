@@ -25,6 +25,8 @@ const PIRATE_HIT = 12;
 const PIRATE_SINK_TIME = 3.5;
 const BOARD_REACH = 32;
 const CASTAWAY_LIFE = 16;
+// how far a pirate swims from his ship before he speaks up
+const CLEAR_OF_WRECK = 120;
 // Seconds a pirate lies knocked out (or lulled to sleep) before he gets back up, and how long getting up takes.
 const PIRATE_WAKE = 20;
 const PIRATE_SLEEP = 15;
@@ -40,14 +42,20 @@ const FLOOD_TIME = 5;
 const FLOOD_FAST = 2.5;
 const FLOOD_DROP = 9;
 // Fire and lightning set a ship alight instead of sinking it outright: the flames spread out across it from every
-// spot the breath touched, FIRE_SPREAD px a second, and it goes down once it's burnt through.
+// spot the breath touched, FIRE_SPREAD px a second, and it goes down once it's burnt through. A plasma blast only
+// feeds a blaze that's already going, and a plasma beam cuts her clean in half instead (see cutPirate).
 const FIERY = new Set(['fire', 'plasma', 'lightning', 'thunder']);
 const FIRE_SPREAD = 22;
 const FIRE_MIN = 3.5;
 const FIRE_MAX = 9;
 const STORM_SPARKS = 5;
+// how far from amidships a beam can cut her, as a share of her length; any further out and it's still cut nearer
+// the middle, so neither half is a sliver
+const CUT_MID = 0.2;
 // how near a dragon has to pass over a pirate to swoop down and snatch him off the deck
 const SNATCH_REACH = 34;
+// how near a dragon has to be over a wreck's flotsam for the rider to jump off and dive for it
+const WRECK_REACH = 40;
 const SWIM_BACK = 32;
 const PIRATE_LOOT = ['gold', 'ruby', 'emerald', 'goblet', 'pearl'];
 
@@ -66,16 +74,12 @@ const KEEL = {
   ene: [0.92, -0.22], wsw: [0.92, -0.22], ese: [0.92, 0.22], wnw: [0.92, 0.22], nne: [0.42, -0.42], ssw: [0.42, -0.42], sse: [0.42, 0.42], nnw: [0.42, 0.42],
 };
 
-// What a crew shouts as their ship burns: on deck as it spreads, going over the side, and swimming off.
+// What a crew shouts as their ship burns or floods on deck, and once they've swum clear of her.
 const PIRATE_SAYS = {
   fire: [
     'Arrr! She\'s alight!', 'Shiver me timbers, she\'s burnin\'!', 'Fetch the buckets, ye bilge rats!', 'Save the rum! SAVE THE RUM!',
     'Blow me down, a fire-breathin\' beastie!', 'Avast! Douse it, ye scallywags!', 'Me beard\'s smokin\'!', 'Hot! Hot! Hot as a cannon\'s belly!',
     'Who left the lantern by the powder kegs?!', 'Me parrot! Somebody grab me parrot!',
-  ],
-  jump: [
-    'Arrgh! Abandon ship!', 'Every scallywag fer \'imself!', 'Into the briny deep!', 'Davy Jones, here I come!',
-    'Parrots first! Then me!', 'Yo ho ho... and a bucket o\' water!', 'I can\'t swim! ...Oh wait, I can.', 'Man overboard! It\'s me!',
   ],
   flood: [
     'We be takin\' on water!', 'Bail, ye dogs, BAIL!', 'Plug the holes with yer hats!', 'Me boots be full o\' sea!',
@@ -126,7 +130,7 @@ const pirateLoot = (wreck) => ({
 function launchPirate(p) {
   Object.assign(p, {
     x: p.home.x, y: p.home.y, vx: 0, vy: 0, facing: 'left', dir: 'left', state: 'sail', heading: Math.random() * Math.PI * 2, turnT: 0,
-    sinkT: 0, iceT: 0, flood: 0, hits: 0, floodRate: 0, spotted: false, lift: 0, rider: null, fire: null,
+    sinkT: 0, iceT: 0, flood: 0, hits: 0, floodRate: 0, spotted: false, lift: 0, rider: null, fire: null, cut: null,
     chest: { opened: false, loot: pirateLoot(false) },
   });
   p.crew = newCrew(p);
@@ -306,7 +310,7 @@ const crewHead = (p, k) => () => {
   const s = crewSpot(p, k);
   return [s.x, s.y - s.h - 16];
 };
-const castawayHead = (c) => () => [c.x, c.y - c.h - (c.mode === 'jump' || c.mode === 'fall' ? 25 : 12)];
+const castawayHead = (c) => () => [c.x, c.y - 12];
 
 function drawPirateTalk(cx, cy) {
   const hide = !!indoors || deep.on || aloft() || worldScale() !== 1;
@@ -618,15 +622,16 @@ function floodStep(p, dt) {
 
 // ---------- dragon breath ----------
 
-// A hot beam sets a ship alight, and once she's burning every fiery touch starts another blaze. Sonic knocks the
-// whole crew flat, a rainbow or moonbeam sends them to sleep, frost freezes ship and crew in ice and water floods
-// her. Any other beam sinks her, and any other breath knocks one pirate over.
+// A plasma beam cuts a ship in two, and any other hot beam sets her alight; once she's burning every fiery touch
+// starts another blaze. Sonic knocks the whole crew flat, a rainbow or moonbeam sends them to sleep, frost freezes
+// ship and crew in ice and water floods her. Any other beam sinks her, and any other breath knocks one pirate over.
 function pirateBreath(x, y, el, beam) {
   let hit = false;
   for (const p of pirates) {
     if (!afloat(p) || !onHull(p, x, y, beam ? 14 : 10)) continue;
     hit = true;
-    if (FIERY.has(el) && (beam || p.state === 'burning')) ignitePirate(p, x, y, 0);
+    if (el === 'plasma' && beam) cutPirate(p, x, y);
+    else if (FIERY.has(el) && (beam || p.state === 'burning')) ignitePirate(p, x, y, 0);
     else if (p.state === 'burning' || p.state === 'flooding') continue;
     else if (el === 'sonic') knockAll(p);
     else if (el === 'rainbow' || el === 'moonbeam') lullPirates(p);
@@ -676,7 +681,6 @@ function setAlight(p) {
   for (const c of p.crew) if (onDeck(c)) Object.assign(c, { emote: 'exclaim', emoteT: 2 });
   const first = p.crew.findIndex(onDeck);
   if (first >= 0) pirateShout(p.crew[first], 'fire', crewHead(p, first));
-  sayNext.jump = 0;
   const k = earshot(p.x, p.y);
   Sfx.stoke(k);
   pirateSayT = 0;
@@ -753,15 +757,37 @@ function abandon(p, c, i, delay) {
   const ty = p.y - 6 + Math.sin(a) * 30;
   c.gone = true;
   hush(c);
-  castaways.push({ look: c.look, mode: 'jump', shout: 'jump', dir: Math.cos(a) > 0 ? 'right' : 'left', frame: 0, fx: s.x, fy: s.y, h0: s.h, x: s.x, y: s.y, h: s.h, tx, ty, t: -delay, a });
+  castaways.push({
+    look: c.look, ship: p, mode: 'jump', emote: 'exclaim', emoteT: 1.8, dir: Math.cos(a) > 0 ? 'right' : 'left', frame: 0,
+    fx: s.x, fy: s.y, h0: s.h, x: s.x, y: s.y, h: s.h, tx, ty, t: -delay, a,
+  });
   Sfx.grunt(0.6 * earshot(p.x, p.y));
+}
+
+// A plasma beam slices her through where it crossed, sparks spitting from the cut, and she goes down in two halves.
+function cutPirate(p, x, y) {
+  if (plunder === p) return;
+  const [x0, , x1] = shipBox(p.facing, p.x, p.y);
+  const reach = (x1 - x0) * CUT_MID;
+  p.cut = { x: Math.max(-reach, Math.min(reach, x - p.x)) };
+  const v = SPR.pirateShip.dirs[p.facing];
+  const deck = v.oy - v.seat[1];
+  for (let h = 0; h < deck + 30; h += 6) {
+    const [sx, sy] = [p.x + p.cut.x, p.y - h];
+    particles.push({ type: 'flash', layer: 'sky', x: sx, y: sy, vx: 0, vy: 0, c: PLASMA[1], life: 0, max: 0.25 });
+    for (let i = 0; i < 2; i++) {
+      particles.push({ type: 'plasma', layer: 'sky', x: sx, y: sy, vx: (Math.random() - 0.5) * 60, vy: -10 - Math.random() * 30, pal: PLASMA, life: 0, max: 0.4 + Math.random() * 0.3 });
+    }
+  }
+  seaSplash(p.x + p.cut.x, p.y, 1);
+  sinkPirate(p);
 }
 
 function sinkPirate(p) {
   if (plunder === p) return;
   if (p.state === 'sail') callPirates();
   const k = earshot(p.x, p.y);
-  const how = p.state;
+  const how = p.cut ? 'cut' : p.state;
   p.crew.forEach((c, i) => {
     if (onDeck(c)) abandon(p, c, i, i * 0.25);
   });
@@ -777,6 +803,7 @@ function sinkPirate(p) {
 const SUNK_SAYS = {
   burning: 'Burnt to the waterline, and down she goes. There\'ll be treasure on the seabed now.',
   flooding: 'Full to the brim, and under she goes! There\'ll be treasure on the seabed now.',
+  cut: 'Sliced clean in two! Both halves going down... there\'ll be treasure on the seabed now.',
   sail: 'She\'s going down! Look at them swim for it. There\'ll be treasure on the seabed now.',
 };
 
@@ -793,7 +820,7 @@ function sinkStep(p, dt) {
   if (Math.random() < dt * 4) seaSplash(p.x + (Math.random() - 0.5) * 60, p.y, 0.3);
   if (p.sinkT < PIRATE_SINK_TIME) return;
   p.state = 'sunk';
-  p.fire = null;
+  p.fire = p.cut = null;
   p.crew = [];
   p.flood = p.hits = 0;
   for (const w of pirateWrecks) if (w.ship === p.i) w.settled = true;
@@ -806,10 +833,7 @@ function updateCastaways(dt) {
     const c = castaways[i];
     c.t += dt;
     if (c.t < 0) continue;
-    if (c.shout) {
-      pirateShout(c, c.shout, castawayHead(c));
-      c.shout = null;
-    }
+    if (c.emoteT > 0) c.emoteT -= dt;
     if (c.mode === 'jump') {
       const u = Math.min(1, c.t / 0.5);
       c.x = c.fx + (c.tx - c.fx) * u;
@@ -833,7 +857,7 @@ function updateCastaways(dt) {
     if (wetAt(c.x + vx * dt * 8, c.y + vy * dt * 8)) [c.x, c.y] = [c.x + vx * dt, c.y + vy * dt];
     else c.a += Math.PI * 0.5;
     c.dir = Math.cos(c.a) > 0 ? 'right' : 'left';
-    if (!c.talk && !c.grumbled && c.t > 2 && c.t < CASTAWAY_LIFE - 4 && Math.random() < dt * 0.3) {
+    if (!c.talk && !c.grumbled && clearOfWreck(c) && c.t < CASTAWAY_LIFE - 4 && Math.random() < dt * 1.2) {
       c.grumbled = true;
       pirateShout(c, 'swim', castawayHead(c));
     }
@@ -843,6 +867,10 @@ function updateCastaways(dt) {
     }
   }
 }
+
+// He holds his tongue till he's swum out from under the flames and the splashing, so his bubble doesn't hide them:
+// far enough off her, the sea foreshortened, or once she's gone under.
+const clearOfWreck = (c) => !c.ship || c.ship.state === 'sunk' || Math.hypot(c.x - c.ship.x, (c.y - c.ship.y) * 1.6) > CLEAR_OF_WRECK;
 
 function splashDown(c, mode) {
   Object.assign(c, { h: 0, mode, t: 0.5 });
@@ -920,6 +948,13 @@ function pirateFlightPrompt() {
   if (clutched) return dropSpot() ? 'SPACE  Drop the pirate in the sea' : 'Fly out over the sea to drop him';
   const s = snatchable();
   return !s ? '' : s.loot ? 'SPACE  Swoop down and grab the treasure chest' : 'SPACE  Swoop down and grab a pirate';
+}
+
+// A wreck still holding her treasure, under the dragon, for the rider to drop into the sea over and dive down to.
+function wreckBelow() {
+  const f = flight;
+  if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched || passenger || carrying()) return null;
+  return pirateWrecks.find((w) => w.settled && !w.chest.opened && Math.hypot(w.x - f.x, w.y - 6 - f.y) < WRECK_REACH) || null;
 }
 
 // At the bottom of the swoop: the dragon's claws close on him, or the chest, if it's still there to take.
@@ -1129,6 +1164,38 @@ function drawPirateShip(p, cx, cy) {
     ctx.clip();
     ctx.globalAlpha = 1 - u * 0.4;
   }
+  if (p.cut) drawHalves(p, cx, cy, u);
+  else drawHull(p, cx, cy, sinking, u);
+  if (low) {
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Cut in two, each half pulls away from the cut and tips its far end up as the broken ends go under first.
+function drawHalves(p, cx, cy, u) {
+  const x = Math.round(p.x + p.cut.x) - cx;
+  const y = Math.round(p.y) - cy;
+  const tilt = 0.1 + 0.32 * Math.min(1, u * 1.6);
+  const gap = 4 + 12 * Math.min(1, u * 2);
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.translate(x + s * gap, y);
+    ctx.rotate(-s * tilt);
+    ctx.translate(-x, -y);
+    // a ragged edge, the same for both halves so they'd fit back together
+    ctx.beginPath();
+    ctx.moveTo(x + s * 200, y - 150);
+    for (let j = -150; j <= 30; j += 4) ctx.lineTo(x + (j % 8 ? 2 : -1), y + j);
+    ctx.lineTo(x + s * 200, y + 30);
+    ctx.closePath();
+    ctx.clip();
+    drawHull(p, cx, cy, true, u);
+    ctx.restore();
+  }
+}
+
+function drawHull(p, cx, cy, sinking, u) {
   drawObject(p, cx, cy);
   const dy = Math.round(Math.sin(time * 1.4 + p.phase) * SPR.pirateShip.bob) - (p.lift || 0);
   const v = SPR.pirateShip.dirs[p.facing];
@@ -1177,11 +1244,7 @@ function drawPirateShip(p, cx, cy) {
       px(ctx, Math.round(hx + Math.cos(a) * 4), Math.round(y - 8 + Math.sin(a) * 1.5), '#fff27a');
     }
   });
-  if (p.fire) drawShipFlames(p.fire, sx, sy, sinking ? 1 - Math.min(1, p.sinkT / PIRATE_SINK_TIME) : 1);
-  if (low) {
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }
+  if (p.fire) drawShipFlames(p.fire, sx, sy, sinking ? 1 - u : 1);
 }
 
 // The ship's silhouette washed over in one colour with a scatter of lighter specks: frost, or the sea in her hull.
@@ -1295,6 +1358,7 @@ function drawCastaway(c, cx, cy) {
     drawSwimmer(c, cx, cy);
   }
   ctx.globalAlpha = 1;
+  if (c.emoteT > 0) drawEmote({ x: c.x, y: c.y - c.h, emote: c.emote, emoteT: c.emoteT }, cx, cy, c.mode === 'swim' ? 20 : 31);
 }
 
 // Kicking and wriggling, or swinging heavily, held under the dragon's belly.

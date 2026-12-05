@@ -401,7 +401,7 @@ function updateFireballs(dt) {
 
 // ---------- what the breath does where it lands ----------
 
-const tileUnder = (x, y) => tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE));
+const tileUnder = (x, y) => groundAt(x, y - 1);
 
 // `big` for a fireball, or where a beam strikes and lifts off; the beam's steps in between are lesser hits.
 // Above the clouds it lands on cloud, not on the world below (see skyHit).
