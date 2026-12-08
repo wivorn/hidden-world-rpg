@@ -2006,6 +2006,27 @@ body.title #prompt {
   color: #f6e7c1;
 }
 
+/* At the foot of the start panel: where to send feedback. */
+#start .feedback {
+  margin: 4px 0 0;
+  font: 8px/1.8 'Press Start 2P', monospace;
+  color: rgba(246, 231, 193, 0.7);
+  text-align: center;
+}
+
+#start .feedback a {
+  color: #ffd36b;
+}
+
+#start .feedback a:hover {
+  color: #fff1b8;
+}
+
+#start .feedback a:focus-visible {
+  outline: 3px solid #7cf05a;
+  outline-offset: 2px;
+}
+
 .panel h2 {
   margin: 0;
   font: 14px/1.4 'Press Start 2P', monospace;
