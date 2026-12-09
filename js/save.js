@@ -203,7 +203,7 @@ function movedRooms(s) {
   for (const d of s.dragons) d.y = down(d.y);
 }
 
-function snapshot() {
+export function snapshot() {
   // underwater off the ship, or over on a pirate deck, the game picks up again aboard it
   const aboard = !!state.sail || !!state.plunder || (deep.on && deep.ship);
   // seated on a stool, they're saved standing on the floor in front of it
