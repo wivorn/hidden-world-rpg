@@ -30,6 +30,14 @@ const DEV_SCENARIOS = {
     const d = dragons.at(-1);
     Object.assign(d, standSpotNear(d, player.x + 14, player.y));
   },
+  // the first dragon grown up and saddled, landed beside the player, ready to ride
+  grownDragon() {
+    DEV_SCENARIOS.firstDragon();
+    const d = dragons.at(-1);
+    while (d.stage < GROWN) feedBaby(d);
+    d.saddled = true;
+    setStage('grown');
+  },
 };
 
 // A building's front door by its room's name (dev.tp('home')), inside it with room: (dev.tp('room:home')), the map's
