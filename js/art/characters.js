@@ -1030,14 +1030,29 @@ function shadeKerchief(g, c, b, lx) {
   );
 }
 
-// A band across the brow, knotted at the back.
+// A woven band across the brow, two pixels deep, with a zigzag of thread through it (a row of little x's at this
+// size), knotted at the back with its ends hanging. The thread is light on dark cloth and dark on light.
 function drawHeadband(g, c, dir, b, lx) {
-  rect(g, 4 + lx, 4 + b, 8, 1, c);
-  if (dir === 'up') rect(g, 7, 5 + b, 1, 2, c);
-  else if (dir !== 'down')
+  const [r, gr, bl] = hexToRgb(c);
+  const thread = r * 0.3 + gr * 0.59 + bl * 0.11 > 150 ? shade(c, -0.35) : shade(c, 0.45);
+  rect(g, 4 + lx, 3 + b, 8, 3, c);
+  // x's three pixels wide with a gap after each: arms on the top and bottom rows, crossing in the middle
+  for (let x = 4; x < 12; x++) {
+    const k = (x - 4) % 4;
+    if (k === 1) px(g, x + lx, 4 + b, thread);
+    else if (k !== 3) {
+      px(g, x + lx, 3 + b, thread);
+      px(g, x + lx, 5 + b, thread);
+    }
+  }
+  if (dir === 'up') {
+    rect(g, 7, 5 + b, 1, 2, c);
+    px(g, 8, 6 + b, c);
+  } else if (dir !== 'down')
     dots(
       g,
       [
+        [3, 4],
         [3, 5],
         [2, 6],
       ],
