@@ -3096,7 +3096,7 @@ const VILLAGE_NPCS = [
     y: 59,
     roam: 1,
     lines: [
-      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.",
+      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.{set:craftTold}",
       'I can make all kinds of tools for you. Just ask!',
       'Mind the sparks, {lad}!',
       "Those woods won't chop themselves. Bring me wood and stone and I'll make you more tools.",
@@ -3104,7 +3104,7 @@ const VILLAGE_NPCS = [
       'The best timber grows in the forest, out past the west gate.',
     ],
     nightLines: [
-      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.",
+      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.{set:craftTold}",
       'The forge is banked for the night, but I can still make you something. Just ask.',
       'Late one, {lad}. Even hot iron has to cool some time.',
       'Best light in the village, these coals.',
@@ -3332,12 +3332,12 @@ const NPCS = [
     roam: 1.2,
     stays: true,
     lines: [
-      "Your backpack and your father's old tool belt are by your bed. Take them both!",
-      "Don't forget your backpack when you go out!",
+      "Your backpack and your father's old tool belt are by your bed. Take them both!{set:momBag}",
+      "Don't forget your backpack when you go out!{set:momBag}",
       "Hungry? Just ask, and I'll put the stew on.",
     ],
     nightLines: [
-      'Your backpack and tool belt are by your bed, sweetheart.',
+      'Your backpack and tool belt are by your bed, sweetheart.{set:momBag}',
       "It's dark out! Adventures can wait for the morning.",
       "There's stew keeping warm by the fire.",
     ],

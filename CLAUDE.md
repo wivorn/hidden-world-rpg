@@ -33,6 +33,21 @@ Move code in commits of its own, with no other change, so the move is easy to re
 per file, so moved code brings its known problems with it as "new" ones: fix them (usually one JSDoc type), then run
 `npm run typecheck:baseline` in the same commit.
 
+## How the game is wired
+
+- **A part of the game registers itself** with `defineFeature` (`js/core/features.js`): its `update`, what it draws
+  in the world (`worldItems`), its own `save`/`load` (kept under its id in the save), and the events it listens for.
+  New parts should use it rather than adding calls to `update()` in `main.js` or fields to `snapshot()` in `save.js`.
+- **Features talk through events** (`emitEvent` / `onEvent`); the list of events and who sends them is in
+  `js/core/features.js`. Add to it when adding one.
+- **What SPACE does and the prompt** come from one ordered list, `INTERACTIONS` in `js/interactions.js`. Add an entry
+  at the right priority rather than a branch in `action()` or `render()`.
+- **Story progress** is one-time flags in `story` (`js/story.js`, each listed with what sets it and what it opens), set
+  with `setStoryFlag`. `stats` is for counters. A scripted line that should set a flag ends with a tag, like
+  `"Don't forget your backpack!{set:momBag}"`; `npcSay` takes it out.
+- **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
+  only for page timing, like toasts.
+
 ## Tests
 
 `npm test` runs ESLint (`eslint.config.mjs`) and the Prettier check (run `npm run format` to format), then the Node tests (`test/*.test.mjs`), including the type check (`jsconfig.json`): it fails on any type-check

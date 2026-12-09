@@ -62,7 +62,7 @@ function seamstressHears(n, text) {
     askCraft(n, id === 'fireJacket' ? 'fireproof jacket' : 'fur coat')
   )
     return true;
-  if (id === 'fireJacket') stats.jacketAsked = 1;
+  if (id === 'fireJacket') setStoryFlag('jacketAsked');
   npcSay(
     n,
     id === 'fireJacket'

@@ -1171,8 +1171,8 @@ function crocBite(a) {
 // The first crocodile, and the first gharial, the player comes across.
 function spotCroc(a) {
   const key = a.kind === 'gharial' ? 'gharialSeen' : 'crocSeen';
-  if (stats[key] || !onScreen(a.x, a.y, cam.x, cam.y, -10)) return;
-  stats[key] = 1;
+  if (story[key] || !onScreen(a.x, a.y, cam.x, cam.y, -10)) return;
+  setStoryFlag(key);
   muse(
     a.kind === 'gharial'
       ? 'What a skinny snout! A gharial... they only eat fish, I think.'

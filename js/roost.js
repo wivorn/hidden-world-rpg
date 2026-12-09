@@ -97,7 +97,7 @@ function raiseRoost() {
     Object.assign(player, { x: c.x, y: c.y + 46, dir: 'up' });
     for (let i = 0; i < 8; i++) dust(roostObj.x + (i - 3.5) * 14, roostObj.y + 4);
     Sfx.timber();
-    setTimeout(() => Sfx.reward(), 400);
+    schedule(0.4, () => Sfx.reward());
     toast('DRAGON ROOST', 'Bring your grown dragons here and tell them to stay');
     muse('Done! A roost fit for dragons. Now to bring some here and tell them to stay.');
   });

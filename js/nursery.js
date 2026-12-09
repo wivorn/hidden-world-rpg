@@ -93,7 +93,7 @@ function raiseNursery() {
     Object.assign(player, { x: c.x, y: nurseryObj.y + (NURSERY_PEN.bottom + 1) * TILE, dir: 'up' });
     for (let i = 0; i < 6; i++) dust(nurseryObj.x + (i - 2.5) * 12, nurseryObj.y + 4);
     Sfx.timber();
-    setTimeout(() => Sfx.reward(), 400);
+    schedule(0.4, () => Sfx.reward());
     toast('DRAGON NURSERY', 'Leave a baby dragon here and it grows up by itself');
     muse(`A nursery! Any hatchling left here will grow a size every ${NURSERY_DAYS} days.`);
   });

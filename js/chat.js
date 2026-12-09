@@ -524,7 +524,7 @@ const REPLIES = {
     greet: ['Good morning, sweetheart!', 'Morning, {name}!'],
     backpack: ['It was by your bed, last I saw.', 'Never leave home without it!'],
     food: ["Hungry? I'll get the stew on.", "The baker's bread is lovely, but mine's better."],
-    help: ['Go and see the village! The smith makes a fine axe, I hear.', 'Say hello to the chief for me.'],
+    help: ['Go and see the village! The smith makes a fine axe, I hear.{set:momAxe}', 'Say hello to the chief for me.'],
     follow: ["And who'll keep the house? Off you go!"],
     ride: ['Absolutely not! And you hold on tight up there!'],
     stop: ["I'm not going anywhere, dear."],

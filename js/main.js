@@ -1013,7 +1013,7 @@ const TIPS = {
 
 const packCramped = () => held().length >= packSize() - 1;
 // Once the hermit or the seamstress has said a fireproof jacket is needed, until there are eels enough for one.
-const eelsWanted = () => !has('fireJacket') && (bag.eel || 0) < 2 && (stats.hermitEgg || stats.jacketAsked);
+const eelsWanted = () => !has('fireJacket') && (bag.eel || 0) < 2 && (story.hermitEgg || story.jacketAsked);
 const needsSaddle = () => !has('saddle') && dragons.some((d) => d.stage === GROWN && !d.saddled);
 
 // `text` may be a function, for tips that change as the player gets on.
@@ -1042,6 +1042,9 @@ function npcSay(n, text, generated = false) {
     n.bubble.className = 'bubble';
     bubbleLayer.appendChild(n.bubble);
   }
+  // a scripted line can end with {set:flag}, to set that story flag when the player hears it (js/story.js)
+  const sets = [];
+  if (!generated) text = text.replace(/\{set:(\w+)\}/g, (_, flag) => (sets.push(flag), ''));
   if (!generated) text = touchWords(text);
   if (!text) return;
   if (!generated) {
@@ -1052,14 +1055,8 @@ function npcSay(n, text, generated = false) {
       .replace(/\{dragon\}/g, pet ? pet.name : 'your dragon');
     learnFrom(n, text);
   }
-  // Mom reminding them about their backpack, or sending them to the smith for an axe, starts that quest
-  if (n === mom && withinMomEarshot()) {
-    if (/\bback ?pack\b/i.test(text)) stats.momBag = 1;
-    if (/\baxe\b/i.test(text)) stats.momAxe = 1;
-  }
-  // the smith telling them they can craft things themselves opens up crafting
-  if (n.look.id === 'smith' && /\bcraft/i.test(text) && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 80)
-    stats.craftTold = 1;
+  if (sets.length && hearsNpc(n)) for (const flag of sets) setStoryFlag(flag);
+  storyHeard(n, text, generated);
   n.bubble.textContent = text;
   n.bubble.classList.add('show');
   n.talkT = 2.5 + text.length * 0.05;
@@ -2155,7 +2152,7 @@ const CHIEF_EGG =
   'A dragon egg... I never thought I would see one again. When I was young, a great adventurer sailed every sea, and they say he flew with dragons. He is old now, and lives as a hermit on the isle to the north-east. Take the egg to him, {name}. He will know how to wake it.';
 const HERMIT_EGG =
   'A dragon egg! So the old stories were true. No hearth is hot enough to wake it. A cave at the foot of the fire mountain climbs to a pool of lava at its heart: throw the egg in. And wear something fireproof, or the heat will drive you back.';
-const eggTrail = () => (eggStage !== 'carried' || stats.hermitEgg ? null : stats.chiefEgg ? 'hermit' : 'chief');
+const eggTrail = () => (eggStage !== 'carried' || story.hermitEgg ? null : story.chiefEgg ? 'hermit' : 'chief');
 
 // `asked`: the player brought the egg up, so the answer comes every time.
 function eggLine(n, asked) {
@@ -2163,11 +2160,11 @@ function eggLine(n, asked) {
   if (!step) return null;
   const id = n.look.id;
   if (id === 'hermit') {
-    stats.hermitEgg = 1;
+    setStoryFlag('hermitEgg');
     return HERMIT_EGG;
   }
   if (id === 'chief' && step === 'chief') {
-    stats.chiefEgg = 1;
+    setStoryFlag('chiefEgg');
     return CHIEF_EGG;
   }
   if (!asked && (n.eggTold = (n.eggTold || 0) + 1) % 2 === 0) return null;
@@ -2235,7 +2232,7 @@ function returnToCaveMouth() {
       windup: null,
     });
     bringAlong();
-    setTimeout(() => muse('Back at the mouth of the cave. Now to get this egg somewhere hot... the volcano!'), 700);
+    schedule(0.7, () => muse('Back at the mouth of the cave. Now to get this egg somewhere hot... the volcano!'));
   });
 }
 
@@ -4200,7 +4197,7 @@ function leaveRoom() {
       npcSay(
         mom,
         !has('backpack')
-          ? "{name}! Your backpack! You'll forget your head one day."
+          ? "{name}! Your backpack! You'll forget your head one day.{set:momBag}"
           : belt
             ? "Wait, {name}! Take your father's old tool belt too, it's by your bed. Room for four more things!"
             : '{name}! Your stew! Nobody leaves this house on an empty stomach.',
@@ -4268,7 +4265,7 @@ function pickUpBelt() {
   npcSay(
     mom,
     !has('backpack')
-      ? "Good, the belt. Now your backpack, love, it's right there by the bed."
+      ? "Good, the belt. Now your backpack, love, it's right there by the bed.{set:momBag}"
       : breakfastWaiting()
         ? "Your father's old belt! It suits you. Now, there's stew on the table. You're not going anywhere until you take it."
         : "Your father's old belt! It suits you. Off you go, and be back for supper.",
@@ -4293,19 +4290,23 @@ function setMomLines() {
   if (!has('backpack')) {
     mom.lines = belt
       ? [
-          "Your backpack and your father's old tool belt are by your bed. Take them both!",
-          "Don't forget your backpack when you go out!",
+          "Your backpack and your father's old tool belt are by your bed. Take them both!{set:momBag}",
+          "Don't forget your backpack when you go out!{set:momBag}",
           food,
         ]
-      : ["Now your backpack, love. It's by your bed.", "Don't forget your backpack when you go out!", food];
+      : [
+          "Now your backpack, love. It's by your bed.{set:momBag}",
+          "Don't forget your backpack when you go out!{set:momBag}",
+          food,
+        ];
     mom.nightLines = [
-      `Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.`,
+      `Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.{set:momBag}`,
       "It's dark out! Adventures can wait for the morning.",
       "There's stew keeping warm by the fire.",
     ];
   } else {
     mom.lines = [
-      'The smith makes a fine axe, I hear. Go and ask him.',
+      'The smith makes a fine axe, I hear. Go and ask him.{set:momAxe}',
       'Be home before dark, {name}!',
       'Say hello to the chief for me.',
       "Off you go! The island won't explore itself.",
@@ -4506,6 +4507,7 @@ function musicArea() {
 
 function update(dt) {
   time += dt;
+  updateSchedule(dt);
   if (momNagT > 0) momNagT -= dt;
   if (fade) updateFade(dt);
   if (started && (hop || sail || flight || fade)) updateStamina(dt, false, false);
@@ -6009,12 +6011,12 @@ startForm.addEventListener('submit', (e) => {
   beginGame();
   emitEvent('newGame');
   window.trackEvent?.('game_start', { mode: 'new', hero: look });
-  setTimeout(() => {
+  schedule(0.7, () => {
     npcSay(mom, 'Good morning, {name}! Are you ready for a new adventure today?');
-    setTimeout(() => {
-      if (!has('backpack')) npcSay(mom, "Don't forget your backpack when you go out!");
-    }, 4000);
-  }, 700);
+    schedule(4, () => {
+      if (!has('backpack')) npcSay(mom, "Don't forget your backpack when you go out!{set:momBag}");
+    });
+  });
 });
 
 resize();

@@ -48,6 +48,7 @@ function loadFeatures(saved = {}) {
 // The events, who sends them, and what they carry:
 //   newGame   a new game has started, at home in the morning                     the start screen, dev.start
 //   morning   { atHome }: woken after a night's sleep, at home or the hermit's     sleep(), dev.nextDay
+//   storyFlag the flag's name: a story flag was just set                         setStoryFlag (js/story.js)
 const EVENT_LISTENERS = new Map();
 
 function onEvent(name, fn) {

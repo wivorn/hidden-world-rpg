@@ -547,7 +547,7 @@ function sleep() {
       setWeather('clear', true);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
       emitEvent('morning', { atHome: !hut });
-      setTimeout(() => {
+      schedule(1.5, () => {
         if (!hut)
           npcSay(
             mom,
@@ -559,7 +559,7 @@ function sleep() {
           );
         else if (sameSpace(hermit)) npcSay(hermit, 'Morning. The sea kept watch, and so did I.');
         else muse("A good night's sleep at the hermit's. Time to get going.");
-      }, 1500);
+      });
       saveGame(true);
     },
   };
@@ -580,9 +580,8 @@ function napInTent() {
       setWeather(night ? 'clear' : pickWeather(), true);
       restStamina(1);
       player.dir = 'down';
-      setTimeout(
-        () => muse(night ? "Morning already! Best sleep I've had in ages." : 'Dark already? That was some nap.'),
-        1500,
+      schedule(1.5, () =>
+        muse(night ? "Morning already! Best sleep I've had in ages." : 'Dark already? That was some nap.'),
       );
       saveGame(true);
     },
@@ -600,11 +599,11 @@ function napInBed() {
       setWeather(pickWeather(), true);
       restStamina(1);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
-      setTimeout(() => {
+      schedule(1.5, () => {
         if (!hut) npcSay(mom, "Had a nice nap, dear? It's getting dark out.");
         else if (sameSpace(hermit)) npcSay(hermit, 'Slept the day away. The gulls have gone to roost.');
         else muse('Dark already? That was some nap.');
-      }, 1500);
+      });
       saveGame(true);
     },
   };

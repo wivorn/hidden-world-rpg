@@ -292,7 +292,7 @@ function renderTinker() {
 }
 
 // Crafting opens up once the smith has told them about it (or, in older saves, once they'd already started).
-const craftOpen = () => has('backpack') && (stats.craftTold > 0 || tinker.told || tinker.known.size > 0);
+const craftOpen = () => has('backpack') && (story.craftTold > 0 || tinker.told || tinker.known.size > 0);
 const canTinker = () => started && craftOpen() && !flight && !sail && !hop && !naming && !fade;
 
 function toggleTinker(open = !tinkerOpen) {

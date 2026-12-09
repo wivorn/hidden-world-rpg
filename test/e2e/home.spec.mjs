@@ -75,8 +75,8 @@ test('a night in bed at home brings stew to the table in the morning', async ({ 
     const bed = objects.find((o) => o.key === 'bed' && inRoom(ROOMS.home, o));
     Object.assign(player, standSpotNear(player, bed.x, bed.y + 8));
   });
-  expect(await game.run(() => ({ day: dayCount, stew: stats.stewOnTable }))).toEqual({ day: 1, stew: 0 });
+  expect(await game.run(() => ({ day: dayCount, stew: stew.onTable }))).toEqual({ day: 1, stew: 0 });
   await expect.poll(() => game.run(() => promptText)).toContain('Sleep until morning');
   await page.keyboard.press('Space');
-  await expect.poll(() => game.run(() => ({ day: dayCount, stew: stats.stewOnTable }))).toEqual({ day: 2, stew: 1 });
+  await expect.poll(() => game.run(() => ({ day: dayCount, stew: stew.onTable }))).toEqual({ day: 2, stew: 1 });
 });

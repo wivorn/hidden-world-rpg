@@ -71,11 +71,11 @@ function updateTor(dt) {
     weather.flash = Math.max(weather.flash, 0.45 * near);
     Sfx.thunder(0.6 * near, 0.4 + Math.random() * 1.2);
   }
-  if (!stats.torLanded && onTor() && grounded() && !sail && !flight) stats.torLanded = 1;
+  if (!story.torLanded && onTor() && grounded() && !sail && !flight) setStoryFlag('torLanded');
   syncRods();
   syncTorEgg();
-  if (torEgg.state === 'wild' && !torEgg.hidden && !stats.torSeen && nearBarrow(8) && !sail && !flight) {
-    stats.torSeen = 1;
+  if (torEgg.state === 'wild' && !torEgg.hidden && !story.torSeen && nearBarrow(8) && !sail && !flight) {
+    setStoryFlag('torSeen');
     muse("Sparks on top of the barrow... there's an egg up there!");
   }
   updateStrike(dt);
@@ -93,7 +93,7 @@ function syncTorEgg(quiet = false) {
   if (up) {
     Sfx.zap(0.6);
     burst(torEgg.x, torEgg.y - 8, ['#e6f6ff', '#9fdcff', '#3a3f66'], 16, 50);
-  } else if (stats.torSeen)
+  } else if (story.torSeen)
     muse("The rain's easing off... and the egg fades into the turf with it. It only shows in the storm.");
 }
 

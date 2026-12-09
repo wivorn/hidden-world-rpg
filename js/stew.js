@@ -6,7 +6,9 @@ const STEW_COOK = 7;
 const STEW_REACH = 26;
 
 // step: null (not cooking), 'toHearth', 'stir' or 'toTable'
-const stew = { step: null, t: 0, beatT: 0, spot: null };
+// onTable: a bowl is waiting on the table; day: the day the last one was served; breakfast: it's the first morning's,
+// which Mom won't let them leave without
+const stew = { step: null, t: 0, beatT: 0, spot: null, onTable: 0, day: 0, breakfast: 0 };
 let stewHearth = null;
 let stewTable = null;
 
@@ -19,16 +21,16 @@ function stewFurniture() {
 // Where the bowl sits: in the middle of the table.
 const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
 const stewCooking = () => !!stew.step;
-const stewWaiting = () => !!stats.stewOnTable;
+const stewWaiting = () => !!stew.onTable;
 const stewStatus = () =>
-  stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stats.stewDay === dayCount ? 'eaten' : 'none';
+  stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stew.day === dayCount ? 'eaten' : 'none';
 
 // A new game starts with a bowl of stew on the table, and Mom won't let them out of the door until they've taken it.
 // Later bowls they can leave where they are.
-const breakfastWaiting = () => !!stats.breakfastStew && stewWaiting();
+const breakfastWaiting = () => !!stew.breakfast && stewWaiting();
 
 function serveBreakfast() {
-  Object.assign(stats, { stewOnTable: 1, stewDay: dayCount, breakfastStew: 1 });
+  Object.assign(stew, { onTable: 1, day: dayCount, breakfast: 1 });
   setMomLines();
 }
 
@@ -36,12 +38,12 @@ function serveBreakfast() {
 // A pot she had on the fire when they went to bed has become this bowl.
 function serveMorningStew() {
   stew.step = null;
-  Object.assign(stats, { stewOnTable: 1, stewDay: dayCount });
+  Object.assign(stew, { onTable: 1, day: dayCount });
 }
 
 // Starts a pot unless one's on, a bowl's waiting, or she's cooked today already. Returns whether she started.
 function startStew() {
-  if (stew.step || stewWaiting() || stats.stewDay === dayCount || !stewFurniture()) return false;
+  if (stew.step || stewWaiting() || stew.day === dayCount || !stewFurniture()) return false;
   Object.assign(stew, {
     step: 'toHearth',
     t: 0,
@@ -103,8 +105,8 @@ function momChore(n, dt) {
   if (!stroll(n, stew.spot.x, stew.spot.y, dt)) return true;
   Object.assign(stew, { step: null });
   Object.assign(n, { dir: 'right', frame: 0, state: 'idle', timer: 2 });
-  stats.stewOnTable = 1;
-  stats.stewDay = dayCount;
+  stew.onTable = 1;
+  stew.day = dayCount;
   if (sameSpace(n)) {
     Sfx.thunk(0.5);
     npcSay(
@@ -130,7 +132,7 @@ function nearStew() {
 
 function takeStew() {
   const b = stewBowlAt();
-  stats.stewOnTable = 0;
+  stew.onTable = 0;
   give('stew');
   Sfx.pickup();
   popIcon('stew', b.x, b.y - 6);
@@ -138,8 +140,8 @@ function takeStew() {
   if (!stats.stews)
     toast("MOM'S STEW", 'The heartiest meal on the island. Eat it from your backpack for a long burst of energy');
   stats.stews = (stats.stews || 0) + 1;
-  const breakfast = stats.breakfastStew;
-  stats.breakfastStew = 0;
+  const breakfast = stew.breakfast;
+  stew.breakfast = 0;
   setMomLines();
   if (breakfast && has('backpack') && (has('toolBelt') || homeBelt.hidden))
     return npcSay(mom, 'Good. Now off you go, and be back for supper.');
@@ -159,7 +161,7 @@ function stewLine() {
     return pickLine('stewWaiting', ["There's a bowl on the table with your name on it.", 'Stew. Table. Go on.']);
   if (stewCooking())
     return pickLine('stewCooking', ["It's on the fire. Patience, {name}.", 'Stirring as fast as I can, love.']);
-  if (stats.stewDay === dayCount)
+  if (stew.day === dayCount)
     return pickLine('stewDone', [
       "One pot a day, love. I'm your mother, not the baker.",
       "You've had your stew. The baker sells bread, I hear.",
@@ -211,6 +213,10 @@ function drawStewPot(cx, cy) {
 defineFeature({
   id: 'stew',
   update: updateStew,
+  save: () => ({ onTable: stew.onTable, day: stew.day, breakfast: stew.breakfast }),
+  load(saved) {
+    Object.assign(stew, { onTable: saved?.onTable || 0, day: saved?.day || 0, breakfast: saved?.breakfast || 0 });
+  },
   worldItems: stewItems,
   on: {
     newGame: serveBreakfast,

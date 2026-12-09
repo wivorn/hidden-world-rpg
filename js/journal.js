@@ -10,13 +10,13 @@ const QUESTS = [
   {
     id: 'backpack',
     title: 'Off You Go',
-    start: () => stats.momBag > 0 || has('backpack'),
+    start: () => story.momBag > 0 || has('backpack'),
     steps: [{ id: 'backpack', text: 'Pick up your backpack at home', done: () => has('backpack') }],
   },
   {
     id: 'axe',
     title: 'Every Viking Needs an Axe',
-    start: () => stats.momAxe > 0 || has('axe'),
+    start: () => story.momAxe > 0 || has('axe'),
     steps: [{ id: 'axe', text: 'Visit the smith at the forge', done: () => has('axe') }],
   },
   {
@@ -93,12 +93,12 @@ const QUESTS = [
       {
         id: 'eggChief',
         text: 'Show the egg to the chief',
-        done: () => stats.chiefEgg || stats.hermitEgg || eggPast('warming'),
+        done: () => story.chiefEgg || story.hermitEgg || eggPast('warming'),
       },
       {
         id: 'eggHermit',
         text: 'Take the egg to the old hermit on the north-east isle',
-        done: () => stats.hermitEgg || eggPast('warming'),
+        done: () => story.hermitEgg || eggPast('warming'),
       },
       {
         id: 'eggJacket',
@@ -256,7 +256,7 @@ const QUESTS = [
   {
     id: 'trade',
     title: 'The Merchant in the Bay',
-    start: () => stats.ottarSeen > 0 || stats.sold > 0,
+    start: () => story.ottarSeen > 0 || stats.sold > 0,
     steps: [
       { id: 'sold', text: () => 'Sell something to Ottar, on the beach by his ship', done: () => stats.sold > 0 },
       { id: 'bought', text: 'Buy something with your coins', done: () => stats.bought > 0 },
@@ -361,17 +361,17 @@ const QUESTS = [
   {
     id: 'tor',
     title: 'The Storm on the Tor',
-    start: () => POIS.find((p) => p.id === 'tor').learned || stats.torLanded > 0,
+    start: () => POIS.find((p) => p.id === 'tor').learned || story.torLanded > 0,
     steps: [
       {
         id: 'torLanded',
         text: "Go ashore on Stormcrown Tor, far out east past the hermit's isle",
-        done: () => stats.torLanded > 0,
+        done: () => story.torLanded > 0,
       },
       {
         id: 'torSeen',
         text: 'Find what lies on the barrow at the top. It only shows in the rain',
-        done: () => stats.torSeen > 0,
+        done: () => story.torSeen > 0,
       },
       {
         id: 'torRods',
@@ -456,6 +456,11 @@ const questDone = (q) => q.steps.every((s) => journal.done[s.id]);
 const stepText = (s) => touchWords(typeof s.text === 'function' ? s.text() : s.text);
 
 let journalT = 0;
+
+// a story flag can start a quest: check straight away rather than at the next half-second check
+onEvent('storyFlag', () => {
+  journalT = 0;
+});
 
 function updateJournal(dt) {
   if (!started || (journalT -= dt) > 0) return;

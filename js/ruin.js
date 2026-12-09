@@ -195,7 +195,7 @@ function solveRuin() {
   Sfx.rumble();
   muse('The ground rumbles... the slab slides open!');
   syncRuin();
-  setTimeout(riseEgg, 500);
+  schedule(0.5, riseEgg);
 }
 
 // The sea mist hangs thickest over the reefs, thinning on the isle itself and gone out in open water.

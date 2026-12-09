@@ -12,8 +12,8 @@ const DEV_SCENARIOS = {
   leftHome() {
     if (!has('backpack')) pickUpBackpack();
     if (!has('toolBelt')) pickUpBelt();
-    if (stats.breakfastStew) {
-      Object.assign(stats, { stewOnTable: 0, breakfastStew: 0 });
+    if (stew.breakfast) {
+      Object.assign(stew, { onTable: 0, breakfast: 0 });
       give('stew');
     }
     devTeleport('home');
@@ -113,9 +113,11 @@ const dev = {
     return `Day ${dayCount}, morning`;
   },
 
+  // a story flag (js/story.js) or a counter in stats; dev.flag() lists both
   flag(name, value = 1) {
-    if (!name) return { ...stats };
-    stats[name] = value;
+    if (!name) return { story: { ...story }, stats: { ...stats } };
+    if (name in STORY_FLAGS) value ? setStoryFlag(name) : (story[name] = 0);
+    else stats[name] = value;
     return `${name} = ${value}`;
   },
 

@@ -96,18 +96,27 @@ Pure moves out of `js/main.js` of the code everything else calls (it uses names 
 
 ### 3b. Shared systems
 
-Built first with `stew.js`, `seat.js` and `chest.js` as their first users, which then serve as the template.
+Built first with `stew.js` and `chest.js` as their first users, which then serve as the template. (The stool is a
+player mode, so it joins in 3d.)
 
-- [ ] **Feature registry.** `defineFeature({ init, update, draw, save, load, on })`, run by the main loop and the save
-  code, replacing the ~60 hand-written calls in `update()` and the hand-written mapping in `save.js` (which reaches into
-  31 files). Load-time code moves into `init()` as each file joins. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks), [PR D4](production-readiness.md#d4-systems-in-a-list)
-- [ ] **Interaction list.** `{ near, prompt, act, touchLabel, guestOk }` entries drive SPACE, the prompt and the touch
-  buttons, replacing the ~55-branch `action()` chain, the matching prompt chain in `render()`, and the touch buttons
-  that parse prompt text. `guestOk` is what co-op needs. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks)
-- [ ] **Event bus.** `emit('morning')`, `emit('itemTaken', id)`, `emit('npcLine', …)`: `sleep()` stops calling
-  `serveMorningStew()`, and the journal listens instead of polling `stats` every frame. [EN#12](engineering.md#12-features-talk-through-events)
-- [ ] **Story state.** The 74 `stats` fields split into counters and named story flags, set by tagged dialogue lines
-  instead of regexes over what NPCs say; the 18 `setTimeout` story beats on game time. [EN#15](engineering.md#15-story-progress-as-named-state)
+- [x] **Feature registry.** `defineFeature({ id, update, worldItems, save, load, on })` in `js/core/features.js`, run
+  by the main loop, `drawWorld` and the save code. The stew and the chest use it, and the chest's and the stew's save
+  data now live under the feature's id. The other ~60 calls in `update()` and the rest of `save.js` move over as their
+  features do (3c). [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks), [PR D4](production-readiness.md#d4-systems-in-a-list)
+- [x] **Interaction list.** `js/interactions.js`: one ordered list of `{ id, when, prompt, act, can }` gives both the
+  prompt and what SPACE does, replacing the ~55-branch `action()` chain and the matching prompt chain in `render()`.
+  Checked against the old chains at about 79,000 spots in six story states. Still to come: `guestOk` (with co-op, in
+  Phase 4), and touch labels instead of the touch buttons parsing the prompt text. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks)
+- [x] **Event bus.** `emitEvent` / `onEvent`: `newGame` (the stew serves breakfast), `morning` (`sleep()` no longer
+  calls the stew) and `storyFlag` (the journal checks at once). The journal still works its quests out from the game
+  every half second, on purpose: its conditions read the backpack, the dragons, the egg stage and more, which aren't
+  all events. [EN#12](engineering.md#12-features-talk-through-events)
+- [x] **Story state.** `js/story.js`: eleven one-time flags moved out of `stats` (which keeps the counters) into
+  `story`, each listed with what sets it and what it opens up, and set with `setStoryFlag`. Scripted lines that set one
+  end with a tag (`{set:momBag}`), which `npcSay` takes out; only Mom's live replies, which can't carry tags, are still
+  matched by topic. The stew keeps its own state. The story moments that ran on `setTimeout` (Mom's greeting and
+  morning lines, the ruin egg rising, the whirlpool, reward sounds) run on game time with `schedule` (`js/core/timers.js`).
+  [EN#15](engineering.md#15-story-progress-as-named-state)
 
 ### 3c. Features into modules
 

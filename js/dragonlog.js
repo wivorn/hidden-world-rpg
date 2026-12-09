@@ -103,7 +103,7 @@ function kindState(id) {
   if (e.state === 'hatched') return 'hatched';
   if (e.state === 'warming') return 'warming';
   if (e.state !== 'wild' || e.roostEgg) return 'found';
-  return id === 'skrill' && stats.torSeen ? 'seen' : 'unknown';
+  return id === 'skrill' && story.torSeen ? 'seen' : 'unknown';
 }
 
 const KIND_STATUS = {

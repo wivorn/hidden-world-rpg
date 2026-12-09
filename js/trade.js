@@ -473,10 +473,10 @@ function updateMerchant() {
 
 // The first time the player has Ottar or his ship in view, out in the open world, his quest can start.
 function noticeMerchant() {
-  if (stats.ottarSeen || indoors || deep.on || aloft()) return;
+  if (story.ottarSeen || indoors || deep.on || aloft()) return;
   const n = merchant.npc;
   const s = merchant.ship;
-  if (onScreen(n.x, n.y, cam.x, cam.y, 0) || onScreen(s.x, s.y, cam.x, cam.y, 0)) stats.ottarSeen = 1;
+  if (onScreen(n.x, n.y, cam.x, cam.y, 0) || onScreen(s.x, s.y, cam.x, cam.y, 0)) setStoryFlag('ottarSeen');
 }
 
 // Box of water the merchant's hull takes up, for the longship to bump into.

@@ -2,7 +2,7 @@ import { test, expect } from './game.mjs';
 
 test('each story point in the dev console starts a game there', async ({ game }) => {
   await game.at('newGame');
-  expect(await game.run(() => ({ place: dev.state().place, stew: stats.breakfastStew }))).toEqual({
+  expect(await game.run(() => ({ place: dev.state().place, stew: stew.breakfast }))).toEqual({
     place: 'room:home',
     stew: 1,
   });
@@ -44,10 +44,10 @@ test('the dev console commands', async ({ game }) => {
         wood: bag.wood,
         night,
         nextDay: dayCount === day + 1,
-        stew: stats.stewOnTable,
+        stew: stew.onTable,
         inside,
         outside: !indoors,
-        momAxe: stats.momAxe,
+        momAxe: story.momAxe,
       };
     }),
   ).toEqual({ wood: 3, night: true, nextDay: true, stew: 1, inside: true, outside: true, momAxe: 1 });

@@ -156,14 +156,12 @@ function enterGrotto() {
       life: 0,
       max: 0.5 + Math.random() * 0.4,
     });
-  setTimeout(
-    () =>
-      muse(
-        stats.maelstrom > 1
-          ? 'Down the maelstrom again! Mind the currents this time.'
-          : 'We went right under... and came down in a grotto beneath the sea! The currents here only run one way. Where do they go?',
-      ),
-    900,
+  schedule(0.9, () =>
+    muse(
+      stats.maelstrom > 1
+        ? 'Down the maelstrom again! Mind the currents this time.'
+        : 'We went right under... and came down in a grotto beneath the sea! The currents here only run one way. Where do they go?',
+    ),
   );
 }
 
@@ -187,10 +185,10 @@ const maelstromWait = () => ({
 function wakeJet() {
   Sfx.churn(1);
   Sfx.thunk();
-  setTimeout(() => {
+  schedule(0.7, () => {
     Sfx.gush();
     muse("A rumble through the water... something burst open down below! Water's gushing up somewhere.");
-  }, 700);
+  });
 }
 
 function rideJet() {
