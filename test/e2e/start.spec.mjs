@@ -62,3 +62,10 @@ test.describe('the touch joystick', () => {
     await expect(page.locator('#stick')).toBeHidden();
   });
 });
+
+test('a dialogue key in the address is taken out of it, and the start screen says how it went', async ({ page }) => {
+  await page.goto('/?dialogue=test-key');
+  await page.waitForFunction(() => gameRunning);
+  expect(new URL(page.url()).searchParams.has('dialogue')).toBe(false);
+  await expect(page.locator('#dialogue-notice')).toBeVisible();
+});
