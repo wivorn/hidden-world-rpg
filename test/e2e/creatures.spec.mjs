@@ -26,3 +26,22 @@ test('with every sheep back in the pen the shepherd thanks them with wool, and i
     })),
   ).toEqual({ done: true, penMended: true, allIn: true });
 });
+
+test('the lost dog can be found, carried home to the girl, and stays home', async ({ game, page }) => {
+  await game.at('leftHome');
+  await game.run(() => Object.assign(player, standSpotNear(player, dog.x, dog.y + 10)));
+  await expect.poll(() => game.run(() => promptText)).toContain('Pick up the dog');
+  await page.keyboard.press('Space');
+  await expect.poll(() => game.run(() => dog.state)).toBe('carried');
+
+  await game.run(() => Object.assign(player, standSpotNear(player, dogOwner.x, dogOwner.y + 14)));
+  await expect.poll(() => game.run(() => promptText)).toContain('Give Fred back');
+  await page.keyboard.press('Space');
+  await expect.poll(() => game.run(() => dog.state)).toBe('home');
+
+  await game.run(() => saveGame());
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !fade);
+  expect(await game.run(() => dog.state)).toBe('home');
+});

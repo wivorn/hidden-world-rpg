@@ -112,7 +112,6 @@ function snapshot() {
     stats: { ...stats },
     journal,
     npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
-    dog: { state: dog.state, asked: dog.asked },
     eggStage,
     eggs: eggs.map((e) => ({
       species: e.species,
@@ -248,7 +247,6 @@ function restore(s) {
   }
   if (hasMap()) revealHomeIsle();
 
-  restoreDog(s.dog);
   restoreTinker(s.tinker);
   restoreBuild(s.build);
   restoreIce(s.ice);
@@ -326,15 +324,6 @@ function restoreTrade(s) {
   applySail();
   renderPurse();
   updateArcherLines();
-}
-
-function restoreDog(d) {
-  dog.asked = d.asked;
-  if (d.state === 'carried') dog.state = 'carried';
-  if (d.state !== 'home') return;
-  Object.assign(dog, standSpotNear(dog, dogOwner.x - 14, dogOwner.y + 3), { state: 'home' });
-  dogOwner.lines = [...DOG_THANKS, ...dogOwner.lines];
-  dogOwner.nightLines = [...DOG_THANKS, ...dogOwner.nightLines];
 }
 
 function restorePlayer(s) {
