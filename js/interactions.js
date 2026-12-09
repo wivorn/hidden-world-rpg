@@ -323,3 +323,27 @@ function interact() {
   }
   return false;
 }
+
+function action() {
+  if (hop || fade || player.downT > 0) return;
+  if (deep.on) return deepAct();
+  if (flight) {
+    if (flight.mode !== 'fly' || sky.shift) return;
+    if (aloft()) {
+      if (nearSkyEgg()) scoopSkyEgg(nearSkyEgg());
+      return;
+    }
+    if (pirateFlightAct()) return;
+    if (wreckBelow()) leapOff();
+    else if (overCrater()) dropInCrater();
+    else if (swoopable(flight)) splashDive();
+    else if (landingSpot()) land();
+    else splashDive();
+    return;
+  }
+  if (player.seat) standUp();
+  else if (plunder) plunderAct();
+  else if (sail) shipAct();
+  // everything else nearby, in INTERACTIONS (js/interactions.js); with nothing there, talk, pet a sheep or jump
+  else if (!interact() && !talk() && !petSheep()) jump();
+}

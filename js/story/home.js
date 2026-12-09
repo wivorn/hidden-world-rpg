@@ -1,0 +1,128 @@
+// The first morning at home: the backpack and the tool belt by the bed, Mom's lines about them, and Mom stopping
+// them at the door until they've taken the backpack, the belt and their breakfast.
+
+const backpack = objects.find((o) => o.key === 'backpack');
+const homeBelt = objects.find((o) => o.key === 'toolBelt');
+let beltNagged = false;
+const mom = npcs.find((n) => n.look.id === 'mom');
+let momNagT = 0;
+
+function nearBackpack() {
+  return indoors && !backpack.hidden && Math.hypot(backpack.x - player.x, backpack.y - player.y) < 22;
+}
+
+function pickUpBackpack() {
+  wearBackpack();
+  Sfx.pickup();
+  toast(
+    'BACKPACK',
+    touchScreen.matches
+      ? 'Tap a tool to take it in hand, and tap it again to use it. The backpack button opens your backpack, the tunic your equipments'
+      : 'Number keys or Tab pick a tool and F uses it, or click a tool to pick it and again to use it. B opens your backpack, E your equipments',
+  );
+  faceToward(player, backpack.x - player.x, backpack.y - player.y);
+  npcSay(
+    mom,
+    !has('toolBelt')
+      ? "That's it! And take your father's old tool belt too, it's right beside it."
+      : breakfastWaiting()
+        ? "That's it! Now, there's stew on the table. Nobody leaves this house on an empty stomach."
+        : "That's it! Off you go then, and be back for supper.",
+  );
+}
+
+function nearHomeBelt() {
+  return indoors && !homeBelt.hidden && Math.hypot(homeBelt.x - player.x, homeBelt.y - player.y) < 22;
+}
+
+function pickUpBelt() {
+  homeBelt.hidden = true;
+  give('toolBelt');
+  Sfx.pickup();
+  toast('TOOL BELT', 'Worn at the waist: room for four more things in your backpack');
+  faceToward(player, homeBelt.x - player.x, homeBelt.y - player.y);
+  npcSay(
+    mom,
+    !has('backpack')
+      ? "Good, the belt. Now your backpack, love, it's right there by the bed.{set:momBag}"
+      : breakfastWaiting()
+        ? "Your father's old belt! It suits you. Now, there's stew on the table. You're not going anywhere until you take it."
+        : "Your father's old belt! It suits you. Off you go, and be back for supper.",
+  );
+  setMomLines();
+}
+
+function wearBackpack() {
+  backpack.hidden = true;
+  bag.backpack = 1;
+  renderInventory();
+  player.look = { ...player.look, pack: true };
+  setMomLines();
+}
+
+// What mom says depends on what's still lying by the bed.
+function setMomLines() {
+  const belt = !has('toolBelt') && !homeBelt.hidden;
+  const food = breakfastWaiting()
+    ? "Your stew's on the table, {name}. Eat before you go."
+    : "Hungry? Just ask, and I'll put the stew on.";
+  if (!has('backpack')) {
+    mom.lines = belt
+      ? [
+          "Your backpack and your father's old tool belt are by your bed. Take them both!{set:momBag}",
+          "Don't forget your backpack when you go out!{set:momBag}",
+          food,
+        ]
+      : [
+          "Now your backpack, love. It's by your bed.{set:momBag}",
+          "Don't forget your backpack when you go out!{set:momBag}",
+          food,
+        ];
+    mom.nightLines = [
+      `Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.{set:momBag}`,
+      "It's dark out! Adventures can wait for the morning.",
+      "There's stew keeping warm by the fire.",
+    ];
+  } else {
+    mom.lines = [
+      'The smith makes a fine axe, I hear. Go and ask him.{set:momAxe}',
+      'Be home before dark, {name}!',
+      'Say hello to the chief for me.',
+      "Off you go! The island won't explore itself.",
+      "When it gets dark, come home. Your bed's made.",
+    ];
+    mom.nightLines = [
+      "There you are! It's late, {name}. Your bed's made.",
+      'Get some sleep, love. The island will still be there in the morning.',
+      "There's stew keeping warm by the fire.",
+      "Going out again in the dark? Take a torch, and don't be long.",
+    ];
+    if (belt) mom.lines.unshift("Your father's old tool belt is still by your bed. It holds four more things!");
+    if (breakfastWaiting()) mom.lines.unshift(food);
+  }
+  mom.lineI = 0;
+}
+
+// At the door of the house on the first morning: she won't let them out without the backpack or their breakfast stew,
+// and calls them back for the belt the first time. True if she stopped them.
+function momStopsLeaving() {
+  const belt = !has('toolBelt') && !homeBelt.hidden && (!beltNagged || momNagT > 0);
+  const stew = breakfastWaiting();
+  if (indoors !== ROOMS.home || (has('backpack') && !belt && !stew)) return false;
+  player.y = (indoors.ry + indoors.h + 2) * TILE - 2;
+  player.dir = 'up';
+  if (momNagT <= 0) {
+    momNagT = 2.5;
+    npcSay(
+      mom,
+      !has('backpack')
+        ? "{name}! Your backpack! You'll forget your head one day.{set:momBag}"
+        : belt
+          ? "Wait, {name}! Take your father's old tool belt too, it's by your bed. Room for four more things!"
+          : '{name}! Your stew! Nobody leaves this house on an empty stomach.',
+    );
+    Object.assign(mom, { emote: 'exclaim', emoteT: 1.2 });
+    if (has('backpack') && belt) beltNagged = true;
+  }
+  return true;
+}
