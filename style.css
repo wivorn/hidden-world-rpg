@@ -2300,8 +2300,8 @@ body.title #prompt {
   font-size: 8px;
 }
 
-.cz-row[hidden] {
-  display: none;
+.cz-row.off {
+  opacity: 0.3;
 }
 
 .cz-label {

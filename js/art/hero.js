@@ -56,20 +56,18 @@ export const HERO_PARTS = {
     sweep: 'Side sweep',
     sidecut: 'Side cut',
     mohawk: 'Mohawk',
-    bald: 'Bald',
   },
   eyes: { round: 'Round', wide: 'Wide', narrow: 'Narrow', lashes: 'Lashes' },
   headwear: {
     none: 'None',
     horned: 'Horned helmet',
     helmet: 'Helmet',
-    hood: 'Hood',
     kerchief: 'Kerchief',
     headband: 'Headband',
   },
 };
 // headwear in cloth, which takes the hat colour
-export const CLOTH_HATS = ['hood', 'kerchief', 'headband'];
+export const CLOTH_HATS = ['kerchief', 'headband'];
 
 // The two heroes there were before the customiser, as choices: a new game starts from one of them, and saves from
 // before it are given the one they had.
@@ -124,15 +122,15 @@ export function heroParts(saved) {
   return out;
 }
 
-// Big or tall hair is cut down to a plain crop under a helmet or a hood, which would otherwise sit on top of it.
+// Big or tall hair is cut down to a plain crop under a helmet, which would otherwise sit on top of it.
 const UNDER_HAT = { bun: 'short', spiky: 'short', mohawk: 'short', afro: 'curly' };
 // The diving and swimming poses (js/world/underwater.js) draw four hair shapes; each style is drawn as the nearest.
-const DIVE_HAIR = { ponytail: 'long', pigtails: 'braids', bald: 'bald', long: 'long', braids: 'braids' };
+const DIVE_HAIR = { ponytail: 'long', pigtails: 'braids', long: 'long', braids: 'braids' };
 
 // The look drawCharacter draws, from the choices: villagers' looks have the same fields, less the player's own.
 export function heroLook(parts) {
   const p = heroParts(parts);
-  const hatted = ['horned', 'helmet', 'hood'].includes(p.headwear);
+  const hatted = ['horned', 'helmet'].includes(p.headwear);
   const style = (hatted && UNDER_HAT[p.hairStyle]) || p.hairStyle;
   const cloth = CLOTH_HATS.includes(p.headwear) ? p.hat : null;
   return {
@@ -148,7 +146,6 @@ export function heroLook(parts) {
     eyes: p.eyes,
     eyeColour: p.eyeColour,
     helmet: p.headwear === 'horned' ? 'horned' : p.headwear === 'helmet' ? 'plain' : undefined,
-    hood: p.headwear === 'hood' ? cloth : undefined,
     kerchief: p.headwear === 'kerchief' ? cloth : undefined,
     headband: p.headwear === 'headband' ? cloth : undefined,
     tunic: p.tunic,

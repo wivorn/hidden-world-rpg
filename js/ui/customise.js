@@ -103,7 +103,7 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
       const move = { ArrowUp: -1, ArrowDown: 1 }[e.key];
       if (by) step(k, by);
       else if (move) {
-        const all = [...rows.children].filter((r) => !r.hidden);
+        const all = [...rows.children].filter((r) => !r.inert);
         const next = all[all.indexOf(row) + move];
         (next?.querySelector('button:not([tabindex="-1"])') || next)?.focus();
       } else return;
@@ -120,8 +120,12 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
         for (const sw of value.children) sw.classList.toggle('on', sw.dataset.colour === cz.parts[k]);
         value.setAttribute('aria-label', `colour ${HERO_COLOURS[k].indexOf(cz.parts[k]) + 1}`);
       } else value.textContent = HERO_PARTS[k][cz.parts[k]].toUpperCase();
-      // a hat colour only for a hat made of cloth
-      if (k === 'hat') row.hidden = !CLOTH_HATS.includes(cz.parts.headwear);
+      // a hat colour only for a hat made of cloth; the row stays where it is (dimmed, out of reach) so nothing moves
+      if (k === 'hat') {
+        const off = !CLOTH_HATS.includes(cz.parts.headwear);
+        row.inert = off;
+        row.classList.toggle('off', off);
+      }
     }
   }
 

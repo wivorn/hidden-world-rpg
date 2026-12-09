@@ -25,7 +25,7 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
   expect(chosen).toMatchObject({
     sex: 'female',
     hairStyle: 'bun',
-    headwear: 'hood',
+    headwear: 'kerchief',
     build: 'broad',
   });
   // BACK keeps the look and the name
@@ -103,4 +103,19 @@ test('the mirror at home changes the look, keeping the backpack on; CANCEL puts 
   await page.keyboard.press('Escape');
   await expect(page.locator('#mirror')).toBeHidden();
   expect(await game.run(() => player.look.parts)).toEqual({ ...first, hairStyle: 'long' });
+});
+
+test('nothing moves as the choices change: the hat colour row stays, dimmed, without a cloth hat', async ({
+  game,
+  page,
+}) => {
+  await game.open();
+  await game.press(page.locator('#start-next'));
+  const at = () => row(page, '#start', 'pants').boundingBox();
+  const before = await at();
+  await expect(row(page, '#start', 'hat')).toHaveClass(/off/);
+  // none, horned helmet, helmet, kerchief
+  for (let i = 0; i < 3; i++) await game.press(next(page, '#start', 'headwear'));
+  await expect(row(page, '#start', 'hat')).not.toHaveClass(/off/);
+  expect(await at()).toEqual(before);
 });

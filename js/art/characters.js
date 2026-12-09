@@ -533,26 +533,6 @@ function drawHeadband(g, c, dir, b, lx) {
     );
 }
 
-// A hood over the hair, the face showing through its opening.
-function drawHood(g, c, dir, b, lx) {
-  const d = shade(c, -0.25);
-  rect(g, 5 + lx, 1 + b, 6, 1, c);
-  if (dir === 'down') {
-    rect(g, 4, 2 + b, 8, 2, c);
-    rect(g, 3, 3 + b, 2, 7, c);
-    rect(g, 11, 3 + b, 2, 7, c);
-    rect(g, 12, 3 + b, 1, 7, d);
-  } else if (dir === 'up') {
-    rect(g, 4, 2 + b, 8, 8, c);
-    rect(g, 3, 3 + b, 10, 7, c);
-    rect(g, 12, 3 + b, 1, 7, d);
-  } else {
-    rect(g, 4 + lx, 2 + b, 7, 2, c);
-    rect(g, 3 + lx, 3 + b, 5, 7, c);
-    rect(g, 3 + lx, 3 + b, 1, 7, d);
-  }
-}
-
 // `carry` raises both arms overhead with the hands at row 1, to hold something above the head.
 // `run` swaps in running frames: 1 and 3 are long strides, 0 and 2 are airborne between them.
 // A `coat` (see OUTFITS) goes on over the tunic: its colours, a trim at the collar and hem, and maybe scales.
@@ -716,7 +696,6 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       if (dir === 'up') rect(g, 7, 4 + b, 2, 2, shade(look.kerchief, -0.2));
     }
     if (look.headband) drawHeadband(g, look.headband, dir, b, 0);
-    if (look.hood) drawHood(g, look.hood, dir, b, 0);
     if (helmet) {
       rect(g, 5, 1 + b, 6, 1, METAL);
       rect(g, 4, 2 + b, 8, 3, METAL);
@@ -836,7 +815,6 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 3 + lx, 4 + b, 2, 2, shade(look.kerchief, -0.2));
   }
   if (look.headband) drawHeadband(g, look.headband, dir, b, lx);
-  if (look.hood) drawHood(g, look.hood, dir, b, lx);
   if (helmet) {
     rect(g, 5 + lx, 1 + b, 6, 1, METAL);
     rect(g, 4 + lx, 2 + b, 8, 3, METAL);
