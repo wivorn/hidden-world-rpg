@@ -28,14 +28,7 @@ function update(dt) {
   if (state.momNagT > 0) state.momNagT -= dt;
   if (state.fade) updateFade(dt);
   if (started && (state.hop || state.sail || state.flight || state.fade)) updateStamina(dt, false, false);
-  if (state.hop) updateHop(dt);
-  else if (state.plunder) player.anim = player.frame = 0;
-  else if (state.sail) updateSail(dt);
-  else if (state.flight) updateFlight(dt);
-  else if (state.fade) player.anim = player.frame = 0;
-  else if (deep.on) updateDeep(dt);
-  else if (player.seat) updateSeat(dt);
-  else updatePlayer(dt);
+  updatePlayerMode(dt);
   for (const n of npcs) updateNpc(n, dt);
   updateEggs(dt);
   for (const o of objects) if (o.shakeT > 0) o.shakeT -= dt;

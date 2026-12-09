@@ -594,63 +594,8 @@ function render() {
     playerBubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
   }
 
-  if (deep.on) {
-    setPrompt(deepPrompt());
-  } else if (player.seat) {
-    setPrompt(seatPrompt());
-  } else if (state.flight && state.flight.mode === 'fly' && sky.shift) {
-    setPrompt(sky.shift.up ? 'Climbing up through the clouds...' : 'Dropping down through the clouds...');
-  } else if (state.flight && state.flight.mode === 'fly') {
-    const space = aloft()
-      ? skySpacePrompt()
-      : pirateFlightPrompt()
-        ? pirateFlightPrompt()
-        : wreckBelow()
-          ? 'SPACE  Jump off and dive for the wreck'
-          : swoopable(state.flight)
-            ? `SPACE  ${swoopLabel(state.flight)}`
-            : landingSpot()
-              ? 'SPACE  Land'
-              : overWater(state.flight)
-                ? 'SPACE  Splash dive'
-                : 'Find open ground to land';
-    const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
-    const egg = (state.carried && !overCrater() ? '  ·  Fly over the volcano to drop the egg in' : '') + up;
-    const breath =
-      state.BREATH === 'lightning'
-        ? state.flight.charge == null
-          ? 'F  Beam (hold to charge)'
-          : state.flight.charge < 1
-            ? 'Charging...   ·   Let go of F to strike'
-            : 'Full charge! Let go of F for a storm'
-        : state.flight.charge == null
-          ? 'F  Beam (hold to charge)'
-          : state.flight.charge < 1
-            ? 'Charging...   ·   Let go of F to fire'
-            : 'Full charge! Let go of F for a beam';
-    setPrompt(
-      `${overCrater() ? 'SPACE  Drop the egg into the volcano' : space}  ·  ${breath}  ·  R  Loop  ·  SHIFT  Boost${egg}`,
-    );
-  } else if (player.downT > 0) {
-    setPrompt("Bitten! You can't move until the venom wears off...");
-  } else if (state.plunder) {
-    setPrompt(plunderPrompt());
-  } else if (state.sail && player.fishing) {
-    setPrompt(toolHint());
-  } else if (state.sail) {
-    const shore =
-      [shipSpaceHint(), diveAct() && `U  ${diveAct()[0]}`].filter(Boolean).join('   ·   ') ||
-      'Sail close to land to go ashore';
-    const rod = toolHint();
-    const fish =
-      !rod && state.follower && state.follower.stage < GROWN && has('rod')
-        ? `   ·   Stop the ship and fish to feed ${state.follower.name}`
-        : '';
-    setPrompt(`${shore}   ·   SHIFT  Full sail${bellHint()}${rod ? `   ·   ${rod}` : ''}${fish}`);
-  } else {
-    // everything else nearby, in INTERACTIONS (js/interactions.js)
-    setPrompt(interactionPrompt());
-  }
+  // what the player's mode says, or on foot what's nearby (js/player/modes.js)
+  setPrompt(modePrompt());
 
   if (state.fade) {
     // a long fade (sleeping) stays black for a while in the middle

@@ -324,26 +324,9 @@ function interact() {
   return false;
 }
 
+// SPACE: nothing during a hop, a fade or a bite; otherwise whatever the player's mode does (js/player/modes.js), on
+// foot the first thing in INTERACTIONS.
 function action() {
   if (state.hop || state.fade || player.downT > 0) return;
-  if (deep.on) return deepAct();
-  if (state.flight) {
-    if (state.flight.mode !== 'fly' || sky.shift) return;
-    if (aloft()) {
-      if (nearSkyEgg()) scoopSkyEgg(nearSkyEgg());
-      return;
-    }
-    if (pirateFlightAct()) return;
-    if (wreckBelow()) leapOff();
-    else if (overCrater()) dropInCrater();
-    else if (swoopable(state.flight)) splashDive();
-    else if (landingSpot()) land();
-    else splashDive();
-    return;
-  }
-  if (player.seat) standUp();
-  else if (state.plunder) plunderAct();
-  else if (state.sail) shipAct();
-  // everything else nearby, in INTERACTIONS (js/interactions.js); with nothing there, talk, pet a sheep or jump
-  else if (!interact() && !talk() && !petSheep()) jump();
+  playerMode().act();
 }
