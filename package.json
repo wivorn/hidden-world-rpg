@@ -8,12 +8,13 @@
     "dev": "vite",
     "start": "node server.mjs",
     "eval:npc": "node eval/npc-dialogue.mjs",
-    "test": "eslint . && node --test test/*.test.mjs",
+    "test": "eslint . && prettier --check . && node --test test/*.test.mjs",
     "test:e2e": "playwright test",
     "test:art:update": "playwright test test/e2e/art.spec.mjs --project desktop-chrome --update-snapshots",
     "typecheck": "tsc -p jsconfig.json",
     "typecheck:baseline": "node test/typecheck.test.mjs --write-baseline",
     "lint": "eslint .",
+    "format": "prettier --write .",
     "predeploy": "if gcloud meta list-files-for-upload | grep -Eq '(^|/)\\.env$'; then echo 'Stopped: .env would be uploaded. Check .gcloudignore.' >&2; exit 1; fi",
     "deploy": "gcloud run deploy numina --source . --project gen-lang-client-0668138382 --region us-central1 --allow-unauthenticated --max-instances 1 --update-env-vars BUILD_SHA=$(git rev-parse --short HEAD) --set-secrets GEMINI_API_KEY=gemini-api-key:latest,DIALOGUE_KEY=dialogue-key:latest",
     "deploy:hosting": "firebase deploy --only hosting"
@@ -23,6 +24,7 @@
     "@playwright/test": "^1.65.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "prettier": "3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

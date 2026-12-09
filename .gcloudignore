@@ -30,3 +30,7 @@ playwright-report/
 jsconfig.json
 js/globals.d.ts
 eslint.config.mjs
+
+# Formatting
+.prettierrc.json
+.prettierignore

@@ -60,6 +60,8 @@ Every later phase moves code around, so first make breakage show up in seconds, 
 - [x] **Lint.** ESLint (`eslint.config.mjs`), run first by `npm test`. Set up for scripts sharing one global scope:
   undefined and unused top-level names are left to the type check and the name-clash test. Its first run found a dead
   `else if` in the prompt chain and three unused variables, now removed. [PR#7](production-readiness.md#7-linting-and-formatting)
+- [x] **Format.** Prettier (`.prettierrc.json`: 120 columns, single quotes) over all the code, checked by `npm test`;
+  `npm run format` formats. Markdown, the lockfile and generated files are left alone (`.prettierignore`). [PR#7](production-readiness.md#7-linting-and-formatting)
 - [x] **Debug overlay.** With `?dev`, the backquote key (or `dev.overlay()`) draws collision boxes, reaches (green when in
   reach), the room's bounds and the player's standing point, with frame time and position in a corner. [EN#4](engineering.md#4-debug-overlays-under-dev)
 - [x] **Art gallery and art test.** `?gallery` shows every sprite the game builds (about 3,900 pictures: characters in
@@ -107,8 +109,6 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **ES modules.** Convert to modules and rename each file to `.ts` as it converts. [PR#8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)
 - [ ] **Vite build.** Hashed bundles, so a deploy can't mix old and new scripts in a player's cache. [PR#3](production-readiness.md#3-deploys-can-break-running-games), [PR#8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)
 - [ ] **Offline play.** A service worker with a versioned cache. It comes after hashed bundles so it caches one consistent build. [PR#4](production-readiness.md#4-the-game-doesnt-work-offline)
-- [ ] **Format.** Prettier, as files move to `.ts`: they're rewritten then anyway. Run now, it would rewrap about 4,750
-  lines of the hand-formatted scripts for no other change. [PR#7](production-readiness.md#7-linting-and-formatting)
 - [ ] **Retire the name-clash test.** Once modules make it unnecessary (the type check alone misses a duplicate `function`). [PR#6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)
 
 ## Phase 6: art quality (parallel track, from Phase 2 on)

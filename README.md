@@ -153,7 +153,8 @@ direction and pose, every sprite and animation frame, the ground round each plac
 ## Tests
 
 ```sh
-npm test                                    # Node tests: Mom's dialogue server, name clashes, the type check
+npm test                                    # lint, format check, Node tests: Mom's server, name clashes, type check
+npm run format                              # format the code with Prettier
 npx playwright install chromium webkit      # once, for the browser tests
 npm run test:e2e                            # the game itself, in Chromium and iPhone WebKit, and the art
 npm run test:art:update                     # after changing the art on purpose: record the new pictures

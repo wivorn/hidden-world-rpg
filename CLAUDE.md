@@ -24,7 +24,7 @@ game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
 
 ## Tests
 
-`npm test` runs ESLint (`eslint.config.mjs`), then the Node tests (`test/*.test.mjs`), including the type check (`jsconfig.json`): it fails on any type-check
+`npm test` runs ESLint (`eslint.config.mjs`) and the Prettier check (run `npm run format` to format), then the Node tests (`test/*.test.mjs`), including the type check (`jsconfig.json`): it fails on any type-check
 problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a false alarm add a JSDoc type
 (`/** @type {HTMLInputElement} */`); never add to the baseline by hand. After fixing known ones, run
 `npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
