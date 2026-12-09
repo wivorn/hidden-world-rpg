@@ -546,7 +546,7 @@ function sleep() {
       clock = 0.27;
       setWeather('clear', true);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
-      if (!hut) serveMorningStew();
+      emitEvent('morning', { atHome: !hut });
       setTimeout(() => {
         if (!hut)
           npcSay(

@@ -109,7 +109,7 @@ const dev = {
   nextDay() {
     advanceClock(1 - clock + 0.27);
     setWeather('clear', true);
-    serveMorningStew();
+    emitEvent('morning', { atHome: true });
     return `Day ${dayCount}, morning`;
   },
 
@@ -138,7 +138,7 @@ const dev = {
     }
     clearSave();
     beginGame();
-    serveBreakfast();
+    emitEvent('newGame');
     return dev.skip(point);
   },
 

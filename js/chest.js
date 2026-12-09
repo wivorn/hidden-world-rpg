@@ -227,3 +227,15 @@ chestEl.addEventListener('keydown', (e) => {
 chestEl.addEventListener('pointerdown', (e) => {
   if (e.target === chestEl) toggleChest(false);
 });
+
+defineFeature({
+  id: 'chest',
+  save: () => ({ home: { ...chestStore }, hermit: { ...hermitStore }, slots: saveChestSlots() }),
+  load(saved) {
+    if (!saved) return;
+    Object.assign(chestStore, saved.home);
+    for (const id of Object.keys(hermitStore)) delete hermitStore[id];
+    Object.assign(hermitStore, saved.hermit);
+    restoreChestSlots(saved.slots);
+  },
+});

@@ -207,3 +207,13 @@ function drawStewPot(cx, cy) {
   px(ctx, sx - 2 + bub * 2, sy - 3, '#c8823a');
   rect(ctx, sx - 6, sy - 2, 12, 1, '#1c1c20');
 }
+
+defineFeature({
+  id: 'stew',
+  update: updateStew,
+  worldItems: stewItems,
+  on: {
+    newGame: serveBreakfast,
+    morning: ({ atHome }) => atHome && serveMorningStew(),
+  },
+});

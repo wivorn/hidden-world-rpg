@@ -157,9 +157,6 @@ function snapshot() {
     coins,
     upgrades: { ...upgrades },
     fishLog,
-    chest: { ...chestStore },
-    hermitChest: { ...hermitStore },
-    chestSlots: saveChestSlots(),
     archery: { stage: archery.stage, active: archery.active, intro: archery.intro },
     ruin: { solved: ruin.solved },
     dunes: saveDunes(),
@@ -174,6 +171,7 @@ function snapshot() {
     roost: saveRoost(),
     nursery: saveNursery(),
     farm: savePlots(),
+    features: saveFeatures(),
   };
 }
 
@@ -284,6 +282,7 @@ function restore(s) {
   }
   restoreSkerryPapers();
   restoreTrade(s);
+  loadFeatures(s.features);
   Object.assign(flame, s.torch);
   player.stamina = s.stamina ?? 1;
   restoreOutfit(s);
@@ -320,12 +319,6 @@ function restoreTrade(s) {
   const { lure, ...kept } = s.upgrades || {};
   Object.assign(upgrades, kept, { tools: { ...kept.tools } });
   if (lure) bag.goldenLure = (bag.goldenLure || 0) + 10;
-  Object.assign(chestStore, s.chest);
-  if (s.hermitChest) {
-    for (const id of Object.keys(hermitStore)) delete hermitStore[id];
-    Object.assign(hermitStore, s.hermitChest);
-  }
-  restoreChestSlots(s.chestSlots);
   if (s.fishLog) {
     Object.assign(fishLog.caught, s.fishLog.caught);
     Object.assign(fishLog.told, s.fishLog.told);

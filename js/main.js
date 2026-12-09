@@ -4600,7 +4600,7 @@ function update(dt) {
   if (started) updateClock(dt);
   updateWeather(dt);
   updateCooking(dt);
-  updateStew(dt);
+  updateFeatures(dt);
   updateJournal(dt);
   updateSea(dt);
   updatePirates(dt);
@@ -5155,7 +5155,7 @@ function drawWorld(cx, cy) {
       henItems,
       wildItems(cx, cy),
       cropItems(cx, cy),
-      stewItems(cx, cy),
+      featureWorldItems(cx, cy),
     )
     .sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
   for (const it of list) {
@@ -6201,7 +6201,7 @@ startForm.addEventListener('submit', (e) => {
   }
   clearSave();
   beginGame();
-  serveBreakfast();
+  emitEvent('newGame');
   window.trackEvent?.('game_start', { mode: 'new', hero: look });
   setTimeout(() => {
     npcSay(mom, 'Good morning, {name}! Are you ready for a new adventure today?');

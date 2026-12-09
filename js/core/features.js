@@ -1,0 +1,61 @@
+// Features: each part of the game registers itself once with defineFeature, and the game's loop, drawing and saving
+// call it through the hooks it gives, instead of every part being wired into main.js and save.js by hand. And the
+// event bus, which features use to hear about things without the code that does them knowing they exist. Loaded
+// first, so any script can register as it loads.
+//
+//   defineFeature({
+//     id: 'stew',                          // unique, and its key in the save
+//     update(dt) {},                       // every frame, features in the order they're defined (load order)
+//     worldItems(cx, cy) { return []; },   // things to draw in the world, sorted by y with everything else
+//     save() { return data; },             // what to keep in the save
+//     load(data) {},                       // given back on Continue; undefined if the save has none
+//     on: { morning({ atHome }) {} },      // events it listens for (see the list below)
+//   });
+
+/** @typedef {{ id: string, update?: (dt: number) => void, worldItems?: (cx: number, cy: number) => any[],
+ *   save?: () => any, load?: (data: any) => void, on?: Record<string, (detail?: any) => void> }} Feature */
+
+/** @type {Feature[]} */
+const FEATURES = [];
+
+/** @param {Feature} f */
+function defineFeature(f) {
+  if (FEATURES.some((g) => g.id === f.id)) throw new Error(`The feature "${f.id}" is defined twice`);
+  FEATURES.push(f);
+  for (const [name, fn] of Object.entries(f.on || {})) onEvent(name, fn);
+  return f;
+}
+
+function updateFeatures(dt) {
+  for (const f of FEATURES) f.update?.(dt);
+}
+
+function featureWorldItems(cx, cy) {
+  return FEATURES.flatMap((f) => f.worldItems?.(cx, cy) || []);
+}
+
+// Each feature's save data, by its id, for the save file.
+function saveFeatures() {
+  return Object.fromEntries(FEATURES.filter((f) => f.save).map((f) => [f.id, f.save()]));
+}
+
+function loadFeatures(saved = {}) {
+  for (const f of FEATURES) f.load?.(saved[f.id]);
+}
+
+// ---------- events ----------
+
+// The events, who sends them, and what they carry:
+//   newGame   a new game has started, at home in the morning                     the start screen, dev.start
+//   morning   { atHome }: woken after a night's sleep, at home or the hermit's     sleep(), dev.nextDay
+const EVENT_LISTENERS = new Map();
+
+function onEvent(name, fn) {
+  if (!EVENT_LISTENERS.has(name)) EVENT_LISTENERS.set(name, []);
+  EVENT_LISTENERS.get(name).push(fn);
+}
+
+// Tells every listener, in the order they started listening.
+function emitEvent(name, detail) {
+  for (const fn of EVENT_LISTENERS.get(name) || []) fn(detail);
+}

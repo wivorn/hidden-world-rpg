@@ -50,3 +50,33 @@ test('the chest takes a whole stack from the backpack and gives it back', async 
   await expect(page.locator('#chest-bag button[data-item="wood"]')).toContainText('5');
   expect(await game.run(() => ({ bag: bag.wood, chest: chestStore.wood || 0 }))).toEqual({ bag: 5, chest: 0 });
 });
+
+test('what is in the chest is still there after saving and continuing', async ({ game, page }) => {
+  await game.at('leftHome');
+  await game.run(() => {
+    chestStore.wood = 5;
+    hermitStore.rope = 2;
+    syncChest(CHESTS[0]);
+    saveGame();
+  });
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !fade);
+  expect(
+    await game.run(() => ({ wood: chestStore.wood, rope: hermitStore.rope, slot: CHESTS[0].slots.includes('wood') })),
+  ).toEqual({ wood: 5, rope: 2, slot: true });
+});
+
+test('a night in bed at home brings stew to the table in the morning', async ({ game, page }) => {
+  await game.at('leftHome');
+  await game.run(() => {
+    dev.time(22);
+    dev.tp('room:home');
+    const bed = objects.find((o) => o.key === 'bed' && inRoom(ROOMS.home, o));
+    Object.assign(player, standSpotNear(player, bed.x, bed.y + 8));
+  });
+  expect(await game.run(() => ({ day: dayCount, stew: stats.stewOnTable }))).toEqual({ day: 1, stew: 0 });
+  await expect.poll(() => game.run(() => promptText)).toContain('Sleep until morning');
+  await page.keyboard.press('Space');
+  await expect.poll(() => game.run(() => ({ day: dayCount, stew: stats.stewOnTable }))).toEqual({ day: 2, stew: 1 });
+});
