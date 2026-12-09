@@ -46,8 +46,16 @@ const FUSED_FROM = Object.fromEntries(Object.entries(BREATH_FUSIONS).map(([k, v]
 const fusedBreath = ([a, b]) => BREATH_FUSIONS[[a, b].sort().join('+')] || null;
 // Breath colours bred dragons get for each element: a hue range round the wheel, and how strong the colour is.
 const BREATH_HUES = {
-  fire: [345, 45], sonic: [70, 165], frost: [180, 240], plasma: [255, 320], lightning: [190, 215], water: [195, 220],
-  rainbow: [0, 359], steam: [190, 215], thunder: [42, 58], moonbeam: [215, 255],
+  fire: [345, 45],
+  sonic: [70, 165],
+  frost: [180, 240],
+  plasma: [255, 320],
+  lightning: [190, 215],
+  water: [195, 220],
+  rainbow: [0, 359],
+  steam: [190, 215],
+  thunder: [42, 58],
+  moonbeam: [215, 255],
 };
 // The saturation and lightness of a breath's main colour, for the breaths paler than a vivid 0.9 and 0.58.
 const BREATH_TONE = { steam: [0.2, 0.8], moonbeam: [0.45, 0.74], rainbow: [0.8, 0.76] };
@@ -62,14 +70,23 @@ function hueElement(hex) {
   return h < 60 || h >= 330 ? 'fire' : h < 170 ? 'sonic' : h < 245 ? 'frost' : 'plasma';
 }
 
-const nearestAllele = (gene, v) => Object.keys(SHAPE_GENES[gene]).filter((k) => k !== 'part')
-  .reduce((best, k) => (Math.abs(SHAPE_GENES[gene][k] - v) < Math.abs(SHAPE_GENES[gene][best] - v) ? k : best), 'mid');
+const nearestAllele = (gene, v) =>
+  Object.keys(SHAPE_GENES[gene])
+    .filter((k) => k !== 'part')
+    .reduce(
+      (best, k) => (Math.abs(SHAPE_GENES[gene][k] - v) < Math.abs(SHAPE_GENES[gene][best] - v) ? k : best),
+      'mid',
+    );
 
 // The alleles a kind shows, read from how it looks: for the wild kinds, and bred ones from older saves.
 function shownFromLooks(id, pal) {
   const look = pal.look || {};
   const out = {
-    horns: look.horns || 'fins', spines: look.spines || 'none', tail: look.tail || 'fins', marks: look.marks || 'none', tips: look.tips ? 'tips' : 'plain',
+    horns: look.horns || 'fins',
+    spines: look.spines || 'none',
+    tail: look.tail || 'fins',
+    marks: look.marks || 'none',
+    tips: look.tips ? 'tips' : 'plain',
     breath: ELEMENT_OF[id] || hueElement(pal.breath[0]),
   };
   for (const [gene, g] of Object.entries(SHAPE_GENES)) out[gene] = nearestAllele(gene, pal.shape?.[g.part] ?? 1);
@@ -86,22 +103,30 @@ function genesOf(id) {
   return Object.fromEntries(Object.keys(GENES).map((gene) => [gene, [shown[gene], carries[gene] || shown[gene]]]));
 }
 
-const traitsOf = (genes) => Object.fromEntries(Object.entries(genes).map(([gene, pair]) => [gene, shownTrait(gene, pair)]));
+const traitsOf = (genes) =>
+  Object.fromEntries(Object.entries(genes).map(([gene, pair]) => [gene, shownTrait(gene, pair)]));
 // How many genes hold a copy the dragon doesn't show.
-const hiddenCount = (genes) => Object.entries(genes)
-  .filter(([gene, pair]) => shownTrait(gene, pair) === shownAllele(gene, pair) && hiddenAllele(gene, pair) !== shownAllele(gene, pair)).length;
+const hiddenCount = (genes) =>
+  Object.entries(genes).filter(
+    ([gene, pair]) =>
+      shownTrait(gene, pair) === shownAllele(gene, pair) && hiddenAllele(gene, pair) !== shownAllele(gene, pair),
+  ).length;
 
 // One copy of each gene from each parent, picked at random, now and then changed into another.
 function inheritGenes(g1, g2, r) {
-  const pass = (gene, pair) => (r() < MUTATION ? GENES[gene][Math.floor(r() * GENES[gene].length)] : pair[r() < 0.5 ? 0 : 1]);
+  const pass = (gene, pair) =>
+    r() < MUTATION ? GENES[gene][Math.floor(r() * GENES[gene].length)] : pair[r() < 0.5 ? 0 : 1];
   return Object.fromEntries(Object.keys(GENES).map((gene) => [gene, [pass(gene, g1[gene]), pass(gene, g2[gene])]]));
 }
 
 // The look and build drawDragon wants for the alleles shown.
 function bodyOf(traits) {
   const look = {
-    horns: traits.horns, spines: traits.spines === 'none' ? undefined : traits.spines, tail: traits.tail,
-    marks: traits.marks === 'none' ? undefined : traits.marks, tips: traits.tips === 'tips',
+    horns: traits.horns,
+    spines: traits.spines === 'none' ? undefined : traits.spines,
+    tail: traits.tail,
+    marks: traits.marks === 'none' ? undefined : traits.marks,
+    tips: traits.tips === 'tips',
   };
   const shape = {};
   for (const [gene, g] of Object.entries(SHAPE_GENES)) if (traits[gene] !== 'mid') shape[g.part] = g[traits[gene]];
@@ -112,7 +137,7 @@ function bodyOf(traits) {
 function breathHue(element, parents, r) {
   const [lo, hi] = BREATH_HUES[element];
   const span = (hi - lo + 360) % 360;
-  const inRange = (h) => (((h - lo + 360) % 360) <= span);
+  const inRange = (h) => (h - lo + 360) % 360 <= span;
   const same = parents.filter((p) => inRange(hslOf(p.breath[0]).h));
   if (same.length && r() < 0.7) {
     const h = hslOf(same[Math.floor(r() * same.length)].breath[0]).h + (r() - 0.5) * 30;
@@ -136,7 +161,8 @@ function traitOrigin(id, gene) {
   if (showing.length === 2 && showing[0] !== showing[1]) return { kind: 'both' };
   if (showing.length) return { kind: 'parent', from: showing[0] };
   // each copy came from the parent in its place
-  if (gene === 'breath' && FUSED_FROM[allele] && parents.length === 2) return { kind: 'fusion', parts: genesOf(id).breath, from: parents };
+  if (gene === 'breath' && FUSED_FROM[allele] && parents.length === 2)
+    return { kind: 'fusion', parts: genesOf(id).breath, from: parents };
   const grand = parents.flatMap(parentIdsOf).filter((g) => DRAGON_SPECIES[g] && traitsOf(genesOf(g))[gene] === allele);
   if (grand.length) return { kind: 'throwback', from: grand[0] };
   const carrier = parents.find((p) => genesOf(p)[gene].includes(allele));

@@ -7,22 +7,27 @@
 const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
-  woolCloak: { name: 'Traveller\'s cloak', worn: true, outfit: true },
+  woolCloak: { name: "Traveller's cloak", worn: true, outfit: true },
   veilCloak: { name: 'Invisible cloak', worn: true, outfit: true },
   backpack: { name: 'Backpack', worn: true },
   boots: { name: 'Pair of leather boots', worn: true, plural: 'pairs of leather boots' },
   toolBelt: { name: 'Tool belt', worn: true, slots: 4 },
   satchel: { name: 'Travel satchel', worn: true, slots: 2 },
-  pouch: { name: 'Hunter\'s pouch', worn: true, slots: 2, plural: 'hunter\'s pouches' },
+  pouch: { name: "Hunter's pouch", worn: true, slots: 2, plural: "hunter's pouches" },
   haversack: { name: 'Woollen haversack', worn: true, slots: 2 },
   pocketVest: { name: 'Pocket vest', worn: true, slots: 2 },
   kitbag: { name: 'Kit bag', worn: true, slots: 2 },
   harvestBasket: { name: 'Harvest basket', worn: true, slots: 2 },
-  framePack: { name: 'Explorer\'s frame pack', worn: true, slots: 4 },
+  framePack: { name: "Explorer's frame pack", worn: true, slots: 4 },
   map: { name: 'Map', worn: true },
   mapPiece: { name: 'Map piece', worn: true, stack: true, plural: 'map pieces' },
-  runeNote: { name: 'Sailor\'s note', worn: true },
-  axe: { get name() { return toolName('axe'); }, tool: true },
+  runeNote: { name: "Sailor's note", worn: true },
+  axe: {
+    get name() {
+      return toolName('axe');
+    },
+    tool: true,
+  },
   wood: { name: 'Wood', stack: true },
   apple: { name: 'Apple', stack: true, plural: 'apples' },
   pear: { name: 'Pear', stack: true, plural: 'pears' },
@@ -38,7 +43,12 @@ const ITEMS = {
   stone: { name: 'Stone', stack: true, plural: 'stones' },
   iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes' },
   wool: { name: 'Wool', stack: true },
-  bow: { get name() { return bowTier().name; }, tool: true },
+  bow: {
+    get name() {
+      return bowTier().name;
+    },
+    tool: true,
+  },
   shield: { name: 'Shield', tool: true },
   rod: { name: 'Fishing rod', tool: true },
   fishLog: { name: 'Fish log', worn: true },
@@ -63,7 +73,12 @@ const ITEMS = {
   spinner: { name: 'Silver spinner', stack: true, worn: true, plural: 'silver spinners' },
   glowLure: { name: 'Glow lure', stack: true, worn: true, plural: 'glow lures' },
   goldenLure: { name: 'Golden lure', stack: true, worn: true, plural: 'golden lures' },
-  pickaxe: { get name() { return toolName('pickaxe'); }, tool: true },
+  pickaxe: {
+    get name() {
+      return toolName('pickaxe');
+    },
+    tool: true,
+  },
   iron: { name: 'Iron', stack: true },
   lightningRod: { name: 'Lightning rod', stack: true, plural: 'lightning rods' },
   gold: { name: 'Gold nugget', stack: true, plural: 'gold nuggets' },
@@ -97,7 +112,7 @@ const ITEMS = {
   creamPuff: { name: 'Cream puff', stack: true, plural: 'cream puffs' },
   meat: { name: 'Raw meat', stack: true },
   roast: { name: 'Roast meat', stack: true },
-  stew: { name: 'Mom\'s stew', stack: true, plural: 'bowls of stew' },
+  stew: { name: "Mom's stew", stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
   plank: { name: 'Plank', stack: true, plural: 'planks' },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
@@ -115,32 +130,80 @@ const ITEMS = {
 // comes before red so that "white fox cloak" doesn't stop at the "fox".
 const FURS = {
   arcticFox: {
-    pelt: 'arcticPelt', peltName: 'Arctic fox pelt', cloak: 'snowCloak', name: 'White fox cloak', words: 'white|arctic|snow\\w*', n: 2, price: 450, warm: true,
-    body: '#eef0f6', dark: '#b4bccc', trim: '#ffffff', mark: '#c8d0dc',
+    pelt: 'arcticPelt',
+    peltName: 'Arctic fox pelt',
+    cloak: 'snowCloak',
+    name: 'White fox cloak',
+    words: 'white|arctic|snow\\w*',
+    n: 2,
+    price: 450,
+    warm: true,
+    body: '#eef0f6',
+    dark: '#b4bccc',
+    trim: '#ffffff',
+    mark: '#c8d0dc',
     note: 'Arctic fox fur, white as snow. Warm enough for the frozen isle.',
-    where: 'Arctic foxes live on the frozen isle. You\'ll need to wrap up warm to hunt them!',
+    where: "Arctic foxes live on the frozen isle. You'll need to wrap up warm to hunt them!",
   },
   fox: {
-    pelt: 'foxPelt', peltName: 'Fox pelt', cloak: 'foxCloak', name: 'Red fox cloak', words: 'red|fox(es)?', n: 2, price: 280,
-    body: '#c8562a', dark: '#8a3418', trim: '#f4e6d0', mark: '#f4e6d0',
+    pelt: 'foxPelt',
+    peltName: 'Fox pelt',
+    cloak: 'foxCloak',
+    name: 'Red fox cloak',
+    words: 'red|fox(es)?',
+    n: 2,
+    price: 280,
+    body: '#c8562a',
+    dark: '#8a3418',
+    trim: '#f4e6d0',
+    mark: '#f4e6d0',
     note: 'Fox fur, red as autumn leaves. Grand to look at, though no match for the frozen isle.',
     where: 'Red foxes hunt mice in the snowy valley north of the village. Quick, mind. A bow helps.',
   },
   wolf: {
-    pelt: 'wolfPelt', peltName: 'Wolf pelt', cloak: 'wolfCloak', name: 'Wolf fur cloak', words: 'gr[ae]y|wol(f|ves)', n: 2, price: 400, warm: true,
-    body: '#7a8088', dark: '#4e545c', trim: '#d0d4da', mark: '#4e545c',
+    pelt: 'wolfPelt',
+    peltName: 'Wolf pelt',
+    cloak: 'wolfCloak',
+    name: 'Wolf fur cloak',
+    words: 'gr[ae]y|wol(f|ves)',
+    n: 2,
+    price: 400,
+    warm: true,
+    body: '#7a8088',
+    dark: '#4e545c',
+    trim: '#d0d4da',
+    mark: '#4e545c',
     note: 'Thick grey wolf fur. Warm enough for the frozen isle.',
-    where: 'Wolves come out at night, in the snowy valley and on the frozen isle. They run before you get close, so take a bow.',
+    where:
+      'Wolves come out at night, in the snowy valley and on the frozen isle. They run before you get close, so take a bow.',
   },
   badger: {
-    pelt: 'badgerPelt', peltName: 'Badger pelt', cloak: 'badgerCloak', name: 'Badger cloak', words: 'black|badgers?', n: 2, price: 260,
-    body: '#33302e', dark: '#1c1a19', trim: '#f0ece4', mark: '#f0ece4',
+    pelt: 'badgerPelt',
+    peltName: 'Badger pelt',
+    cloak: 'badgerCloak',
+    name: 'Badger cloak',
+    words: 'black|badgers?',
+    n: 2,
+    price: 260,
+    body: '#33302e',
+    dark: '#1c1a19',
+    trim: '#f0ece4',
+    mark: '#f0ece4',
     note: 'Black badger fur with a white stripe. Very smart. Not warm enough for the frozen isle.',
     where: 'Badgers snuffle about the western woods at night.',
   },
   rabbit: {
-    pelt: 'rabbitPelt', peltName: 'Rabbit pelt', cloak: 'rabbitCloak', name: 'Rabbit fur cloak', words: 'brown|tan|rabbits?|bunn(y|ies)', n: 3, price: 160,
-    body: '#b89870', dark: '#8a6e4e', trim: '#f2e8d6', mark: '#8a6e4e',
+    pelt: 'rabbitPelt',
+    peltName: 'Rabbit pelt',
+    cloak: 'rabbitCloak',
+    name: 'Rabbit fur cloak',
+    words: 'brown|tan|rabbits?|bunn(y|ies)',
+    n: 3,
+    price: 160,
+    body: '#b89870',
+    dark: '#8a6e4e',
+    trim: '#f2e8d6',
+    mark: '#8a6e4e',
     note: 'Soft light brown rabbit fur. Cosy, but no match for the frozen isle.',
     where: 'Rabbits hop about the meadows east of the village.',
   },
@@ -156,190 +219,415 @@ const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0, ottarSeen: 0, momAxe: 0, momBag: 0, craftTold: 0, chomped: 0, crocSeen: 0, gharialSeen: 0 };
+const stats = {
+  cooked: 0,
+  ate: 0,
+  ore: 0,
+  gold: 0,
+  sold: 0,
+  bought: 0,
+  fletched: 0,
+  caves: 0,
+  shots: 0,
+  hunted: 0,
+  rabbit: 0,
+  deer: 0,
+  boar: 0,
+  sealion: 0,
+  escaped: 0,
+  roasted: 0,
+  gored: 0,
+  sandCave: 0,
+  treasure: 0,
+  tinkered: 0,
+  hooked: 0,
+  swept: 0,
+  hawkTop: 0,
+  hawkAcross: 0,
+  summits: 0,
+  bitten: 0,
+  snake: 0,
+  lava: 0,
+  saddled: 0,
+  laid: 0,
+  flown: 0,
+  chiefEgg: 0,
+  hermitEgg: 0,
+  jacketAsked: 0,
+  pitched: 0,
+  torLanded: 0,
+  torSeen: 0,
+  torBuzz: 0,
+  torTouch: 0,
+  torRods: 0,
+  iceHoles: 0,
+  maelstrom: 0,
+  jetRides: 0,
+  skyRises: 0,
+  skyIsle: 0,
+  prisms: 0,
+  rainbow: 0,
+  tilled: 0,
+  planted: 0,
+  ripened: 0,
+  harvested: 0,
+  dives: 0,
+  pearls: 0,
+  shells: 0,
+  sunkChests: 0,
+  pirateSeen: 0,
+  pirates: 0,
+  sunkPirates: 0,
+  pirateWrecks: 0,
+  orcaFed: 0,
+  orcaRides: 0,
+  orcaSurfs: 0,
+  bellDives: 0,
+  trench: 0,
+  stewOnTable: 0,
+  stewDay: 0,
+  stews: 0,
+  ottarSeen: 0,
+  momAxe: 0,
+  momBag: 0,
+  craftTold: 0,
+  chomped: 0,
+  crocSeen: 0,
+  gharialSeen: 0,
+};
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
 const RECIPES = [
   // the carpenter reworks the bow you have into the bow of `tier`
   {
-    item: 'bow', tier: 1, maker: 'carpenter', words: /\b(long ?bows?|yew)\b/, time: 2.6, needs: { wood: 3, string: 1 },
+    item: 'bow',
+    tier: 1,
+    maker: 'carpenter',
+    words: /\b(long ?bows?|yew)\b/,
+    time: 2.6,
+    needs: { wood: 3, string: 1 },
     start: 'Three lengths of good wood and a fresh string. Hold still while I lengthen the limbs...',
-    done: 'A longbow! Draw it right back and it\'ll carry half as far again.',
+    done: "A longbow! Draw it right back and it'll carry half as far again.",
   },
   {
-    item: 'bow', tier: 2, maker: 'carpenter', words: /\b(horn ?bows?|recurve\w*|composite)\b/, time: 3, needs: { hide: 2, iron: 1, string: 1 },
+    item: 'bow',
+    tier: 2,
+    maker: 'carpenter',
+    words: /\b(horn ?bows?|recurve\w*|composite)\b/,
+    time: 3,
+    needs: { hide: 2, iron: 1, string: 1 },
     start: 'Hide for the glue, iron to cap the grip, and a new string. Now to curve the tips back...',
     done: 'A horn bow. Nothing on the island shoots farther.',
   },
   // what you could tinker yourself from planks and rope, he makes straight from the wood and string
   {
-    item: 'plank', count: 2, maker: 'carpenter', words: /\bplanks?\b/, time: 1.8, needs: { wood: 1 },
-    start: 'One log? I\'ll saw it down the middle and plane both halves...',
+    item: 'plank',
+    count: 2,
+    maker: 'carpenter',
+    words: /\bplanks?\b/,
+    time: 1.8,
+    needs: { wood: 1 },
+    start: "One log? I'll saw it down the middle and plane both halves...",
     done: 'Two planks, smooth as glass. No splinters, I promise.',
   },
   {
-    item: 'ladder', maker: 'carpenter', words: /\bladders?\b/, time: 2.4, needs: { wood: 1, string: 3 },
+    item: 'ladder',
+    maker: 'carpenter',
+    words: /\bladders?\b/,
+    time: 2.4,
+    needs: { wood: 1, string: 3 },
     start: 'Two rails from the log, and the string twisted into rope to lash the rungs...',
     done: 'A good stout ladder. Lean it on a low cliff and up you go, or lay it over a stream.',
   },
   {
-    item: 'bridge', maker: 'carpenter', words: /\bbridges?\b/, time: 2.8, needs: { wood: 2, string: 3 },
+    item: 'bridge',
+    maker: 'carpenter',
+    words: /\bbridges?\b/,
+    time: 2.8,
+    needs: { wood: 2, string: 3 },
     start: 'Boards for the walkway, rope to tie them together. Mind your toes...',
-    done: 'There\'s your bridge kit. Lay it over a stream or a narrow channel.',
+    done: "There's your bridge kit. Lay it over a stream or a narrow channel.",
   },
   {
-    item: 'axe', maker: 'smith', words: /(?<!pick[ -]?)\b(axes?|hatchet)\b/, time: 1.8,
+    item: 'axe',
+    maker: 'smith',
+    words: /(?<!pick[ -]?)\b(axes?|hatchet)\b/,
+    time: 1.8,
     start: 'An axe? Give me a moment...',
     done: 'There you go! Mind the edge, {lad}.',
   },
   {
-    item: 'bow', maker: 'smith', words: /\bbows?\b/, time: 2, needs: { wood: 1, string: 1 },
+    item: 'bow',
+    maker: 'smith',
+    words: /\bbows?\b/,
+    time: 2,
+    needs: { wood: 1, string: 1 },
     done: 'A fine bow! The archer will be jealous.',
   },
   {
-    item: 'pickaxe', maker: 'smith', words: /\b(pick[ -]?axes?|mattocks?)\b/, time: 2.2, needs: { wood: 2, iron: 1 },
-    done: 'A good pickaxe. Ore and boulders won\'t stand a chance.',
+    item: 'pickaxe',
+    maker: 'smith',
+    words: /\b(pick[ -]?axes?|mattocks?)\b/,
+    time: 2.2,
+    needs: { wood: 2, iron: 1 },
+    done: "A good pickaxe. Ore and boulders won't stand a chance.",
   },
   {
-    item: 'shield', maker: 'smith', words: /\bshields?\b/, time: 2.2, needs: { wood: 3, iron: 1 },
+    item: 'shield',
+    maker: 'smith',
+    words: /\bshields?\b/,
+    time: 2.2,
+    needs: { wood: 3, iron: 1 },
     done: 'A proper Viking shield, iron-rimmed. Red as a sunset.',
   },
   {
-    item: 'hoe', maker: 'smith', words: /\bhoes?\b/, time: 1.8, needs: { wood: 1, stone: 1 },
+    item: 'hoe',
+    maker: 'smith',
+    words: /\bhoes?\b/,
+    time: 1.8,
+    needs: { wood: 1, stone: 1 },
     start: 'A hoe? Going to grow your own, are we? A bit of wood and a flat stone...',
     done: 'There! Take it out to the fields by the scarecrows, east of the village, and press F to dig yourself a patch.',
   },
   {
-    item: 'lightningRod', maker: 'smith', words: /\blightning ?(rods?|conductors?)\b/, time: 2.2, needs: { iron: 2 }, batch: 6,
+    item: 'lightningRod',
+    maker: 'smith',
+    words: /\blightning ?(rods?|conductors?)\b/,
+    time: 2.2,
+    needs: { iron: 2 },
+    batch: 6,
     start: 'Lightning rods? Planning to call down the sky, are we? Stand back from the anvil...',
     done: 'There. Point it skyward and stand well clear when the storm comes.',
     doneMany: (k) => `${k} of them, still warm. Point them skyward and stand well clear when the storm comes.`,
   },
   {
-    item: 'torch', maker: 'smith', words: /\btorch(es)?\b/, time: 1.6, needs: { wood: 1, wool: 1 },
-    done: 'Wool soaked in pitch, wrapped round good wood. Press F to light it, and it\'ll burn six hours. Keep it out of the water!',
+    item: 'torch',
+    maker: 'smith',
+    words: /\btorch(es)?\b/,
+    time: 1.6,
+    needs: { wood: 1, wool: 1 },
+    done: "Wool soaked in pitch, wrapped round good wood. Press F to light it, and it'll burn six hours. Keep it out of the water!",
   },
   // the archer fletches at his post rather than at the anvil
   {
-    item: 'arrow', count: 5, maker: 'archer', words: /\barrows?\b/, time: 2.2, needs: { wood: 1, stone: 1, feather: 1 },
+    item: 'arrow',
+    count: 5,
+    maker: 'archer',
+    words: /\barrows?\b/,
+    time: 2.2,
+    needs: { wood: 1, stone: 1, feather: 1 },
     start: 'Wood for the shafts, stone for the heads, a feather to split for the fletching. Watch and learn...',
-    done: 'Five arrows, straight and true. Don\'t waste them on the sheep.',
+    done: "Five arrows, straight and true. Don't waste them on the sheep.",
   },
   {
-    item: 'toolBelt', maker: 'tanner', words: /\b(tool ?)?belts?\b/, time: 2.4, needs: { hide: 2 },
+    item: 'toolBelt',
+    maker: 'tanner',
+    words: /\b(tool ?)?belts?\b/,
+    time: 2.4,
+    needs: { hide: 2 },
     start: 'Two hides for a tool belt? Let me cut you a good long strap...',
     done: 'There! Four good pouches on it, so you can carry four more things.',
   },
   // ahead of the pouch, which answers to any old bag
   {
-    item: 'kitbag', maker: 'tanner', words: /\bkit ?bags?\b/, time: 2.8, needs: { hide: 4, string: 2 },
+    item: 'kitbag',
+    maker: 'tanner',
+    words: /\bkit ?bags?\b/,
+    time: 2.8,
+    needs: { hide: 4, string: 2 },
     start: 'A kit bag? Four hides, stitched double with two strings. Big enough for half a boar...',
-    done: 'There! Sling it over your shoulder and you\'ve room for two more things.',
+    done: "There! Sling it over your shoulder and you've room for two more things.",
   },
   {
-    item: 'pouch', maker: 'tanner', words: /\b(pouch(es)?|bags?|satchels?)\b/, time: 2.4, needs: { hide: 2 },
+    item: 'pouch',
+    maker: 'tanner',
+    words: /\b(pouch(es)?|bags?|satchels?)\b/,
+    time: 2.4,
+    needs: { hide: 2 },
     start: 'Two good hides! A bit of scraping, a bit of stitching...',
-    done: 'A hunter\'s pouch. Strap it to your pack and you\'ve room for two more things.',
+    done: "A hunter's pouch. Strap it to your pack and you've room for two more things.",
   },
   {
-    item: 'haversack', maker: 'weaver', words: /\b(haversacks?|rucksacks?|knapsacks?)\b/, time: 2.6, needs: { wool: 4, string: 2 },
+    item: 'haversack',
+    maker: 'weaver',
+    words: /\b(haversacks?|rucksacks?|knapsacks?)\b/,
+    time: 2.6,
+    needs: { wool: 4, string: 2 },
     start: 'A haversack? Four good tufts of wool and two lengths of string. Let me get the loom going...',
-    done: 'Woven tight, it\'ll never fray. Room for two more things, dear.',
+    done: "Woven tight, it'll never fray. Room for two more things, dear.",
   },
   {
-    item: 'pocketVest', maker: 'seamstress', words: /\b(pocket ?vests?|vests?|waistcoats?|pockets?)\b/, time: 2.6, needs: { hide: 1, wool: 2, string: 1 },
+    item: 'pocketVest',
+    maker: 'seamstress',
+    words: /\b(pocket ?vests?|vests?|waistcoats?|pockets?)\b/,
+    time: 2.6,
+    needs: { hide: 1, wool: 2, string: 1 },
     start: 'A vest full of pockets? A hide for the outside, wool for the lining. Arms up...',
     done: 'Pockets everywhere! Room for two more things, and the vest itself takes none.',
   },
   {
-    item: 'bread', maker: 'baker', words: /\b(bread|loa(f|ves)|rye)\b/, time: 2.4, needs: { wheat: 2 },
-    start: 'Wheat from your own field? I\'ll grind it down, a handful of rye, knead it well...',
+    item: 'bread',
+    maker: 'baker',
+    words: /\b(bread|loa(f|ves)|rye)\b/,
+    time: 2.4,
+    needs: { wheat: 2 },
+    start: "Wheat from your own field? I'll grind it down, a handful of rye, knead it well...",
     done: 'A fresh loaf! Crust like a shield and soft as a cloud inside.',
   },
   {
-    item: 'cinnamonBun', maker: 'baker', words: /\b(cinnamon ?)?buns?\b/, time: 2.4, needs: { wheat: 2 },
+    item: 'cinnamonBun',
+    maker: 'baker',
+    words: /\b(cinnamon ?)?buns?\b/,
+    time: 2.4,
+    needs: { wheat: 2 },
     start: 'Flour, butter, and a good thick line of cinnamon. Roll it up tight...',
     done: 'A cinnamon bun, glaze still dripping. Lick your fingers after, dear.',
   },
   {
-    item: 'creamPuff', maker: 'baker', words: /\b(cream ?)?puffs?\b/, time: 2.2, needs: { wheat: 1 },
+    item: 'creamPuff',
+    maker: 'baker',
+    words: /\b(cream ?)?puffs?\b/,
+    time: 2.2,
+    needs: { wheat: 1 },
     start: 'One sheaf will do for a puff. A hot oven so it rises, then all the cream I can fit...',
-    done: 'One cream puff, light as a feather! Don\'t squeeze it.',
+    done: "One cream puff, light as a feather! Don't squeeze it.",
   },
   {
-    item: 'honeyCake', maker: 'baker', words: /\bhoney ?cakes?\b/, time: 2.8, needs: { wheat: 3 },
+    item: 'honeyCake',
+    maker: 'baker',
+    words: /\bhoney ?cakes?\b/,
+    time: 2.8,
+    needs: { wheat: 3 },
     start: 'Three sheaves, ground fine, and the last of the honey from the hives. A slow oven...',
     done: 'Honey cake! Sticky enough to glue a longship together.',
   },
   // the apple and lemon ahead of the berry pie and cherry tart, which answer to any old pie or tart
   {
-    item: 'applePie', maker: 'baker', words: /\bapple ?pies?\b/, time: 3, needs: { apple: 3, wheat: 1 },
+    item: 'applePie',
+    maker: 'baker',
+    words: /\bapple ?pies?\b/,
+    time: 3,
+    needs: { apple: 3, wheat: 1 },
     start: 'Three good apples and a sheaf for the pastry! Peel, slice, a pinch of cinnamon, and a lid on top...',
     done: 'Apple pie, hot from the oven! Mind your tongue, dear.',
   },
   {
-    item: 'berryPie', maker: 'baker', words: /\b(berry |berries |bramble )?pies?\b/, time: 3, needs: { berries: 3, wheat: 1 },
+    item: 'berryPie',
+    maker: 'baker',
+    words: /\b(berry |berries |bramble )?pies?\b/,
+    time: 3,
+    needs: { berries: 3, wheat: 1 },
     start: 'Berries! My favourite. Your wheat rolled out into a lattice on top, so they can breathe...',
-    done: 'One berry pie! It\'ll stain your chin purple, mind.',
+    done: "One berry pie! It'll stain your chin purple, mind.",
   },
   {
-    item: 'lemonTart', maker: 'baker', words: /\blemon ?tarts?\b/, time: 2.6, needs: { lemon: 2, wheat: 1 },
-    start: 'Lemons? Sour as the smith first thing in the morning. A crisp wheat case, and plenty of honey to sweeten them...',
-    done: 'Lemon tart! Sharp and sweet at once. It\'ll wake you right up.',
+    item: 'lemonTart',
+    maker: 'baker',
+    words: /\blemon ?tarts?\b/,
+    time: 2.6,
+    needs: { lemon: 2, wheat: 1 },
+    start:
+      'Lemons? Sour as the smith first thing in the morning. A crisp wheat case, and plenty of honey to sweeten them...',
+    done: "Lemon tart! Sharp and sweet at once. It'll wake you right up.",
   },
   {
-    item: 'cherryTart', maker: 'baker', words: /\b(cherry |cherries )?tarts?\b/, time: 2.6, needs: { cherries: 2, wheat: 1 },
+    item: 'cherryTart',
+    maker: 'baker',
+    words: /\b(cherry |cherries )?tarts?\b/,
+    time: 2.6,
+    needs: { cherries: 2, wheat: 1 },
     start: 'Cherries! Stones out, the wheat pressed into a case, and in they go...',
     done: 'A cherry tart, shiny as a ruby!',
   },
   {
-    item: 'plumCake', maker: 'baker', words: /\bplum ?cakes?\b/, time: 3, needs: { plum: 3, wheat: 1 },
+    item: 'plumCake',
+    maker: 'baker',
+    words: /\bplum ?cakes?\b/,
+    time: 3,
+    needs: { plum: 3, wheat: 1 },
     start: 'Plums! Your wheat ground into a honey sponge, and the plums pressed in, cut side up...',
     done: 'Plum cake! It keeps for days. Not that it ever lasts that long.',
   },
   // ahead of the traveller's cloak, which answers to any old cloak
   {
-    item: 'veilCloak', maker: 'seamstress', words: /\b(invisib\w*|veil\w*|unseen|vanish\w*|sneak\w*|stealth\w*|see[ -]?through)\b/, time: 3.4, needs: { veilfish: 1, wool: 2, string: 1 },
-    start: 'A veilfish! Look, my fingers go see-through just holding it. Its skin outside, wool inside, and every stitch by feel...',
-    done: 'There. Where did it... ah, there it is. Put it on and the beasts of the wild won\'t see you coming, dear.',
+    item: 'veilCloak',
+    maker: 'seamstress',
+    words: /\b(invisib\w*|veil\w*|unseen|vanish\w*|sneak\w*|stealth\w*|see[ -]?through)\b/,
+    time: 3.4,
+    needs: { veilfish: 1, wool: 2, string: 1 },
+    start:
+      'A veilfish! Look, my fingers go see-through just holding it. Its skin outside, wool inside, and every stitch by feel...',
+    done: "There. Where did it... ah, there it is. Put it on and the beasts of the wild won't see you coming, dear.",
   },
   {
-    item: 'woolCloak', maker: 'seamstress', words: /\b(cloaks?|capes?|mantles?)\b/, time: 2.4, needs: { wool: 3, string: 1 },
+    item: 'woolCloak',
+    maker: 'seamstress',
+    words: /\b(cloaks?|capes?|mantles?)\b/,
+    time: 2.4,
+    needs: { wool: 3, string: 1 },
     start: 'A good wool cloak for the road. Three tufts, a string for the clasp...',
-    done: 'Warm as toast on a chilly night. Mind, it\'s no fur coat. It won\'t keep out the frozen isle.',
+    done: "Warm as toast on a chilly night. Mind, it's no fur coat. It won't keep out the frozen isle.",
   },
   {
-    item: 'furCoat', maker: 'seamstress', words: /\b(fur ?coats?|coats?|furs?|parkas?)\b/, time: 3, needs: { hide: 4, wool: 2 },
+    item: 'furCoat',
+    maker: 'seamstress',
+    words: /\b(fur ?coats?|coats?|furs?|parkas?)\b/,
+    time: 3,
+    needs: { hide: 4, wool: 2 },
     start: 'A fur coat for the frozen isle? Four hides and a wool lining. Hold still while I measure you...',
     done: 'Warm as a bear! Put it on before you land on the ice. Open your equipments (E) and wear it.',
   },
   {
-    item: 'fireJacket', maker: 'seamstress', words: /\b(fire[ -]?proof|jackets?)\b/, time: 3, needs: { eel: 2, wool: 2 },
-    start: 'Fire eel skin! Nothing burns it. Wool underneath so it doesn\'t scald you. Let me stitch...',
-    done: 'There, fireproof from collar to hem. Wear it on the volcano and the heat won\'t touch you.',
+    item: 'fireJacket',
+    maker: 'seamstress',
+    words: /\b(fire[ -]?proof|jackets?)\b/,
+    time: 3,
+    needs: { eel: 2, wool: 2 },
+    start: "Fire eel skin! Nothing burns it. Wool underneath so it doesn't scald you. Let me stitch...",
+    done: "There, fireproof from collar to hem. Wear it on the volcano and the heat won't touch you.",
   },
   {
-    item: 'boots', maker: 'tanner', words: /\b(boots?|shoes?)\b/, time: 2.4, needs: { hide: 2, string: 1 },
+    item: 'boots',
+    maker: 'tanner',
+    words: /\b(boots?|shoes?)\b/,
+    time: 2.4,
+    needs: { hide: 2, string: 1 },
     start: 'Boots? Two hides, soled double, laced with string. Let me see your feet...',
-    done: 'Soft as a cat\'s paw and twice as quick. You\'ll get about a good deal faster on land.',
+    done: "Soft as a cat's paw and twice as quick. You'll get about a good deal faster on land.",
   },
   {
-    item: 'saddle', maker: 'tanner', words: /\bsaddles?\b/, time: 2.8, needs: { hide: 3 },
+    item: 'saddle',
+    maker: 'tanner',
+    words: /\bsaddles?\b/,
+    time: 2.8,
+    needs: { hide: 3 },
     start: 'A dragon saddle? Three hides, double stitched. Nobody falls off one of mine...',
     done: 'There! Stand by your dragon and press SPACE to strap it on. Then up you get.',
   },
   {
-    item: 'tent', maker: 'tanner', words: /\b(camping )?tents?\b/, time: 3, needs: { hide: 6, string: 4, wood: 2 },
+    item: 'tent',
+    maker: 'tanner',
+    words: /\b(camping )?tents?\b/,
+    time: 3,
+    needs: { hide: 6, string: 4, wood: 2 },
     start: 'A camping tent? Six hides stitched with four strings, over two poles. This takes some sewing...',
     done: 'Your own tent! Choose it on the hotbar and press F to pitch it, and F again by it to pack it up. Nap in it by day and you wake at nightfall, by night and you wake at dawn.',
   },
 ];
 
-RECIPES.splice(RECIPES.findIndex((r) => r.item === 'woolCloak'), 0, ...Object.values(FURS).map((f) => ({
-  item: f.cloak, maker: 'seamstress', words: new RegExp(`\\b(${f.words})\\b[\\w' ]*\\b(cloaks?|capes?)\\b`), time: 3, needs: { [f.pelt]: f.n, string: 1 },
-  start: `${f.n === 2 ? 'Two' : 'Three'} lovely pelts! Fur outside, a string for the clasp. Turn round, dear, let me pin the shoulders...`,
-  done: `There! A ${f.name.toLowerCase()}. ${f.warm ? 'Thick enough for the frozen isle, that.' : 'Mind, it\'s for looking fine, not for the frozen isle.'} Open your equipments (E) and wear it.`,
-})));
+RECIPES.splice(
+  RECIPES.findIndex((r) => r.item === 'woolCloak'),
+  0,
+  ...Object.values(FURS).map((f) => ({
+    item: f.cloak,
+    maker: 'seamstress',
+    words: new RegExp(`\\b(${f.words})\\b[\\w' ]*\\b(cloaks?|capes?)\\b`),
+    time: 3,
+    needs: { [f.pelt]: f.n, string: 1 },
+    start: `${f.n === 2 ? 'Two' : 'Three'} lovely pelts! Fur outside, a string for the clasp. Turn round, dear, let me pin the shoulders...`,
+    done: `There! A ${f.name.toLowerCase()}. ${f.warm ? 'Thick enough for the frozen isle, that.' : "Mind, it's for looking fine, not for the frozen isle."} Open your equipments (E) and wear it.`,
+  })),
+);
 
 // What the smith can make of a tool you have. Each tier adds a blow's worth to every swing and swings faster:
 // fewer chops to fell a tree, fewer strikes to crack ore or bring down game.
@@ -359,17 +647,33 @@ const nextTier = (id) => RECIPES.find((r) => r.item === id && r.tier === Math.mi
 // How many blows' worth one swing does (the pickaxe hits rock twice as hard as the axe), and how long it takes.
 const toolPower = (id) => (id === 'pickaxe' ? 2 : 1) + tierOf(id);
 const swingTime = (id) => CHOP_TIME / (1 + 0.25 * tierOf(id));
-RECIPES.unshift(...Object.entries(TOOL_TIERS).flatMap(([id, names]) => [1, 2].map((tier) => ({
-  item: id, tier, maker: 'smith', words: new RegExp(`\\b${tier === 1 ? 'steel' : 'run(ed|ic)'} ${TIER_WORDS[id]}\\b`), time: 2.6, needs: TIER_NEEDS[tier],
-  start: tier === 1 ? 'Heat it, fold it, hammer it, fold it again... that\'s how iron turns to steel.' : 'Gold for the runes, iron for the edge. The old smiths knew this trick...',
-  done: tier === 1 ? `A ${names[1].toLowerCase()}! Twice the bite of the old one.` : `A ${names[2].toLowerCase()}. The runes keep that edge keen forever.`,
-}))));
+RECIPES.unshift(
+  ...Object.entries(TOOL_TIERS).flatMap(([id, names]) =>
+    [1, 2].map((tier) => ({
+      item: id,
+      tier,
+      maker: 'smith',
+      words: new RegExp(`\\b${tier === 1 ? 'steel' : 'run(ed|ic)'} ${TIER_WORDS[id]}\\b`),
+      time: 2.6,
+      needs: TIER_NEEDS[tier],
+      start:
+        tier === 1
+          ? "Heat it, fold it, hammer it, fold it again... that's how iron turns to steel."
+          : 'Gold for the runes, iron for the edge. The old smiths knew this trick...',
+      done:
+        tier === 1
+          ? `A ${names[1].toLowerCase()}! Twice the bite of the old one.`
+          : `A ${names[2].toLowerCase()}. The runes keep that edge keen forever.`,
+    })),
+  ),
+);
 
 // Where the smith sends you for iron. A pickaxe needs iron to make, so the first lump comes from the dog's owner;
 // if that's been spent on something else, the smith spares one scrap so the player can't get stuck.
 function ironHint(n) {
   if (has('pickaxe')) return 'Iron ore lies on the volcano isle, north of here. Your pickaxe will crack it.';
-  if (dog.state !== 'home') return 'Ore needs a pickaxe, and a pickaxe needs iron. That girl by the square lost her dog, and her papa mines iron. Help her out.';
+  if (dog.state !== 'home')
+    return 'Ore needs a pickaxe, and a pickaxe needs iron. That girl by the square lost her dog, and her papa mines iron. Help her out.';
   if (n.scrapGiven) return 'Iron ore lies on the volcano isle, north of here. Make yourself a pickaxe first, mind.';
   n.scrapGiven = true;
   give('iron');
@@ -386,7 +690,7 @@ const BOW_ASK = /\b(bows?|upgrade\w*|improve\w*|better|farther|further)\b/;
 const nextBow = () => nextTier('bow');
 // What's in the backpack itself: one slot for each kind of thing, however many of it.
 const held = () => Object.keys(ITEMS).filter((id) => has(id) && inPack(id));
-const packSize = () => 8 + Object.keys(ITEMS).reduce((n, id) => n + (has(id) && ITEMS[id].slots || 0), 0);
+const packSize = () => 8 + Object.keys(ITEMS).reduce((n, id) => n + ((has(id) && ITEMS[id].slots) || 0), 0);
 const bagFull = (item) => inPack(item) && !has(item) && held().length >= packSize();
 
 // With no room in the pack the item lands at the player's feet instead.
@@ -402,7 +706,10 @@ function give(item, n = 1) {
   renderInventory(item);
 }
 
-const listNeeds = (needs) => Object.entries(needs).map(([id, n]) => `${n} ${(n > 1 && ITEMS[id].plural) || ITEMS[id].name.toLowerCase()}`).join(' and ');
+const listNeeds = (needs) =>
+  Object.entries(needs)
+    .map(([id, n]) => `${n} ${(n > 1 && ITEMS[id].plural) || ITEMS[id].name.toLowerCase()}`)
+    .join(' and ');
 
 // ---------- items on the ground ----------
 
@@ -425,7 +732,7 @@ function dropItem(id, i = 0) {
   if (fire) return tossLog(fire);
   const [vx, vy] = DIR_VEC[player.dir];
   const jx = ((i % 3) - 1) * 4 * Math.sign(i);
-  const jy = (Math.floor(i / 3) % 3 - 1) * 3 * Math.sign(i);
+  const jy = ((Math.floor(i / 3) % 3) - 1) * 3 * Math.sign(i);
   const x = player.x + vx * 12 + jx;
   const y = player.y + vy * 10 + 2 + jy;
   const ok = !blocked(x - 3, y - 3, x + 3, y, player);
@@ -447,7 +754,10 @@ function nearDrop() {
   let bd = 18;
   for (const d of drops) {
     const dist = Math.hypot(d.x - player.x, d.y - 2 - player.y);
-    if (d.z <= 0 && dist < bd) { bd = dist; best = d; }
+    if (d.z <= 0 && dist < bd) {
+      bd = dist;
+      best = d;
+    }
   }
   return best;
 }
@@ -486,7 +796,9 @@ function takeFromPile() {
 }
 
 function pickAll({ item, drops: ds }) {
-  ds.forEach((d, i) => { if (!bagFull(item)) pickUp(d, false, i > 0); });
+  ds.forEach((d, i) => {
+    if (!bagFull(item)) pickUp(d, false, i > 0);
+  });
 }
 
 const pileEl = document.getElementById('pile');
@@ -511,22 +823,28 @@ function renderPile() {
   const pile = pileNear();
   if (!pile.length) return closePile();
   const was = document.activeElement?.dataset?.item;
-  pileList.replaceChildren(...pile.map((p, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.item = p.item;
-    const n = p.drops.length;
-    const name = n > 1 ? `${n} ${ITEMS[p.item].plural || ITEMS[p.item].name.toLowerCase()}` : ITEMS[p.item].name;
-    const full = bagFull(p.item);
-    b.disabled = full;
-    const key = Object.assign(document.createElement('b'), { textContent: i + 1 });
-    key.setAttribute('aria-hidden', 'true');
-    b.append(key, iconImg(p.item, 2), Object.assign(document.createElement('span'), { textContent: full ? `${name} (bag full)` : name }));
-    b.setAttribute('aria-label', `Pick up ${name}${full ? ', backpack full' : ''}`);
-    li.append(b);
-    return li;
-  }));
+  pileList.replaceChildren(
+    ...pile.map((p, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.item = p.item;
+      const n = p.drops.length;
+      const name = n > 1 ? `${n} ${ITEMS[p.item].plural || ITEMS[p.item].name.toLowerCase()}` : ITEMS[p.item].name;
+      const full = bagFull(p.item);
+      b.disabled = full;
+      const key = Object.assign(document.createElement('b'), { textContent: i + 1 });
+      key.setAttribute('aria-hidden', 'true');
+      b.append(
+        key,
+        iconImg(p.item, 2),
+        Object.assign(document.createElement('span'), { textContent: full ? `${name} (bag full)` : name }),
+      );
+      b.setAttribute('aria-label', `Pick up ${name}${full ? ', backpack full' : ''}`);
+      li.append(b);
+      return li;
+    }),
+  );
   const btns = [...pileList.querySelectorAll('button:not(:disabled)')];
   (btns.find((b) => b.dataset.item === was) || btns[0] || pileList.querySelector('button')).focus();
 }
@@ -568,7 +886,7 @@ function pickUp(d, auto = false, quiet = false) {
   if (!quiet) Sfx.pickup();
   if (d.item === 'mapPiece') markEgg(d.mark);
   if (d.item === 'runeNote') {
-    toast('SAILOR\'S NOTE', 'Read it again any time from your equipments (E)');
+    toast("SAILOR'S NOTE", 'Read it again any time from your equipments (E)');
     toggleNote(true);
   }
 }
@@ -580,8 +898,10 @@ const AUTO_REACH = 16;
 const HULL_REACH = 8;
 let autoPick = localStorage.getItem('hw-autopick') === '1';
 
-const byHull = (d, pad) => shipBoxes(shipObj.facing, shipObj.x, shipObj.y)
-  .some(([x0, y0, x1, y1]) => d.x > x0 - pad && d.x < x1 + pad && d.y > y0 - pad && d.y < y1 + pad);
+const byHull = (d, pad) =>
+  shipBoxes(shipObj.facing, shipObj.x, shipObj.y).some(
+    ([x0, y0, x1, y1]) => d.x > x0 - pad && d.x < x1 + pad && d.y > y0 - pad && d.y < y1 + pad,
+  );
 
 function autoPickUp() {
   if (!autoPick || !started || fade || flight || hop || deep.on) return;
@@ -591,7 +911,14 @@ function autoPickUp() {
       if (sail ? !byHull(d, HULL_REACH + AUTO_REACH) : dist > AUTO_REACH * 2 || !sameSpace(d)) d.left = false;
       continue;
     }
-    if (d.z > 0 || !(sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) || !sameSpace(d) || bagFull(d.item) || dragons.some((b) => b.meal === d || b.fetch?.drop === d)) continue;
+    if (
+      d.z > 0 ||
+      !(sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) ||
+      !sameSpace(d) ||
+      bagFull(d.item) ||
+      dragons.some((b) => b.meal === d || b.fetch?.drop === d)
+    )
+      continue;
     pickUp(d, true);
     if (!sail) continue;
     popIcon(d.item, d.x, d.y - 10);
@@ -699,10 +1026,27 @@ function driftLog(d, dt) {
 function skipRipple(x, y) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    particles.push({ type: 'wake', layer: 'water', x, y, vx: Math.cos(a) * 10, vy: Math.sin(a) * 4, life: 0, max: 0.7 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x,
+      y,
+      vx: Math.cos(a) * 10,
+      vy: Math.sin(a) * 4,
+      life: 0,
+      max: 0.7,
+    });
   }
   for (let i = 0; i < 3; i++) {
-    particles.push({ type: 'drop', x: x + (Math.random() - 0.5) * 4, y, vx: (Math.random() - 0.5) * 20, vy: -25 - Math.random() * 20, life: 0, max: 0.35 });
+    particles.push({
+      type: 'drop',
+      x: x + (Math.random() - 0.5) * 4,
+      y,
+      vx: (Math.random() - 0.5) * 20,
+      vy: -25 - Math.random() * 20,
+      life: 0,
+      max: 0.35,
+    });
   }
 }
 
@@ -732,24 +1076,26 @@ let anvil = null;
 
 // Who to see for what the smith doesn't make (the archer, and the carpenter for bows, are sent for above).
 const MADE_AT = {
-  carpenter: 'That\'s the carpenter\'s work. His bench is south-east of the square.',
-  seamstress: 'That\'s the seamstress\'s work. Her house is on the north side of the square.',
-  tanner: 'That\'s the tanner\'s work. He\'s on the west road, by the forge.',
-  weaver: 'That\'s the weaver\'s work. Her loom is on the north side of the square.',
-  baker: 'That\'s the baker\'s work. Follow the smell of fresh bread to her oven.',
+  carpenter: "That's the carpenter's work. His bench is south-east of the square.",
+  seamstress: "That's the seamstress's work. Her house is on the north side of the square.",
+  tanner: "That's the tanner's work. He's on the west road, by the forge.",
+  weaver: "That's the weaver's work. Her loom is on the north side of the square.",
+  baker: "That's the baker's work. Follow the smell of fresh bread to her oven.",
 };
 
 // Returns true when `n` makes what was asked for and has answered.
 function askCraft(n, text) {
   let r = recipeFor(text);
-  if (n.look.id === 'carpenter' && (!r || (r.item === 'bow' && !r.tier)) && BOW_ASK.test(text.toLowerCase())) r = nextBow();
-  if (n.look.id === 'smith' && r && TOOL_TIERS[r.item] && !r.tier && UPGRADE_ASK.test(text.toLowerCase())) r = nextTier(r.item);
+  if (n.look.id === 'carpenter' && (!r || (r.item === 'bow' && !r.tier)) && BOW_ASK.test(text.toLowerCase()))
+    r = nextBow();
+  if (n.look.id === 'smith' && r && TOOL_TIERS[r.item] && !r.tier && UPGRADE_ASK.test(text.toLowerCase()))
+    r = nextTier(r.item);
   if (r && r.maker === 'archer' && n.look.id !== 'archer') {
     npcSay(n, 'Arrows? Ask the archer at the range. He fletches his own.');
     return true;
   }
   if (r && r.item === 'bow' && r.maker === 'carpenter' && n.look.id !== 'carpenter') {
-    npcSay(n, 'A better bow? That\'s the carpenter\'s work. His shop\'s south-east of the square.');
+    npcSay(n, "A better bow? That's the carpenter's work. His shop's south-east of the square.");
     return true;
   }
   if (r && MADE_AT[r.maker] && r.maker !== n.look.id) {
@@ -767,32 +1113,71 @@ function askCraft(n, text) {
   const dye = dyeIn(text);
   // handing over every last piece of a material frees up its slot
   const freed = freedBy(r.needs, dye);
-  if (n.craft) npcSay(n, 'Patience! I\'m working on it.');
-  else if (r.tier && !has(r.item)) npcSay(n, r.item === 'bow' ? 'Bring me a bow to work on, {lad}. The smith makes one from 1 wood and 1 string.' : `Bring me ${TOOL_TIERS[r.item][0].toLowerCase() === 'axe' ? 'an' : 'a'} ${TOOL_TIERS[r.item][0].toLowerCase()} to work on first, {lad}.`);
-  else if (r.tier && tierOf(r.item) >= r.tier) npcSay(n, tierOf(r.item) === maxTier(r.item) ? `That ${toolName(r.item).toLowerCase()} is as good as they get. Nothing more I can do for it!` : `That's a ${toolName(r.item).toLowerCase()} already. Want it a ${tierName(r.item, tierOf(r.item) + 1).toLowerCase()}? Ask me for one.`);
-  else if (r.tier && tierOf(r.item) < r.tier - 1) npcSay(n, `One thing at a time, {lad}! A ${tierName(r.item, r.tier - 1).toLowerCase()} first. Bring me ${listNeeds(nextTier(r.item).needs)}.`);
-  else if (has(r.item) && !ITEMS[r.item].stack && !r.tier) npcSay(n, `You've already got one of my ${ITEMS[r.item].plural || `${name}s`}!${r.item === 'bow' && upgrades.bow < BOWS.length - 1 ? ' The carpenter can make it shoot farther.' : ''}`);
+  if (n.craft) npcSay(n, "Patience! I'm working on it.");
+  else if (r.tier && !has(r.item))
+    npcSay(
+      n,
+      r.item === 'bow'
+        ? 'Bring me a bow to work on, {lad}. The smith makes one from 1 wood and 1 string.'
+        : `Bring me ${TOOL_TIERS[r.item][0].toLowerCase() === 'axe' ? 'an' : 'a'} ${TOOL_TIERS[r.item][0].toLowerCase()} to work on first, {lad}.`,
+    );
+  else if (r.tier && tierOf(r.item) >= r.tier)
+    npcSay(
+      n,
+      tierOf(r.item) === maxTier(r.item)
+        ? `That ${toolName(r.item).toLowerCase()} is as good as they get. Nothing more I can do for it!`
+        : `That's a ${toolName(r.item).toLowerCase()} already. Want it a ${tierName(r.item, tierOf(r.item) + 1).toLowerCase()}? Ask me for one.`,
+    );
+  else if (r.tier && tierOf(r.item) < r.tier - 1)
+    npcSay(
+      n,
+      `One thing at a time, {lad}! A ${tierName(r.item, r.tier - 1).toLowerCase()} first. Bring me ${listNeeds(nextTier(r.item).needs)}.`,
+    );
+  else if (has(r.item) && !ITEMS[r.item].stack && !r.tier)
+    npcSay(
+      n,
+      `You've already got one of my ${ITEMS[r.item].plural || `${name}s`}!${r.item === 'bow' && upgrades.bow < BOWS.length - 1 ? ' The carpenter can make it shoot farther.' : ''}`,
+    );
   else if (!has('backpack')) npcSay(n, 'And carry it how, {lad}? Fetch your backpack first.');
-  else if (r.item === 'arrow' && !has('bow')) npcSay(n, 'Arrows are no use without a bow. Get the smith to make you one first.');
-  else if (needs.length && r.maker === 'smith' && !has('axe')) npcSay(n, `A ${name}? All in good time, {lad}. Start with an axe.`);
+  else if (r.item === 'arrow' && !has('bow'))
+    npcSay(n, 'Arrows are no use without a bow. Get the smith to make you one first.');
+  else if (needs.length && r.maker === 'smith' && !has('axe'))
+    npcSay(n, `A ${name}? All in good time, {lad}. Start with an axe.`);
   else if (shortN) {
     let hint = short.iron && !has('iron') ? ` ${ironHint(n)}` : '';
-    if (short.string && !haveOf('string')) hint += ' String comes from the weaver. She spins it from wool, in any colour you like.';
+    if (short.string && !haveOf('string'))
+      hint += ' String comes from the weaver. She spins it from wool, in any colour you like.';
     if (short.wool && !has('wool')) hint += ' Wool? Give the sheep a pat, they shed a tuft now and then.';
-    if (short.feather && !has('feather')) hint += ' Feathers? Chase the hens round the farmyard. Now and then one drops when they flap off.';
+    if (short.feather && !has('feather'))
+      hint += ' Feathers? Chase the hens round the farmyard. Now and then one drops when they flap off.';
     if (short.stone && !has('stone')) hint += ' Stones lie about on the grass and the beaches.';
     if (short.wood && !has('wood')) hint += ' Wood? Take an axe to a tree. Press F facing one to chop.';
     if (short.hide && !has('hide')) hint += ' Deer and boar give hides. The south woods are full of them.';
-    if (short.eel && !has('eel')) hint += ' Fire eels live in the hot sea round the fire mountain, and in the hot spring up the east stairs from the square.';
+    if (short.eel && !has('eel'))
+      hint +=
+        ' Fire eels live in the hot sea round the fire mountain, and in the hot spring up the east stairs from the square.';
     for (const f of Object.values(FURS)) if (short[f.pelt] && !has(f.pelt)) hint += ` ${f.where}`;
-    if (['apple', 'cherries', 'plum', 'lemon'].some((id) => short[id] && !has(id))) hint += ' Knock a fruit tree with your axe and down comes the fruit. Or plant the pips in the garden fields.';
-    if (short.berries && !has('berries')) hint += ' The best berries grow on the bushes in the forest. Cut one down and they drop.';
-    if (short.wheat && !has('wheat')) hint += ' Wheat? The gardener sells the seed. Sow it in the fields by the scarecrows and water it.';
-    if (short.veilfish && !has('veilfish')) hint += ' Veilfish only swim round the ancient ruin, inside its reefs. They\'re hard to spot and harder to hook. Take your best lure.';
-    if (shortN === needs.length) npcSay(n, `${what[0].toUpperCase()}${what.slice(1)}? Get me ${listNeeds(r.needs)} and I'll make you ${r.count ? 'some' : 'one'}.${hint}`);
-    else npcSay(n, `${what[0].toUpperCase()}${what.slice(1)} takes ${listNeeds(r.needs)}. You're still short ${listNeeds(short)}.${hint}`);
-  }
-  else if (inPack(r.item) && held().length - freed >= packSize() && !has(r.item)) npcSay(n, 'Your pack\'s full, {lad}. Drop something first.');
+    if (['apple', 'cherries', 'plum', 'lemon'].some((id) => short[id] && !has(id)))
+      hint += ' Knock a fruit tree with your axe and down comes the fruit. Or plant the pips in the garden fields.';
+    if (short.berries && !has('berries'))
+      hint += ' The best berries grow on the bushes in the forest. Cut one down and they drop.';
+    if (short.wheat && !has('wheat'))
+      hint += ' Wheat? The gardener sells the seed. Sow it in the fields by the scarecrows and water it.';
+    if (short.veilfish && !has('veilfish'))
+      hint +=
+        " Veilfish only swim round the ancient ruin, inside its reefs. They're hard to spot and harder to hook. Take your best lure.";
+    if (shortN === needs.length)
+      npcSay(
+        n,
+        `${what[0].toUpperCase()}${what.slice(1)}? Get me ${listNeeds(r.needs)} and I'll make you ${r.count ? 'some' : 'one'}.${hint}`,
+      );
+    else
+      npcSay(
+        n,
+        `${what[0].toUpperCase()}${what.slice(1)} takes ${listNeeds(r.needs)}. You're still short ${listNeeds(short)}.${hint}`,
+      );
+  } else if (inPack(r.item) && held().length - freed >= packSize() && !has(r.item))
+    npcSay(n, "Your pack's full, {lad}. Drop something first.");
   else {
     const yarn = spend(r.needs, dye);
     if (needs.length) renderInventory();
@@ -822,7 +1207,9 @@ function batchOf(r, text) {
 function spinWool(n, text = '') {
   if (n.look.id !== 'weaver' || !has('wool')) return false;
   faceToward(n, player.x - n.x, player.y - n.y);
-  const dye = dyeIn(text) || STRINGS.find((s) => new RegExp(`\\b(${DYES[s].words})\\b`).test(text.toLowerCase()) && s !== 'string');
+  const dye =
+    dyeIn(text) ||
+    STRINGS.find((s) => new RegExp(`\\b(${DYES[s].words})\\b`).test(text.toLowerCase()) && s !== 'string');
   if (dye) {
     dyeFor = n;
     spinIn(dye);
@@ -844,7 +1231,7 @@ function startCraft(n, r, yarn) {
 function welcomeAxe(n) {
   if (n.look.id !== 'smith' || n.craft || has('axe')) return false;
   if (!has('backpack')) {
-    npcSay(n, 'A new face! I\'ve an axe for you, {lad}, but fetch your backpack first.');
+    npcSay(n, "A new face! I've an axe for you, {lad}, but fetch your backpack first.");
     return true;
   }
   const first = !n.gaveAxe;
@@ -853,9 +1240,12 @@ function welcomeAxe(n) {
   faceToward(n, player.x - n.x, player.y - n.y);
   popIcon('axe', player.x, player.y - 30);
   Sfx.reward();
-  npcSay(n, first
-    ? 'A new face! Every Viking needs an axe. Here, take my old wooden one. Select it, face a tree and press F to chop.'
-    : 'No axe, {lad}? Here, have my old wooden one. Try not to lose it this time.');
+  npcSay(
+    n,
+    first
+      ? 'A new face! Every Viking needs an axe. Here, take my old wooden one. Select it, face a tree and press F to chop.'
+      : 'No axe, {lad}? Here, have my old wooden one. Try not to lose it this time.',
+  );
   return true;
 }
 
@@ -868,12 +1258,15 @@ function welcomeRod(n) {
   if (n.look.id !== 'fisher') return false;
   if ((n.gaveRod || has('rod')) && !has('fishLog')) {
     giveFishLog();
-    npcSay(n, 'Here, {lad}, take this fish log. Keep tally of every kind you land and I\'ll tell you what I know of each. Press L to read it.');
+    npcSay(
+      n,
+      "Here, {lad}, take this fish log. Keep tally of every kind you land and I'll tell you what I know of each. Press L to read it.",
+    );
     return true;
   }
   if (n.gaveRod || has('rod')) return false;
   if (!has('backpack')) {
-    npcSay(n, 'Ahoy, a new face! I\'ve a spare rod for you, {lad}, but fetch your backpack first.');
+    npcSay(n, "Ahoy, a new face! I've a spare rod for you, {lad}, but fetch your backpack first.");
     return true;
   }
   n.gaveRod = true;
@@ -881,7 +1274,10 @@ function welcomeRod(n) {
   giveFishLog();
   popIcon('rod', player.x, player.y - 30);
   Sfx.reward();
-  npcSay(n, 'Ahoy, a new face! Here, my old fishing rod, and a log to keep tally of your catch. Select it, face the water and press F to cast. L opens the log.');
+  npcSay(
+    n,
+    'Ahoy, a new face! Here, my old fishing rod, and a log to keep tally of your catch. Select it, face the water and press F to cast. L opens the log.',
+  );
   return true;
 }
 
@@ -889,7 +1285,12 @@ function setTier(id, tier) {
   if (id === 'bow') upgrades.bow = tier;
   else upgrades.tools[id] = tier;
   renderInventory(id);
-  toast('UPGRADE', id === 'bow' ? `${bowTier().name}: shoots ${Math.round(bowTier().reach / BOWS[0].reach * 10) / 10}x as far` : `${toolName(id)}: ${TIER_NOTE[id].toLowerCase()}`);
+  toast(
+    'UPGRADE',
+    id === 'bow'
+      ? `${bowTier().name}: shoots ${Math.round((bowTier().reach / BOWS[0].reach) * 10) / 10}x as far`
+      : `${toolName(id)}: ${TIER_NOTE[id].toLowerCase()}`,
+  );
 }
 
 const welcomeGift = (n) => welcomeAxe(n) || welcomeRod(n);
@@ -918,21 +1319,45 @@ function updateCraft(n, dt) {
       Sfx.clang(earshot(anvil.x, anvil.y));
       for (let i = 0; i < 9; i++) {
         particles.push({
-          type: 'spark', x: anvil.x + (Math.random() - 0.5) * 6, y: anvil.y - 9, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 50,
-          c: '#fff0a0', c2: '#ff8a2a', life: 0, max: 0.3 + Math.random() * 0.3,
+          type: 'spark',
+          x: anvil.x + (Math.random() - 0.5) * 6,
+          y: anvil.y - 9,
+          vx: (Math.random() - 0.5) * 90,
+          vy: -30 - Math.random() * 50,
+          c: '#fff0a0',
+          c2: '#ff8a2a',
+          life: 0,
+          max: 0.3 + Math.random() * 0.3,
         });
       }
     } else if (c.r.maker === 'baker') {
       // the oven door opening and shutting: warm puffs of steam
       Sfx.sizzle(0.5 * earshot(n.x, n.y));
       for (let i = 0; i < 2; i++) {
-        particles.push({ type: 'steam', x: n.x + (Math.random() - 0.5) * 10, y: n.y - 16, vx: (Math.random() - 0.5) * 6, vy: -12, life: 0, max: 0.9 + Math.random() * 0.4 });
+        particles.push({
+          type: 'steam',
+          x: n.x + (Math.random() - 0.5) * 10,
+          y: n.y - 16,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -12,
+          life: 0,
+          max: 0.9 + Math.random() * 0.4,
+        });
       }
     } else {
       // whittling: shavings and a soft scrape
       Sfx.swish(0.4 * earshot(n.x, n.y));
       for (let i = 0; i < 3; i++) {
-        particles.push({ type: 'chip', x: n.x + 4, y: n.y - 10, vx: 10 + Math.random() * 25, vy: -20 - Math.random() * 25, c: i % 2 ? '#d9b07a' : '#f4f1ea', life: 0, max: 0.4 });
+        particles.push({
+          type: 'chip',
+          x: n.x + 4,
+          y: n.y - 10,
+          vx: 10 + Math.random() * 25,
+          vy: -20 - Math.random() * 25,
+          c: i % 2 ? '#d9b07a' : '#f4f1ea',
+          life: 0,
+          max: 0.4,
+        });
       }
     }
   }
@@ -987,9 +1412,22 @@ const AXE = {
   log: { prompt: 'Chop up the fallen log', hits: 4, chips: [PAL.woodLight, '#d9b07a'], done: chopLog },
 };
 const AXE_KINDS = {
-  barrel: 'barrel', bushPink: 'bush', bushYellow: 'bush', fern: 'bush', fenceH: 'fence', fenceV: 'fence', target: 'target',
-  ore: 'ore', goldOre: 'gold', boulder: 'boulder', boulderSnow: 'boulder', boulderDark: 'boulder',
-  bramble: 'bramble', fallenLog: 'log', looseRock: 'boulder', iceCrystal: 'crystal',
+  barrel: 'barrel',
+  bushPink: 'bush',
+  bushYellow: 'bush',
+  fern: 'bush',
+  fenceH: 'fence',
+  fenceV: 'fence',
+  target: 'target',
+  ore: 'ore',
+  goldOre: 'gold',
+  boulder: 'boulder',
+  boulderSnow: 'boulder',
+  boulderDark: 'boulder',
+  bramble: 'bramble',
+  fallenLog: 'log',
+  looseRock: 'boulder',
+  iceCrystal: 'crystal',
 };
 const CHOP_TIME = 0.36;
 const CHOP_HIT = 0.55;
@@ -1022,7 +1460,16 @@ function placeOre() {
     const r = Math.sqrt(rng());
     const tx = isl.x + Math.cos(a) * r * isl.rx;
     const ty = isl.y + Math.sin(a) * r * isl.ry;
-    if (![[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dy]) => ash(tx + dx, ty + dy))) continue;
+    if (
+      ![
+        [0, 0],
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ].every(([dx, dy]) => ash(tx + dx, ty + dy))
+    )
+      continue;
     const x = tx * TILE;
     const y = ty * TILE;
     if (placed.some((o) => Math.hypot(o.x - x, o.y - y) < 56)) continue;
@@ -1062,17 +1509,56 @@ function kindOf(o) {
 
 // Which tools can hit each kind of thing.
 const TOOL_FOR = {
-  tree: ['axe'], stump: ['axe'], fence: ['axe'], barrel: ['axe'],
-  bush: ['axe'], target: ['axe'],
-  ore: ['pickaxe'], gold: ['pickaxe'], boulder: ['pickaxe'], crystal: ['pickaxe'],
-  bramble: ['axe'], log: ['axe'],
+  tree: ['axe'],
+  stump: ['axe'],
+  fence: ['axe'],
+  barrel: ['axe'],
+  bush: ['axe'],
+  target: ['axe'],
+  ore: ['pickaxe'],
+  gold: ['pickaxe'],
+  boulder: ['pickaxe'],
+  crystal: ['pickaxe'],
+  bramble: ['axe'],
+  log: ['axe'],
 };
 // Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
 const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
 const SWUNG = new Set(Object.values(TOOL_FOR).flat());
-const EDIBLE = { apple: '#c8322a', pear: '#b5c94a', banana: '#f2d24a', pineapple: '#e8b13a', cherries: '#a01830', plum: '#5a2466', peach: '#f09a5a', orange: '#ee8a1a', lemon: '#e8d02a', berries: '#7a3fa0', coconut: '#f4efe2', grilledFish: '#c8823a', bakedApple: '#8a3a1a', bread: '#c08a4a', honeyCake: '#f2b01a', applePie: '#d8a050', berryPie: '#6a2f8a', cherryTart: '#b01c34', lemonTart: '#f0d23a', plumCake: '#6a2a6a', cinnamonBun: '#c8823a', creamPuff: '#f8f0dc', mushroom: '#5affd8', roast: '#9a4a1e', stew: '#8a4a24', carrot: '#ee8a2a', potato: '#c8a060', turnip: '#e8dcec', cabbage: '#9ad468' };
+const EDIBLE = {
+  apple: '#c8322a',
+  pear: '#b5c94a',
+  banana: '#f2d24a',
+  pineapple: '#e8b13a',
+  cherries: '#a01830',
+  plum: '#5a2466',
+  peach: '#f09a5a',
+  orange: '#ee8a1a',
+  lemon: '#e8d02a',
+  berries: '#7a3fa0',
+  coconut: '#f4efe2',
+  grilledFish: '#c8823a',
+  bakedApple: '#8a3a1a',
+  bread: '#c08a4a',
+  honeyCake: '#f2b01a',
+  applePie: '#d8a050',
+  berryPie: '#6a2f8a',
+  cherryTart: '#b01c34',
+  lemonTart: '#f0d23a',
+  plumCake: '#6a2a6a',
+  cinnamonBun: '#c8823a',
+  creamPuff: '#f8f0dc',
+  mushroom: '#5affd8',
+  roast: '#9a4a1e',
+  stew: '#8a4a24',
+  carrot: '#ee8a2a',
+  potato: '#c8a060',
+  turnip: '#e8dcec',
+  cabbage: '#9ad468',
+};
 
-const canUseTool = () => !flight && !sail && !hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
+const canUseTool = () =>
+  !flight && !sail && !hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
 const shipStill = () => Math.hypot(sail.vx, sail.vy) < 20;
 const canCast = () => (sail ? !hop && !carrying() && shipStill() : canUseTool());
@@ -1088,7 +1574,10 @@ function nearTarget(tool) {
   for (const o of hittables) {
     if (!(tool === 'wood' ? mendable(o) : TOOL_FOR[kindOf(o)]?.includes(tool))) continue;
     const d = boxDist(o.col);
-    if (d < bd) { bd = d; best = o; }
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
   }
   return best;
 }
@@ -1168,29 +1657,51 @@ function toolHit(c) {
 // The prompt for what F does with the selection, or a nudge to pick the thing that would help here.
 function toolHint() {
   const out = carriedOut();
-  if (out && EDIBLE[out]) return [plantHint(out), `F  Eat the ${itemName(out)}`, `SHIFT+F  Throw the ${itemName(out)}`].filter(Boolean).join('   ·   ');
-  if (out) return [plantHint(out), `F  Throw ${out === 'wood' ? 'a log' : `the ${itemName(out)}`}`, bag[out] > 1 && `SHIFT+F  ${throwAllLabel(out)}`].filter(Boolean).join('   ·   ');
+  if (out && EDIBLE[out])
+    return [plantHint(out), `F  Eat the ${itemName(out)}`, `SHIFT+F  Throw the ${itemName(out)}`]
+      .filter(Boolean)
+      .join('   ·   ');
+  if (out)
+    return [
+      plantHint(out),
+      `F  Throw ${out === 'wood' ? 'a log' : `the ${itemName(out)}`}`,
+      bag[out] > 1 && `SHIFT+F  ${throwAllLabel(out)}`,
+    ]
+      .filter(Boolean)
+      .join('   ·   ');
   if (player.cook) return `${COOK_VERB[player.cook.id].replace(/e?$/, 'ing')} the ${itemName(player.cook.id)}...`;
   const id = primary();
   const f = player.fishing;
-  if (f && f.fight) return id === 'rod' ? 'A big one!   ·   Tap F fast to reel it in!' : `${slotKey('rod')}  Ready the rod, quick!`;
-  if (f && id === 'rod') return f.biting ? 'F  Reel it in!' : `${f.missT > 0 ? 'It got away!' : 'Waiting for a bite...'}${f.lure ? `   ·   ${ITEMS[f.lure].name} on` : ''}   ·   F  Reel in`;
+  if (f && f.fight)
+    return id === 'rod' ? 'A big one!   ·   Tap F fast to reel it in!' : `${slotKey('rod')}  Ready the rod, quick!`;
+  if (f && id === 'rod')
+    return f.biting
+      ? 'F  Reel it in!'
+      : `${f.missT > 0 ? 'It got away!' : 'Waiting for a bite...'}${f.lure ? `   ·   ${ITEMS[f.lure].name} on` : ''}   ·   F  Reel in`;
   if (f) return f.biting ? `${slotKey('rod')}  Ready the rod to reel it in!` : 'Waiting for a bite...';
-  if (player.windup) return castPower() < 1 ? 'Winding up...   ·   Let go of F to cast' : 'Full cast!   ·   Let go of F to cast';
+  if (player.windup)
+    return castPower() < 1 ? 'Winding up...   ·   Let go of F to cast' : 'Full cast!   ·   Let go of F to cast';
   const lure = lureOn() ? `   ·   ${ITEMS[lureOn()].name} ×${bag[lureOn()]}` : '';
-  const readyRod = id === 'rod' ? `F  Cast your line   ·   Hold F to cast farther${lure}` : `${slotKey('rod')}  Ready the rod to fish`;
+  const readyRod =
+    id === 'rod' ? `F  Cast your line   ·   Hold F to cast farther${lure}` : `${slotKey('rod')}  Ready the rod to fish`;
   const need = EXPOSE[exposedTo()]?.outfit;
   if (need && outfit !== need && has(need)) return `E  Put on your ${itemName(need)}`;
   if (sail && aimedPirate() && has('bow')) {
     if (id !== 'bow') return `${slotKey('bow')}  Ready the bow`;
-    if (player.nock) return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
-    return has('arrow') ? 'Hold F to draw, let go to shoot at the pirates. The longer the draw, the farther it flies' : 'Out of arrows!';
+    if (player.nock)
+      return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
+    return has('arrow')
+      ? 'Hold F to draw, let go to shoot at the pirates. The longer the draw, the farther it flies'
+      : 'Out of arrows!';
   }
   if (sail) return has('rod') && castSpot() ? readyRod : '';
   if (!canUseTool()) return '';
   const build = buildHint(id) || farmHint(id);
   if (build) return build;
-  if (id === 'torch') return flame.out ? `F  Put the torch out   ·   ${torchHours()}h of burn left` : `F  Light the torch${flame.left > 0 ? ` (${torchHours()}h of burn left)` : ''}`;
+  if (id === 'torch')
+    return flame.out
+      ? `F  Put the torch out   ·   ${torchHours()}h of burn left`
+      : `F  Light the torch${flame.left > 0 ? ` (${torchHours()}h of burn left)` : ''}`;
   if (SWUNG.has(id)) {
     const { o, prey, hole } = swingAt(id);
     if (hole) return 'F  Chop a hole in the ice for fishing';
@@ -1199,14 +1710,21 @@ function toolHint() {
     if (id === 'pickaxe' && iceAhead()?.near) return 'Too close to the other hole. The ice would crack right through';
   }
   if (id === 'rod' && castSpot()) return readyRod;
-  if (id === 'bow' && player.nock) return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
-  if (id === 'bow' && has('arrow')) return 'Hold F to draw the bow, let go to shoot. The longer the draw, the farther it flies';
+  if (id === 'bow' && player.nock)
+    return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
+  if (id === 'bow' && has('arrow'))
+    return 'Hold F to draw the bow, let go to shoot. The longer the draw, the farther it flies';
   const tool = ['axe', 'pickaxe'].find((t) => t !== id && nearTarget(t));
   if (tool) return `${slotKey(tool)}  Ready the ${itemName(tool)}`;
   if (has('rod') && castSpot()) return readyRod;
-  if (has('rod') && id !== 'pickaxe' && iceAhead()?.near === false) return `${slotKey('pickaxe')}  Ready the pickaxe to chop a fishing hole`;
-  const vein = !has('pickaxe') && hittables.find((o) => ['ore', 'gold', 'crystal'].includes(kindOf(o)) && boxDist(o.col) < 9);
-  if (vein) return vein.axe === 'crystal' ? 'An ice crystal. A pickaxe would break it' : `${vein.axe === 'gold' ? 'Gold' : 'Iron ore'}. You need a pickaxe to mine it`;
+  if (has('rod') && id !== 'pickaxe' && iceAhead()?.near === false)
+    return `${slotKey('pickaxe')}  Ready the pickaxe to chop a fishing hole`;
+  const vein =
+    !has('pickaxe') && hittables.find((o) => ['ore', 'gold', 'crystal'].includes(kindOf(o)) && boxDist(o.col) < 9);
+  if (vein)
+    return vein.axe === 'crystal'
+      ? 'An ice crystal. A pickaxe would break it'
+      : `${vein.axe === 'gold' ? 'Gold' : 'Iron ore'}. You need a pickaxe to mine it`;
   return obstacleHint();
 }
 
@@ -1214,8 +1732,22 @@ function toolHint() {
 
 // From the deck the bobber goes over the near gunwale, a little ahead of the rider; offsets are from the ship's waterline point.
 const BOAT_CAST = {
-  right: [-2, 14], left: [2, 14], down: [32, -8], up: [32, -30], ne: [16, 4], nw: [-16, 4], se: [44, 8], sw: [-44, 8],
-  ene: [7, 9], wnw: [-7, 9], ese: [21, 11], wsw: [-21, 11], sse: [38, 0], ssw: [-38, 0], nne: [24, -13], nnw: [-24, -13],
+  right: [-2, 14],
+  left: [2, 14],
+  down: [32, -8],
+  up: [32, -30],
+  ne: [16, 4],
+  nw: [-16, 4],
+  se: [44, 8],
+  sw: [-44, 8],
+  ene: [7, 9],
+  wnw: [-7, 9],
+  ese: [21, 11],
+  wsw: [-21, 11],
+  sse: [38, 0],
+  ssw: [-38, 0],
+  nne: [24, -13],
+  nnw: [-24, -13],
 };
 
 // Where the bobber lands: just into the first water in front of the player, and with a held cast (`power` 0-1)
@@ -1259,8 +1791,14 @@ function castSpot(power = 0) {
 const FISH_FLIGHT = 0.7;
 function landFish(id, f) {
   const [vx, vy] = DIR_VEC[player.dir];
-  const spots = [[-vx * 12, -vy * 10 + 3], [vy * 14, vx * 10 + 3], [-vy * 14, -vx * 10 + 3], [0, 4]];
-  const dry = (x, y) => !blocked(x - 3, y - 3, x + 3, y, player) && !isWet(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
+  const spots = [
+    [-vx * 12, -vy * 10 + 3],
+    [vy * 14, vx * 10 + 3],
+    [-vy * 14, -vx * 10 + 3],
+    [0, 4],
+  ];
+  const dry = (x, y) =>
+    !blocked(x - 3, y - 3, x + 3, y, player) && !isWet(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
   const [dx, dy] = spots.find(([dx, dy]) => dry(player.x + dx, player.y + dy)) || [0, 0];
   const x = player.x + dx;
   const y = player.y + dy;
@@ -1314,7 +1852,17 @@ function reelIn(f) {
 
 // The big ones fight: `taps` presses of F fill the bar, which slips back once you pause for FIGHT_REST seconds, and
 // `time` is how long it stays on the hook.
-const FIGHT = { cod: { taps: 8, time: 3.5 }, salmon: { taps: 9, time: 3.5 }, eel: { taps: 10, time: 3.5 }, anglerfish: { taps: 11, time: 4 }, emberKoi: { taps: 11, time: 4 }, frostPike: { taps: 10, time: 3.5 }, glacierSturgeon: { taps: 15, time: 5 }, veilfish: { taps: 10, time: 3.5 }, goldenFish: { taps: 12, time: 4 } };
+const FIGHT = {
+  cod: { taps: 8, time: 3.5 },
+  salmon: { taps: 9, time: 3.5 },
+  eel: { taps: 10, time: 3.5 },
+  anglerfish: { taps: 11, time: 4 },
+  emberKoi: { taps: 11, time: 4 },
+  frostPike: { taps: 10, time: 3.5 },
+  glacierSturgeon: { taps: 15, time: 5 },
+  veilfish: { taps: 10, time: 3.5 },
+  goldenFish: { taps: 12, time: 4 },
+};
 const FIGHT_SLIP = 0.25;
 const FIGHT_REST = 0.35;
 
@@ -1343,7 +1891,9 @@ function biteWait(x, y, lure) {
 function updateFishing(dt) {
   const f = player.fishing;
   if (!f) return;
-  const moved = f.boat ? !sail || !shipStill() || Math.hypot(player.x - f.px, player.y - f.py) > 12 : Math.hypot(player.x - f.px, player.y - f.py) > 0.5;
+  const moved = f.boat
+    ? !sail || !shipStill() || Math.hypot(player.x - f.px, player.y - f.py) > 12
+    : Math.hypot(player.x - f.px, player.y - f.py) > 0.5;
   if (moved || !has('rod') || !canCast()) {
     player.fishing = null;
     return;
@@ -1364,7 +1914,12 @@ function updateFishing(dt) {
   } else if (f.t >= f.bite) {
     const fish = pickFish(f);
     const big = FIGHT[fish];
-    Object.assign(f, { biting: true, biteT: 0, fish, fight: big ? { fill: 0, left: big.time, tugT: 0, restT: 0 } : null });
+    Object.assign(f, {
+      biting: true,
+      biteT: 0,
+      fish,
+      fight: big ? { fill: 0, left: big.time, tugT: 0, restT: 0 } : null,
+    });
     Sfx.splash(big ? 0.6 : 0.2);
     if (big) seaSplash(f.x, f.y, 0.7);
     for (let i = 0; i < 5; i++) {
@@ -1415,7 +1970,19 @@ function loose() {
   const { reach, speed } = bowTier();
   const life = (ARROW_MIN + (reach - ARROW_MIN) * power) / speed;
   const h0 = sail ? deckPos().lift + 9 : 9;
-  arrows.push({ x: player.x + vx * 6, y: player.y + 1 + vy * 4, h: h0, h0, vx: vx * speed, vy: vy * speed, t: 0, life, lob: 3 + 9 * power, stuck: 0, from: { x: player.x, y: player.y } });
+  arrows.push({
+    x: player.x + vx * 6,
+    y: player.y + 1 + vy * 4,
+    h: h0,
+    h0,
+    vx: vx * speed,
+    vy: vy * speed,
+    t: 0,
+    life,
+    lob: 3 + 9 * power,
+    stuck: 0,
+    from: { x: player.x, y: player.y },
+  });
   Sfx.twang();
 }
 
@@ -1486,7 +2053,15 @@ function updateArrows(dt) {
       hurtAnimal(prey, ARROW_DAMAGE);
       continue;
     }
-    const target = hittables.find((o) => o.axe === 'target' && !o.hidden && a.x > o.col.x0 - 3 && a.x < o.col.x1 + 3 && a.y > o.col.y0 - 4 && a.y < o.col.y1 + 2);
+    const target = hittables.find(
+      (o) =>
+        o.axe === 'target' &&
+        !o.hidden &&
+        a.x > o.col.x0 - 3 &&
+        a.x < o.col.x1 + 3 &&
+        a.y > o.col.y0 - 4 &&
+        a.y < o.col.y1 + 2,
+    );
     if (target) {
       target.shakeT = 0.25;
       Sfx.thunk(earshot(target.x, target.y));
@@ -1502,7 +2077,10 @@ function updateArrows(dt) {
         if (pinned.length > PINNED_MAX) arrows.splice(arrows.indexOf(pinned[0]), 1);
       } else a.keep = { x: target.x + (Math.random() - 0.5) * 8, y: target.y + 6 };
       arrowHit(target, a);
-    } else if (a.t > a.life || (!((!indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))) {
+    } else if (
+      a.t > a.life ||
+      (!((!indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
+    ) {
       if ((!indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
         seaSplash(a.x, a.y, 0.3);
         arrows.splice(i, 1);
@@ -1552,8 +2130,14 @@ function eat(id) {
   leaveSeeds(id);
   for (let i = 0; i < 6; i++) {
     particles.push({
-      type: 'chip', x: player.x + (Math.random() - 0.5) * 4, y: player.y - 12, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30,
-      c: EDIBLE[id], life: 0, max: 0.4 + Math.random() * 0.2,
+      type: 'chip',
+      x: player.x + (Math.random() - 0.5) * 4,
+      y: player.y - 12,
+      vx: (Math.random() - 0.5) * 40,
+      vy: -30 - Math.random() * 30,
+      c: EDIBLE[id],
+      life: 0,
+      max: 0.4 + Math.random() * 0.2,
     });
   }
   if (id === 'lemon') muse('Sour! My whole face just folded up.');
@@ -1580,23 +2164,49 @@ function eatCarried(id) {
 // ---------- cooking ----------
 
 // Raw food held over a fire turns into a hot meal; eating one puts a spring in your step for `MEALS` seconds.
-const GRILLED = ['fish', 'mackerel', 'pufferfish', 'cod', 'trout', 'salmon', 'eel', 'cavefish', 'anglerfish', 'emberKoi', 'crystalFish', 'arcticChar', 'frostPike', 'runeCarp'];
+const GRILLED = [
+  'fish',
+  'mackerel',
+  'pufferfish',
+  'cod',
+  'trout',
+  'salmon',
+  'eel',
+  'cavefish',
+  'anglerfish',
+  'emberKoi',
+  'crystalFish',
+  'arcticChar',
+  'frostPike',
+  'runeCarp',
+];
 const COOKS = { ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])), apple: 'bakedApple', meat: 'roast' };
 const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
 const MEALS = {
-  grilledFish: 90, bakedApple: 45, roast: 150, stew: 240, bread: 60, honeyCake: 120,
-  applePie: 180, berryPie: 160, plumCake: 140, cherryTart: 100, lemonTart: 100, creamPuff: 80, cinnamonBun: 75,
+  grilledFish: 90,
+  bakedApple: 45,
+  roast: 150,
+  stew: 240,
+  bread: 60,
+  honeyCake: 120,
+  applePie: 180,
+  berryPie: 160,
+  plumCake: 140,
+  cherryTart: 100,
+  lemonTart: 100,
+  creamPuff: 80,
+  cinnamonBun: 75,
 };
 // What the player says through a mouthful of the baker's sweets.
 const TREAT_SAYS = {
   applePie: 'Warm apple and cinnamon. Just like Mum makes!',
-  berryPie: 'Mmm! I bet my chin\'s gone purple.',
+  berryPie: "Mmm! I bet my chin's gone purple.",
   cherryTart: 'Sweet and sharp! Careful of the... no, she got all the stones.',
   lemonTart: 'Ooh, zingy! Much better with honey than a lemon on its own.',
   plumCake: 'So soft! Plums and honey, all squished together.',
   cinnamonBun: 'Sticky fingers. Worth it.',
   creamPuff: 'Pff! Cream right up my nose.',
-  stew: 'Carrots, turnip, and something I won\'t ask about. Nobody makes stew like Mum.',
+  stew: "Carrots, turnip, and something I won't ask about. Nobody makes stew like Mum.",
 };
 const COOK_TIME = 2.6;
 const FED_SPEED = 1.3;
@@ -1616,7 +2226,15 @@ function updateCooking(dt) {
   if (player.fedT > 0) {
     player.fedT -= dt;
     if (Math.random() < dt * 6 && !player.flying) {
-      particles.push({ type: 'sparkle', x: player.x + (Math.random() - 0.5) * 12, y: player.y - 4 - Math.random() * 16, vx: 0, vy: -10, life: 0, max: 0.5 });
+      particles.push({
+        type: 'sparkle',
+        x: player.x + (Math.random() - 0.5) * 12,
+        y: player.y - 4 - Math.random() * 16,
+        vx: 0,
+        vy: -10,
+        life: 0,
+        max: 0.5,
+      });
     }
   }
   const c = player.cook;
@@ -1631,7 +2249,15 @@ function updateCooking(dt) {
     c.sizzleT = 0.45;
     Sfx.sizzle();
     const [x, y] = cookSpot(c);
-    particles.push({ type: 'steam', x: x + (Math.random() - 0.5) * 4, y: y - 4, vx: (Math.random() - 0.5) * 4, vy: -14, life: 0, max: 1.1 });
+    particles.push({
+      type: 'steam',
+      x: x + (Math.random() - 0.5) * 4,
+      y: y - 4,
+      vx: (Math.random() - 0.5) * 4,
+      vy: -14,
+      life: 0,
+      max: 1.1,
+    });
   }
   if (c.t < COOK_TIME) return;
   player.cook = null;
@@ -1679,18 +2305,27 @@ const turnVec = ([vx, vy], a) => [vx * Math.cos(a) - vy * Math.sin(a), vx * Math
 function throwsWet(x, y, dir, all) {
   const fan = all ? [-THROW_FAN, 0, THROW_FAN] : [0];
   const reach = all ? [1 - THROW_SHORT, 1 - THROW_SHORT / 2, 1] : [1];
-  return fan.some((a) => reach.some((k) => {
-    const [vx, vy] = turnVec(dir, a);
-    const [lx, ly] = [x + vx * THROW_SPEED * THROW_FLIGHT * k, y + vy * THROW_SPEED * THROW_FLIGHT * k];
-    return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => wetAt(lx + dx * THROW_SPLASH, ly + dy * THROW_SPLASH));
-  }));
+  return fan.some((a) =>
+    reach.some((k) => {
+      const [vx, vy] = turnVec(dir, a);
+      const [lx, ly] = [x + vx * THROW_SPEED * THROW_FLIGHT * k, y + vy * THROW_SPEED * THROW_FLIGHT * k];
+      return [
+        [0, 0],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([dx, dy]) => wetAt(lx + dx * THROW_SPLASH, ly + dy * THROW_SPLASH));
+    }),
+  );
 }
 
 // One of `id` goes flying ahead, landing about THROW_SPEED * THROW_FLIGHT away, or with `all` every one of them in a
 // spread. Wood by a fire goes on the fire instead; thrown anywhere else, the dragon following goes after it (see
 // askToFetch). Throwing the last of it folds the backpack's slots away.
 function throwItem(id, all = false) {
-  if (player.chop || player.bowT > 0 || player.throwT > 0 || !has(id) || flight || sail || hop || player.swimming) return;
+  if (player.chop || player.bowT > 0 || player.throwT > 0 || !has(id) || flight || sail || hop || player.swimming)
+    return;
   if (id === 'wood' && fireNear(player.x, player.y)) return all ? dropAll('wood') : dropItem('wood');
   const dir = DIR_VEC[player.dir];
   let [x, y] = [player.x + dir[0] * 6, player.y + 2 + dir[1] * 4];
@@ -1729,8 +2364,14 @@ function chips(o, colors, n, y = 5) {
   const side = Math.sign(player.x - o.x) || 1;
   for (let i = 0; i < n; i++) {
     particles.push({
-      type: 'chip', x: o.x + side * 3, y: o.y - y, vx: side * (20 + Math.random() * 40), vy: -40 - Math.random() * 40,
-      c: colors[i % colors.length], life: 0, max: 0.45 + Math.random() * 0.2,
+      type: 'chip',
+      x: o.x + side * 3,
+      y: o.y - y,
+      vx: side * (20 + Math.random() * 40),
+      vy: -40 - Math.random() * 40,
+      c: colors[i % colors.length],
+      life: 0,
+      max: 0.45 + Math.random() * 0.2,
     });
   }
 }
@@ -1793,8 +2434,14 @@ function shedLeaves(o, n) {
   const colors = leafColors(o);
   for (let i = 0; i < n; i++) {
     particles.push({
-      type: 'leaf', x: o.x + (Math.random() - 0.5) * img.width * 0.7, y: o.y - img.height * (0.45 + Math.random() * 0.4),
-      vx: (Math.random() - 0.5) * 10, vy: 12 + Math.random() * 10, c: colors[(i + 1) % colors.length], life: 0, max: 1 + Math.random() * 0.8,
+      type: 'leaf',
+      x: o.x + (Math.random() - 0.5) * img.width * 0.7,
+      y: o.y - img.height * (0.45 + Math.random() * 0.4),
+      vx: (Math.random() - 0.5) * 10,
+      vy: 12 + Math.random() * 10,
+      c: colors[(i + 1) % colors.length],
+      life: 0,
+      max: 1 + Math.random() * 0.8,
     });
   }
 }
@@ -1892,8 +2539,14 @@ function smash(o) {
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     particles.push({
-      type: 'chip', x: o.x + Math.cos(a) * 4, y: o.y - 6, vx: Math.cos(a) * (30 + Math.random() * 40), vy: -50 - Math.random() * 60,
-      c: i % 4 === 0 ? METAL_D : i % 2 ? PAL.wood : PAL.woodDark, life: 0, max: 0.55 + Math.random() * 0.3,
+      type: 'chip',
+      x: o.x + Math.cos(a) * 4,
+      y: o.y - 6,
+      vx: Math.cos(a) * (30 + Math.random() * 40),
+      vy: -50 - Math.random() * 60,
+      c: i % 4 === 0 ? METAL_D : i % 2 ? PAL.wood : PAL.woodDark,
+      life: 0,
+      max: 0.55 + Math.random() * 0.3,
     });
   }
   dust(o.x, o.y);
@@ -1944,7 +2597,12 @@ function breakFence(o) {
   }
 }
 
-const ARCHER_QUIPS = ['Oi! Arrows, not axes!', 'That\'s my target!', 'You\'ll scare the bullseye off!', 'Ten points... for enthusiasm.'];
+const ARCHER_QUIPS = [
+  'Oi! Arrows, not axes!',
+  "That's my target!",
+  "You'll scare the bullseye off!",
+  'Ten points... for enthusiasm.',
+];
 let quipT = 0;
 
 function hitTarget(o) {
@@ -2048,7 +2706,11 @@ function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + 
   line(ctx, x + hx, top + hy, x + tx, top + ty, PAL.woodLight);
   const u = Math.min(1, f.t / 0.3);
   const bx = Math.round(x + tx + (rx - x - tx) * u);
-  const dip = f.fight ? 2 + Math.round(Math.sin(time * 45) * 2) : f.biting ? 1 + Math.round(Math.sin(time * 30)) : Math.round(Math.sin(time * 4));
+  const dip = f.fight
+    ? 2 + Math.round(Math.sin(time * 45) * 2)
+    : f.biting
+      ? 1 + Math.round(Math.sin(time * 30))
+      : Math.round(Math.sin(time * 4));
   const by = Math.round(top + ty + (ry - top - ty) * u - Math.sin(u * Math.PI) * 10) + (u === 1 ? dip : 0);
   const mx = (x + tx + bx) / 2;
   const my = (top + ty + by) / 2 + (u === 1 ? 4 : 0);

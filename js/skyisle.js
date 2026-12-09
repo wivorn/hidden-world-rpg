@@ -7,29 +7,39 @@
 // the cloud over the nest of a cloud dragon's egg. From the east side the colours come out back to front, and the
 // crystals only flicker and fizzle.
 
-const SKY_INTO = 1.2;      // seconds surging up (or falling) into the cloud deck
-const SKY_OUT = 1.1;       // seconds coasting out the other side and levelling off
-const SKY_LIFT = 50;       // px up the screen the dragon surges ahead of the camera at the top of the climb
-const SKY_SINK = 40;       // px down the screen it falls ahead of the camera in the drop
-const SKY_SWELL = 0.08;    // how much bigger it looks at the top of the surge (and smaller at the bottom of the fall)
+const SKY_INTO = 1.2; // seconds surging up (or falling) into the cloud deck
+const SKY_OUT = 1.1; // seconds coasting out the other side and levelling off
+const SKY_LIFT = 50; // px up the screen the dragon surges ahead of the camera at the top of the climb
+const SKY_SINK = 40; // px down the screen it falls ahead of the camera in the drop
+const SKY_SWELL = 0.08; // how much bigger it looks at the top of the surge (and smaller at the bottom of the fall)
 const SKY_PITCH = 0.5;
-const SKY_DRIFT = 60;      // px the cloud sea slides past as the dragon goes through it
-const WORLD_FAR = 0.4;     // how big the world below looks from above the clouds
-const RUSH_RATE = 2.2;     // how fast the world shrinking (or swelling) away counts as a full rush
-const SKY_SEEN = 380;      // px from the island's middle it's first made out
-const BANK_PAD = 12;       // px the dragon keeps clear of a cloud bank
-const PRISM_REACH = 48;    // px from a prism a breath can land and still turn it; prisms stand well over twice this apart
-const PRISM_GRAZE = 18;    // px to the side of a fireball's flight a prism it passes over is caught
-const PRISM_REST = 0.8;    // seconds before the same prism turns again, so one sweep of a beam turns it once
-const PRISM_TURN = 0.25;   // seconds a quarter turn takes to show
-const LIGHT_EACH = 0.3;    // seconds between one crystal lighting and the next
-const SKY_MELT = 2.2;     // seconds the lit crystals take to melt the cloud off the nest
-const SKY_SCOOP = 30;    // px from the egg the rider can lean down and scoop it up
+const SKY_DRIFT = 60; // px the cloud sea slides past as the dragon goes through it
+const WORLD_FAR = 0.4; // how big the world below looks from above the clouds
+const RUSH_RATE = 2.2; // how fast the world shrinking (or swelling) away counts as a full rush
+const SKY_SEEN = 380; // px from the island's middle it's first made out
+const BANK_PAD = 12; // px the dragon keeps clear of a cloud bank
+const PRISM_REACH = 48; // px from a prism a breath can land and still turn it; prisms stand well over twice this apart
+const PRISM_GRAZE = 18; // px to the side of a fireball's flight a prism it passes over is caught
+const PRISM_REST = 0.8; // seconds before the same prism turns again, so one sweep of a beam turns it once
+const PRISM_TURN = 0.25; // seconds a quarter turn takes to show
+const LIGHT_EACH = 0.3; // seconds between one crystal lighting and the next
+const SKY_MELT = 2.2; // seconds the lit crystals take to melt the cloud off the nest
+const SKY_SCOOP = 30; // px from the egg the rider can lean down and scoop it up
 
 // Ways the beam can travel: north, east, south, west. A prism of facing k is open on two sides and bends
 // light that comes in one into going out the other; light that strikes its back stops there.
-const SKY_STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const PRISM_SIDES = [[0, 1], [1, 2], [2, 3], [3, 0]];
+const SKY_STEP = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+const PRISM_SIDES = [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [3, 0],
+];
 
 const SKY_COLS = SKY_MAZE.rows[0].length;
 const SKY_ROWS = SKY_MAZE.rows.length;
@@ -46,13 +56,25 @@ const SUN_CELL = findCell('S');
 const GEM_CELL = findCell('G');
 
 const skyPrisms = [];
-SKY_MAZE.rows.forEach((row, r) => [...row].forEach((ch, c) => {
-  if (ch !== 'P') return;
-  const [x, y] = cellMid(c, r);
-  skyPrisms.push({ c, r, x, y, rest: 0, turnT: 0, lit: false });
-}));
+SKY_MAZE.rows.forEach((row, r) =>
+  [...row].forEach((ch, c) => {
+    if (ch !== 'P') return;
+    const [x, y] = cellMid(c, r);
+    skyPrisms.push({ c, r, x, y, rest: 0, turnT: 0, lit: false });
+  }),
+);
 
-const sky = { on: false, shift: null, facings: [...SKY_MAZE.facings], beam: null, solved: false, lightT: 0, melt: 0, fizzleT: 0, told: {} };
+const sky = {
+  on: false,
+  shift: null,
+  facings: [...SKY_MAZE.facings],
+  beam: null,
+  solved: false,
+  lightT: 0,
+  melt: 0,
+  fizzleT: 0,
+  told: {},
+};
 const aloft = () => sky.on;
 const skyEgg = () => eggs.find((e) => e.species === 'cloudDragon');
 const ease = (u) => u * u * (3 - 2 * u);
@@ -104,7 +126,8 @@ function skyPitch(s) {
   const u = shiftU(s);
   if (s.up && !s.flipped) return SKY_PITCH * ease(clamp01((u - 0.08) / 0.32));
   if (s.up) return SKY_PITCH * (1 - ease(clamp01(u / 0.6)));
-  if (!s.flipped) return u < 0.15 ? 0.12 * Math.sin((Math.PI * u) / 0.15) : -SKY_PITCH * ease(clamp01((u - 0.15) / 0.35));
+  if (!s.flipped)
+    return u < 0.15 ? 0.12 * Math.sin((Math.PI * u) / 0.15) : -SKY_PITCH * ease(clamp01((u - 0.15) / 0.35));
   if (u < 0.6) return -SKY_PITCH + (SKY_PITCH + 0.15) * ease(clamp01((u - 0.2) / 0.4));
   return 0.15 * (1 - ease((u - 0.6) / 0.4));
 }
@@ -119,7 +142,13 @@ function skyPose() {
   const face = flight.face || flight.dir;
   const off = surge(s);
   const glide = s.up ? s.flipped && u < 0.55 : !s.flipped;
-  return { face, alt: FLY_ALT + off, scale: 1 + (SKY_SWELL * off) / (off > 0 ? SKY_LIFT : SKY_SINK), glide, pitch: skyPitch(s) };
+  return {
+    face,
+    alt: FLY_ALT + off,
+    scale: 1 + (SKY_SWELL * off) / (off > 0 ? SKY_LIFT : SKY_SINK),
+    glide,
+    pitch: skyPitch(s),
+  };
 }
 
 const NOSE_SIDE = { right: 1, se: 1, ne: 1, left: -1, sw: -1, nw: -1 };
@@ -174,7 +203,13 @@ function beginWorldView(cx, cy) {
 function shrinkLight(L) {
   const s = worldScale();
   if (s === 1) return L;
-  return { ...L, x: flight.x + (L.x - flight.x) * s, y: flight.y + (L.y - flight.y) * s, r: Math.max(2, Math.round(L.r * s)), glow: L.glow && Math.max(2, Math.round(L.glow * s)) };
+  return {
+    ...L,
+    x: flight.x + (L.x - flight.x) * s,
+    y: flight.y + (L.y - flight.y) * s,
+    r: Math.max(2, Math.round(L.r * s)),
+    glow: L.glow && Math.max(2, Math.round(L.glow * s)),
+  };
 }
 
 function endWorldView() {
@@ -195,7 +230,13 @@ function updateRush(dt) {
   const r = Math.abs(sky.rush);
   if (r > 0.12 && Math.random() < dt * 90 * r) {
     const down = sky.rush > 0;
-    rushLines.push({ x: Math.random() * viewW, y: down ? -40 : viewH + 40, v: (down ? 1 : -1) * (520 + Math.random() * 360), len: 14 + Math.random() * 30, a: 0.2 + Math.random() * 0.25 });
+    rushLines.push({
+      x: Math.random() * viewW,
+      y: down ? -40 : viewH + 40,
+      v: (down ? 1 : -1) * (520 + Math.random() * 360),
+      len: 14 + Math.random() * 30,
+      a: 0.2 + Math.random() * 0.25,
+    });
   }
   for (let i = rushLines.length - 1; i >= 0; i--) {
     const l = rushLines[i];
@@ -268,7 +309,8 @@ function updateShift(dt) {
 
 function arriveAloft() {
   stats.skyRises++;
-  if (stats.skyRises === 1) muse('Above the clouds! A whole sea of them, and the world gone under it. Nothing to land on up here.');
+  if (stats.skyRises === 1)
+    muse('Above the clouds! A whole sea of them, and the world gone under it. Nothing to land on up here.');
   // a bank can't be flown into, but one risen up inside is left freely
   if (bankAt(flight.x, flight.y)) muse('Right in the middle of a cloud bank! Best fly clear of it.');
 }
@@ -281,7 +323,13 @@ function bankAt(x, y) {
   return skyCell(c, r) === '#';
 }
 
-const bankNear = (x, y) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([sx, sy]) => bankAt(x + sx * BANK_PAD, y + sy * BANK_PAD * 0.6));
+const bankNear = (x, y) =>
+  [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ].some(([sx, sy]) => bankAt(x + sx * BANK_PAD, y + sy * BANK_PAD * 0.6));
 
 function skyBlocked(x, y) {
   return aloft() && bankNear(x, y) && !bankNear(flight.x, flight.y);
@@ -342,15 +390,25 @@ const crystalsLit = () => Math.min(7, Math.floor(sky.lightT / LIGHT_EACH));
 function skyHit(x, y, el, pal, big) {
   const n = big ? 6 : Math.random() < 0.4 ? 1 : 0;
   for (let i = 0; i < n; i++) {
-    particles.push({ type: 'steam', layer: 'sky', x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 0, max: 0.8 + Math.random() * 0.5 });
+    particles.push({
+      type: 'steam',
+      layer: 'sky',
+      x: x + (Math.random() - 0.5) * 14,
+      y: y + (Math.random() - 0.5) * 6,
+      vx: (Math.random() - 0.5) * 16,
+      vy: -6 - Math.random() * 8,
+      life: 0,
+      max: 0.8 + Math.random() * 0.5,
+    });
   }
   particles.push({ type: 'flash', layer: 'sky', x, y: y - 4, vx: 0, vy: 0, c: pal[0], life: 0, max: big ? 0.3 : 0.2 });
   if (big) Sfx.impact(el, earshot(x, y) * 0.6);
   const ready = skyPrisms.filter((q) => q.rest <= 0);
   const byDist = (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y);
-  const p = ready.filter((q) => Math.hypot(q.x - x, q.y - y) < PRISM_REACH).sort(byDist)[0]
+  const p =
+    ready.filter((q) => Math.hypot(q.x - x, q.y - y) < PRISM_REACH).sort(byDist)[0] ||
     // a fireball that carries on past a prism still catches it on the way
-    || (big && flight ? ready.filter((q) => pathDist(q, flight.x, flight.y, x, y) < PRISM_GRAZE).sort(byDist)[0] : null);
+    (big && flight ? ready.filter((q) => pathDist(q, flight.x, flight.y, x, y) < PRISM_GRAZE).sort(byDist)[0] : null);
   if (p) turnPrism(p, pal);
 }
 
@@ -398,7 +456,11 @@ function updateSkyIsle(dt) {
     const poi = POIS.find((p) => p.id === 'skyIsle');
     poi.seen = true;
     learnPlace(poi);
-    muse(sky.solved ? 'The sky island!' : 'An island, floating on the clouds! Cloud banks all round it like a maze, and a sunbeam shining in at the top.');
+    muse(
+      sky.solved
+        ? 'The sky island!'
+        : 'An island, floating on the clouds! Cloud banks all round it like a maze, and a sunbeam shining in at the top.',
+    );
   }
   if (!sky.told.prism && skyPrisms.some((p) => Math.hypot(flight.x - p.x, flight.y - p.y) < 70)) {
     sky.told.prism = true;
@@ -424,7 +486,7 @@ function updateSkyIsle(dt) {
         if (e && e.state === 'wild') {
           burst(e.x, e.y - 8, RAINBOW, 18, 50);
           Sfx.reward();
-          muse('The cloud melted away! There, in the nest... a cloud dragon\'s egg! I\'ll lean down and scoop it up.');
+          muse("The cloud melted away! There, in the nest... a cloud dragon's egg! I'll lean down and scoop it up.");
         }
       }
     }
@@ -450,7 +512,9 @@ function fizzle(dt, near) {
   burst(x, y - 6, [RAINBOW[6 - i], '#5a5a6a'], 4, 18);
   if (!sky.told.wrong && near < 200) {
     sky.told.wrong = true;
-    muse('A rainbow, but the colours are back to front, and the crystals just fizzle. The light must have to come in from the other side.');
+    muse(
+      'A rainbow, but the colours are back to front, and the crystals just fizzle. The light must have to come in from the other side.',
+    );
   }
 }
 
@@ -458,7 +522,17 @@ function fizzle(dt, near) {
 
 function nearSkyEgg() {
   const e = skyEgg();
-  if (!aloft() || !e || e.state !== 'wild' || sky.melt < 1 || carrying() || !flight || flight.mode !== 'fly' || sky.shift) return null;
+  if (
+    !aloft() ||
+    !e ||
+    e.state !== 'wild' ||
+    sky.melt < 1 ||
+    carrying() ||
+    !flight ||
+    flight.mode !== 'fly' ||
+    sky.shift
+  )
+    return null;
   return Math.hypot(flight.x - e.x, flight.y - e.y) < SKY_SCOOP ? e : null;
 }
 
@@ -472,7 +546,9 @@ function scoopSkyEgg(e) {
 function skySpacePrompt() {
   if (nearSkyEgg()) return 'SPACE  Scoop up the egg  ·  U  Drop below the clouds';
   const down = 'U  Drop below the clouds';
-  return skyPrisms.some((p) => Math.hypot(flight.x - p.x, flight.y - p.y) < 70) ? `Breathe on a prism to turn it  ·  ${down}` : down;
+  return skyPrisms.some((p) => Math.hypot(flight.x - p.x, flight.y - p.y) < 70)
+    ? `Breathe on a prism to turn it  ·  ${down}`
+    : down;
 }
 
 // A grown dragon left to follow while its rider is above the clouds circles below until they come back down.
@@ -498,7 +574,7 @@ const CLOUD_TONES = {
   storm: ['#22263a', '#363b55', '#4b516d', '#646a88'],
   thunder: ['#2e3349', '#4a5069', '#686e8a', '#9ca2ba'],
 };
-const CLOUD_SQUASH = 0.88;  // billows seen from above, tipped only a little towards the eye
+const CLOUD_SQUASH = 0.88; // billows seen from above, tipped only a little towards the eye
 
 // A cloud seen from above: one mass of round billows `[x, y, r]`, lit by the sun from the top left. Its outline is
 // shaded round the lower right where it falls away, and each billow catches a soft highlight where it bulges up.
@@ -521,11 +597,16 @@ function bankSprite(c, r) {
   s = makeCanvas(n, n);
   const blobs = [];
   for (let k = 0; k < 8; k++) {
-    blobs.push([pad + 8 + hash(c, r * 8 + k, 61) * (SKY_MAZE.cell - 16), pad + 8 + hash(c, r * 8 + k, 62) * (SKY_MAZE.cell - 16), 15 + hash(c, r * 8 + k, 63) * 7]);
+    blobs.push([
+      pad + 8 + hash(c, r * 8 + k, 61) * (SKY_MAZE.cell - 16),
+      pad + 8 + hash(c, r * 8 + k, 62) * (SKY_MAZE.cell - 16),
+      15 + hash(c, r * 8 + k, 63) * 7,
+    ]);
   }
   // reach into the banks either side so a run of them reads as one long cloud
   for (const [dc, dr] of SKY_STEP) {
-    if (skyCell(c + dc, r + dr) === '#') blobs.push([pad + SKY_MAZE.cell / 2 + dc * 24, pad + SKY_MAZE.cell / 2 + dr * 24, 16]);
+    if (skyCell(c + dc, r + dr) === '#')
+      blobs.push([pad + SKY_MAZE.cell / 2 + dc * 24, pad + SKY_MAZE.cell / 2 + dr * 24, 16]);
   }
   blobs.sort((a, b) => a[1] - b[1]);
   cloudBlobs(s.getContext('2d'), blobs);
@@ -555,7 +636,15 @@ function buildIsleSprite() {
     const y = 64 + rnd() * 40;
     rect(g, Math.round(x), Math.round(y), 6 + Math.round(rnd() * 6), 1, '#5e3a24');
   }
-  cloudBlobs(g, [[24, 92, 16], [52, 106, 20], [90, 114, 22], [128, 106, 20], [156, 92, 16], [70, 124, 16], [110, 126, 16]]);
+  cloudBlobs(g, [
+    [24, 92, 16],
+    [52, 106, 20],
+    [90, 114, 22],
+    [128, 106, 20],
+    [156, 92, 16],
+    [70, 124, 16],
+    [110, 126, 16],
+  ]);
   ellipse(g, 90, 56, 81, 41, '#6e4428');
   ellipse(g, 90, 53, 80, 39, '#3e8a3a');
   ellipse(g, 90, 50, 79, 37, '#5aa848');
@@ -566,24 +655,42 @@ function buildIsleSprite() {
     const x = Math.round(90 + Math.cos(a) * d * 72);
     const y = Math.round(50 + Math.sin(a) * d * 32);
     const f = rnd();
-    if (f < 0.55) { px(g, x, y, '#3e8a3a'); px(g, x, y - 1, '#4e9a42'); }
-    else px(g, x, y, ['#ffe85a', '#ff8ab0', '#ffffff', '#b8a8ec'][Math.floor(rnd() * 4)]);
+    if (f < 0.55) {
+      px(g, x, y, '#3e8a3a');
+      px(g, x, y - 1, '#4e9a42');
+    } else px(g, x, y, ['#ffe85a', '#ff8ab0', '#ffffff', '#b8a8ec'][Math.floor(rnd() * 4)]);
   }
-  cloudBlobs(g, [[14, 58, 12], [166, 58, 12], [30, 76, 11], [150, 76, 11]]);
+  cloudBlobs(g, [
+    [14, 58, 12],
+    [166, 58, 12],
+    [30, 76, 11],
+    [150, 76, 11],
+  ]);
   return s;
 }
 
 let domeSprite = null;
 function buildDomeSprite() {
   const s = makeCanvas(48, 36);
-  cloudBlobs(s.getContext('2d'), [[24, 10, 10], [14, 18, 10], [34, 18, 10], [24, 22, 12], [10, 26, 7], [38, 26, 7]]);
+  cloudBlobs(s.getContext('2d'), [
+    [24, 10, 10],
+    [14, 18, 10],
+    [34, 18, 10],
+    [24, 22, 12],
+    [10, 26, 7],
+    [38, 26, 7],
+  ]);
   return s;
 }
 
 let plinthSprite = null;
 function buildPlinthSprite() {
   const s = makeCanvas(36, 20);
-  cloudBlobs(s.getContext('2d'), [[10, 10, 8], [26, 10, 8], [18, 12, 9]]);
+  cloudBlobs(s.getContext('2d'), [
+    [10, 10, 8],
+    [26, 10, 8],
+    [18, 12, 9],
+  ]);
   return s;
 }
 
@@ -593,7 +700,7 @@ function buildPlinthSprite() {
 // and there breaks open altogether onto the world far below. `skyCover` is how thick it is at a point, 0 to 1;
 // under SKY_GAP it's open sky.
 const SKY_GAP = 0.4;
-const CLOUD_DRIFT = 4;     // px a second the cloud at the dragon's height drifts east on the wind
+const CLOUD_DRIFT = 4; // px a second the cloud at the dragon's height drifts east on the wind
 
 function skyCover(x, y) {
   const octave = (size, seed) => {
@@ -615,7 +722,9 @@ function skyCover(x, y) {
 const skyClouds = {};
 
 function cloudKind(kind) {
-  return (skyClouds[kind] ||= [0, 1, 2, 3, 4, 5].map((i) => CLOUD_BUILDERS[kind](mulberry32(900 + i * 37 + kind.length * 7), i)));
+  return (skyClouds[kind] ||= [0, 1, 2, 3, 4, 5].map((i) =>
+    CLOUD_BUILDERS[kind](mulberry32(900 + i * 37 + kind.length * 7), i),
+  ));
 }
 
 const anchored = (s, w, h) => Object.assign(s, { ox: Math.round(w / 2), oy: Math.round(h / 2) });
@@ -627,7 +736,13 @@ function cloudSprite(w, h, blobs, tones, paint = (g) => paintCloud(g, blobs, ton
   const g = s.shadow.getContext('2d');
   for (const [x, y, r] of blobs) {
     const R = Math.round(r * 1.2);
-    g.drawImage(blob(R, '30,48,110'), Math.round(x - R), Math.round(y - R * CLOUD_SQUASH), R * 2, Math.round(R * 2 * CLOUD_SQUASH));
+    g.drawImage(
+      blob(R, '30,48,110'),
+      Math.round(x - R),
+      Math.round(y - R * CLOUD_SQUASH),
+      R * 2,
+      Math.round(R * 2 * CLOUD_SQUASH),
+    );
   }
   return s;
 }
@@ -669,7 +784,11 @@ const CLOUD_BUILDERS = {
     const w = 170 + Math.floor(r() * 30);
     const h = 140 + Math.floor(r() * 20);
     const anvil = clump(r, w, h, 22, 18, 30, 1);
-    const core = clump(r, w * 0.55, h * 0.55, 14, 10, 20, 1).map(([x, y, rad]) => [x + w * 0.2 + (r() - 0.5) * 6, y + h * 0.2, rad]);
+    const core = clump(r, w * 0.55, h * 0.55, 14, 10, 20, 1).map(([x, y, rad]) => [
+      x + w * 0.2 + (r() - 0.5) * 6,
+      y + h * 0.2,
+      rad,
+    ]);
     return cloudSprite(w, h, [...anvil, ...core], null, (g) => {
       paintCloud(g, anvil, i % 2 ? CLOUD_TONES.grey : CLOUD_TONES.thin);
       paintCloud(g, core, CLOUD_TONES.white);
@@ -717,19 +836,28 @@ const CLOUD_BUILDERS = {
   wisp(r) {
     const w = 170;
     const h = 40;
-    return anchored(sprite(w, h, (g) => {
-      // a few long brushstrokes curving the same way, thinning to nothing at their tails
-      for (let k = 0; k < 3 + Math.floor(r() * 3); k++) {
-        const y0 = 8 + r() * 24;
-        const x0 = r() * 40;
-        const len = 70 + r() * 70;
-        const bend = (r() - 0.5) * 14;
-        for (let s = 0; s < len; s += 3) {
-          const u = s / len;
-          ellipse(g, x0 + s, y0 + Math.sin(u * Math.PI) * bend, 4 * (1 - u) + 1.5, u < 0.7 ? 1 : 0.5, '#ffffff');
-        }
-      }
-    }, false), w, h);
+    return anchored(
+      sprite(
+        w,
+        h,
+        (g) => {
+          // a few long brushstrokes curving the same way, thinning to nothing at their tails
+          for (let k = 0; k < 3 + Math.floor(r() * 3); k++) {
+            const y0 = 8 + r() * 24;
+            const x0 = r() * 40;
+            const len = 70 + r() * 70;
+            const bend = (r() - 0.5) * 14;
+            for (let s = 0; s < len; s += 3) {
+              const u = s / len;
+              ellipse(g, x0 + s, y0 + Math.sin(u * Math.PI) * bend, 4 * (1 - u) + 1.5, u < 0.7 ? 1 : 0.5, '#ffffff');
+            }
+          }
+        },
+        false,
+      ),
+      w,
+      h,
+    );
   },
 };
 
@@ -749,22 +877,53 @@ function deckCloud(deck, gx, gy, cover) {
 // the wind, and `gap` the cover under which this deck leaves the sky open.
 const SKY_DECKS = {
   far: {
-    P: 0.72, G: [104, 56], seed: 71, drift: CLOUD_DRIFT * 0.6, alpha: 0.5, gap: 0.3,
+    P: 0.72,
+    G: [104, 56],
+    seed: 71,
+    drift: CLOUD_DRIFT * 0.6,
+    alpha: 0.5,
+    gap: 0.3,
     kinds: (k, p) => (p < 0.45 ? 'sheet' : p < 0.85 || k < 0.4 ? 'puff' : 'heap'),
   },
   near: {
-    P: 1, G: [128, 76], seed: 72, drift: CLOUD_DRIFT, alpha: 1, gap: SKY_GAP,
-    kinds: (k, p) => (k < 0.22 ? 'puff'
-      : k < 0.5 ? (p < 0.55 ? 'puff' : p < 0.85 ? 'heap' : 'sheet')
-        : p < 0.06 + k * 0.08 ? 'tower' : p < 0.78 ? 'heap' : 'sheet'),
+    P: 1,
+    G: [128, 76],
+    seed: 72,
+    drift: CLOUD_DRIFT,
+    alpha: 1,
+    gap: SKY_GAP,
+    kinds: (k, p) =>
+      k < 0.22
+        ? 'puff'
+        : k < 0.5
+          ? p < 0.55
+            ? 'puff'
+            : p < 0.85
+              ? 'heap'
+              : 'sheet'
+          : p < 0.06 + k * 0.08
+            ? 'tower'
+            : p < 0.78
+              ? 'heap'
+              : 'sheet',
   },
   high: {
-    P: 1.3, G: [240, 150], seed: 73, drift: CLOUD_DRIFT * 2.5, alpha: 0.38, gap: 0.62,
+    P: 1.3,
+    G: [240, 150],
+    seed: 73,
+    drift: CLOUD_DRIFT * 2.5,
+    alpha: 0.38,
+    gap: 0.62,
     kinds: () => 'wisp',
   },
   // thunderheads towering up out of the deck when it rains
   storm: {
-    P: 1.06, G: [200, 150], seed: 74, drift: CLOUD_DRIFT * 1.4, alpha: 1, gap: 0.12,
+    P: 1.06,
+    G: [200, 150],
+    seed: 74,
+    drift: CLOUD_DRIFT * 1.4,
+    alpha: 1,
+    gap: 0.12,
     kinds: () => 'thunder',
   },
 };
@@ -793,8 +952,11 @@ function deckInView(deck, cx, cy) {
   return out;
 }
 
-const inMazeArea = (x, y, img) => x + img.ox > SKY_X0 - 40 && x - img.ox < SKY_X0 + SKY_COLS * SKY_MAZE.cell + 40
-  && y + img.oy > SKY_Y0 - 30 && y - img.oy < SKY_Y0 + SKY_ROWS * SKY_MAZE.cell + 30;
+const inMazeArea = (x, y, img) =>
+  x + img.ox > SKY_X0 - 40 &&
+  x - img.ox < SKY_X0 + SKY_COLS * SKY_MAZE.cell + 40 &&
+  y + img.oy > SKY_Y0 - 30 &&
+  y - img.oy < SKY_Y0 + SKY_ROWS * SKY_MAZE.cell + 30;
 
 // How dark the cloud up here has grown with the rain falling out of it below, 0 to 1; and how stormy, for the
 // lightning flickering in the thunderheads.
@@ -869,7 +1031,8 @@ const CLOUD_SHADOW = [16, 24];
 function drawCloudShadows(list, alpha = 0.2) {
   ctx.globalAlpha = alpha;
   for (const [img, x, y] of list) {
-    if (img.shadow) ctx.drawImage(img.shadow, Math.round(x - img.ox + CLOUD_SHADOW[0]), Math.round(y - img.oy + CLOUD_SHADOW[1]));
+    if (img.shadow)
+      ctx.drawImage(img.shadow, Math.round(x - img.ox + CLOUD_SHADOW[0]), Math.round(y - img.oy + CLOUD_SHADOW[1]));
   }
   ctx.globalAlpha = 1;
 }
@@ -895,7 +1058,12 @@ const glowIn = makeCanvas(200, 160);
 function drawThunderLight(heads, wet) {
   const storm = skyThunder() * wet;
   if (!storm || !heads.length) return;
-  const near = weather.flash > 0 ? heads.reduce((a, b) => (Math.hypot(b[1] - viewW / 2, b[2] - viewH / 2) < Math.hypot(a[1] - viewW / 2, a[2] - viewH / 2) ? b : a)) : null;
+  const near =
+    weather.flash > 0
+      ? heads.reduce((a, b) =>
+          Math.hypot(b[1] - viewW / 2, b[2] - viewH / 2) < Math.hypot(a[1] - viewW / 2, a[2] - viewH / 2) ? b : a,
+        )
+      : null;
   for (const head of heads) {
     const [img, x, y, gx, gy] = head;
     const beat = time * 1.5 + hash(gx, gy, 75) * 50;
@@ -971,7 +1139,10 @@ function castOutline(far, color) {
 // Where the shadow's outline goes on screen: cast down and away from the sun, the further the higher it is.
 function shadeAt(h, cx, cy) {
   const [ox] = loopPose(flight);
-  return [Math.round(flight.x + ox - cx + SHADE_SUN[0] * h) - SHADE_MID[0], Math.round(flight.y - cy + SHADE_SUN[1] * h) - SHADE_MID[1]];
+  return [
+    Math.round(flight.x + ox - cx + SHADE_SUN[0] * h) - SHADE_MID[0],
+    Math.round(flight.y - cy + SHADE_SUN[1] * h) - SHADE_MID[1],
+  ];
 }
 
 // The dragon's shadow on the ground: its outline right under it as it lifts off or touches down, sliding away,
@@ -1092,7 +1263,11 @@ function drawSkyIsle(cx, cy) {
     for (let c = 0; c < SKY_COLS; c++) {
       if (skyCell(c, r) !== '#') continue;
       const dy = Math.round(Math.sin(time * 1.1 + c * 0.7 + r * 1.3) * 2);
-      ctx.drawImage(bankSprite(c, r), Math.round(SKY_X0 + c * SKY_MAZE.cell - 18 - cx), Math.round(SKY_Y0 + r * SKY_MAZE.cell - 18 - cy + dy));
+      ctx.drawImage(
+        bankSprite(c, r),
+        Math.round(SKY_X0 + c * SKY_MAZE.cell - 18 - cx),
+        Math.round(SKY_Y0 + r * SKY_MAZE.cell - 18 - cy + dy),
+      );
     }
   }
 
@@ -1116,7 +1291,16 @@ function drawNest(cx, cy, bob) {
   if (crystalsLit() === 7) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.5 * Math.sin(sky.melt * Math.PI);
-    crystalSpots().forEach(([cx0, cy0], i) => strokePath([[cx0 - cx, cy0 - 8 - cy], [x, y - 10]], 2, RAINBOW[i]));
+    crystalSpots().forEach(([cx0, cy0], i) =>
+      strokePath(
+        [
+          [cx0 - cx, cy0 - 8 - cy],
+          [x, y - 10],
+        ],
+        2,
+        RAINBOW[i],
+      ),
+    );
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -1139,8 +1323,25 @@ function drawCrystals(cx, cy) {
     const flick = wrong && i !== 3 && Math.sin(time * 23 + i * 5) > 0.6;
     const c = on ? RAINBOW[i] : flick ? RAINBOW[6 - i] : shade(RAINBOW[i], -0.55);
     ellipse(ctx, x, y, 4, 1.5, '#6a7a9a');
-    poly(ctx, [[x, y - 12], [x + 3, y - 5], [x, y], [x - 3, y - 5]], c);
-    poly(ctx, [[x, y - 12], [x, y], [x - 3, y - 5]], shade(c, on ? 0.35 : 0.15));
+    poly(
+      ctx,
+      [
+        [x, y - 12],
+        [x + 3, y - 5],
+        [x, y],
+        [x - 3, y - 5],
+      ],
+      c,
+    );
+    poly(
+      ctx,
+      [
+        [x, y - 12],
+        [x, y],
+        [x - 3, y - 5],
+      ],
+      shade(c, on ? 0.35 : 0.15),
+    );
     px(ctx, x - 1, y - 8, on ? '#ffffff' : shade(c, 0.3));
     if (on || flick) {
       ctx.globalCompositeOperation = 'lighter';
@@ -1162,7 +1363,11 @@ function drawPrism(p, cx, cy) {
   const cos = Math.cos(a);
   const sin = Math.sin(a);
   const R = 11;
-  const pts = [[-1, 1], [1, 1], [-1, -1]].map(([u, v]) => [x + (u * cos - v * sin) * R, y - 6 + (u * sin + v * cos) * R * 0.75]);
+  const pts = [
+    [-1, 1],
+    [1, 1],
+    [-1, -1],
+  ].map(([u, v]) => [x + (u * cos - v * sin) * R, y - 6 + (u * sin + v * cos) * R * 0.75]);
   ctx.globalAlpha = 0.85;
   poly(ctx, pts, p.lit ? '#e8f8ff' : '#a8d8f4');
   ctx.globalAlpha = 1;
@@ -1184,8 +1389,24 @@ function drawGreatPrism(cx, cy) {
   const x = Math.round(gx - cx);
   const y = Math.round(gy - cy);
   ellipse(ctx, x, y + 12, 10, 3, 'rgba(40,70,40,0.35)');
-  poly(ctx, [[x, y - 16], [x + 9, y + 12], [x - 9, y + 12]], '#bfe6ff');
-  poly(ctx, [[x, y - 16], [x + 9, y + 12], [x + 2, y + 12]], '#8ec4ec');
+  poly(
+    ctx,
+    [
+      [x, y - 16],
+      [x + 9, y + 12],
+      [x - 9, y + 12],
+    ],
+    '#bfe6ff',
+  );
+  poly(
+    ctx,
+    [
+      [x, y - 16],
+      [x + 9, y + 12],
+      [x + 2, y + 12],
+    ],
+    '#8ec4ec',
+  );
   line(ctx, x, y - 16, x - 9, y + 12, '#ffffff');
   line(ctx, x - 9, y + 12, x + 9, y + 12, '#6aa0d0');
   const lit = sky.beam && sky.beam.end;
@@ -1214,7 +1435,14 @@ function drawSunbeam(cx, cy) {
     crystalSpots().forEach(([x, y], i) => {
       const c = RAINBOW[b.end === 'west' ? i : 6 - i];
       ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 5 + i);
-      strokePath([[gx - cx, gy + 4 - cy], [x - cx, y - 8 - cy]], 2, c);
+      strokePath(
+        [
+          [gx - cx, gy + 4 - cy],
+          [x - cx, y - 8 - cy],
+        ],
+        2,
+        c,
+      );
     });
     ctx.globalAlpha = 1;
   }
@@ -1229,7 +1457,9 @@ function skyLights() {
   for (const p of skyPrisms) if (p.lit) out.push({ x: p.x, y: p.y - 6, r: 30, k: 0.8 });
   if (sky.beam && sky.beam.end) out.push({ x: gemPoint()[0], y: gemPoint()[1], r: 48, k: 1 });
   const lit = crystalsLit();
-  crystalSpots().forEach(([x, y], i) => { if (i < lit) out.push({ x, y: y - 6, r: 18, k: 0.8, glow: 8, color: RAINBOW[i] }); });
+  crystalSpots().forEach(([x, y], i) => {
+    if (i < lit) out.push({ x, y: y - 6, r: 18, k: 0.8, glow: 8, color: RAINBOW[i] });
+  });
   return out;
 }
 
@@ -1273,7 +1503,8 @@ function saveSkyIsle() {
 function restoreSkyIsle(s) {
   Object.assign(sky, { on: false, shift: null });
   if (!s) return;
-  if (Array.isArray(s.facings) && s.facings.length === skyPrisms.length) sky.facings = s.facings.map((k) => ((k | 0) % 4 + 4) % 4);
+  if (Array.isArray(s.facings) && s.facings.length === skyPrisms.length)
+    sky.facings = s.facings.map((k) => (((k | 0) % 4) + 4) % 4);
   sky.solved = !!s.solved;
   sky.lightT = sky.solved ? 99 : 0;
   sky.melt = sky.solved ? 1 : 0;

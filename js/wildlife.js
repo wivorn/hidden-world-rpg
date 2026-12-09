@@ -7,26 +7,261 @@
 // lets the player walk right up and pet it (T); running at it still sends it off. A `croc` swims as well as it walks
 // (`swim` its speed in the water) and only lives in lake water, unless it's at home in the `sea` too.
 const WILD = {
-  deer: { name: 'deer', hp: 2, meat: 2, hide: 2, walk: 20, run: 100, shy: 72, alert: 120, range: 64, box: 10, tiles: [T.GRASS, T.DIRT], call: 'snort', every: [14, 30] },
-  boar: { name: 'boar', hp: 4, meat: 3, hide: 2, walk: 14, run: 70, charge: 95, shy: 0, range: 48, box: 9, tiles: [T.GRASS, T.DIRT, T.JUNGLE], call: 'grunt', every: [6, 14] },
-  rabbit: { name: 'rabbit', hp: 1, meat: 1, hide: 1, walk: 28, run: 105, shy: 48, range: 40, box: 5, tiles: [T.GRASS], hops: true, pet: true },
-  fox: { name: 'fox', hp: 2, meat: 1, walk: 22, run: 90, shy: 40, watch: 90, range: 64, box: 7, tiles: [T.SNOW, T.GRASS, T.ROCK], call: 'yip', every: [16, 34], pet: true },
-  goat: { name: 'goat', walk: 12, run: 70, shy: 34, range: 44, box: 7, tiles: [T.ROCK, T.GRASS, T.SNOW], call: 'bleat', every: [10, 24] },
-  frog: { name: 'frog', walk: 34, shy: 26, range: 14, box: 4, tiles: [T.GRASS, T.JUNGLE, T.SAND, T.DIRT], hops: true, call: 'croak', every: [5, 12], pet: true },
+  deer: {
+    name: 'deer',
+    hp: 2,
+    meat: 2,
+    hide: 2,
+    walk: 20,
+    run: 100,
+    shy: 72,
+    alert: 120,
+    range: 64,
+    box: 10,
+    tiles: [T.GRASS, T.DIRT],
+    call: 'snort',
+    every: [14, 30],
+  },
+  boar: {
+    name: 'boar',
+    hp: 4,
+    meat: 3,
+    hide: 2,
+    walk: 14,
+    run: 70,
+    charge: 95,
+    shy: 0,
+    range: 48,
+    box: 9,
+    tiles: [T.GRASS, T.DIRT, T.JUNGLE],
+    call: 'grunt',
+    every: [6, 14],
+  },
+  rabbit: {
+    name: 'rabbit',
+    hp: 1,
+    meat: 1,
+    hide: 1,
+    walk: 28,
+    run: 105,
+    shy: 48,
+    range: 40,
+    box: 5,
+    tiles: [T.GRASS],
+    hops: true,
+    pet: true,
+  },
+  fox: {
+    name: 'fox',
+    hp: 2,
+    meat: 1,
+    walk: 22,
+    run: 90,
+    shy: 40,
+    watch: 90,
+    range: 64,
+    box: 7,
+    tiles: [T.SNOW, T.GRASS, T.ROCK],
+    call: 'yip',
+    every: [16, 34],
+    pet: true,
+  },
+  goat: {
+    name: 'goat',
+    walk: 12,
+    run: 70,
+    shy: 34,
+    range: 44,
+    box: 7,
+    tiles: [T.ROCK, T.GRASS, T.SNOW],
+    call: 'bleat',
+    every: [10, 24],
+  },
+  frog: {
+    name: 'frog',
+    walk: 34,
+    shy: 26,
+    range: 14,
+    box: 4,
+    tiles: [T.GRASS, T.JUNGLE, T.SAND, T.DIRT],
+    hops: true,
+    call: 'croak',
+    every: [5, 12],
+    pet: true,
+  },
   sealion: { name: 'sea lion', hp: 2, meat: 3, hide: 3, box: 11 },
-  snake: { name: 'snake', hp: 1, meat: 0, walk: 10, lunge: 40, strike: 170, shy: 0, range: 28, box: 7, tiles: [T.JUNGLE] },
-  javelina: { name: 'javelina', hp: 3, meat: 2, hide: 1, walk: 13, run: 66, charge: 88, shy: 0, range: 56, box: 6, tiles: [T.SAND, T.GRASS], call: 'grunt', every: [8, 16], pet: true },
-  scorpion: { name: 'scorpion', hp: 1, meat: 0, walk: 8, lunge: 30, strike: 150, shy: 0, range: 36, box: 6, tiles: [T.SAND], venom: 3, warn: 'rattle' },
-  penguin: { name: 'penguin', walk: 9, slide: 80, shy: 38, range: 60, box: 6, tiles: [T.SNOW, T.ICE], call: 'honk', every: [7, 16], pet: true },
-  hedgehog: { name: 'hedgehog', walk: 9, shy: 30, range: 36, box: 5, tiles: [T.GRASS, T.DIRT], night: true, call: 'snuffle', every: [7, 14], pet: true },
-  badger: { name: 'badger', hp: 3, meat: 2, hide: 1, walk: 15, run: 72, shy: 56, range: 52, box: 8, tiles: [T.GRASS, T.DIRT], night: true, call: 'snuffle', every: [10, 20] },
-  wolf: { name: 'wolf', hp: 4, meat: 3, hide: 3, walk: 24, run: 115, shy: 70, watch: 150, range: 80, box: 11, tiles: [T.GRASS, T.SNOW, T.ROCK], night: true, call: 'howl', every: [22, 30] },
+  snake: {
+    name: 'snake',
+    hp: 1,
+    meat: 0,
+    walk: 10,
+    lunge: 40,
+    strike: 170,
+    shy: 0,
+    range: 28,
+    box: 7,
+    tiles: [T.JUNGLE],
+  },
+  javelina: {
+    name: 'javelina',
+    hp: 3,
+    meat: 2,
+    hide: 1,
+    walk: 13,
+    run: 66,
+    charge: 88,
+    shy: 0,
+    range: 56,
+    box: 6,
+    tiles: [T.SAND, T.GRASS],
+    call: 'grunt',
+    every: [8, 16],
+    pet: true,
+  },
+  scorpion: {
+    name: 'scorpion',
+    hp: 1,
+    meat: 0,
+    walk: 8,
+    lunge: 30,
+    strike: 150,
+    shy: 0,
+    range: 36,
+    box: 6,
+    tiles: [T.SAND],
+    venom: 3,
+    warn: 'rattle',
+  },
+  penguin: {
+    name: 'penguin',
+    walk: 9,
+    slide: 80,
+    shy: 38,
+    range: 60,
+    box: 6,
+    tiles: [T.SNOW, T.ICE],
+    call: 'honk',
+    every: [7, 16],
+    pet: true,
+  },
+  hedgehog: {
+    name: 'hedgehog',
+    walk: 9,
+    shy: 30,
+    range: 36,
+    box: 5,
+    tiles: [T.GRASS, T.DIRT],
+    night: true,
+    call: 'snuffle',
+    every: [7, 14],
+    pet: true,
+  },
+  badger: {
+    name: 'badger',
+    hp: 3,
+    meat: 2,
+    hide: 1,
+    walk: 15,
+    run: 72,
+    shy: 56,
+    range: 52,
+    box: 8,
+    tiles: [T.GRASS, T.DIRT],
+    night: true,
+    call: 'snuffle',
+    every: [10, 20],
+  },
+  wolf: {
+    name: 'wolf',
+    hp: 4,
+    meat: 3,
+    hide: 3,
+    walk: 24,
+    run: 115,
+    shy: 70,
+    watch: 150,
+    range: 80,
+    box: 11,
+    tiles: [T.GRASS, T.SNOW, T.ROCK],
+    night: true,
+    call: 'howl',
+    every: [22, 30],
+  },
   owl: { name: 'owl', shy: 44, range: 0, box: 5, night: true, call: 'hoot', every: [8, 16] },
-  bat: { name: 'bat', fly: 55, range: 90, box: 5, tiles: [T.GRASS, T.DIRT, T.PATH, T.SAND, T.ROCK], night: true, call: 'squeak', every: [5, 12] },
-  crocodile: { name: 'crocodile', hp: 6, meat: 3, hide: 2, walk: 9, run: 48, swim: 24, lunge: 42, strike: 220, shy: 0, range: 72, box: 14, tiles: [T.MUD, T.WATER], croc: true, call: 'crocCall', every: [16, 30] },
-  saltie: { name: 'saltwater crocodile', hp: 9, meat: 4, hide: 3, walk: 8, run: 44, swim: 30, lunge: 52, strike: 250, shy: 0, range: 96, box: 18, tiles: [T.MUD, T.WATER], croc: true, sea: true, call: 'crocCall', every: [12, 24] },
-  dwarfCroc: { name: 'dwarf crocodile', hp: 3, meat: 1, hide: 1, walk: 12, run: 56, swim: 22, lunge: 26, strike: 170, shy: 48, range: 52, box: 9, tiles: [T.MUD, T.WATER, T.JUNGLE], croc: true },
-  gharial: { name: 'gharial', walk: 7, run: 40, swim: 34, shy: 60, range: 84, box: 16, tiles: [T.MUD, T.WATER], croc: true },
+  bat: {
+    name: 'bat',
+    fly: 55,
+    range: 90,
+    box: 5,
+    tiles: [T.GRASS, T.DIRT, T.PATH, T.SAND, T.ROCK],
+    night: true,
+    call: 'squeak',
+    every: [5, 12],
+  },
+  crocodile: {
+    name: 'crocodile',
+    hp: 6,
+    meat: 3,
+    hide: 2,
+    walk: 9,
+    run: 48,
+    swim: 24,
+    lunge: 42,
+    strike: 220,
+    shy: 0,
+    range: 72,
+    box: 14,
+    tiles: [T.MUD, T.WATER],
+    croc: true,
+    call: 'crocCall',
+    every: [16, 30],
+  },
+  saltie: {
+    name: 'saltwater crocodile',
+    hp: 9,
+    meat: 4,
+    hide: 3,
+    walk: 8,
+    run: 44,
+    swim: 30,
+    lunge: 52,
+    strike: 250,
+    shy: 0,
+    range: 96,
+    box: 18,
+    tiles: [T.MUD, T.WATER],
+    croc: true,
+    sea: true,
+    call: 'crocCall',
+    every: [12, 24],
+  },
+  dwarfCroc: {
+    name: 'dwarf crocodile',
+    hp: 3,
+    meat: 1,
+    hide: 1,
+    walk: 12,
+    run: 56,
+    swim: 22,
+    lunge: 26,
+    strike: 170,
+    shy: 48,
+    range: 52,
+    box: 9,
+    tiles: [T.MUD, T.WATER, T.JUNGLE],
+    croc: true,
+  },
+  gharial: {
+    name: 'gharial',
+    walk: 7,
+    run: 40,
+    swim: 34,
+    shy: 60,
+    range: 84,
+    box: 16,
+    tiles: [T.MUD, T.WATER],
+    croc: true,
+  },
 };
 const huntable = (a) => !!WILD[a.kind].hp;
 
@@ -35,7 +270,12 @@ const local = (x0, y0, x1, y1) => ({ x0: x0 + OX, y0: y0 + OY, x1: x1 + OX, y1: 
 function mazeBox() {
   const j = isle('jungle');
   const { cols, rows, pitch } = JUNGLE_MAZE;
-  return { x0: j.x - (cols * pitch) / 2, y0: j.y - (rows * pitch) / 2, x1: j.x + (cols * pitch) / 2, y1: j.y + (rows * pitch) / 2 };
+  return {
+    x0: j.x - (cols * pitch) / 2,
+    y0: j.y - (rows * pitch) / 2,
+    x1: j.x + (cols * pitch) / 2,
+    y1: j.y + (rows * pitch) / 2,
+  };
 }
 function frozenLake() {
   const f = isle('frozen');
@@ -94,7 +334,10 @@ function nearWet(tx, ty, r) {
     for (let i = -r; i <= r; i++) {
       if (!isWet(tileAt(tx + i, ty + j)) || ty + j >= MAP_H) continue;
       const d = i * i + j * j;
-      if (d < bd) { bd = d; best = { x: (tx + i + 0.5) * TILE, y: (ty + j + 0.8) * TILE }; }
+      if (d < bd) {
+        bd = d;
+        best = { x: (tx + i + 0.5) * TILE, y: (ty + j + 0.8) * TILE };
+      }
     }
   }
   return best;
@@ -117,7 +360,15 @@ function spawnSpot(h, rng, probe) {
   const i = h.isle && isle(h.isle);
   const box = herdBox(h);
   if (h.kind === 'owl') {
-    const trees = objects.filter((o) => PERCHES.has(o.key) && kindOf(o) === 'tree' && o.x > box.x0 * TILE && o.x < box.x1 * TILE && o.y > box.y0 * TILE && o.y < box.y1 * TILE);
+    const trees = objects.filter(
+      (o) =>
+        PERCHES.has(o.key) &&
+        kindOf(o) === 'tree' &&
+        o.x > box.x0 * TILE &&
+        o.x < box.x1 * TILE &&
+        o.y > box.y0 * TILE &&
+        o.y < box.y1 * TILE,
+    );
     const tree = trees[Math.floor(rng() * trees.length)];
     return tree ? { x: tree.x + 3, y: tree.y + 1, tree } : null;
   }
@@ -142,9 +393,29 @@ function spawnSpot(h, rng, probe) {
 function makeAnimal(h, at, look, rng) {
   const w = WILD[h.kind];
   return {
-    kind: h.kind, look, x: at.x, y: at.y, home: { x: at.x, y: at.y }, pond: at.pond, tree: at.tree, herd: h, dir: rng() < 0.5 ? 'left' : 'right',
-    state: w.night ? 'gone' : 'idle', timer: rng() * 3, anim: 0, lift: perchLift(at.tree), hp: w.hp || 0, hurtT: 0, fleeT: 0, target: null, stuck: 0,
-    callT: w.every ? w.every[0] + rng() * w.every[1] : 0, croakT: 0, respawnT: w.night ? rng() * 30 : 0, t: 0, phase: rng() * 6,
+    kind: h.kind,
+    look,
+    x: at.x,
+    y: at.y,
+    home: { x: at.x, y: at.y },
+    pond: at.pond,
+    tree: at.tree,
+    herd: h,
+    dir: rng() < 0.5 ? 'left' : 'right',
+    state: w.night ? 'gone' : 'idle',
+    timer: rng() * 3,
+    anim: 0,
+    lift: perchLift(at.tree),
+    hp: w.hp || 0,
+    hurtT: 0,
+    fleeT: 0,
+    target: null,
+    stuck: 0,
+    callT: w.every ? w.every[0] + rng() * w.every[1] : 0,
+    croakT: 0,
+    respawnT: w.night ? rng() * 30 : 0,
+    t: 0,
+    phase: rng() * 6,
     swimming: !!w.croc,
   };
 }
@@ -346,7 +617,8 @@ function updateAnimal(a, dt) {
     steer(a, ux, uy, w.run, dt, w.hops ? 7 : 12);
     if (a.stuck > 0.8) Object.assign(a, { dodge: -(a.dodge || 1), stuck: 0 });
     a.lift = w.hops && !pinned(a) ? Math.abs(Math.sin(a.anim * Math.PI)) * 4 : 0;
-    if ((a.fleeT -= dt) <= 0 && !(near && dist < shy * 1.5)) Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2, lift: 0 });
+    if ((a.fleeT -= dt) <= 0 && !(near && dist < shy * 1.5))
+      Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2, lift: 0 });
     return;
   }
   // a deer that hears you coming lifts its head and stares; a fox sits and watches
@@ -362,7 +634,12 @@ function updateAnimal(a, dt) {
     const dy = a.target.y - a.y;
     const d = Math.hypot(dx, dy);
     if (d < 2 || a.stuck > 0.6) {
-      Object.assign(a, { state: Math.random() < 0.6 ? 'graze' : 'idle', timer: 2 + Math.random() * 4, lift: 0, stuck: 0 });
+      Object.assign(a, {
+        state: Math.random() < 0.6 ? 'graze' : 'idle',
+        timer: 2 + Math.random() * 4,
+        lift: 0,
+        stuck: 0,
+      });
       return;
     }
     steer(a, dx / d, dy / d, w.walk, dt, w.hops ? 4 : 5);
@@ -391,7 +668,18 @@ function comeOut(a) {
     if (!at) return (a.respawnT = 30);
     Object.assign(a, { tree: at.tree, home: { x: at.x, y: at.y } });
   }
-  Object.assign(a, { x: a.home.x, y: a.home.y, state: 'idle', timer: 2, hp: w.hp || 0, lift: perchLift(a.tree), target: null, leaveT: -1, vx: 0, vy: 0 });
+  Object.assign(a, {
+    x: a.home.x,
+    y: a.home.y,
+    state: 'idle',
+    timer: 2,
+    hp: w.hp || 0,
+    lift: perchLift(a.tree),
+    target: null,
+    leaveT: -1,
+    vx: 0,
+    vy: 0,
+  });
 }
 
 // An owl sits tight in its tree, turning to watch you, until you come too close or the tree comes down.
@@ -461,7 +749,15 @@ function updatePounce(a, dt) {
   if (k < 1) return;
   const snow = tileAt(Math.floor(a.x / TILE), Math.floor((a.y - 1) / TILE)) === T.SNOW;
   for (let i = 0; i < 6; i++) {
-    particles.push({ type: snow ? 'steam' : 'dust', x: a.x + (step > 0 ? 6 : -6), y: a.y - 2, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 16, life: 0, max: 0.5 + Math.random() * 0.3 });
+    particles.push({
+      type: snow ? 'steam' : 'dust',
+      x: a.x + (step > 0 ? 6 : -6),
+      y: a.y - 2,
+      vx: (Math.random() - 0.5) * 30,
+      vy: -10 - Math.random() * 16,
+      life: 0,
+      max: 0.5 + Math.random() * 0.3,
+    });
   }
   Sfx.land(0.4 * earshot(a.x, a.y));
   Object.assign(a, { state: 'sit', timer: 1.5 + Math.random() * 2, lift: 0 });
@@ -476,7 +772,8 @@ function updatePenguin(a, dt, dist, close) {
   if (a.state === 'flee') {
     // off whichever way is clear, as near straight away as it can; hemmed in, it just stands its ground
     const [ux, uy] = awayFrom(a, player.x, player.y);
-    const clear = (vx, vy) => habitat('penguin', a.x + vx * 20, a.y + vy * 20) && canStand(a, a.x + vx * 8, a.y + vy * 8);
+    const clear = (vx, vy) =>
+      habitat('penguin', a.x + vx * 20, a.y + vy * 20) && canStand(a, a.x + vx * 8, a.y + vy * 8);
     for (const ang of [0, ...DETOURS.flatMap((d) => [d, -d])]) {
       const vx = ux * Math.cos(ang) - uy * Math.sin(ang);
       const vy = ux * Math.sin(ang) + uy * Math.cos(ang);
@@ -494,7 +791,15 @@ function updatePenguin(a, dt, dist, close) {
       a.vy *= -0.25;
     }
     if (Math.random() < dt * 8) {
-      particles.push({ type: 'steam', x: a.x - Math.sign(a.vx) * 7, y: a.y - 1, vx: -a.vx * 0.2, vy: -6 - Math.random() * 8, life: 0, max: 0.4 });
+      particles.push({
+        type: 'steam',
+        x: a.x - Math.sign(a.vx) * 7,
+        y: a.y - 1,
+        vx: -a.vx * 0.2,
+        vy: -6 - Math.random() * 8,
+        life: 0,
+        max: 0.4,
+      });
     }
     if (Math.hypot(a.vx, a.vy) < 7) Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2, vx: 0, vy: 0 });
     return;
@@ -585,7 +890,13 @@ function gore(a, ux, uy) {
   player.chop = null;
   Sfx.thunk(1);
   Sfx.grunt(1);
-  muse(['Oof!', `Ow! That ${WILD[a.kind].name} means business.`, has('shield') ? 'Ouch! I should raise my shield as it charges...' : 'Ouch! A shield would come in handy...'][Math.min(2, stats.gored++)]);
+  muse(
+    [
+      'Oof!',
+      `Ow! That ${WILD[a.kind].name} means business.`,
+      has('shield') ? 'Ouch! I should raise my shield as it charges...' : 'Ouch! A shield would come in handy...',
+    ][Math.min(2, stats.gored++)],
+  );
   Object.assign(a, { state: 'sulk', timer: 2.5 });
 }
 
@@ -601,7 +912,12 @@ function updateSnake(a, dt, dist, near) {
     if ((a.t -= dt) > 0) return;
     if (!prey || dist > w.lunge * 1.5) return Object.assign(a, { state: 'idle', timer: 1 });
     const d = dist || 1;
-    Object.assign(a, { state: 'strike', t: 0.28, vx: ((player.x - a.x) / d) * w.strike, vy: ((player.y - a.y) / d) * w.strike });
+    Object.assign(a, {
+      state: 'strike',
+      t: 0.28,
+      vx: ((player.x - a.x) / d) * w.strike,
+      vy: ((player.y - a.y) / d) * w.strike,
+    });
     return;
   }
   if (a.state === 'strike') {
@@ -644,13 +960,38 @@ function bite(a) {
   }
   const venom = WILD[a.kind].venom || BITE_TIME;
   Object.assign(a, { state: 'rest', timer: 2.4 });
-  Object.assign(player, { downT: venom, clearT: venom + SNAKE_CLEAR, bitBy: a.kind, chop: null, nock: null, fishing: null, knock: null, running: false, jumpT: -1, anim: 0, frame: 0 });
+  Object.assign(player, {
+    downT: venom,
+    clearT: venom + SNAKE_CLEAR,
+    bitBy: a.kind,
+    chop: null,
+    nock: null,
+    fishing: null,
+    knock: null,
+    running: false,
+    jumpT: -1,
+    anim: 0,
+    frame: 0,
+  });
   Sfx.hiss(1);
   Sfx.thunk(0.8);
   burst(player.x, player.y - 8, ['#e0303a', '#ffffff'], 6, 24);
-  const lines = a.kind === 'scorpion'
-    ? ['Yow! A scorpion! My legs have gone stiff...', 'Stung again! I can\'t feel my feet...', has('shield') ? 'Stung again... raise the shield when one rears its tail!' : 'Stung again... a shield would stop that sting.']
-    : ['Ow! A snake! My legs... I can\'t move...', 'Bitten again! Everything\'s gone numb...', has('shield') ? 'Numb again... raise the shield when one coils!' : 'Numb again... a shield would stop those fangs.'];
+  const lines =
+    a.kind === 'scorpion'
+      ? [
+          'Yow! A scorpion! My legs have gone stiff...',
+          "Stung again! I can't feel my feet...",
+          has('shield')
+            ? 'Stung again... raise the shield when one rears its tail!'
+            : 'Stung again... a shield would stop that sting.',
+        ]
+      : [
+          "Ow! A snake! My legs... I can't move...",
+          "Bitten again! Everything's gone numb...",
+          has('shield')
+            ? 'Numb again... raise the shield when one coils!'
+            : 'Numb again... a shield would stop those fangs.',
+        ];
   muse(lines[Math.min(2, stats.bitten++)]);
 }
 
@@ -659,11 +1000,22 @@ function updateDown(dt) {
   player.downT -= dt;
   player.anim = 0;
   player.frame = 0;
-  if (Math.random() < dt * 3) particles.push({ type: 'sparkle', layer: 'sky', x: player.x + (Math.random() - 0.5) * 16, y: player.y - 10 - Math.random() * 6, vx: 0, vy: -8, life: 0, max: 0.6 });
+  if (Math.random() < dt * 3)
+    particles.push({
+      type: 'sparkle',
+      layer: 'sky',
+      x: player.x + (Math.random() - 0.5) * 16,
+      y: player.y - 10 - Math.random() * 6,
+      vx: 0,
+      vy: -8,
+      life: 0,
+      max: 0.6,
+    });
   if (player.downT > 0) return;
   player.downT = 0;
   dust(player.x, player.y);
-  if (stats.bitten === 1) muse(`Phew, I can move again. Better watch for those ${WILD[player.bitBy || 'snake'].name}s.`);
+  if (stats.bitten === 1)
+    muse(`Phew, I can move again. Better watch for those ${WILD[player.bitBy || 'snake'].name}s.`);
 }
 
 // ---------- crocodiles ----------
@@ -687,14 +1039,20 @@ function updateCroc(a, dt, dist) {
     if ((a.t -= dt) > 0) return;
     if (!prey || dist > w.lunge * 1.5) return Object.assign(a, { state: 'idle', timer: 2 });
     const d = dist || 1;
-    Object.assign(a, { state: 'strike', t: 0.26, vx: ((player.x - a.x) / d) * w.strike, vy: ((player.y - a.y) / d) * w.strike });
+    Object.assign(a, {
+      state: 'strike',
+      t: 0.26,
+      vx: ((player.x - a.x) / d) * w.strike,
+      vy: ((player.y - a.y) / d) * w.strike,
+    });
     if (wet) seaSplash(a.x, a.y - 2, 0.5);
     return;
   }
   if (a.state === 'strike') {
     move(a, a.vx * dt, a.vy * dt);
     const jaw = a.x + (a.dir === 'right' ? 1 : -1) * w.box * 0.8;
-    if (prey && (Math.hypot(player.x - jaw, player.y - a.y) < 12 || Math.hypot(player.x - a.x, player.y - a.y) < 10)) return crocBite(a);
+    if (prey && (Math.hypot(player.x - jaw, player.y - a.y) < 12 || Math.hypot(player.x - a.x, player.y - a.y) < 10))
+      return crocBite(a);
     if ((a.t -= dt) <= 0) {
       Object.assign(a, { state: 'rest', timer: 1.8 });
       Sfx.chomp(0.6 * earshot(a.x, a.y));
@@ -802,7 +1160,11 @@ function crocBite(a) {
   Sfx.thunk(1);
   burst(player.x, player.y - 8, ['#e0303a', '#ffffff'], 6, 24);
   if (crocWet(a)) seaSplash(player.x, player.y - 2, 0.8);
-  const lines = [`Yikes! A ${name}! Those jaws nearly had me!`, 'Chomped again! Keep clear of the water\'s edge...', has('shield') ? 'Ouch! Raise the shield when one lunges!' : 'Ouch! A shield would stop those jaws.'];
+  const lines = [
+    `Yikes! A ${name}! Those jaws nearly had me!`,
+    "Chomped again! Keep clear of the water's edge...",
+    has('shield') ? 'Ouch! Raise the shield when one lunges!' : 'Ouch! A shield would stop those jaws.',
+  ];
   muse(lines[Math.min(2, stats.chomped++)]);
 }
 
@@ -811,7 +1173,11 @@ function spotCroc(a) {
   const key = a.kind === 'gharial' ? 'gharialSeen' : 'crocSeen';
   if (stats[key] || !onScreen(a.x, a.y, cam.x, cam.y, -10)) return;
   stats[key] = 1;
-  muse(a.kind === 'gharial' ? 'What a skinny snout! A gharial... they only eat fish, I think.' : `A ${WILD[a.kind].name}! I'd better keep away from the water's edge.`);
+  muse(
+    a.kind === 'gharial'
+      ? 'What a skinny snout! A gharial... they only eat fish, I think.'
+      : `A ${WILD[a.kind].name}! I'd better keep away from the water's edge.`,
+  );
 }
 
 // Frames as built in sprites.js: lying, crawling, jaws agape, lunging, swimming and lurking.
@@ -837,7 +1203,8 @@ function ambientCall(a, dt) {
   Object.assign(a, { croakT: 2, state: 'sit', timer: 2.5 });
   if (a.chorus) return (a.chorus = false);
   for (const b of animals) {
-    if (b !== a && b.kind === 'wolf' && alive(b) && Math.hypot(b.x - a.x, b.y - a.y) < 160) Object.assign(b, { callT: 0.5 + Math.random() * 1.2, chorus: true });
+    if (b !== a && b.kind === 'wolf' && alive(b) && Math.hypot(b.x - a.x, b.y - a.y) < 160)
+      Object.assign(b, { callT: 0.5 + Math.random() * 1.2, chorus: true });
   }
 }
 
@@ -865,7 +1232,14 @@ function nearCritter() {
 function petCritter(a) {
   faceToward(player, a.x - player.x, a.y - player.y);
   player.patAt = time;
-  Object.assign(a, { state: 'petted', timer: PET_HOLD, lift: 0, emote: 'heart', emoteT: 1.8, dir: player.x > a.x ? 'right' : 'left' });
+  Object.assign(a, {
+    state: 'petted',
+    timer: PET_HOLD,
+    lift: 0,
+    emote: 'heart',
+    emoteT: 1.8,
+    dir: player.x > a.x ? 'right' : 'left',
+  });
   const call = WILD[a.kind].call;
   Sfx[call || 'purr'](0.6 * earshot(a.x, a.y));
   if (a.kind === 'frog') a.croakT = 0.5;
@@ -879,7 +1253,8 @@ function updateWildlife(dt) {
     if ((k.t -= dt) <= 0) player.knock = null;
   }
   for (const a of animals) {
-    if (a.state === 'gone' || a.state === 'down' || Math.hypot(player.x - a.x, player.y - a.y) < ACTIVE_RANGE) updateAnimal(a, dt);
+    if (a.state === 'gone' || a.state === 'down' || Math.hypot(player.x - a.x, player.y - a.y) < ACTIVE_RANGE)
+      updateAnimal(a, dt);
   }
 }
 
@@ -903,14 +1278,18 @@ function nearPrey(tool) {
   for (const a of prey()) {
     if (!huntable(a) || !alive(a)) continue;
     const d = Math.hypot(a.x - player.x, (a.y - player.y) * 1.4);
-    if (d < bd) { bd = d; best = a; }
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
   }
   return best;
 }
 
 function animalAt(x, y) {
   if (indoors) return null;
-  for (const a of prey()) if (huntable(a) && alive(a) && Math.abs(a.x - x) < WILD[a.kind].box && y > a.y - 9 && y < a.y + 3) return a;
+  for (const a of prey())
+    if (huntable(a) && alive(a) && Math.abs(a.x - x) < WILD[a.kind].box && y > a.y - 9 && y < a.y + 3) return a;
   return null;
 }
 
@@ -925,7 +1304,16 @@ function hurtAnimal(a, dmg) {
   a.sleepT = 0;
   Sfx.thunk(earshot(a.x, a.y));
   for (let i = 0; i < 5; i++) {
-    particles.push({ type: 'chip', x: a.x, y: a.y - 6, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 30, c: ['#ffffff', '#e8e0c8'][i % 2], life: 0, max: 0.4 });
+    particles.push({
+      type: 'chip',
+      x: a.x,
+      y: a.y - 6,
+      vx: (Math.random() - 0.5) * 60,
+      vy: -30 - Math.random() * 30,
+      c: ['#ffffff', '#e8e0c8'][i % 2],
+      life: 0,
+      max: 0.4,
+    });
   }
   if (a.hp <= 0) return bringDown(a);
   if (a.kind === 'sealion') return startleLions(a);
@@ -959,10 +1347,22 @@ function startleLions(s) {
 function dropMeat(a) {
   Object.assign(a, { state: 'gone', respawnT: RESPAWN });
   for (let i = 0; i < 8; i++) {
-    particles.push({ type: 'dust', x: a.x + (Math.random() - 0.5) * 12, y: a.y - 4, vx: (Math.random() - 0.5) * 30, vy: -8 - Math.random() * 10, life: 0, max: 0.5 + Math.random() * 0.3 });
+    particles.push({
+      type: 'dust',
+      x: a.x + (Math.random() - 0.5) * 12,
+      y: a.y - 4,
+      vx: (Math.random() - 0.5) * 30,
+      vy: -8 - Math.random() * 10,
+      life: 0,
+      max: 0.5 + Math.random() * 0.3,
+    });
   }
   const w = WILD[a.kind];
-  const loot = [...Array(w.meat).fill(a.roasted ? 'roast' : 'meat'), ...Array(w.hide || 0).fill('hide'), ...(FURS[a.look] ? [FURS[a.look].pelt] : [])];
+  const loot = [
+    ...Array(w.meat).fill(a.roasted ? 'roast' : 'meat'),
+    ...Array(w.hide || 0).fill('hide'),
+    ...(FURS[a.look] ? [FURS[a.look].pelt] : []),
+  ];
   a.roasted = false;
   const n = loot.length;
   loot.forEach((item, i) => spawnDrop(item, a.x + (i - (n - 1) / 2) * 6, a.y + 2, (i - (n - 1) / 2) * 20, 6, 50));
@@ -984,7 +1384,8 @@ function animalFrame(a) {
   if (a.kind === 'owl') return a.state === 'flyoff' ? 2 + step : (time + a.phase) % 4 < 0.2 ? 1 : 0;
   if (a.kind === 'hedgehog') return a.state === 'curl' ? 2 : a.state === 'walk' ? step : 0;
   if (a.kind === 'wolf' && a.croakT > 0) return 4;
-  if (a.state === 'flee' || a.state === 'charge' || a.state === 'pounce') return a.kind === 'goat' ? step : step ? 3 : 1;
+  if (a.state === 'flee' || a.state === 'charge' || a.state === 'pounce')
+    return a.kind === 'goat' ? step : step ? 3 : 1;
   if (a.state === 'walk' || a.state === 'sulk') return step;
   if (a.kind === 'fox' || a.kind === 'wolf') return a.state === 'sit' || a.state === 'watch' ? 2 : 0;
   if (a.state === 'graze') return 2;
@@ -1041,5 +1442,7 @@ function drawSnores(x, y, t) {
 
 function wildItems(cx, cy) {
   if (indoors) return [];
-  return animals.filter((a) => a.state !== 'gone' && a.state !== 'dive' && onScreen(a.x, a.y, cx, cy, 30)).map((a) => ({ y: a.y + (a.kind === 'bat' ? 60 : 0), draw: () => drawAnimal(a, cx, cy) }));
+  return animals
+    .filter((a) => a.state !== 'gone' && a.state !== 'dive' && onScreen(a.x, a.y, cx, cy, 30))
+    .map((a) => ({ y: a.y + (a.kind === 'bat' ? 60 : 0), draw: () => drawAnimal(a, cx, cy) }));
 }

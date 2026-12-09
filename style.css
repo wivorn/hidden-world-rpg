@@ -63,7 +63,9 @@ body {
   color: var(--ink);
   border: 3px solid var(--ink);
   border-bottom: 0;
-  font: 11px/1.6 'Press Start 2P', monospace;
+  font:
+    11px/1.6 'Press Start 2P',
+    monospace;
   width: max-content;
   max-width: 260px;
   text-align: center;
@@ -110,7 +112,9 @@ body {
   background: rgba(20, 24, 40, 0.85);
   color: #e8f4ff;
   border: 3px solid #7cf05a;
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   white-space: pre;
   pointer-events: none;
   opacity: 0;
@@ -189,7 +193,9 @@ body.title #toggles {
   padding: 6px 10px 6px 8px;
   background: rgba(40, 24, 12, 0.8);
   border: 3px solid #8f9098;
-  font: 14px/1 'Press Start 2P', monospace;
+  font:
+    14px/1 'Press Start 2P',
+    monospace;
   color: #e8eaf0;
   pointer-events: none;
 }
@@ -230,7 +236,9 @@ body.title #toggles {
   padding: 7px 12px 7px 9px;
   background: rgba(40, 24, 12, 0.8);
   border: 3px solid rgba(138, 101, 52, 0.7);
-  font: 11px/1 'Press Start 2P', monospace;
+  font:
+    11px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   white-space: pre;
   pointer-events: none;
@@ -309,7 +317,9 @@ body.title #toggles {
 
 .log-head {
   margin: 0 0 8px;
-  font: 9px/1.4 'Press Start 2P', monospace;
+  font:
+    9px/1.4 'Press Start 2P',
+    monospace;
   color: #e1a03c;
 }
 
@@ -431,7 +441,9 @@ body.title #toggles {
 
 .fish h3 {
   margin: 0;
-  font: 9px/1.4 'Press Start 2P', monospace;
+  font:
+    9px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -552,7 +564,9 @@ body.title #toggles {
 }
 
 @media (max-width: 640px) {
-  .trade-cols { grid-template-columns: 1fr; }
+  .trade-cols {
+    grid-template-columns: 1fr;
+  }
 }
 
 .trade-cols.solo {
@@ -560,7 +574,9 @@ body.title #toggles {
 }
 .trade-cols h3 {
   margin: 0 0 8px;
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -623,7 +639,9 @@ body.title #toggles {
 
 .chest-cols h3 {
   margin: 0;
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -688,7 +706,9 @@ body.title #toggles {
   position: absolute;
   right: 2px;
   bottom: 2px;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   text-shadow: 2px 2px 0 #3a2414;
   pointer-events: none;
@@ -894,7 +914,9 @@ body.title #toggles {
 @media (prefers-reduced-motion: reduce) {
   #map.bump,
   #journal-btn.bump,
-  #menu-btn.bump { animation: none; }
+  #menu-btn.bump {
+    animation: none;
+  }
 }
 
 #toast {
@@ -907,11 +929,15 @@ body.title #toggles {
   background: rgba(40, 24, 12, 0.92);
   color: #f6e7c1;
   border: 3px solid #e1a03c;
-  font: 11px/1.9 'Press Start 2P', monospace;
+  font:
+    11px/1.9 'Press Start 2P',
+    monospace;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s, transform 0.3s;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
 }
 
 #toast.show {
@@ -942,7 +968,9 @@ body.title #toast {
   padding: 8px 10px;
   border: 3px solid currentColor;
   background: rgba(20, 24, 40, 0.85);
-  font: 8px/1.7 'Press Start 2P', monospace;
+  font:
+    8px/1.7 'Press Start 2P',
+    monospace;
   text-align: left;
   transition: opacity 0.6s;
 }
@@ -953,11 +981,21 @@ body.title #toast {
   font-weight: normal;
 }
 
-.dialogue-notice.ok { color: #7cf05a; }
-.dialogue-notice.info { color: #9fd2fa; }
-.dialogue-notice.warn { color: #ffd36b; }
-.dialogue-notice.bad { color: #ff7a6a; }
-.dialogue-notice.gone { opacity: 0; }
+.dialogue-notice.ok {
+  color: #7cf05a;
+}
+.dialogue-notice.info {
+  color: #9fd2fa;
+}
+.dialogue-notice.warn {
+  color: #ffd36b;
+}
+.dialogue-notice.bad {
+  color: #ff7a6a;
+}
+.dialogue-notice.gone {
+  opacity: 0;
+}
 
 /* A fixed height, so it doesn't jump about between tabs or as quests come and go; the list scrolls inside it. */
 .journal-panel {
@@ -996,7 +1034,7 @@ body.title #toast {
   color: #e1a03c;
 }
 
-.panel #journal-tabs button[aria-selected="true"] {
+.panel #journal-tabs button[aria-selected='true'] {
   background: #e1a03c;
   border-color: #3a2414;
   color: #3a2414;
@@ -1006,7 +1044,7 @@ body.title #toast {
   background: rgba(225, 160, 60, 0.25);
 }
 
-.panel #journal-tabs button[aria-selected="true"]:hover {
+.panel #journal-tabs button[aria-selected='true']:hover {
   background: #ffd36b;
 }
 
@@ -1039,7 +1077,9 @@ body.title #toast {
 
 .quest h3 {
   margin: 0;
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -1148,7 +1188,9 @@ body.title #toast {
   right: -7px;
   z-index: 2;
   padding: 2px 3px;
-  font: 6px/1 'Press Start 2P', monospace;
+  font:
+    6px/1 'Press Start 2P',
+    monospace;
   color: #3a2414;
   background: #ffd36b;
   border: 2px solid #3a2414;
@@ -1167,8 +1209,14 @@ body.title #toast {
   content: '';
   position: absolute;
   inset: 4px;
-  background: linear-gradient(45deg, transparent calc(50% - 2.5px), rgba(20, 24, 40, 0.8) 0 calc(50% - 1.5px),
-    #a8b0c0 0 calc(50% + 1.5px), rgba(20, 24, 40, 0.8) 0 calc(50% + 2.5px), transparent 0);
+  background: linear-gradient(
+    45deg,
+    transparent calc(50% - 2.5px),
+    rgba(20, 24, 40, 0.8) 0 calc(50% - 1.5px),
+    #a8b0c0 0 calc(50% + 1.5px),
+    rgba(20, 24, 40, 0.8) 0 calc(50% + 2.5px),
+    transparent 0
+  );
   pointer-events: none;
 }
 
@@ -1199,9 +1247,13 @@ body.title #toast {
   padding: 8px 12px;
   background: rgba(20, 24, 40, 0.55);
   border: 3px solid rgba(232, 244, 255, 0.35);
-  font: 10px/1 'Press Start 2P', monospace;
+  font:
+    10px/1 'Press Start 2P',
+    monospace;
   color: #e8f4ff;
-  transition: background 0.2s, border-color 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 #chat:focus-within {
@@ -1308,7 +1360,9 @@ body.title #toast {
   padding: 8px;
   background: rgba(40, 24, 12, 0.85);
   border: 3px solid #e1a03c;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
 }
 
@@ -1321,7 +1375,9 @@ body.title #toast {
 
 .pack-head h3 {
   margin: 0;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -1381,7 +1437,9 @@ body.title #toast {
   position: absolute;
   right: 2px;
   bottom: 2px;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   text-shadow: 2px 2px 0 #3a2414;
 }
@@ -1394,7 +1452,9 @@ body.title #toast {
 #pack-slots li.carried {
   border-color: #fff0a0;
   background: rgba(92, 56, 18, 0.92);
-  box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
+  box-shadow:
+    0 0 0 2px #3a2414,
+    0 0 10px 2px rgba(255, 211, 107, 0.55);
 }
 
 #pack-slots li.carried::after {
@@ -1404,7 +1464,9 @@ body.title #toast {
   right: -9px;
   z-index: 2;
   padding: 3px 4px;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #3a2414;
   background: #ffd36b;
   border: 2px solid #3a2414;
@@ -1425,7 +1487,9 @@ body.title #toast {
   background: rgba(40, 24, 12, 0.94);
   border: 3px solid #e1a03c;
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
-  font: 8px/1.4 'Press Start 2P', monospace;
+  font:
+    8px/1.4 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
 }
 
@@ -1435,7 +1499,9 @@ body.title #toast {
 
 #pile h3 {
   margin: 0;
-  font: 10px/1 'Press Start 2P', monospace;
+  font:
+    10px/1 'Press Start 2P',
+    monospace;
   color: #ffd36b;
   text-align: center;
 }
@@ -1458,7 +1524,9 @@ body.title #toast {
   padding: 6px 10px;
   background: rgba(20, 24, 40, 0.5);
   border: 2px solid rgba(225, 160, 60, 0.35);
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   text-align: left;
   cursor: pointer;
@@ -1527,7 +1595,9 @@ body.title #toast {
 #hotbar-slots > li.primary {
   border-color: #fff0a0;
   background: rgba(92, 56, 18, 0.92);
-  box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
+  box-shadow:
+    0 0 0 2px #3a2414,
+    0 0 10px 2px rgba(255, 211, 107, 0.55);
 }
 
 #hotbar-slots > li.primary::after {
@@ -1537,7 +1607,9 @@ body.title #toast {
   left: -7px;
   z-index: 2;
   padding: 2px 3px;
-  font: 6px/1 'Press Start 2P', monospace;
+  font:
+    6px/1 'Press Start 2P',
+    monospace;
   color: #3a2414;
   background: #ffd36b;
   border: 2px solid #3a2414;
@@ -1553,7 +1625,9 @@ body.title #toast {
   top: 2px;
   right: 3px;
   z-index: 1;
-  font: 7px/1 'Press Start 2P', monospace;
+  font:
+    7px/1 'Press Start 2P',
+    monospace;
   color: #c99a4a;
   pointer-events: none;
 }
@@ -1594,7 +1668,9 @@ body.title #toast {
   position: absolute;
   right: 2px;
   bottom: 2px;
-  font: 9px/1 'Press Start 2P', monospace;
+  font:
+    9px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   text-shadow: 2px 2px 0 #3a2414;
 }
@@ -1662,7 +1738,9 @@ body.title #toast {
 
 #hotbar .lure-tray h3 {
   margin: 0;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -1691,7 +1769,9 @@ body.title #toast {
 #hotbar .lure-tray li.on {
   border-color: #fff0a0;
   background: rgba(92, 56, 18, 0.92);
-  box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
+  box-shadow:
+    0 0 0 2px #3a2414,
+    0 0 10px 2px rgba(255, 211, 107, 0.55);
 }
 
 #hotbar .lure-tray button {
@@ -1720,7 +1800,8 @@ body.title #toast {
   display: block;
   width: 20px;
   height: 28px;
-  background: linear-gradient(#c9ccd4, #c9ccd4) 9px 0 / 2px 20px no-repeat,
+  background:
+    linear-gradient(#c9ccd4, #c9ccd4) 9px 0 / 2px 20px no-repeat,
     linear-gradient(#c9ccd4, #c9ccd4) 9px 20px / 7px 2px no-repeat;
 }
 
@@ -1730,7 +1811,9 @@ body.title #toast {
   right: -7px;
   bottom: -7px;
   padding: 2px 3px;
-  font: 6px/1 'Press Start 2P', monospace;
+  font:
+    6px/1 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
   background: #3a2414;
   border: 2px solid rgba(232, 244, 255, 0.45);
@@ -1746,17 +1829,26 @@ body.title #toast {
 }
 
 @keyframes bump {
-  40% { transform: scale(1.2); border-color: #ffd36b; }
+  40% {
+    transform: scale(1.2);
+    border-color: #ffd36b;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #hotbar .bump,
-  #bag-btn.bump { animation: none; }
+  #bag-btn.bump {
+    animation: none;
+  }
 }
 
 @media (max-width: 760px), (max-height: 560px) {
-  :root { --hud: 42px; }
-  #hotbar-slots { gap: 4px; }
+  :root {
+    --hud: 42px;
+  }
+  #hotbar-slots {
+    gap: 4px;
+  }
 }
 
 /* Bottom right: how long before the cold or heat drives the player back. */
@@ -1770,7 +1862,9 @@ body.title #toast {
   padding: 7px 9px 8px;
   background: rgba(20, 24, 40, 0.85);
   border: 3px solid #9ad4ff;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #e8f4ff;
   pointer-events: none;
 }
@@ -1840,7 +1934,9 @@ body.hot .vignette {
 
 .bag-cols h3 {
   margin: 0;
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
 }
 
@@ -1855,7 +1951,9 @@ body.hot .vignette {
 
 .bag-cols section > h4 {
   margin: 4px 0 0;
-  font: 8px/1 'Press Start 2P', monospace;
+  font:
+    8px/1 'Press Start 2P',
+    monospace;
   color: #c8b48a;
 }
 
@@ -1887,7 +1985,9 @@ body.hot .vignette {
 
 .bag-grid li:has(button[aria-pressed='true']) {
   border-color: #fff0a0;
-  box-shadow: 0 0 0 2px #3a2414, 0 0 10px 2px rgba(255, 211, 107, 0.55);
+  box-shadow:
+    0 0 0 2px #3a2414,
+    0 0 10px 2px rgba(255, 211, 107, 0.55);
 }
 
 .bag-grid li.empty {
@@ -1938,11 +2038,16 @@ body.hot .vignette {
 }
 
 @media (max-width: 600px) {
-  .bag-cols { grid-template-columns: 1fr; }
+  .bag-cols {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {
-  .bag-detail { flex-direction: column; align-items: stretch; }
+  .bag-detail {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 body.title #hotbar,
@@ -1967,7 +2072,9 @@ body.title #prompt {
   place-items: center;
   background: rgba(14, 20, 38, 0.55);
   backdrop-filter: blur(2px);
-  font: 10px/1.4 'Press Start 2P', monospace;
+  font:
+    10px/1.4 'Press Start 2P',
+    monospace;
   color: #f6e7c1;
 }
 
@@ -1993,7 +2100,9 @@ body.title #prompt {
 
 #start h1 {
   margin: 0 0 6px;
-  font: 22px/1.2 'Press Start 2P', monospace;
+  font:
+    22px/1.2 'Press Start 2P',
+    monospace;
   color: #ffd36b;
   text-shadow: 3px 3px 0 #3a2414;
   text-align: center;
@@ -2038,7 +2147,9 @@ body.title #prompt {
 /* At the foot of the start panel: where to send feedback. */
 #start .feedback {
   margin: 4px 0 0;
-  font: 8px/1.8 'Press Start 2P', monospace;
+  font:
+    8px/1.8 'Press Start 2P',
+    monospace;
   color: rgba(246, 231, 193, 0.7);
   text-align: center;
 }
@@ -2058,7 +2169,9 @@ body.title #prompt {
 
 .panel h2 {
   margin: 0;
-  font: 14px/1.4 'Press Start 2P', monospace;
+  font:
+    14px/1.4 'Press Start 2P',
+    monospace;
   color: #ffd36b;
   text-align: center;
   text-shadow: 2px 2px 0 #3a2414;
@@ -2212,7 +2325,9 @@ body.title #prompt {
   background: rgba(40, 24, 12, 0.8);
   border: 3px solid #e1a03c;
   color: #f6e7c1;
-  font: 8px/1.4 'Press Start 2P', monospace;
+  font:
+    8px/1.4 'Press Start 2P',
+    monospace;
   cursor: pointer;
 }
 
@@ -2228,7 +2343,11 @@ body.title #prompt {
 }
 
 .act.charging {
-  background: linear-gradient(to right, rgba(242, 194, 48, 0.85) calc(var(--charge, 0) * 100%), rgba(40, 24, 12, 0.8) 0);
+  background: linear-gradient(
+    to right,
+    rgba(242, 194, 48, 0.85) calc(var(--charge, 0) * 100%),
+    rgba(40, 24, 12, 0.8) 0
+  );
   border-color: #fff0a0;
 }
 
@@ -2427,7 +2546,8 @@ body.title #prompt {
 }
 
 /* Phones: everything round the edge a size smaller. */
-@media (hover: none) and (pointer: coarse) and (max-width: 600px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+@media (hover: none) and (pointer: coarse) and (max-width: 600px),
+  (hover: none) and (pointer: coarse) and (max-height: 500px) {
   :root {
     --hud: 36px;
     --hud-art: 26;

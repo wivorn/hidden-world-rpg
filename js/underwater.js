@@ -15,12 +15,40 @@ const DEEP_ZONES = [
 const DEEP_SITES = {
   kelp: { x: 256, y: 236, r: 6, found: 'A whole forest of kelp, swaying like trees in a wind!' },
   wreck: { x: 253, y: 249, r: 4, found: 'A longship, lying on the bottom! She must have gone down years ago.' },
-  trench: { x: 174, y: 316, r: 9, found: 'The seabed just drops away into black... the abyss trench. Something glows down there.' },
+  trench: {
+    x: 174,
+    y: 316,
+    r: 9,
+    found: 'The seabed just drops away into black... the abyss trench. Something glows down there.',
+  },
 };
 POIS.push(
-  { id: 'kelp', name: 'Kelp Forest', icon: 'kelp', x: DEEP_SITES.kelp.x, y: DEEP_SITES.kelp.y, r: 6, words: /\bkelp forest\b/i },
-  { id: 'wreck', name: 'Sunken Longship', icon: 'wreck', x: DEEP_SITES.wreck.x, y: DEEP_SITES.wreck.y, words: /\b(sunken longship|wreck|longship went down)\b/i },
-  { id: 'trench', name: 'Abyss Trench', icon: 'trench', x: DEEP_SITES.trench.x, y: DEEP_SITES.trench.y, r: 9, words: /\babyss trench\b/i },
+  {
+    id: 'kelp',
+    name: 'Kelp Forest',
+    icon: 'kelp',
+    x: DEEP_SITES.kelp.x,
+    y: DEEP_SITES.kelp.y,
+    r: 6,
+    words: /\bkelp forest\b/i,
+  },
+  {
+    id: 'wreck',
+    name: 'Sunken Longship',
+    icon: 'wreck',
+    x: DEEP_SITES.wreck.x,
+    y: DEEP_SITES.wreck.y,
+    words: /\b(sunken longship|wreck|longship went down)\b/i,
+  },
+  {
+    id: 'trench',
+    name: 'Abyss Trench',
+    icon: 'trench',
+    x: DEEP_SITES.trench.x,
+    y: DEEP_SITES.trench.y,
+    r: 9,
+    words: /\babyss trench\b/i,
+  },
 );
 // Clams, shells and chests near home, so the first dives off the harbour find something.
 const HARBOUR_BOX = [226, 226, 290, 262];
@@ -40,16 +68,42 @@ const SURF_LEN = ORCA_SEA_LEN;
 const SURF_WATERLINE = 0.025;
 
 const deep = {
-  on: false, air: 10, ship: false, bell: null, ride: false, dark: 0, vx: 0, vy: 0,
-  bubbles: [], bubbleT: 0, warnT: 0, warned: '', lowWarned: false, found: {},
+  on: false,
+  air: 10,
+  ship: false,
+  bell: null,
+  ride: false,
+  dark: 0,
+  vx: 0,
+  vy: 0,
+  bubbles: [],
+  bubbleT: 0,
+  warnT: 0,
+  warned: '',
+  lowWarned: false,
+  found: {},
 };
 // The befriended orca: hidden until wanted, then swimming in from out of view. `turn` is its heading, swinging round
 // after the way it's going, and `dir` which of the ORCA_DIRS ways it's drawn; `m.look` is the one it was in its pod,
 // and `surf` whether the player's standing on its back.
 const PAL_LOOK = [1, 'cow'];
 const pal = {
-  friend: false, fed: 0, shown: false, x: 0, y: 0, vx: 0, vy: 0, face: 1, side: 1, turn: 0, dir: ORCA_RIGHT, surf: false,
-  m: { ox: 0, oy: 0, phase: 0, up: false, look: orcaLook(...PAL_LOOK) }, breach: null, breachT: 8, leaveT: 0,
+  friend: false,
+  fed: 0,
+  shown: false,
+  x: 0,
+  y: 0,
+  vx: 0,
+  vy: 0,
+  face: 1,
+  side: 1,
+  turn: 0,
+  dir: ORCA_RIGHT,
+  surf: false,
+  m: { ox: 0, oy: 0, phase: 0, up: false, look: orcaLook(...PAL_LOOK) },
+  breach: null,
+  breachT: 8,
+  leaveT: 0,
 };
 
 // The open sea's depth at a spot, in tiles from land; 0 on land, on a reef or in a lake.
@@ -69,7 +123,13 @@ const nearBell = (x, y, r = BELL_REACH) => !!deep.bell && Math.hypot(x - deep.be
 const inBell = () => nearBell(player.x, player.y, 14);
 
 function deepFree(x, y) {
-  for (const [px0, py0] of [[x - 5, y - 4], [x + 5, y - 4], [x - 5, y], [x + 5, y]]) if (!seaDepth(px0, py0)) return false;
+  for (const [px0, py0] of [
+    [x - 5, y - 4],
+    [x + 5, y - 4],
+    [x - 5, y],
+    [x + 5, y],
+  ])
+    if (!seaDepth(px0, py0)) return false;
   const d = seaDepth(x, y);
   if (deep.ride && d < PAL_DEPTH) return false;
   return d <= diveLimit() || nearBell(x, y);
@@ -98,7 +158,8 @@ const shipStopped = () => !!sail && shipStill();
 function startDive(how = {}) {
   if (fade || deep.on) return;
   fade = {
-    t: 0, len: DIVE_FADE,
+    t: 0,
+    len: DIVE_FADE,
     act: () => {
       const from = how.ship ? shipMid() : { x: player.x, y: player.y };
       if (how.ship) {
@@ -107,18 +168,33 @@ function startDive(how = {}) {
         player.flying = false;
       }
       Object.assign(deep, {
-        on: true, ship: !!how.ship, bell: how.bell ? { ...from } : null, ride: !!how.ride, air: airMax(), vx: 0, vy: 0,
-        bubbles: [], bubbleT: 0.3, warnT: 0, lowWarned: false,
+        on: true,
+        ship: !!how.ship,
+        bell: how.bell ? { ...from } : null,
+        ride: !!how.ride,
+        air: airMax(),
+        vx: 0,
+        vy: 0,
+        bubbles: [],
+        bubbleT: 0.3,
+        warnT: 0,
+        lowWarned: false,
       });
       const at = how.ride ? { x: pal.x, y: pal.y } : from;
-      Object.assign(player, at, freeNear(at.x, at.y, deepFree) || {}, { swimming: true, sprinting: false, dir: 'down', frame: 0 });
+      Object.assign(player, at, freeNear(at.x, at.y, deepFree) || {}, {
+        swimming: true,
+        sprinting: false,
+        dir: 'down',
+        frame: 0,
+      });
       deep.dark = darkFor(seaDepth(player.x, player.y));
       if (how.ride) Object.assign(pal, { shown: true, x: player.x, y: player.y + 2 });
       stats.dives++;
       if (how.ride) stats.orcaRides++;
       if (how.bell) stats.bellDives++;
       if (stats.dives === 1) muse('I can see the bottom! Not long before I need air, though.');
-      else if (how.bell && stats.bellDives === 1) muse('Fresh air in the bell! I can swim out and come back to breathe.');
+      else if (how.bell && stats.bellDives === 1)
+        muse('Fresh air in the bell! I can swim out and come back to breathe.');
     },
   };
   Sfx.splash(1);
@@ -128,7 +204,8 @@ function startDive(how = {}) {
 function swimUp(why = '') {
   if (!deep.on || fade) return;
   fade = {
-    t: 0, len: DIVE_FADE,
+    t: 0,
+    len: DIVE_FADE,
     act: () => {
       const m = shipMid();
       const aboard = deep.ship && (deep.bell || deep.ride || Math.hypot(player.x - m.x, player.y - m.y) < 140);
@@ -180,7 +257,13 @@ function updateDeep(dt) {
   if (deep.ride && deep.air < 2.5) return swimUp('orca');
   if (!deep.lowWarned && deep.air < max * 0.3 && !inBell()) {
     deep.lowWarned = true;
-    muse(deep.bell ? 'Running low on air! Back to the bell...' : deep.ride ? 'Nearly out of air! The orca will take me up.' : 'Running out of air! Time to swim up (U).');
+    muse(
+      deep.bell
+        ? 'Running low on air! Back to the bell...'
+        : deep.ride
+          ? 'Nearly out of air! The orca will take me up.'
+          : 'Running out of air! Time to swim up (U).',
+    );
   }
   if (deep.air > max * 0.5) deep.lowWarned = false;
 
@@ -190,7 +273,9 @@ function updateDeep(dt) {
   if (dashing && !player.sprinting) Sfx.orca(0.5);
   player.sprinting = moving && boosting();
   updateStamina(dt, false, moving);
-  const top = deep.ride ? RIDE_SPEED * (dashing ? RIDE_DASH : 1) : 40 * (has('swimFins') ? 1.5 : 1) * (player.sprinting ? 1.45 : 1);
+  const top = deep.ride
+    ? RIDE_SPEED * (dashing ? RIDE_DASH : 1)
+    : 40 * (has('swimFins') ? 1.5 : 1) * (player.sprinting ? 1.45 : 1);
   const len = Math.hypot(ix, iy) || 1;
   const k = 1 - Math.exp(-dt * (deep.ride && moving ? 4 : moving ? 3 : 2));
   deep.vx += ((ix / len) * top - deep.vx) * k;
@@ -225,14 +310,26 @@ function updateDeep(dt) {
     const ux = deep.vx / v;
     const uy = deep.vy / v;
     const back = Math.abs(ux) > Math.abs(uy) ? 40 : 30;
-    deep.bubbles.push({ x: player.x - ux * back + (Math.random() - 0.5) * 6, y: player.y - 12 - uy * back + (Math.random() - 0.5) * 6, t: 0, r: Math.random() < 0.3 ? 2 : 1, ph: Math.random() * 6 });
+    deep.bubbles.push({
+      x: player.x - ux * back + (Math.random() - 0.5) * 6,
+      y: player.y - 12 - uy * back + (Math.random() - 0.5) * 6,
+      t: 0,
+      r: Math.random() < 0.3 ? 2 : 1,
+      ph: Math.random() * 6,
+    });
   }
   if ((deep.bubbleT -= dt) <= 0) {
     deep.bubbleT = 0.7 + Math.random() * 1.1;
     const n = 1 + Math.floor(Math.random() * 3);
     const [hx, hy] = diverHead();
     for (let i = 0; i < n; i++) {
-      deep.bubbles.push({ x: hx + (Math.random() - 0.5) * 4, y: hy - 3 + i * 3, t: -i * 0.12, r: Math.random() < 0.4 ? 2 : 1, ph: Math.random() * 6 });
+      deep.bubbles.push({
+        x: hx + (Math.random() - 0.5) * 4,
+        y: hy - 3 + i * 3,
+        t: -i * 0.12,
+        r: Math.random() < 0.4 ? 2 : 1,
+        ph: Math.random() * 6,
+      });
     }
     if (Math.random() < 0.3) Sfx.plip(0.12);
   }
@@ -252,8 +349,12 @@ function updateDeep(dt) {
 function warnTooDeep(x, y) {
   const d = seaDepth(x, y);
   if (!d) return;
-  const text = deep.ride && d < PAL_DEPTH ? 'The orca won\'t swim into the shallows'
-    : d > diveLimit() ? `Too deep to go on without ${DEEP_ZONES[zoneAt(d)].needs}` : '';
+  const text =
+    deep.ride && d < PAL_DEPTH
+      ? "The orca won't swim into the shallows"
+      : d > diveLimit()
+        ? `Too deep to go on without ${DEEP_ZONES[zoneAt(d)].needs}`
+        : '';
   if (!text) return;
   if (deep.warned !== text) muse(`${text}.`);
   deep.warned = text;
@@ -293,7 +394,10 @@ function seabed() {
     }
     return out;
   };
-  const loot = (abyss) => ({ coins: abyss ? 150 + Math.floor(rng() * 150) : 40 + Math.floor(rng() * 80), items: [(abyss ? ABYSS_LOOT : DEEP_LOOT)[Math.floor(rng() * 5)]] });
+  const loot = (abyss) => ({
+    coins: abyss ? 150 + Math.floor(rng() * 150) : 40 + Math.floor(rng() * 80),
+    items: [(abyss ? ABYSS_LOOT : DEEP_LOOT)[Math.floor(rng() * 5)]],
+  });
   const shells = [...spots(150, 1, 3), ...spots(20, 1, 3, HARBOUR_BOX)].map((p) => ({ ...p, day: -1 }));
   const clams = [...spots(90, 4, 9), ...spots(10, 4, 9, HARBOUR_BOX)].map((p) => ({ ...p, day: -99 }));
   const chests = [...spots(9, 11, 24), ...spots(2, 11, 24, HARBOUR_BOX)].map((p) => ({ ...p, loot: loot(false) }));
@@ -307,11 +411,17 @@ function seabed() {
 const wreckAt = () => ({ x: (DEEP_SITES.wreck.x + 0.5) * TILE, y: (DEEP_SITES.wreck.y + 0.5) * TILE });
 const clamReady = (c) => gameDays() - c.day >= PEARL_REGROW;
 
-const DEEP_ACTS = { chest: 'Open the sunken chest', trench: 'Reach into the giant clam', clam: 'Prise open the giant clam', shell: 'Pick up the seashell' };
+const DEEP_ACTS = {
+  chest: 'Open the sunken chest',
+  trench: 'Reach into the giant clam',
+  clam: 'Prise open the giant clam',
+  shell: 'Pick up the seashell',
+};
 
 function deepNear() {
   const b = seabed();
-  const reach = (o, r) => Math.abs(o.x - player.x) < r && Math.abs(o.y - player.y) < r && Math.hypot(o.x - player.x, o.y - player.y) < r;
+  const reach = (o, r) =>
+    Math.abs(o.x - player.x) < r && Math.abs(o.y - player.y) < r && Math.hypot(o.x - player.x, o.y - player.y) < r;
   const chest = [...b.chests, ...pirateWrecks.map((w) => w.chest)].find((c) => !c.opened && reach(c, 18));
   if (chest) return { kind: 'chest', o: chest };
   if (!b.trench.taken && reach(b.trench, 22)) return { kind: 'trench', o: b.trench };
@@ -351,9 +461,17 @@ function openSunkChest(c) {
   Sfx.coin();
   Sfx.reward();
   const things = c.loot.items.map((id) => ITEMS[id].name.toLowerCase()).join(' and a ');
-  toast(c.pirate ? 'THE PIRATE WRECK' : c.wreck ? 'THE SUNKEN LONGSHIP' : 'SUNKEN CHEST', `${coinWords(c.loot.coins)} and a ${things}`);
-  muse(c.pirate ? 'The pirates\' hoard! They won\'t be coming back down for it.'
-    : c.wreck ? 'The longship\'s treasure! A golden crown, still shining after all these years.' : 'Treasure, from the bottom of the sea!');
+  toast(
+    c.pirate ? 'THE PIRATE WRECK' : c.wreck ? 'THE SUNKEN LONGSHIP' : 'SUNKEN CHEST',
+    `${coinWords(c.loot.coins)} and a ${things}`,
+  );
+  muse(
+    c.pirate
+      ? "The pirates' hoard! They won't be coming back down for it."
+      : c.wreck
+        ? "The longship's treasure! A golden crown, still shining after all these years."
+        : 'Treasure, from the bottom of the sea!',
+  );
 }
 
 function takeDeepPearl(t) {
@@ -363,7 +481,7 @@ function takeDeepPearl(t) {
   popIcon('deepPearl', t.x, t.y - 18);
   Sfx.reward();
   toast('THE PEARL OF THE DEEP', 'A pearl as big as a fist, glowing blue');
-  muse('It\'s a pearl as big as my fist, and it glows! Nobody will believe this.');
+  muse("It's a pearl as big as my fist, and it glows! Nobody will believe this.");
 }
 
 // ---------- SPACE and U underwater ----------
@@ -382,7 +500,7 @@ function deepAct() {
 // (Not called letGo: that's pirates.js's, for what the dragon has in its claws.)
 function letGoOfFin() {
   if (seaDepth(player.x, player.y) > DEEP_ZONES[gearZone()].to && !nearBell(player.x, player.y)) {
-    muse('Too deep to let go here! I\'d never make it on my own.');
+    muse("Too deep to let go here! I'd never make it on my own.");
     return;
   }
   deep.ride = false;
@@ -391,7 +509,13 @@ function letGoOfFin() {
 function deepPrompt() {
   if (fade) return '';
   const n = deepNear();
-  const space = n ? `SPACE  ${DEEP_ACTS[n.kind]}` : deep.ride ? 'SPACE  Let go of the fin' : palNear() ? 'SPACE  Grab the orca\'s fin' : '';
+  const space = n
+    ? `SPACE  ${DEEP_ACTS[n.kind]}`
+    : deep.ride
+      ? 'SPACE  Let go of the fin'
+      : palNear()
+        ? "SPACE  Grab the orca's fin"
+        : '';
   const up = deep.ride ? 'U  Surface with the orca' : inBell() ? 'U  Back up in the bell' : 'U  Swim up for air';
   const note = deep.warnT > 0 ? deep.warned : inBell() ? 'Fresh air in the bell' : '';
   return [note, space, up].filter(Boolean).join('   ·   ');
@@ -406,7 +530,11 @@ function spyNear() {
   if (pal.friend || deep.on) return null;
   const at = sail ? shipMid() : player;
   const reach = sail ? 90 : 60;
-  return seaLife.orcas.find((p) => p.spy && !p.spy.fed && Math.hypot(p.x + p.spy.m.ox - at.x, p.y + p.spy.m.oy - at.y) < reach) || null;
+  return (
+    seaLife.orcas.find(
+      (p) => p.spy && !p.spy.fed && Math.hypot(p.x + p.spy.m.ox - at.x, p.y + p.spy.m.oy - at.y) < reach,
+    ) || null
+  );
 }
 const orcaFeedable = () => (!!sail || player.swimming) && !deep.on && !!fishInBag() && !!spyNear();
 
@@ -434,19 +562,37 @@ function feedOrca() {
   stats.orcaFed++;
   pal.fed++;
   if (pal.fed >= 3) befriendOrca(p, m);
-  else muse(pal.fed === 1 ? 'It snapped the fish right out of the air! It\'s watching me...' : 'It came back for more! I think it likes me.');
+  else
+    muse(
+      pal.fed === 1
+        ? "It snapped the fish right out of the air! It's watching me..."
+        : 'It came back for more! I think it likes me.',
+    );
 }
 
 function befriendOrca(p, m) {
   pal.friend = true;
   const dir = p.face > 0 ? ORCA_RIGHT : ORCA_LEFT;
-  Object.assign(pal, { x: p.x + m.ox, y: p.y + m.oy, vx: 0, vy: 0, shown: true, face: p.face, dir, turn: orcaAngle(dir), side: 1, breach: null, breachT: 5, leaveT: 0 });
+  Object.assign(pal, {
+    x: p.x + m.ox,
+    y: p.y + m.oy,
+    vx: 0,
+    vy: 0,
+    shown: true,
+    face: p.face,
+    dir,
+    turn: orcaAngle(dir),
+    side: 1,
+    breach: null,
+    breachT: 5,
+    leaveT: 0,
+  });
   pal.m.look = m.look;
   p.members.splice(p.members.indexOf(m), 1);
   p.spy = null;
   toast('A NEW FRIEND', 'An orca swims with you now');
   Sfx.reward();
-  muse('The orca\'s staying by me! It\'ll swim along with me now. U near it and we can dive together.');
+  muse("The orca's staying by me! It'll swim along with me now. U near it and we can dive together.");
 }
 
 // Close enough to the orca to grab its fin: from the ship, swimming or underwater.
@@ -462,7 +608,8 @@ function shipDiveOk() {
   const d = seaDepth(m.x, m.y);
   return d > 0 && d <= DEEP_ZONES[gearZone()].to;
 }
-const canLowerBell = () => upgrades.bell && shipStopped() && !player.fishing && !fade && seaDepth(shipMid().x, shipMid().y) >= 4;
+const canLowerBell = () =>
+  upgrades.bell && shipStopped() && !player.fishing && !fade && seaDepth(shipMid().x, shipMid().y) >= 4;
 
 function lowerBell() {
   Sfx.clang(0.5);
@@ -592,7 +739,10 @@ function surfGrips(v, f) {
     }
     return fin.trail[fin.trail.length - 1][0];
   };
-  return [[q, 0.04], [q * 0.6, -0.04]].map(([h, side]) => {
+  return [
+    [q, 0.04],
+    [q * 0.6, -0.04],
+  ].map(([h, side]) => {
     const gx = edgeX(h);
     return v.at(f, gx, side, orcaGirth(gx)[0] - 0.006 + h);
   });
@@ -621,7 +771,7 @@ function hopOnOrca() {
     seaSplash(pal.x, pal.y, 0.8);
     Sfx.splash(0.5);
     Sfx.orca(0.7);
-    if (!stats.orcaSurfs++) muse('Whoa, I\'m up on its back! Hold on... and SHIFT should really get it going.');
+    if (!stats.orcaSurfs++) muse("Whoa, I'm up on its back! Hold on... and SHIFT should really get it going.");
   });
 }
 
@@ -629,7 +779,11 @@ function hopOnOrca() {
 function hopOffOrca() {
   const v = Math.hypot(pal.vx, pal.vy);
   const [ux, uy] = v > 10 ? [pal.vx / v, pal.vy / v] : [pal.face, 0];
-  const spot = [[-uy * 20, ux * 16], [uy * 20, -ux * 16], [-ux * 24, -uy * 18]]
+  const spot = [
+    [-uy * 20, ux * 16],
+    [uy * 20, -ux * 16],
+    [-ux * 24, -uy * 18],
+  ]
     .map(([dx, dy]) => ({ x: player.x + dx, y: player.y + dy }))
     .find((p) => seaDepth(p.x, p.y) >= 1 && !onLand(p.x, p.y)) || { x: player.x, y: player.y };
   const seat = surfSeat();
@@ -676,11 +830,28 @@ function updateSurf(dt) {
   const uy = pal.vy / v;
   const back = SURF_LEN * pal.m.look.size * 0.5;
   if (Math.random() < dt * v * 0.2) {
-    particles.push({ type: 'wake', layer: 'water', x: player.x - ux * back + (Math.random() - 0.5) * 8, y: player.y - uy * back * 0.6 + (Math.random() - 0.5) * 4, vx: -ux * 12, vy: -uy * 12, life: 0, max: 1 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: player.x - ux * back + (Math.random() - 0.5) * 8,
+      y: player.y - uy * back * 0.6 + (Math.random() - 0.5) * 4,
+      vx: -ux * 12,
+      vy: -uy * 12,
+      life: 0,
+      max: 1,
+    });
   }
   if (v > SURF_SPEED * 1.15 && Math.random() < dt * 30) {
     const s = Math.random() < 0.5 ? 1 : -1;
-    particles.push({ type: 'drop', x: player.x + ux * back * 0.8, y: player.y - 2 + uy * back * 0.5, vx: -uy * s * 30 + ux * 20, vy: ux * s * 10 - 30 - Math.random() * 20, life: 0, max: 0.4 });
+    particles.push({
+      type: 'drop',
+      x: player.x + ux * back * 0.8,
+      y: player.y - 2 + uy * back * 0.5,
+      vx: -uy * s * 30 + ux * 20,
+      vy: ux * s * 10 - 30 - Math.random() * 20,
+      life: 0,
+      max: 0.4,
+    });
   }
   if (Math.random() < dt * 1.5) Sfx.swim(0.7);
 }
@@ -689,7 +860,7 @@ function surfBlocked(axis) {
   pal[axis] = 0;
   if (pal.warned) return;
   pal.warned = true;
-  muse('The orca won\'t swim into the shallows. I\'ll have to jump off and swim in from here.');
+  muse("The orca won't swim into the shallows. I'll have to jump off and swim in from here.");
 }
 
 // The orca's back, fin and beating tail out of the water, the rest of it dim beneath, and the rider standing on it.
@@ -854,8 +1025,25 @@ function palGuard(dt) {
   }
   // aims a little ahead of the shark, where it'll be by the time they meet
   const lead = Math.min(0.3, Math.hypot(s.x - pal.x, s.y - pal.y) / PAL_RAM);
-  steerPal(s.x + Math.cos(s.heading) * SHARK_RUSH * lead, s.y + Math.sin(s.heading) * SHARK_RUSH * lead, PAL_RAM, dt, 7, 10);
-  if (Math.random() < dt * 25) particles.push({ type: 'wake', layer: 'water', x: pal.x - pal.face * 14 * ORCA_SEA_K, y: pal.y, vx: -pal.vx * 0.1, vy: -pal.vy * 0.1, life: 0, max: 1 });
+  steerPal(
+    s.x + Math.cos(s.heading) * SHARK_RUSH * lead,
+    s.y + Math.sin(s.heading) * SHARK_RUSH * lead,
+    PAL_RAM,
+    dt,
+    7,
+    10,
+  );
+  if (Math.random() < dt * 25)
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: pal.x - pal.face * 14 * ORCA_SEA_K,
+      y: pal.y,
+      vx: -pal.vx * 0.1,
+      vy: -pal.vy * 0.1,
+      life: 0,
+      max: 1,
+    });
   const dx = s.x - pal.x;
   const dy = s.y - pal.y;
   const d = Math.hypot(dx, dy);
@@ -866,11 +1054,22 @@ function palGuard(dt) {
 function ramFromPal(s, ux, uy) {
   pal.ram = null;
   ramShark(s, ux, uy);
-  Object.assign(pal, { vx: pal.vx * 0.3, vy: pal.vy * 0.3, breach: { m: pal.m, t: 0 }, breachT: 12 + Math.random() * 16 });
+  Object.assign(pal, {
+    vx: pal.vx * 0.3,
+    vy: pal.vy * 0.3,
+    breach: { m: pal.m, t: 0 },
+    breachT: 12 + Math.random() * 16,
+  });
   if (Math.abs(ux) > 0.2) pal.face = ux > 0 ? 1 : -1;
   ramSplash(s);
   stats.sharkRammed = (stats.sharkRammed || 0) + 1;
-  muse(['Whoa! The orca rammed that shark clean away!', 'Ha! Off you go, shark. Nobody bothers me with this orca about.', 'Another shark sent packing. Good orca!'][Math.min(2, stats.sharkRammed - 1)]);
+  muse(
+    [
+      'Whoa! The orca rammed that shark clean away!',
+      'Ha! Off you go, shark. Nobody bothers me with this orca about.',
+      'Another shark sent packing. Good orca!',
+    ][Math.min(2, stats.sharkRammed - 1)],
+  );
 }
 
 function ramSplash(s) {
@@ -884,7 +1083,7 @@ function ramSplash(s) {
 
 // Riding the orca into a shark bowls it out of the way, sent off along the way they were going and away from the
 // orca's side; the orca only checks a little, and keeps its rider.
-const SURF_HIT = 16;  // px from the orca's spine a shark has to come to be struck
+const SURF_HIT = 16; // px from the orca's spine a shark has to come to be struck
 function surfRam() {
   const L = SURF_LEN * pal.m.look.size;
   const [cx, cy] = [Math.cos(orcaAngle(pal.dir)), Math.sin(orcaAngle(pal.dir))];
@@ -905,7 +1104,13 @@ function surfRam() {
     Object.assign(pal, { vx: pal.vx * 0.7, vy: pal.vy * 0.7 });
     ramSplash(s);
     stats.sharkSurfRammed = (stats.sharkSurfRammed || 0) + 1;
-    muse(['Ha! Rammed that shark clean out of our way!', 'Out of the way, shark! Coming through!', 'Bowled another one over. Nothing stops this orca!'][Math.min(2, stats.sharkSurfRammed - 1)]);
+    muse(
+      [
+        'Ha! Rammed that shark clean out of our way!',
+        'Out of the way, shark! Coming through!',
+        'Bowled another one over. Nothing stops this orca!',
+      ][Math.min(2, stats.sharkSurfRammed - 1)],
+    );
   }
 }
 
@@ -999,17 +1204,45 @@ function palSprites(cx, cy) {
 }
 
 function drawPalUnder(cx, cy) {
-  if (!pal.shown || deep.on || pal.surf || pal.breach || orcaUp(pal.m) || pal.ram || !onScreen(pal.x, pal.y, cx, cy, 80 * ORCA_SEA_K)) return;
+  if (
+    !pal.shown ||
+    deep.on ||
+    pal.surf ||
+    pal.breach ||
+    orcaUp(pal.m) ||
+    pal.ram ||
+    !onScreen(pal.x, pal.y, cx, cy, 80 * ORCA_SEA_K)
+  )
+    return;
   ctx.globalAlpha = 0.3;
-  ellipse(ctx, Math.round(pal.x - cx), Math.round(pal.y - cy), 12 * ORCA_SEA_K * pal.m.look.size, 3 * ORCA_SEA_K, '#16304f');
+  ellipse(
+    ctx,
+    Math.round(pal.x - cx),
+    Math.round(pal.y - cy),
+    12 * ORCA_SEA_K * pal.m.look.size,
+    3 * ORCA_SEA_K,
+    '#16304f',
+  );
   ctx.globalAlpha = 1;
 }
 
 // ---------- art ----------
 
 let deepArtCache = null;
-const CORALS = [['#e86a8a', '#ffb0c4'], ['#f09a4a', '#ffd0a0'], ['#9a6ad8', '#d0b0ff'], ['#e8d04a', '#fff0a0'], ['#4ac8b0', '#a8f4e4'], ['#d8484a', '#ff9a8a']];
-const REEF_FISH = [['#ffb02a', '#ffffff'], ['#3ab0ff', '#ffe04a'], ['#ff6a8a', '#ffd0e0'], ['#e8e84a', '#3a3a3a']];
+const CORALS = [
+  ['#e86a8a', '#ffb0c4'],
+  ['#f09a4a', '#ffd0a0'],
+  ['#9a6ad8', '#d0b0ff'],
+  ['#e8d04a', '#fff0a0'],
+  ['#4ac8b0', '#a8f4e4'],
+  ['#d8484a', '#ff9a8a'],
+];
+const REEF_FISH = [
+  ['#ffb02a', '#ffffff'],
+  ['#3ab0ff', '#ffe04a'],
+  ['#ff6a8a', '#ffd0e0'],
+  ['#e8e84a', '#3a3a3a'],
+];
 
 function twice(img) {
   const c = makeCanvas(img.width * 2, img.height * 2);
@@ -1021,64 +1254,131 @@ function deepArt() {
   if (deepArtCache) return deepArtCache;
   const whale = sprite(56, 18, (g) => {
     const c = '#34475f';
-    poly(g, [[7, 9], [0, 3], [3, 9], [0, 15]], c);
+    poly(
+      g,
+      [
+        [7, 9],
+        [0, 3],
+        [3, 9],
+        [0, 15],
+      ],
+      c,
+    );
     ellipse(g, 28, 9, 22, 6, c);
     ellipse(g, 38, 9, 14, 6, c);
     ellipse(g, 32, 13, 17, 2.5, '#c9d3dc');
     for (let x = 22; x < 48; x += 3) line(g, x, 12, x + 1, 15, '#9aa8b8');
-    poly(g, [[30, 13], [25, 18], [34, 15]], c);
-    poly(g, [[14, 4], [17, 1], [19, 5]], c);
+    poly(
+      g,
+      [
+        [30, 13],
+        [25, 18],
+        [34, 15],
+      ],
+      c,
+    );
+    poly(
+      g,
+      [
+        [14, 4],
+        [17, 1],
+        [19, 5],
+      ],
+      c,
+    );
     ellipse(g, 26, 5, 8, 1, '#4a5f7d');
     px(g, 45, 9, '#10141c');
     line(g, 41, 11, 51, 10, '#1d2838');
   });
   const shark = sprite(26, 11, (g) => {
     const c = '#5a6676';
-    poly(g, [[5, 6], [0, 1], [2, 6], [0, 10]], c);
+    poly(
+      g,
+      [
+        [5, 6],
+        [0, 1],
+        [2, 6],
+        [0, 10],
+      ],
+      c,
+    );
     ellipse(g, 14, 6, 10, 3, c);
-    poly(g, [[11, 4], [13, 0], [16, 4]], c);
+    poly(
+      g,
+      [
+        [11, 4],
+        [13, 0],
+        [16, 4],
+      ],
+      c,
+    );
     ellipse(g, 15, 7.5, 8, 1.2, '#d8dee6');
-    poly(g, [[15, 7], [12, 10], [18, 8]], c);
+    poly(
+      g,
+      [
+        [15, 7],
+        [12, 10],
+        [18, 8],
+      ],
+      c,
+    );
     px(g, 21, 5, '#10141c');
     for (const x of [18, 19]) px(g, x, 6, '#3e4856');
   });
-  const chest = (open) => sprite(14, 12, (g) => {
-    const wood = '#6a4a2a';
-    if (open) {
-      rect(g, 1, 0, 12, 4, '#4a3018');
-      rect(g, 2, 1, 10, 2, '#2a1c10');
-    }
-    rect(g, 1, open ? 4 : 1, 12, open ? 7 : 10, wood);
-    rect(g, 1, open ? 4 : 4, 12, 1, '#8a6a3a');
-    if (open) rect(g, 2, 4, 10, 2, '#1a120a');
-    else rect(g, 1, 1, 12, 3, '#7a5832');
-    for (const x of [3, 10]) rect(g, x, open ? 4 : 1, 1, open ? 7 : 10, '#4e5660');
-    if (!open) rect(g, 6, 4, 2, 2, '#c8a040');
-    for (const [x, y] of [[2, 10], [9, 9], [12, 6], [4, 7]]) px(g, x, y, '#4a7a3a');
-  });
-  const clam = (open, pearl, big = 1) => sprite(14 * big, 9 * big, (g) => {
-    const S = (v) => Math.round(v * big);
-    const lip = '#6a7ab8';
-    const dark = '#3a4a8a';
-    if (open) {
-      ellipse(g, S(7), S(3), S(6), S(2.5), lip);
-      ellipse(g, S(7), S(3.5), S(5), S(1.5), '#f4d8e0');
-    }
-    ellipse(g, S(7), S(6), S(6.5), S(2.5), lip);
-    if (open) ellipse(g, S(7), S(5.5), S(5), S(1.5), '#f8e4ea');
-    for (let x = 1; x < 14; x += 2) px(g, S(x), S(open ? 7 : 5), dark);
-    if (!open) for (let x = 2; x < 13; x += 2) px(g, S(x), S(4), '#9aa8e0');
-    if (pearl) {
-      ellipse(g, S(7), S(5), S(1.5), S(1.5), big > 1 ? '#9fc0ff' : '#f4eee4');
-      px(g, S(6.5), S(4.5), '#ffffff');
-    }
-  });
+  const chest = (open) =>
+    sprite(14, 12, (g) => {
+      const wood = '#6a4a2a';
+      if (open) {
+        rect(g, 1, 0, 12, 4, '#4a3018');
+        rect(g, 2, 1, 10, 2, '#2a1c10');
+      }
+      rect(g, 1, open ? 4 : 1, 12, open ? 7 : 10, wood);
+      rect(g, 1, open ? 4 : 4, 12, 1, '#8a6a3a');
+      if (open) rect(g, 2, 4, 10, 2, '#1a120a');
+      else rect(g, 1, 1, 12, 3, '#7a5832');
+      for (const x of [3, 10]) rect(g, x, open ? 4 : 1, 1, open ? 7 : 10, '#4e5660');
+      if (!open) rect(g, 6, 4, 2, 2, '#c8a040');
+      for (const [x, y] of [
+        [2, 10],
+        [9, 9],
+        [12, 6],
+        [4, 7],
+      ])
+        px(g, x, y, '#4a7a3a');
+    });
+  const clam = (open, pearl, big = 1) =>
+    sprite(14 * big, 9 * big, (g) => {
+      const S = (v) => Math.round(v * big);
+      const lip = '#6a7ab8';
+      const dark = '#3a4a8a';
+      if (open) {
+        ellipse(g, S(7), S(3), S(6), S(2.5), lip);
+        ellipse(g, S(7), S(3.5), S(5), S(1.5), '#f4d8e0');
+      }
+      ellipse(g, S(7), S(6), S(6.5), S(2.5), lip);
+      if (open) ellipse(g, S(7), S(5.5), S(5), S(1.5), '#f8e4ea');
+      for (let x = 1; x < 14; x += 2) px(g, S(x), S(open ? 7 : 5), dark);
+      if (!open) for (let x = 2; x < 13; x += 2) px(g, S(x), S(4), '#9aa8e0');
+      if (pearl) {
+        ellipse(g, S(7), S(5), S(1.5), S(1.5), big > 1 ? '#9fc0ff' : '#f4eee4');
+        px(g, S(6.5), S(4.5), '#ffffff');
+      }
+    });
   const bell = sprite(20, 22, (g) => {
     const B = '#b87a2a';
     rect(g, 9, 0, 2, 3, '#c4a46a');
     ellipse(g, 10, 7, 5, 4, B);
     rect(g, 5, 7, 10, 9, B);
-    poly(g, [[5, 15], [2, 19], [18, 19], [15, 15]], B);
+    poly(
+      g,
+      [
+        [5, 15],
+        [2, 19],
+        [18, 19],
+        [15, 15],
+      ],
+      B,
+    );
     rect(g, 1, 19, 18, 2, '#6a4418');
     rect(g, 6, 5, 1, 12, '#f0c060');
     ellipse(g, 11, 11, 2.5, 2.5, '#ffe68a');
@@ -1087,11 +1387,53 @@ function deepArt() {
   });
   const wreck = sprite(80, 34, (g) => {
     const wood = '#5a4632';
-    poly(g, [[2, 18], [10, 10], [70, 10], [78, 18], [70, 28], [10, 28]], '#3a2c20');
-    poly(g, [[5, 18], [12, 12], [68, 12], [75, 18], [68, 26], [12, 26]], wood);
-    poly(g, [[10, 18], [16, 14], [64, 14], [70, 18], [64, 23], [16, 23]], '#2a2018');
+    poly(
+      g,
+      [
+        [2, 18],
+        [10, 10],
+        [70, 10],
+        [78, 18],
+        [70, 28],
+        [10, 28],
+      ],
+      '#3a2c20',
+    );
+    poly(
+      g,
+      [
+        [5, 18],
+        [12, 12],
+        [68, 12],
+        [75, 18],
+        [68, 26],
+        [12, 26],
+      ],
+      wood,
+    );
+    poly(
+      g,
+      [
+        [10, 18],
+        [16, 14],
+        [64, 14],
+        [70, 18],
+        [64, 23],
+        [16, 23],
+      ],
+      '#2a2018',
+    );
     for (let x = 18; x < 64; x += 5) rect(g, x, 14, 2, 9, '#7a6448');
-    poly(g, [[46, 26], [50, 21], [56, 22], [58, 27]], '#1a140e');
+    poly(
+      g,
+      [
+        [46, 26],
+        [50, 21],
+        [56, 22],
+        [58, 27],
+      ],
+      '#1a140e',
+    );
     line(g, 75, 18, 78, 9, wood, 2);
     ellipse(g, 78, 8, 2, 2, wood);
     px(g, 79, 7, '#e8d06a');
@@ -1101,16 +1443,47 @@ function deepArt() {
       px(g, x, 27, '#b89040');
     }
     line(g, 28, 3, 54, 33, '#6a5038', 2);
-    poly(g, [[31, 5], [42, 1], [45, 9], [36, 12]], '#8a8068');
-    for (const [x, y] of [[12, 13], [20, 26], [33, 11], [60, 26], [62, 12], [67, 25], [25, 12], [40, 27], [52, 12]]) rect(g, x, y, 3, 1, '#4a6a3a');
+    poly(
+      g,
+      [
+        [31, 5],
+        [42, 1],
+        [45, 9],
+        [36, 12],
+      ],
+      '#8a8068',
+    );
+    for (const [x, y] of [
+      [12, 13],
+      [20, 26],
+      [33, 11],
+      [60, 26],
+      [62, 12],
+      [67, 25],
+      [25, 12],
+      [40, 27],
+      [52, 12],
+    ])
+      rect(g, x, y, 3, 1, '#4a6a3a');
   });
   const dolphin = twice(SEA_ART.dolphin);
   const big = twice(whale);
   const shark2 = twice(shark);
   deepArtCache = {
-    dolphin, dolphinL: mirror(dolphin), whale: big, whaleL: mirror(big), shark: shark2, sharkL: mirror(shark2),
-    chest: chest(false), chestOpen: chest(true), clam: clam(false, false), clamOpen: clam(true, false),
-    bigClam: clam(true, true, 2), bigClamEmpty: clam(true, false, 2), bell, wreck,
+    dolphin,
+    dolphinL: mirror(dolphin),
+    whale: big,
+    whaleL: mirror(big),
+    shark: shark2,
+    sharkL: mirror(shark2),
+    chest: chest(false),
+    chestOpen: chest(true),
+    clam: clam(false, false),
+    clamOpen: clam(true, false),
+    bigClam: clam(true, true, 2),
+    bigClamEmpty: clam(true, false, 2),
+    bell,
+    wreck,
   };
   return deepArtCache;
 }
@@ -1125,8 +1498,17 @@ const bedChunks = new Map();
 // The colour of the seabed by depth: rock where the land rises out of the sea, pale sand in the shallows, greener
 // over the reef, then blue going to black.
 const BED_TONES = [
-  [0, [92, 88, 78]], [0.7, [168, 152, 108]], [1.2, [212, 194, 138]], [3, [196, 182, 128]], [5, [150, 160, 112]], [9, [100, 128, 108]],
-  [14, [60, 98, 110]], [24, [34, 66, 94]], [40, [20, 40, 66]], [80, [10, 22, 40]], [255, [5, 11, 24]],
+  [0, [92, 88, 78]],
+  [0.7, [168, 152, 108]],
+  [1.2, [212, 194, 138]],
+  [3, [196, 182, 128]],
+  [5, [150, 160, 112]],
+  [9, [100, 128, 108]],
+  [14, [60, 98, 110]],
+  [24, [34, 66, 94]],
+  [40, [20, 40, 66]],
+  [80, [10, 22, 40]],
+  [255, [5, 11, 24]],
 ];
 
 function bedTone(f) {
@@ -1155,7 +1537,8 @@ function inTrench(x, y) {
   const vy = by - ay;
   const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
   const d = Math.hypot(x - ax - vx * t, y - ay - vy * t);
-  const w = (1.3 + Math.sin(t * 19) * 0.4 + Math.sin(t * 7 + 1) * 0.3) * Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.05));
+  const w =
+    (1.3 + Math.sin(t * 19) * 0.4 + Math.sin(t * 7 + 1) * 0.3) * Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.05));
   return d < w ? 2 : d < w + 0.5 ? 1 : 0;
 }
 
@@ -1233,7 +1616,8 @@ function paintBed(g, tx0, ty0) {
         g.fillRect(X + 2 + Math.floor(h * 6), Y + 3 + Math.floor(h2 * 8), 5, 1);
         g.fillRect(X + 6 + Math.floor(h2 * 4), Y + 9 + Math.floor(h * 4), 4, 1);
         if (h < 0.04) drawStarfish(g, X + 8, Y + 8, h2 < 0.5 ? '#e8783a' : '#d8485a');
-        else if (h > 0.86) for (let k = 0; k < 3; k++) px(g, X + 3 + k * 4, Y + 5 + ((k * 7 + Math.floor(h2 * 9)) % 8), '#8a8478');
+        else if (h > 0.86)
+          for (let k = 0; k < 3; k++) px(g, X + 3 + k * 4, Y + 5 + ((k * 7 + Math.floor(h2 * 9)) % 8), '#8a8478');
         else if (d >= 2 && h > 0.6 && h < 0.7) drawSeagrass(g, X + 8, Y + 12, h2);
       } else if (d <= 9) {
         if (h < 0.3) drawCoral(g, X + 4 + Math.floor(h2 * 8), Y + 8 + Math.floor(h * 16), h2, false);
@@ -1243,10 +1627,19 @@ function paintBed(g, tx0, ty0) {
         if (h < 0.07) {
           ellipse(g, X + 8, Y + 9, 4 + h2 * 3, 3, '#2e4254');
           ellipse(g, X + 7, Y + 8, 3 + h2 * 2, 1.5, '#48627a');
-        } else if (h > 0.9) for (let k = 0; k < 4; k++) px(g, X + 2 + k * 3, Y + 4 + ((k * 5 + Math.floor(h2 * 7)) % 9), 'rgba(16,30,44,0.6)');
+        } else if (h > 0.9)
+          for (let k = 0; k < 4; k++)
+            px(g, X + 2 + k * 3, Y + 4 + ((k * 5 + Math.floor(h2 * 7)) % 9), 'rgba(16,30,44,0.6)');
         else if (h > 0.8 && h < 0.815) {
           ellipse(g, X + 8, Y + 8, 2, 1.5, '#3a2448');
-          for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [-2, -2], [2, -2]]) px(g, X + 8 + dx, Y + 8 + dy, '#3a2448');
+          for (const [dx, dy] of [
+            [-3, 0],
+            [3, 0],
+            [0, -3],
+            [-2, -2],
+            [2, -2],
+          ])
+            px(g, X + 8 + dx, Y + 8 + dy, '#3a2448');
         }
       } else if (h < 0.02) {
         ellipse(g, X + 8, Y + 9, 4, 2.5, '#141e2c');
@@ -1282,7 +1675,20 @@ function drawCoral(g, x, y, h, big) {
 }
 
 function drawStarfish(g, x, y, c) {
-  for (const [dx, dy] of [[0, 0], [0, -1], [0, -2], [-1, 0], [-2, 0], [1, 0], [2, 0], [-1, 1], [-2, 2], [1, 1], [2, 2]]) px(g, x + dx, y + dy, c);
+  for (const [dx, dy] of [
+    [0, 0],
+    [0, -1],
+    [0, -2],
+    [-1, 0],
+    [-2, 0],
+    [1, 0],
+    [2, 0],
+    [-1, 1],
+    [-2, 2],
+    [1, 1],
+    [2, 2],
+  ])
+    px(g, x + dx, y + dy, c);
 }
 
 function drawSeagrass(g, x, y, h) {
@@ -1299,7 +1705,8 @@ function drawSeabed(cx, cy) {
   const j0 = Math.max(0, Math.floor(cy / BED_PX));
   const i1 = Math.min(Math.ceil(MAP_W / BED) - 1, Math.floor((cx + viewW - 1) / BED_PX));
   const j1 = Math.min(Math.ceil(MAP_H / BED) - 1, Math.floor((cy + viewH - 1) / BED_PX));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) ctx.drawImage(bedChunk(i, j), i * BED_PX - cx, j * BED_PX - cy);
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) ctx.drawImage(bedChunk(i, j), i * BED_PX - cx, j * BED_PX - cy);
 }
 
 // A wavy net of light, tiling seamlessly, that drifts over the sunlit seabed.
@@ -1329,10 +1736,14 @@ function drawCaustics(cx, cy) {
   const img = caustics();
   const S = img.width;
   ctx.globalAlpha = 0.13 * k;
-  for (const [sx, sy] of [[time * 5, time * 3], [-time * 4, time * 4.5]]) {
-    const ox = (((-cx - sx) % S) + S) % S - S;
-    const oy = (((-cy - sy) % S) + S) % S - S;
-    for (let y = oy; y < viewH; y += S) for (let x = ox; x < viewW; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
+  for (const [sx, sy] of [
+    [time * 5, time * 3],
+    [-time * 4, time * 4.5],
+  ]) {
+    const ox = ((((-cx - sx) % S) + S) % S) - S;
+    const oy = ((((-cy - sy) % S) + S) % S) - S;
+    for (let y = oy; y < viewH; y += S)
+      for (let x = ox; x < viewW; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
   }
   ctx.globalAlpha = 1;
 }
@@ -1470,9 +1881,33 @@ function drawMantaDeep(m, cx, cy) {
   const c = Math.cos(m.heading);
   const s = Math.sin(m.heading);
   const flap = Math.sin(time * 1.8 + m.phase) * 4;
-  const at = ([fx, fy]) => [Math.round(m.x - cx + (fx * c - fy * s) * 1.6), Math.round(m.y - cy + (fx * s + fy * c) * 1.1)];
-  poly(ctx, [[9, 0], [flap - 1, -13], [-5, -2], [-7, 0], [-5, 2], [flap - 1, 13]].map(at), '#2a3850');
-  poly(ctx, [[6, 0], [flap - 1, -9], [-3, -1], [-3, 1], [flap - 1, 9]].map(at), '#3a4c68');
+  const at = ([fx, fy]) => [
+    Math.round(m.x - cx + (fx * c - fy * s) * 1.6),
+    Math.round(m.y - cy + (fx * s + fy * c) * 1.1),
+  ];
+  poly(
+    ctx,
+    [
+      [9, 0],
+      [flap - 1, -13],
+      [-5, -2],
+      [-7, 0],
+      [-5, 2],
+      [flap - 1, 13],
+    ].map(at),
+    '#2a3850',
+  );
+  poly(
+    ctx,
+    [
+      [6, 0],
+      [flap - 1, -9],
+      [-3, -1],
+      [-3, 1],
+      [flap - 1, 9],
+    ].map(at),
+    '#3a4c68',
+  );
   const [ax, ay] = at([-6, 0]);
   const [bx, by] = at([-18, Math.sin(time * 2 + m.phase) * 2]);
   line(ctx, ax, ay, bx, by, '#2a3850');
@@ -1480,7 +1915,8 @@ function drawMantaDeep(m, cx, cy) {
 
 function lifeItems(cx, cy, out) {
   const A = deepArt();
-  for (const s of seaLife.schools) if (onScreen(s.x, s.y, cx, cy)) out.push({ y: s.y, draw: () => drawSchoolDeep(s, cx, cy) });
+  for (const s of seaLife.schools)
+    if (onScreen(s.x, s.y, cx, cy)) out.push({ y: s.y, draw: () => drawSchoolDeep(s, cx, cy) });
   for (const p of seaLife.pods) {
     if (!onScreen(p.x, p.y, cx, cy, 80)) continue;
     for (const m of p.members) {
@@ -1488,19 +1924,46 @@ function lifeItems(cx, cy, out) {
       out.push({ y, draw: () => drawBig(p.face > 0 ? A.dolphin : A.dolphinL, p.x + m.ox, y, cx, cy) });
     }
   }
-  for (const w of seaLife.whales) if (onScreen(w.x, w.y, cx, cy, 140)) out.push({ y: w.y, draw: () => drawBig(w.face > 0 ? A.whale : A.whaleL, w.x, w.y, cx, cy) });
+  for (const w of seaLife.whales)
+    if (onScreen(w.x, w.y, cx, cy, 140))
+      out.push({ y: w.y, draw: () => drawBig(w.face > 0 ? A.whale : A.whaleL, w.x, w.y, cx, cy) });
   for (const t of seaLife.turtles) {
     if (!onScreen(t.x, t.y, cx, cy)) continue;
     const f = Math.floor((time + t.phase) * 2.4) % 2;
-    out.push({ y: t.y, draw: () => ctx.drawImage((t.face > 0 ? SEA_ART.turtle : SEA_ART.turtleL)[f], Math.round(t.x - 9 - cx), Math.round(t.y - 7 - cy)) });
+    out.push({
+      y: t.y,
+      draw: () =>
+        ctx.drawImage(
+          (t.face > 0 ? SEA_ART.turtle : SEA_ART.turtleL)[f],
+          Math.round(t.x - 9 - cx),
+          Math.round(t.y - 7 - cy),
+        ),
+    });
   }
   for (const j of seaLife.jellies) {
-    if (onScreen(j.x, j.y, cx, cy)) out.push({ y: j.y, draw: () => { drawJellies(j, cx, cy); ctx.globalAlpha = 1; } });
+    if (onScreen(j.x, j.y, cx, cy))
+      out.push({
+        y: j.y,
+        draw: () => {
+          drawJellies(j, cx, cy);
+          ctx.globalAlpha = 1;
+        },
+      });
   }
   for (const s of seaLife.seals) {
-    if (onScreen(s.x, s.y, cx, cy)) out.push({ y: s.y, draw: () => ctx.drawImage(Math.sin(time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL, Math.round(s.x - 4 - cx), Math.round(s.y - 4 - cy)) });
+    if (onScreen(s.x, s.y, cx, cy))
+      out.push({
+        y: s.y,
+        draw: () =>
+          ctx.drawImage(
+            Math.sin(time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL,
+            Math.round(s.x - 4 - cx),
+            Math.round(s.y - 4 - cy),
+          ),
+      });
   }
-  for (const m of seaLife.mantas) if (onScreen(m.x, m.y, cx, cy, 60)) out.push({ y: m.y, draw: () => drawMantaDeep(m, cx, cy) });
+  for (const m of seaLife.mantas)
+    if (onScreen(m.x, m.y, cx, cy, 60)) out.push({ y: m.y, draw: () => drawMantaDeep(m, cx, cy) });
   for (const p of seaLife.orcas) {
     if (!onScreen(p.x, p.y, cx, cy, 160)) continue;
     for (const m of p.members) {
@@ -1509,11 +1972,16 @@ function lifeItems(cx, cy, out) {
       const k = ORCA_DEEP_LEN / ORCA_SEA_LEN;
       const y = p.y + m.oy * k * 0.75 + Math.sin(time * 1.4 + m.phase) * 2;
       // the big ones beat their tails slower
-      const f = Math.floor(time * 6 / m.look.size + m.phase * 2) % ORCA_FRAMES;
-      out.push({ y, draw: () => drawOrcaDeep(m.look, p.dir ?? (p.face > 0 ? ORCA_RIGHT : ORCA_LEFT), f, p.x + m.ox * k, y, cx, cy) });
+      const f = Math.floor((time * 6) / m.look.size + m.phase * 2) % ORCA_FRAMES;
+      out.push({
+        y,
+        draw: () => drawOrcaDeep(m.look, p.dir ?? (p.face > 0 ? ORCA_RIGHT : ORCA_LEFT), f, p.x + m.ox * k, y, cx, cy),
+      });
     }
   }
-  for (const s of seaLife.sharks) if (onScreen(s.x, s.y, cx, cy, 60)) out.push({ y: s.y, draw: () => drawBig(s.face > 0 ? A.shark : A.sharkL, s.x, s.y, cx, cy) });
+  for (const s of seaLife.sharks)
+    if (onScreen(s.x, s.y, cx, cy, 60))
+      out.push({ y: s.y, draw: () => drawBig(s.face > 0 ? A.shark : A.sharkL, s.x, s.y, cx, cy) });
 }
 
 function drawShellDeep(s, cx, cy) {
@@ -1530,7 +1998,9 @@ function drawShellDeep(s, cx, cy) {
 function bedItems(cx, cy, out) {
   const b = seabed();
   const A = deepArt();
-  for (const s of b.shells) if (s.day !== dayCount && onScreen(s.x, s.y, cx, cy, 10)) out.push({ y: s.y - 4, draw: () => drawShellDeep(s, cx, cy) });
+  for (const s of b.shells)
+    if (s.day !== dayCount && onScreen(s.x, s.y, cx, cy, 10))
+      out.push({ y: s.y - 4, draw: () => drawShellDeep(s, cx, cy) });
   for (const c of b.clams) {
     if (!onScreen(c.x, c.y, cx, cy, 16)) continue;
     out.push({
@@ -1545,15 +2015,30 @@ function bedItems(cx, cy, out) {
     });
   }
   const w = wreckAt();
-  if (onScreen(w.x, w.y, cx, cy, 90)) out.push({ y: w.y - 6, draw: () => ctx.drawImage(A.wreck, Math.round(w.x - 40 - cx), Math.round(w.y - 20 - cy)) });
+  if (onScreen(w.x, w.y, cx, cy, 90))
+    out.push({ y: w.y - 6, draw: () => ctx.drawImage(A.wreck, Math.round(w.x - 40 - cx), Math.round(w.y - 20 - cy)) });
   for (const pw of pirateWrecks) {
-    if (onScreen(pw.x, pw.y, cx, cy, 90)) out.push({ y: pw.y - 6, draw: () => ctx.drawImage(A.wreck, Math.round(pw.x - 40 - cx), Math.round(pw.y - 20 - cy)) });
+    if (onScreen(pw.x, pw.y, cx, cy, 90))
+      out.push({
+        y: pw.y - 6,
+        draw: () => ctx.drawImage(A.wreck, Math.round(pw.x - 40 - cx), Math.round(pw.y - 20 - cy)),
+      });
   }
   for (const c of [...b.chests, ...pirateWrecks.map((pw) => pw.chest)]) {
-    if (onScreen(c.x, c.y, cx, cy, 20)) out.push({ y: c.y, draw: () => ctx.drawImage(c.opened ? A.chestOpen : A.chest, Math.round(c.x - 7 - cx), Math.round(c.y - 11 - cy)) });
+    if (onScreen(c.x, c.y, cx, cy, 20))
+      out.push({
+        y: c.y,
+        draw: () =>
+          ctx.drawImage(c.opened ? A.chestOpen : A.chest, Math.round(c.x - 7 - cx), Math.round(c.y - 11 - cy)),
+      });
   }
   const t = b.trench;
-  if (onScreen(t.x, t.y, cx, cy, 30)) out.push({ y: t.y, draw: () => ctx.drawImage(t.taken ? A.bigClamEmpty : A.bigClam, Math.round(t.x - 14 - cx), Math.round(t.y - 16 - cy)) });
+  if (onScreen(t.x, t.y, cx, cy, 30))
+    out.push({
+      y: t.y,
+      draw: () =>
+        ctx.drawImage(t.taken ? A.bigClamEmpty : A.bigClam, Math.round(t.x - 14 - cx), Math.round(t.y - 16 - cy)),
+    });
   if (deep.bell) {
     const bl = deep.bell;
     out.push({
@@ -1571,8 +2056,19 @@ function bedItems(cx, cy, out) {
 // ---------- the diver and the orca, drawn ----------
 
 const GEAR_INK = {
-  fin: '#2f8a6a', finL: '#56b890', strap: '#3a3f48', glass: '#7ad0f0', glassL: '#e8faff', snorkel: '#e8a43a',
-  brass: '#c98a2e', brassL: '#f2c46a', brassD: '#8a5a1e', port: '#3a6a8a', portL: '#bfe8ff', lantern: '#4a5560', glow: '#5ff0d8',
+  fin: '#2f8a6a',
+  finL: '#56b890',
+  strap: '#3a3f48',
+  glass: '#7ad0f0',
+  glassL: '#e8faff',
+  snorkel: '#e8a43a',
+  brass: '#c98a2e',
+  brassL: '#f2c46a',
+  brassD: '#8a5a1e',
+  port: '#3a6a8a',
+  portL: '#bfe8ff',
+  lantern: '#4a5560',
+  glow: '#5ff0d8',
 };
 const KICK = [0, 1, 0, -1];
 
@@ -1583,12 +2079,25 @@ function diverLook() {
   const tun = coat ? coat.body : look.tunic;
   const pants = look.pants || '#4b3a2a';
   return {
-    look, sk: look.skin || PAL.skin, hair: look.hair, style: look.hairStyle, tun, tunD: coat ? coat.dark : shade(tun, -0.25),
-    collar: coat ? coat.trim : look.collar, pants, farPants: shade(pants, -0.2), boots: '#33241a', belt: '#5a3a1e',
-    fins: has('swimFins'), helmet: has('divingHelmet'), mask: has('divingMask') && !has('divingHelmet'), lantern: has('glowLantern'),
+    look,
+    sk: look.skin || PAL.skin,
+    hair: look.hair,
+    style: look.hairStyle,
+    tun,
+    tunD: coat ? coat.dark : shade(tun, -0.25),
+    collar: coat ? coat.trim : look.collar,
+    pants,
+    farPants: shade(pants, -0.2),
+    boots: '#33241a',
+    belt: '#5a3a1e',
+    fins: has('swimFins'),
+    helmet: has('divingHelmet'),
+    mask: has('divingMask') && !has('divingHelmet'),
+    lantern: has('glowLantern'),
   };
 }
-const diverKey = (c) => `${c.look.id}|${c.look.coat?.id || ''}|${!!c.look.pack}|${+c.fins}${+c.helmet}${+c.mask}${+c.lantern}`;
+const diverKey = (c) =>
+  `${c.look.id}|${c.look.coat?.id || ''}|${!!c.look.pack}|${+c.fins}${+c.helmet}${+c.mask}${+c.lantern}`;
 
 function limb(g, pts, color) {
   for (let i = 1; i < pts.length; i++) line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], color, 2);
@@ -1714,22 +2223,61 @@ function headFront(g, c, x, y) {
 // Breaststroke, four frames: a glide with the arms out front, the pull, arms tucked in and knees drawn up, then the kick.
 // In profile (facing right) the diver lies flat, head to the right.
 const SIDE_ARMS = [
-  [[22, 9], [33, 10]],
-  [[22, 9], [25, 14]],
-  [[22, 9], [24, 12], [27, 11]],
-  [[22, 9], [30, 11]],
+  [
+    [22, 9],
+    [33, 10],
+  ],
+  [
+    [22, 9],
+    [25, 14],
+  ],
+  [
+    [22, 9],
+    [24, 12],
+    [27, 11],
+  ],
+  [
+    [22, 9],
+    [30, 11],
+  ],
 ];
 const SIDE_LEGS = [
-  [[14, 9], [5, 10]],
-  [[14, 9], [5, 10]],
-  [[14, 9], [10, 12], [6, 9]],
-  [[14, 9], [5, 13]],
+  [
+    [14, 9],
+    [5, 10],
+  ],
+  [
+    [14, 9],
+    [5, 10],
+  ],
+  [
+    [14, 9],
+    [10, 12],
+    [6, 9],
+  ],
+  [
+    [14, 9],
+    [5, 13],
+  ],
 ];
 const SIDE_FAR_LEGS = [
-  [[14, 7], [5, 7]],
-  [[14, 7], [5, 7]],
-  [[14, 7], [10, 10], [6, 6]],
-  [[14, 7], [5, 4]],
+  [
+    [14, 7],
+    [5, 7],
+  ],
+  [
+    [14, 7],
+    [5, 7],
+  ],
+  [
+    [14, 7],
+    [10, 10],
+    [6, 6],
+  ],
+  [
+    [14, 7],
+    [5, 4],
+  ],
 ];
 function swimSide(c, f) {
   return sprite(36, 16, (g) => {
@@ -1757,16 +2305,92 @@ function swimSide(c, f) {
 
 // Seen from above with the head up the screen; heading down, the body is flipped and the face drawn on the right way up.
 const VERT_ARMS = [
-  [[[6, 10], [8, 1]], [[14, 10], [12, 1]]],
-  [[[6, 10], [1, 6]], [[14, 10], [19, 6]]],
-  [[[6, 10], [2, 11], [6, 7]], [[14, 10], [18, 11], [14, 7]]],
-  [[[6, 10], [4, 3]], [[14, 10], [16, 3]]],
+  [
+    [
+      [6, 10],
+      [8, 1],
+    ],
+    [
+      [14, 10],
+      [12, 1],
+    ],
+  ],
+  [
+    [
+      [6, 10],
+      [1, 6],
+    ],
+    [
+      [14, 10],
+      [19, 6],
+    ],
+  ],
+  [
+    [
+      [6, 10],
+      [2, 11],
+      [6, 7],
+    ],
+    [
+      [14, 10],
+      [18, 11],
+      [14, 7],
+    ],
+  ],
+  [
+    [
+      [6, 10],
+      [4, 3],
+    ],
+    [
+      [14, 10],
+      [16, 3],
+    ],
+  ],
 ];
 const VERT_LEGS = [
-  [[[8, 17], [8, 25]], [[12, 17], [12, 25]]],
-  [[[8, 17], [8, 25]], [[12, 17], [12, 25]]],
-  [[[8, 17], [4, 21], [7, 25]], [[12, 17], [16, 21], [13, 25]]],
-  [[[8, 17], [4, 25]], [[12, 17], [16, 25]]],
+  [
+    [
+      [8, 17],
+      [8, 25],
+    ],
+    [
+      [12, 17],
+      [12, 25],
+    ],
+  ],
+  [
+    [
+      [8, 17],
+      [8, 25],
+    ],
+    [
+      [12, 17],
+      [12, 25],
+    ],
+  ],
+  [
+    [
+      [8, 17],
+      [4, 21],
+      [7, 25],
+    ],
+    [
+      [12, 17],
+      [16, 21],
+      [13, 25],
+    ],
+  ],
+  [
+    [
+      [8, 17],
+      [4, 25],
+    ],
+    [
+      [12, 17],
+      [16, 25],
+    ],
+  ],
 ];
 function swimVert(c, f, down) {
   const H = 30;
@@ -1809,10 +2433,23 @@ function riderSide(c, f, W, H, G, S, B) {
   const M = ([x, y]) => [G[0] + (x - 40) * cs - (y - 7) * sn, G[1] + (x - 40) * sn + (y - 7) * cs];
   const head = M([34.5, 8]);
   const img = sprite(W, H, (g) => {
-    const farLeg = [[23, 12], [14, 16 - k]].map(M);
-    const nearLeg = [[23, 14], [14, 18 + k]].map(M);
-    const farArm = [[30, 9], [40, 6]].map(M);
-    const nearArm = [[30, 11], [36, 10], [40, 8]].map(M);
+    const farLeg = [
+      [23, 12],
+      [14, 16 - k],
+    ].map(M);
+    const nearLeg = [
+      [23, 14],
+      [14, 18 + k],
+    ].map(M);
+    const farArm = [
+      [30, 9],
+      [40, 6],
+    ].map(M);
+    const nearArm = [
+      [30, 11],
+      [36, 10],
+      [40, 8],
+    ].map(M);
     const seg = (a, b, color, t) => line(g, ...M(a), ...M(b), color, t);
     limb(g, farLeg, c.farPants);
     footAt(g, c, farLeg, true);
@@ -1841,8 +2478,14 @@ function riderTop(c, f, down, W, H, G) {
   const img = sprite(W, H, (g) => {
     g.translate(dx, dy);
     if (down) {
-      for (const [x, s] of [[18, 1], [22, -1]]) {
-        const leg = [[x, 16], [x, 11 + k * s]];
+      for (const [x, s] of [
+        [18, 1],
+        [22, -1],
+      ]) {
+        const leg = [
+          [x, 16],
+          [x, 11 + k * s],
+        ];
         limb(g, leg, c.pants);
         footAt(g, c, leg);
       }
@@ -1852,15 +2495,32 @@ function riderTop(c, f, down, W, H, G) {
       if (c.collar) rect(g, 16, 22, 8, 1, c.collar);
       if (c.look.pack) rect(g, 17, 18, 6, 3, PACK);
       if (c.lantern) lanternAt(g, 24, 17);
-      for (const arm of [[[17, 22], [17, 26], [19, 29]], [[23, 22], [23, 26], [21, 29]]]) {
+      for (const arm of [
+        [
+          [17, 22],
+          [17, 26],
+          [19, 29],
+        ],
+        [
+          [23, 22],
+          [23, 26],
+          [21, 29],
+        ],
+      ]) {
         limb(g, arm, c.tunD);
         handAt(g, c, arm);
       }
       headFront(g, c, 17, 23);
       return;
     }
-    for (const [x, s] of [[18, 1], [22, -1]]) {
-      const leg = [[x, 45], [x, 51 + k * s]];
+    for (const [x, s] of [
+      [18, 1],
+      [22, -1],
+    ]) {
+      const leg = [
+        [x, 45],
+        [x, 51 + k * s],
+      ];
       limb(g, leg, c.pants);
       footAt(g, c, leg);
     }
@@ -1873,7 +2533,18 @@ function riderTop(c, f, down, W, H, G) {
       rect(g, 17, 40, 6, 1, PACK_D);
     }
     if (c.lantern) lanternAt(g, 24, 42);
-    for (const arm of [[[17, 40], [17, 36], [19, 32]], [[23, 40], [23, 36], [21, 32]]]) {
+    for (const arm of [
+      [
+        [17, 40],
+        [17, 36],
+        [19, 32],
+      ],
+      [
+        [23, 40],
+        [23, 36],
+        [21, 32],
+      ],
+    ]) {
       limb(g, arm, c.tunD);
       handAt(g, c, arm);
     }
@@ -1911,7 +2582,8 @@ function rideSprite(dir, f) {
     const [gx, gz] = orcaGrip(look);
     const top = (x, z = 0) => v.at(f, x, 0, orcaGirth(x)[0] + z);
     const G = top(gx, gz);
-    const r = orcaUpright(right) ? riderTop(c, f, ahead, v.W, v.H, G)
+    const r = orcaUpright(right)
+      ? riderTop(c, f, ahead, v.W, v.H, G)
       : riderSide(c, f, v.W, v.H, G, top(0.62), top(gx));
     let img = makeCanvas(v.W, v.H);
     const g = img.getContext('2d');
@@ -1948,12 +2620,20 @@ function diverPose() {
   }
   const f = moving ? player.frame : Math.floor(time * 1.5) % 4;
   if (side) return { img: swimSprite(dir, f), dx: -18, dy: -16 + bob, head: [r ? 8 : -9, -9 + bob], top: -16 + bob };
-  return { img: swimSprite(dir, f), dx: -10, dy: -25 + bob, head: [0, (dir === 'down' ? -1 : -20) + bob], top: -25 + bob };
+  return {
+    img: swimSprite(dir, f),
+    dx: -10,
+    dy: -25 + bob,
+    head: [0, (dir === 'down' ? -1 : -20) + bob],
+    top: -25 + bob,
+  };
 }
 
 const diverTop = () => [player.x, player.y + diverPose().top];
 const diverHead = () => {
-  const { head: [hx, hy] } = diverPose();
+  const {
+    head: [hx, hy],
+  } = diverPose();
   return [player.x + hx, player.y + hy];
 };
 
@@ -2021,14 +2701,19 @@ function drawDeep(cx, cy) {
 // one), the bell's lamp, glowing jellies and the pearl in the trench.
 function deepLights() {
   const [hx, hy] = diverHead();
-  const out = [has('glowLantern') ? { x: hx, y: hy + 2, r: 84, k: 1, glow: 22, color: '#6ff0e0' } : { x: hx, y: hy, r: 30, k: 0.55 }];
+  const out = [
+    has('glowLantern')
+      ? { x: hx, y: hy + 2, r: 84, k: 1, glow: 22, color: '#6ff0e0' }
+      : { x: hx, y: hy, r: 30, k: 0.55 },
+  ];
   if (deep.bell) out.push({ x: deep.bell.x, y: deep.bell.y - 10, r: 64, k: 0.95, glow: 20, color: '#ffd27a' });
   for (const j of seaLife.jellies) {
     if (!onScreen(j.x, j.y, cam.x, cam.y)) continue;
     for (const m of j.members) out.push({ x: j.x + m.ox, y: j.y + m.oy, r: 12, k: 0.7, glow: 6, color: j.tint });
   }
   const t = seabed().trench;
-  if (!t.taken && onScreen(t.x, t.y, cam.x, cam.y, 60)) out.push({ x: t.x, y: t.y - 6, r: 46, k: 0.9, glow: 16, color: '#9fc0ff' });
+  if (!t.taken && onScreen(t.x, t.y, cam.x, cam.y, 60))
+    out.push({ x: t.x, y: t.y - 6, r: 46, k: 0.9, glow: 16, color: '#9fc0ff' });
   return out;
 }
 

@@ -4,14 +4,89 @@
 // Each kind side on and facing right: `len` and `h` the body, `neck` and `rise` how far the head sits out and up,
 // `span` how far the wings reach, `wing` the stretch of the body the wings grow from.
 const BIRD_LOOKS = {
-  goose: { len: 9, h: 3, neck: 4, rise: 2, headR: 1, span: 6, wing: [0.25, 0.7], tail: 'fan', tl: 2, beak: 1,
-    body: '#7d6e5c', belly: '#d9d0bf', wingC: '#6a5c4b', tip: '#3e352c', neckC: '#1d1b1a', head: '#1d1b1a', cheek: '#f2efe6', beakC: '#1d1b1a', tailC: '#1d1b1a' },
-  swift: { len: 5, h: 2, neck: 1, rise: 0, headR: 1, span: 6, wing: [0.3, 0.6], tail: 'fork', tl: 4, beak: 1,
-    body: '#3a3634', wingC: '#2c2826', tip: '#1a1716', head: '#3a3634', cheek: '#d8d2c8', beakC: '#111111', tailC: '#2c2826' },
-  eagle: { len: 10, h: 4, neck: 2, rise: 1, headR: 2, span: 9, wing: [0.15, 0.8], tail: 'fan', tl: 3, beak: 2, droop: 1,
-    body: '#5a3a1e', wingC: '#4b2f17', tip: '#22150a', neckC: '#f3efe4', head: '#f3efe4', beakC: '#e8b23a', tailC: '#f3efe4' },
-  crane: { len: 9, h: 3, neck: 5, rise: 0, headR: 1, span: 9, wing: [0.15, 0.8], tail: 'short', tl: 1, beak: 3, legs: 4,
-    body: '#c9ced3', belly: '#e6e9ec', wingC: '#aab1b8', tip: '#26292d', neckC: '#2b2e33', head: '#2b2e33', cheek: '#c8323a', beakC: '#5a5e64', tailC: '#c9ced3', legC: '#2b2e33' },
+  goose: {
+    len: 9,
+    h: 3,
+    neck: 4,
+    rise: 2,
+    headR: 1,
+    span: 6,
+    wing: [0.25, 0.7],
+    tail: 'fan',
+    tl: 2,
+    beak: 1,
+    body: '#7d6e5c',
+    belly: '#d9d0bf',
+    wingC: '#6a5c4b',
+    tip: '#3e352c',
+    neckC: '#1d1b1a',
+    head: '#1d1b1a',
+    cheek: '#f2efe6',
+    beakC: '#1d1b1a',
+    tailC: '#1d1b1a',
+  },
+  swift: {
+    len: 5,
+    h: 2,
+    neck: 1,
+    rise: 0,
+    headR: 1,
+    span: 6,
+    wing: [0.3, 0.6],
+    tail: 'fork',
+    tl: 4,
+    beak: 1,
+    body: '#3a3634',
+    wingC: '#2c2826',
+    tip: '#1a1716',
+    head: '#3a3634',
+    cheek: '#d8d2c8',
+    beakC: '#111111',
+    tailC: '#2c2826',
+  },
+  eagle: {
+    len: 10,
+    h: 4,
+    neck: 2,
+    rise: 1,
+    headR: 2,
+    span: 9,
+    wing: [0.15, 0.8],
+    tail: 'fan',
+    tl: 3,
+    beak: 2,
+    droop: 1,
+    body: '#5a3a1e',
+    wingC: '#4b2f17',
+    tip: '#22150a',
+    neckC: '#f3efe4',
+    head: '#f3efe4',
+    beakC: '#e8b23a',
+    tailC: '#f3efe4',
+  },
+  crane: {
+    len: 9,
+    h: 3,
+    neck: 5,
+    rise: 0,
+    headR: 1,
+    span: 9,
+    wing: [0.15, 0.8],
+    tail: 'short',
+    tl: 1,
+    beak: 3,
+    legs: 4,
+    body: '#c9ced3',
+    belly: '#e6e9ec',
+    wingC: '#aab1b8',
+    tip: '#26292d',
+    neckC: '#2b2e33',
+    head: '#2b2e33',
+    cheek: '#c8323a',
+    beakC: '#5a5e64',
+    tailC: '#c9ced3',
+    legC: '#2b2e33',
+  },
 };
 
 // How each kind flies: in what shape, how many, how fast, how far over the cloud deck, how fast it beats its
@@ -26,7 +101,11 @@ const BIRD_KINDS = {
 // Three frames, wings up, spread and down, facing right and then left. Seen from above, the far wing reaches up
 // the screen and the near one down it, so each frame is how far up (-1) or down (1) each wing tip sits.
 const BIRD_ART = {};
-const WING_BEAT = [[-1, -0.45], [-0.6, 0.6], [-0.2, 1]];
+const WING_BEAT = [
+  [-1, -0.45],
+  [-0.6, 0.6],
+  [-0.2, 1],
+];
 
 function buildBird(o, [far, near]) {
   const pl = o.legs || 0;
@@ -34,37 +113,61 @@ function buildBird(o, [far, near]) {
   const W = tl + o.len + o.neck + o.headR * 2 + o.beak + 2;
   const H = o.span * 2 + o.h + 4;
   const by = o.span + 2;
-  return sprite(W, H, (g) => {
-    const x1 = tl + o.len;
-    const s0 = tl + o.len * o.wing[0];
-    const s1 = tl + o.len * o.wing[1];
-    const wingAt = (lift, dx, color, tipC) => {
-      if (Math.abs(lift) < 0.3) {
-        ellipse(g, (s0 + s1) / 2 + dx, by - 1, (s1 - s0) / 2, 1, color);
-        return;
-      }
-      const ty = by + Math.round(lift * o.span);
-      const tx = s0 + (s1 - s0) * 0.3 + dx - 1;
-      poly(g, [[s0 + dx, by], [s1 + dx, by], [tx + 1, ty], [tx - 1, ty]], color);
-      line(g, tx, ty, tx + (s1 - tx) * 0.3, ty + (by - ty) * 0.3, tipC);
-    };
-    wingAt(far, -1, shade(o.wingC, -0.25), shade(o.tip, -0.25));
-    if (o.legs) line(g, tl + 1, by + 1, 0, by + 1, o.legC);
-    if (o.tail === 'fork') {
-      line(g, tl, by, tl - o.tl, by - 2, o.tailC);
-      line(g, tl, by, tl - o.tl, by + 1, o.tailC);
-    } else if (o.tail === 'fan') poly(g, [[tl + 1, by - 1], [tl - o.tl, by - 1], [tl - o.tl, by + 2], [tl + 1, by + 1]], o.tailC);
-    else rect(g, tl - o.tl, by, o.tl + 1, 1, o.tailC);
-    ellipse(g, tl + o.len / 2, by, o.len / 2, (o.h - 1) / 2, o.body);
-    if (o.belly) rect(g, tl + 2, by + Math.floor((o.h - 1) / 2), o.len - 3, 1, o.belly);
-    const hx = x1 + o.neck;
-    const hy = by - o.rise;
-    if (o.neck) line(g, x1 - 1, by, hx, hy, o.neckC || o.body);
-    ellipse(g, hx, hy, o.headR, o.headR > 1 ? o.headR - 0.5 : 0.6, o.head);
-    if (o.cheek) px(g, hx + (o.headR > 1 ? 1 : 0), hy + (o.headR > 1 ? 0 : 1), o.cheek);
-    line(g, hx + o.headR + 1, hy, hx + o.headR + o.beak, hy + (o.droop || 0), o.beakC);
-    wingAt(near, 0, o.wingC, o.tip);
-  }, false);
+  return sprite(
+    W,
+    H,
+    (g) => {
+      const x1 = tl + o.len;
+      const s0 = tl + o.len * o.wing[0];
+      const s1 = tl + o.len * o.wing[1];
+      const wingAt = (lift, dx, color, tipC) => {
+        if (Math.abs(lift) < 0.3) {
+          ellipse(g, (s0 + s1) / 2 + dx, by - 1, (s1 - s0) / 2, 1, color);
+          return;
+        }
+        const ty = by + Math.round(lift * o.span);
+        const tx = s0 + (s1 - s0) * 0.3 + dx - 1;
+        poly(
+          g,
+          [
+            [s0 + dx, by],
+            [s1 + dx, by],
+            [tx + 1, ty],
+            [tx - 1, ty],
+          ],
+          color,
+        );
+        line(g, tx, ty, tx + (s1 - tx) * 0.3, ty + (by - ty) * 0.3, tipC);
+      };
+      wingAt(far, -1, shade(o.wingC, -0.25), shade(o.tip, -0.25));
+      if (o.legs) line(g, tl + 1, by + 1, 0, by + 1, o.legC);
+      if (o.tail === 'fork') {
+        line(g, tl, by, tl - o.tl, by - 2, o.tailC);
+        line(g, tl, by, tl - o.tl, by + 1, o.tailC);
+      } else if (o.tail === 'fan')
+        poly(
+          g,
+          [
+            [tl + 1, by - 1],
+            [tl - o.tl, by - 1],
+            [tl - o.tl, by + 2],
+            [tl + 1, by + 1],
+          ],
+          o.tailC,
+        );
+      else rect(g, tl - o.tl, by, o.tl + 1, 1, o.tailC);
+      ellipse(g, tl + o.len / 2, by, o.len / 2, (o.h - 1) / 2, o.body);
+      if (o.belly) rect(g, tl + 2, by + Math.floor((o.h - 1) / 2), o.len - 3, 1, o.belly);
+      const hx = x1 + o.neck;
+      const hy = by - o.rise;
+      if (o.neck) line(g, x1 - 1, by, hx, hy, o.neckC || o.body);
+      ellipse(g, hx, hy, o.headR, o.headR > 1 ? o.headR - 0.5 : 0.6, o.head);
+      if (o.cheek) px(g, hx + (o.headR > 1 ? 1 : 0), hy + (o.headR > 1 ? 0 : 1), o.cheek);
+      line(g, hx + o.headR + 1, hy, hx + o.headR + o.beak, hy + (o.droop || 0), o.beakC);
+      wingAt(near, 0, o.wingC, o.tip);
+    },
+    false,
+  );
 }
 
 function buildBirdArt() {
@@ -81,7 +184,12 @@ const skyBirds = { flocks: [], wait: 1 };
 // in winter.
 function birdOdds() {
   if (nightness() >= 0.4) return [];
-  return [['goose', seasonNow().name === 'Winter' ? 1 : 3], ['crane', 2], ['swift', seasonNow().name === 'Winter' ? 0 : 2], ['eagle', 2]].filter(([, w]) => w > 0);
+  return [
+    ['goose', seasonNow().name === 'Winter' ? 1 : 3],
+    ['crane', 2],
+    ['swift', seasonNow().name === 'Winter' ? 0 : 2],
+    ['eagle', 2],
+  ].filter(([, w]) => w > 0);
 }
 
 function pickBird(odds) {
@@ -105,12 +213,25 @@ function spawnFlock(kind) {
   const back = k.form === 'soar' ? reach * 0.7 : reach + 40;
   const n = Math.round(randIn([k.n[0], k.n[1] + 0.99]) - 0.49);
   skyBirds.flocks.push({
-    kind, t: 0, ph: Math.random() * 6.28, life: (reach * 2 + 400) / k.speed,
-    x: cx - dx * back - dy * side, y: cy - dy * back + dx * side, vx: dx * k.speed, vy: dy * k.speed,
-    alt: randIn(k.alt), spin: Math.random() < 0.5 ? 1 : -1,
+    kind,
+    t: 0,
+    ph: Math.random() * 6.28,
+    life: (reach * 2 + 400) / k.speed,
+    x: cx - dx * back - dy * side,
+    y: cy - dy * back + dx * side,
+    vx: dx * k.speed,
+    vy: dy * k.speed,
+    alt: randIn(k.alt),
+    spin: Math.random() < 0.5 ? 1 : -1,
     members: Array.from({ length: n }, (_, i) => ({
-      i, ph: Math.random() * 6.28, ox: (Math.random() - 0.5) * 36, oy: (Math.random() - 0.5) * 20,
-      a: 0.6 + Math.random() * 0.7, b: 0.6 + Math.random() * 0.7, q: Math.random() * 6.28, lift: (Math.random() - 0.5) * 8,
+      i,
+      ph: Math.random() * 6.28,
+      ox: (Math.random() - 0.5) * 36,
+      oy: (Math.random() - 0.5) * 20,
+      a: 0.6 + Math.random() * 0.7,
+      b: 0.6 + Math.random() * 0.7,
+      q: Math.random() * 6.28,
+      lift: (Math.random() - 0.5) * 8,
     })),
   });
 }
@@ -207,7 +328,10 @@ function birdFrame(k, m) {
 }
 
 // Where a bird's shadow falls, cast away from the sun as the dragon's is.
-const birdShadow = (x, y, alt) => [Math.round(x + (SHADE_SUN[0] * alt) / FLY_ALT), Math.round(y + (SHADE_SUN[1] * alt) / FLY_ALT)];
+const birdShadow = (x, y, alt) => [
+  Math.round(x + (SHADE_SUN[0] * alt) / FLY_ALT),
+  Math.round(y + (SHADE_SUN[1] * alt) / FLY_ALT),
+];
 
 // The birds up above the clouds, with their shadows on the cloud deck beneath them.
 function drawBirds(cx, cy) {

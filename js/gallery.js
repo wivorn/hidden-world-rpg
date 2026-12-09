@@ -7,10 +7,19 @@
 // Sprites drawn from a seed, shown across GALLERY_SEEDS seeds: procedural art goes wrong in the odd seed, not the
 // usual one.
 /** @type {[string, (seed: number) => HTMLCanvasElement][]} */
-const GALLERY_SEEDED = [['stalagmite', buildStalagmite], ['vineTree', buildVineTree], ['cloud', buildCloud]];
+const GALLERY_SEEDED = [
+  ['stalagmite', buildStalagmite],
+  ['vineTree', buildVineTree],
+  ['cloud', buildCloud],
+];
 const GALLERY_SEEDS = 40;
 /** @type {[string, boolean[]][]} */
-const GALLERY_POSES = [['carry', [true]], ['run', [false, true]], ['climb', [false, false, true]], ['pat', [false, false, false, true]]];
+const GALLERY_POSES = [
+  ['carry', [true]],
+  ['run', [false, true]],
+  ['climb', [false, false, true]],
+  ['pat', [false, false, false, true]],
+];
 
 // Every canvas under v, each once, named by where it was found ("wild.wolf.right.0").
 function galleryCanvases(v, path, out, seen, depth = 0) {
@@ -28,15 +37,18 @@ function galleryCharacter(look) {
   for (const dir of ['down', 'up', 'left', 'right']) {
     for (let f = 0; f < 4; f++) items.push({ path: `${dir}.${f}`, canvas: charSprite(look, dir, f) });
   }
-  for (const [pose, args] of GALLERY_POSES) items.push({ path: `down.${pose}`, canvas: charSprite(look, 'down', 0, ...args) });
+  for (const [pose, args] of GALLERY_POSES)
+    items.push({ path: `down.${pose}`, canvas: charSprite(look, 'down', 0, ...args) });
   return items;
 }
 
 // Every picture, in groups: { section, name, items: [{ path, canvas }] }. Always in the same order.
 function galleryGroups() {
   const groups = [];
-  for (const [name, look] of Object.entries(PLAYER_LOOKS)) groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(look) });
-  for (const [name, look] of Object.entries(LOOKS)) groups.push({ section: 'characters', name, items: galleryCharacter(look) });
+  for (const [name, look] of Object.entries(PLAYER_LOOKS))
+    groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(look) });
+  for (const [name, look] of Object.entries(LOOKS))
+    groups.push({ section: 'characters', name, items: galleryCharacter(look) });
 
   const seen = new Set();
   for (const key of Object.keys(SPR)) {
@@ -105,8 +117,15 @@ function showGallery() {
   page.innerHTML = `<header>
     <h1>Art gallery</h1>
     <label>Zoom <select id="gallery-zoom">${[1, 2, 3, 4, 6].map((z) => `<option${z === 3 ? ' selected' : ''}>${z}</option>`).join('')}</select></label>
-    <label>Background <select id="gallery-bg">${[['dark', '#1b1d24'], ['grass', PAL.grass], ['sand', PAL.sand], ['water', '#3f86c8'], ['light', '#e8e8ee']]
-      .map(([n, c]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
+    <label>Background <select id="gallery-bg">${[
+      ['dark', '#1b1d24'],
+      ['grass', PAL.grass],
+      ['sand', PAL.sand],
+      ['water', '#3f86c8'],
+      ['light', '#e8e8ee'],
+    ]
+      .map(([n, c]) => `<option value="${c}">${n}</option>`)
+      .join('')}</select></label>
     <label>Find <input id="gallery-find" type="search" placeholder="wolf, icon.axe, seeds" /></label>
     <span id="gallery-count"></span>
   </header>`;
@@ -115,7 +134,9 @@ function showGallery() {
   for (const grp of groups) {
     if (grp.section !== section) {
       section = grp.section;
-      page.append(Object.assign(document.createElement('h2'), { textContent: section, className: `section-${section}` }));
+      page.append(
+        Object.assign(document.createElement('h2'), { textContent: section, className: `section-${section}` }),
+      );
     }
     const div = Object.assign(document.createElement('div'), { className: 'group' });
     div.dataset.section = grp.section;
@@ -148,11 +169,15 @@ function showGallery() {
     const q = find.value.trim().toLowerCase();
     let shown = 0;
     for (const div of groupDivs) {
-      const hit = !q || div.dataset.find.includes(q) || [...div.querySelectorAll('canvas')].some((c) => c.title.toLowerCase().includes(q));
+      const hit =
+        !q ||
+        div.dataset.find.includes(q) ||
+        [...div.querySelectorAll('canvas')].some((c) => c.title.toLowerCase().includes(q));
       div.hidden = !hit;
       if (hit) shown += div.querySelectorAll('canvas').length;
     }
-    for (const h2 of page.querySelectorAll('h2')) h2.hidden = !page.querySelector(`.group[data-section="${h2.textContent}"]:not([hidden])`);
+    for (const h2 of page.querySelectorAll('h2'))
+      h2.hidden = !page.querySelector(`.group[data-section="${h2.textContent}"]:not([hidden])`);
     count.textContent = `${shown} pictures`;
   };
   for (const el of [zoomSel, bgSel]) el.addEventListener('change', apply);

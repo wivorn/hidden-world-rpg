@@ -43,14 +43,22 @@ class Game {
 
 export const test = base.extend({
   // Any error in the page fails the test, unless the test said to expect it.
-  errors: [async ({ page }, use) => {
-    const seen = [];
-    const expected = [];
-    page.on('pageerror', (e) => seen.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') seen.push(m.text()); });
-    await use({ expect: (re) => expected.push(re), seen });
-    expect(seen.filter((text) => !expected.some((re) => re.test(text))), 'errors in the page').toEqual([]);
-  }, { auto: true }],
+  errors: [
+    async ({ page }, use) => {
+      const seen = [];
+      const expected = [];
+      page.on('pageerror', (e) => seen.push(e.message));
+      page.on('console', (m) => {
+        if (m.type() === 'error') seen.push(m.text());
+      });
+      await use({ expect: (re) => expected.push(re), seen });
+      expect(
+        seen.filter((text) => !expected.some((re) => re.test(text))),
+        'errors in the page',
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
 
   game: async ({ page }, use) => {
     await use(new Game(page));

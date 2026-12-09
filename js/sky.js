@@ -46,7 +46,17 @@ const clockText = clockEl.querySelector('span');
 const clockDate = clockEl.querySelector('small');
 const CLOCK_ICONS = {
   sun: sprite(11, 11, (g) => {
-    for (const [x, y] of [[5, 0], [5, 10], [0, 5], [10, 5], [1, 1], [9, 1], [1, 9], [9, 9]]) px(g, x, y, '#ffd36b');
+    for (const [x, y] of [
+      [5, 0],
+      [5, 10],
+      [0, 5],
+      [10, 5],
+      [1, 1],
+      [9, 1],
+      [1, 9],
+      [9, 9],
+    ])
+      px(g, x, y, '#ffd36b');
     ellipse(g, 5, 5, 3, 3, '#ffd36b');
     rect(g, 4, 3, 2, 1, '#fff2b0');
   }).toDataURL(),
@@ -76,7 +86,10 @@ function renderClock() {
   clockDate.textContent = date;
   clockIcon.src = CLOCK_ICONS[icon];
   const d = dateOf();
-  clockEl.setAttribute('aria-label', `Day ${dayCount}, ${d.month} ${d.day}, ${d.season.name.toLowerCase()}${festivalDay() ? `, ${d.season.feast}` : ''}, ${clockLabel()}, ${timeOfDay().toLowerCase()}`);
+  clockEl.setAttribute(
+    'aria-label',
+    `Day ${dayCount}, ${d.month} ${d.day}, ${d.season.name.toLowerCase()}${festivalDay() ? `, ${d.season.feast}` : ''}, ${clockLabel()}, ${timeOfDay().toLowerCase()}`,
+  );
 }
 
 // ---------- weather ----------
@@ -99,7 +112,13 @@ const weatherNow = (k) => {
 
 function pickWeather() {
   const dawn = clock > 0.14 && clock < 0.32;
-  const table = [['clear', 40], ['cloudy', 22], ['rain', 18], ['storm', 7], ['fog', dawn ? 30 : 7]];
+  const table = [
+    ['clear', 40],
+    ['cloudy', 22],
+    ['rain', 18],
+    ['storm', 7],
+    ['fog', dawn ? 30 : 7],
+  ];
   let r = Math.random() * table.reduce((s, [, w]) => s + w, 0);
   for (const [k, w] of table) if ((r -= w) < 0) return k;
   return 'clear';
@@ -121,8 +140,17 @@ function updateSnowy(dt) {
   snowyT = 0.5;
   let n = 0;
   let grass = 0;
-  for (const [dx, dy] of [[0, 0], [-6, -4], [6, -4], [-6, 4], [6, 4]]) {
-    const t = tileAt(Math.floor(cam.x / TILE + viewW / TILE / 2) + dx, Math.floor(cam.y / TILE + viewH / TILE / 2) + dy);
+  for (const [dx, dy] of [
+    [0, 0],
+    [-6, -4],
+    [6, -4],
+    [-6, 4],
+    [6, 4],
+  ]) {
+    const t = tileAt(
+      Math.floor(cam.x / TILE + viewW / TILE / 2) + dx,
+      Math.floor(cam.y / TILE + viewH / TILE / 2) + dy,
+    );
     if (t === T.SNOW || t === T.ICE) n++;
     else if (t === T.GRASS) grass++;
   }
@@ -150,7 +178,10 @@ function updateWeather(dt) {
     Sfx.thunder(indoors ? 0.5 : 1, 0.3 + Math.random() * 1.2);
   }
   const wet = snowy ? 0 : weatherNow('rain');
-  Sfx.weather(started ? wet * (indoors ? 0.4 : aloft() ? 0.2 : 1) : 0, started && !indoors ? weatherNow('wind') * (weather.kind === 'storm' ? 1 : 0.3) : 0);
+  Sfx.weather(
+    started ? wet * (indoors ? 0.4 : aloft() ? 0.2 : 1) : 0,
+    started && !indoors ? weatherNow('wind') * (weather.kind === 'storm' ? 1 : 0.3) : 0,
+  );
   updatePrecip(dt);
   updateFireflies(dt);
 }
@@ -164,7 +195,7 @@ let precipCam = null;
 
 function updatePrecip(dt) {
   const p = started && !indoors && !aloft() && !deep.on ? precipitation() : 0;
-  const want = Math.round(p * (snowy ? 150 : 240) * (viewW * viewH) / (320 * 240));
+  const want = Math.round((p * (snowy ? 150 : 240) * (viewW * viewH)) / (320 * 240));
   const wind = (snowy ? 6 : 30) + weatherNow('wind') * (snowy ? 20 : 70);
   const dcx = precipCam ? cam.x - precipCam.x : 0;
   const dcy = precipCam ? cam.y - precipCam.y : 0;
@@ -190,15 +221,19 @@ function updatePrecip(dt) {
       }
       Object.assign(d, newDrop(false));
     }
-    d.x = ((d.x % (viewW + 40)) + viewW + 40) % (viewW + 40) - 20;
+    d.x = (((d.x % (viewW + 40)) + viewW + 40) % (viewW + 40)) - 20;
   }
   for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i].t += dt) > 0.35) splashes.splice(i, 1);
 }
 
 function newDrop(anywhere) {
   return {
-    x: Math.random() * (viewW + 40) - 20, y: anywhere ? Math.random() * viewH : -10 - Math.random() * 30,
-    v: 220 + Math.random() * 110, life: 0.3 + Math.random() * (viewH / 260), phase: Math.random() * 9, len: 5 + Math.random() * 4,
+    x: Math.random() * (viewW + 40) - 20,
+    y: anywhere ? Math.random() * viewH : -10 - Math.random() * 30,
+    v: 220 + Math.random() * 110,
+    life: 0.3 + Math.random() * (viewH / 260),
+    phase: Math.random() * 9,
+    len: 5 + Math.random() * 4,
   };
 }
 
@@ -259,11 +294,20 @@ function drawWeather(cx, cy) {
   ctx.globalAlpha = 1;
   if (precip.length) {
     if (snowy) {
-      for (const d of precip) rect(ctx, Math.round(d.x), Math.round(d.y), d.len > 7 ? 2 : 1, d.len > 7 ? 2 : 1, '#ffffff');
+      for (const d of precip)
+        rect(ctx, Math.round(d.x), Math.round(d.y), d.len > 7 ? 2 : 1, d.len > 7 ? 2 : 1, '#ffffff');
     } else {
       const slant = (30 + weatherNow('wind') * 70) / 300;
       ctx.globalAlpha = 0.5;
-      for (const d of precip) line(ctx, Math.round(d.x), Math.round(d.y), Math.round(d.x - slant * d.len), Math.round(d.y - d.len), '#c4d6ee');
+      for (const d of precip)
+        line(
+          ctx,
+          Math.round(d.x),
+          Math.round(d.y),
+          Math.round(d.x - slant * d.len),
+          Math.round(d.y - d.len),
+          '#c4d6ee',
+        );
       ctx.globalAlpha = 1;
     }
   }
@@ -304,7 +348,13 @@ function nightLights(cx, cy, visible) {
   const out = [];
   for (const o of visible) {
     const l = SPR[o.key].light;
-    if (l) out.push({ x: o.x + l.dx, y: o.y + l.dy, r: Math.round(l.r * (1.6 + (o.blaze || 0) * 0.8 + (o.lit ? 1.4 : 0))), k: 1 });
+    if (l)
+      out.push({
+        x: o.x + l.dx,
+        y: o.y + l.dy,
+        r: Math.round(l.r * (1.6 + (o.blaze || 0) * 0.8 + (o.lit ? 1.4 : 0))),
+        k: 1,
+      });
     if (o === merchant.ship) out.push({ x: o.x, y: o.y - 40, r: 56, k: 0.9, glow: 16 });
   }
   for (const b of buildings) {
@@ -319,7 +369,8 @@ function nightLights(cx, cy, visible) {
   const y0 = Math.floor(cy / TILE);
   for (let y = y0; y <= y0 + Math.ceil(viewH / TILE); y++) {
     for (let x = x0; x <= x0 + Math.ceil(viewW / TILE); x++) {
-      if (tileAt(x, y) === T.LAVA && (x + y) % 2 === 0) out.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, r: 26, k: 0.8 });
+      if (tileAt(x, y) === T.LAVA && (x + y) % 2 === 0)
+        out.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, r: 26, k: 0.8 });
     }
   }
   for (const o of burning) {
@@ -380,7 +431,17 @@ function drawNight(cx, cy, visible) {
     const g = nightLayer.getContext('2d');
     g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, viewW, viewH);
-    g.fillStyle = cave ? (indoors.sand ? 'rgba(14,7,2,0.9)' : indoors.fire ? 'rgba(18,4,0,0.7)' : indoors.sea ? 'rgba(1,10,20,0.7)' : 'rgba(2,4,10,0.96)') : deep.on ? `rgba(2,12,30,${n})` : `rgba(6,10,36,${0.7 * n})`;
+    g.fillStyle = cave
+      ? indoors.sand
+        ? 'rgba(14,7,2,0.9)'
+        : indoors.fire
+          ? 'rgba(18,4,0,0.7)'
+          : indoors.sea
+            ? 'rgba(1,10,20,0.7)'
+            : 'rgba(2,4,10,0.96)'
+      : deep.on
+        ? `rgba(2,12,30,${n})`
+        : `rgba(6,10,36,${0.7 * n})`;
     g.fillRect(0, 0, viewW, viewH);
     g.globalCompositeOperation = 'destination-out';
     const lights = nightLights(cx, cy, visible);
@@ -394,7 +455,11 @@ function drawNight(cx, cy, visible) {
     for (const L of lights) {
       if (!L.glow) continue;
       ctx.globalAlpha = 0.7 * n;
-      ctx.drawImage(glowSprite(L.glow, L.color || '#ffb050'), Math.round(L.x - L.glow - cx), Math.round(L.y - L.glow - cy));
+      ctx.drawImage(
+        glowSprite(L.glow, L.color || '#ffb050'),
+        Math.round(L.x - L.glow - cx),
+        Math.round(L.y - L.glow - cy),
+      );
     }
     const flies = aloft() || deep.on || worldScale() < 1 ? [] : fireflies;
     for (const f of flies) {
@@ -430,7 +495,8 @@ const fireflies = [];
 const fireflyGlow = (f) => Math.max(0, Math.sin(time * 2.2 + f.phase)) * Math.min(1, f.life, (f.max - f.life) * 0.8);
 
 function updateFireflies(dt) {
-  const want = started && !indoors && !sail && !aloft() && nightness() > 0.6 && weatherNow('rain') < 0.2 && !snowy ? 14 : 0;
+  const want =
+    started && !indoors && !sail && !aloft() && nightness() > 0.6 && weatherNow('rain') < 0.2 && !snowy ? 14 : 0;
   for (let i = fireflies.length - 1; i >= 0; i--) {
     const f = fireflies[i];
     f.life += dt;
@@ -457,7 +523,8 @@ function updateFireflies(dt) {
 
 // Beds the player may sleep in: their own at home, or the spare one at the hermit's hut.
 const SLEEP_ROOMS = ['home', 'hut'];
-const bedHere = () => SLEEP_ROOMS.some((k) => ROOMS[k] === indoors) && objects.find((o) => o.key === 'bed' && inRoom(indoors, o));
+const bedHere = () =>
+  SLEEP_ROOMS.some((k) => ROOMS[k] === indoors) && objects.find((o) => o.key === 'bed' && inRoom(indoors, o));
 const sleepy = () => clock > 0.7 || clock < 0.2;
 
 function nearBed() {
@@ -472,16 +539,26 @@ function sleep() {
   Sfx.yawn();
   const hut = indoors === ROOMS.hut;
   fade = {
-    t: 0, len: 1.4, act: () => {
+    t: 0,
+    len: 1.4,
+    act: () => {
       if (clock > 0.5) dayCount++;
       clock = 0.27;
       setWeather('clear', true);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
       if (!hut) serveMorningStew();
       setTimeout(() => {
-        if (!hut) npcSay(mom, pickLine('morning', ['Morning, sleepyhead! There\'s stew on the table.', 'Up at last! Your stew\'s on the table, still hot.', 'Morning, {name}. Stew\'s on the table. Eat before you go running off.']));
+        if (!hut)
+          npcSay(
+            mom,
+            pickLine('morning', [
+              "Morning, sleepyhead! There's stew on the table.",
+              "Up at last! Your stew's on the table, still hot.",
+              "Morning, {name}. Stew's on the table. Eat before you go running off.",
+            ]),
+          );
         else if (sameSpace(hermit)) npcSay(hermit, 'Morning. The sea kept watch, and so did I.');
-        else muse('A good night\'s sleep at the hermit\'s. Time to get going.');
+        else muse("A good night's sleep at the hermit's. Time to get going.");
       }, 1500);
       saveGame(true);
     },
@@ -496,12 +573,17 @@ function napInTent() {
   Sfx.yawn();
   const night = isNight();
   fade = {
-    t: 0, len: 1.4, act: () => {
-      advanceClock((((night ? NAP_DAWN : NAP_DUSK) - clock) % 1 + 1) % 1);
+    t: 0,
+    len: 1.4,
+    act: () => {
+      advanceClock(((((night ? NAP_DAWN : NAP_DUSK) - clock) % 1) + 1) % 1);
       setWeather(night ? 'clear' : pickWeather(), true);
       restStamina(1);
       player.dir = 'down';
-      setTimeout(() => muse(night ? 'Morning already! Best sleep I\'ve had in ages.' : 'Dark already? That was some nap.'), 1500);
+      setTimeout(
+        () => muse(night ? "Morning already! Best sleep I've had in ages." : 'Dark already? That was some nap.'),
+        1500,
+      );
       saveGame(true);
     },
   };
@@ -511,13 +593,15 @@ function napInBed() {
   Sfx.yawn();
   const hut = indoors === ROOMS.hut;
   fade = {
-    t: 0, len: 1.4, act: () => {
-      advanceClock(((NAP_DUSK - clock) % 1 + 1) % 1);
+    t: 0,
+    len: 1.4,
+    act: () => {
+      advanceClock((((NAP_DUSK - clock) % 1) + 1) % 1);
       setWeather(pickWeather(), true);
       restStamina(1);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
       setTimeout(() => {
-        if (!hut) npcSay(mom, 'Had a nice nap, dear? It\'s getting dark out.');
+        if (!hut) npcSay(mom, "Had a nice nap, dear? It's getting dark out.");
         else if (sameSpace(hermit)) npcSay(hermit, 'Slept the day away. The gulls have gone to roost.');
         else muse('Dark already? That was some nap.');
       }, 1500);
@@ -526,13 +610,16 @@ function napInBed() {
   };
 }
 
-const inHotSpring = () => !indoors && player.swimming && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.SPRING;
+const inHotSpring = () =>
+  !indoors && player.swimming && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.SPRING;
 
 function chillInHotSpring() {
   if (fade || !inHotSpring()) return;
   Sfx.yawn();
   fade = {
-    t: 0, len: 1.4, act: () => {
+    t: 0,
+    len: 1.4,
+    act: () => {
       advanceClock(2 / 24);
       restStamina(2, 2);
       muse('Two peaceful hours pass in the hot spring. I could run all day!');
@@ -544,17 +631,33 @@ function chillInHotSpring() {
 // ---------- what villagers say about it ----------
 
 const SKY_LINES = {
-  night: ['Out late, {name}? Mind your step in the dark.', 'Lovely night. Listen to the sea.', 'The stars are bright tonight.', 'Shouldn\'t you be in bed, {name}?'],
+  night: [
+    'Out late, {name}? Mind your step in the dark.',
+    'Lovely night. Listen to the sea.',
+    'The stars are bright tonight.',
+    "Shouldn't you be in bed, {name}?",
+  ],
   dawn: ['Up with the sun, {name}? Good for you.'],
-  rain: ['Wet enough for you, {name}?', 'Rain, rain. Good for the crops, at least.', 'I\'d stay near a fire in this.'],
-  storm: ['What a storm! Thor must be angry.', 'Stay off the sea in this, {name}!', 'Hear that thunder? Thor\'s hammer at work.'],
+  rain: ['Wet enough for you, {name}?', 'Rain, rain. Good for the crops, at least.', "I'd stay near a fire in this."],
+  storm: [
+    'What a storm! Thor must be angry.',
+    'Stay off the sea in this, {name}!',
+    "Hear that thunder? Thor's hammer at work.",
+  ],
   fog: ['Thick fog today. Easy to get lost at sea.', 'Can hardly see the end of my nose in this.'],
 };
 
 // Every third word or so, a villager remarks on the night or the weather.
 function skyLine(n) {
   if ((n.skyTold = (n.skyTold || 0) + 1) % 3 !== 0) return null;
-  const k = weather.level > 0.5 && SKY_LINES[weather.kind] ? weather.kind : isNight() ? 'night' : clock > 0.2 && clock < 0.3 ? 'dawn' : null;
+  const k =
+    weather.level > 0.5 && SKY_LINES[weather.kind]
+      ? weather.kind
+      : isNight()
+        ? 'night'
+        : clock > 0.2 && clock < 0.3
+          ? 'dawn'
+          : null;
   const lines = SKY_LINES[k];
   return lines ? lines[Math.floor(Math.random() * lines.length)] : null;
 }

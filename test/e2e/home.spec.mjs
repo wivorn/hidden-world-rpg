@@ -5,10 +5,11 @@ test('Mom keeps them home until they take the breakfast stew', async ({ game, pa
   // Mom's good morning comes first, so it doesn't talk over what she says next
   await expect.poll(() => game.run(() => mom.bubble?.textContent || '')).toContain('Good morning');
   const home = () => game.run(() => indoors === ROOMS.home);
-  const leave = () => game.run(() => {
-    momNagT = 0;
-    leaveRoom();
-  });
+  const leave = () =>
+    game.run(() => {
+      momNagT = 0;
+      leaveRoom();
+    });
 
   await game.run(() => {
     pickUpBackpack();

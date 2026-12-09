@@ -64,20 +64,41 @@ function el(tag, props = {}, ...kids) {
 
 // Buttons give focus back to the game screen, so the keys go on working the map and not the button.
 function button(label, title, onclick, props = {}) {
-  return el('button', {
-    type: 'button', title, ...props,
-    onclick: (e) => {
-      onclick(e);
-      e.currentTarget.blur();
+  return el(
+    'button',
+    {
+      type: 'button',
+      title,
+      ...props,
+      onclick: (e) => {
+        onclick(e);
+        e.currentTarget.blur();
+      },
     },
-  }, label);
+    label,
+  );
 }
 
 const LABELS = {
-  fenceH: 'Fence across', fenceV: 'Fence down', pine2: 'Tall pine', bannerRed: 'Red banner', bannerBlue: 'Blue banner',
-  pillarL: 'Pillar left', pillarR: 'Pillar right', houseB: 'House 2', houseC: 'House 3', houseD: 'House 4', logPile: 'Log pile',
+  fenceH: 'Fence across',
+  fenceV: 'Fence down',
+  pine2: 'Tall pine',
+  bannerRed: 'Red banner',
+  bannerBlue: 'Blue banner',
+  pillarL: 'Pillar left',
+  pillarR: 'Pillar right',
+  houseB: 'House 2',
+  houseC: 'House 3',
+  houseD: 'House 4',
+  logPile: 'Log pile',
 };
-const pretty = (key) => LABELS[key] || key.replace(/-(\d+)$/, ' $1').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const pretty = (key) =>
+  LABELS[key] ||
+  key
+    .replace(/-(\d+)$/, ' $1')
+    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/^./, (c) => c.toUpperCase());
 const capital = (s) => s.replace(/^./, (c) => c.toUpperCase());
 const snapTo = (v) => (ed.snap ? Math.round(v / ED_SNAP) * ED_SNAP : Math.round(v));
 const inMap = (tx, ty) => tx >= 0 && ty >= 0 && tx < MAP_W && ty < MAP_H;
@@ -108,8 +129,10 @@ function specOf(item) {
 
 function artFor(s) {
   switch (s.type) {
-    case 'object': return objectArt(s.key);
-    case 'egg': return objectArt(`egg_${s.species}`);
+    case 'object':
+      return objectArt(s.key);
+    case 'egg':
+      return objectArt(`egg_${s.species}`);
     case 'dragon': {
       if (s.stage >= GROWN) return objectArt(`dragon_${s.species}`);
       const set = SPR.babyDragon[s.species] && SPR.babyDragon[s.species][s.stage];
@@ -123,13 +146,16 @@ function artFor(s) {
       const img = seaArt(s.kind).clear;
       return { img, ax: img.width / 2, ay: img.height / 2 };
     }
-    case 'ship': return objectArt('ship', s.dir || 'right');
-    case 'pirate': return objectArt('pirateShip', s.dir || 'left');
+    case 'ship':
+      return objectArt('ship', s.dir || 'right');
+    case 'pirate':
+      return objectArt('pirateShip', s.dir || 'left');
     case 'spawn': {
       const img = charSprite(player.look, 'down', 0);
       return { img, ax: img.width / 2, ay: img.height - 1 };
     }
-    default: return null;
+    default:
+      return null;
   }
 }
 
@@ -186,12 +212,24 @@ function terrainSwatch(t) {
 // Sea creatures are drawn straight from their state, so each is set up alone and drawn by the game at a few
 // moments, keeping the one where most of it shows. A pose brings the shy ones up to the surface.
 const SEA_POSE = {
-  pods: (p) => { for (const m of p.members) m.up = true; },
-  orcas: (p) => { for (const m of p.members) m.up = true; },
-  whales: (w) => { w.t = 9; },
-  seals: (s) => { s.up = true; },
-  gulls: (f) => { f.birds = f.birds.slice(0, 2).map((b, i) => ({ ...b, r: 5 + i * 6, alt: 12 })); },
-  jellies: (j) => { j.members = j.members.slice(0, 3).map((m, i) => ({ ...m, ox: (i - 1) * 10, oy: (i % 2) * 6 - 3 })); },
+  pods: (p) => {
+    for (const m of p.members) m.up = true;
+  },
+  orcas: (p) => {
+    for (const m of p.members) m.up = true;
+  },
+  whales: (w) => {
+    w.t = 9;
+  },
+  seals: (s) => {
+    s.up = true;
+  },
+  gulls: (f) => {
+    f.birds = f.birds.slice(0, 2).map((b, i) => ({ ...b, r: 5 + i * 6, alt: 12 }));
+  },
+  jellies: (j) => {
+    j.members = j.members.slice(0, 3).map((m, i) => ({ ...m, ox: (i - 1) * 10, oy: (i % 2) * 6 - 3 }));
+  },
 };
 const seaArts = new Map();
 function seaArt(kind) {
@@ -225,7 +263,10 @@ function seaArt(kind) {
       const img = imageDataOf(ctx.canvas, W, H);
       let n = 0;
       for (let j = 0; j < img.data.length; j += 4) {
-        const off = Math.abs(img.data[j] - ocean[0]) + Math.abs(img.data[j + 1] - ocean[1]) + Math.abs(img.data[j + 2] - ocean[2]);
+        const off =
+          Math.abs(img.data[j] - ocean[0]) +
+          Math.abs(img.data[j + 1] - ocean[1]) +
+          Math.abs(img.data[j + 2] - ocean[2]);
         if (off > 18) n++;
         else img.data[j + 3] = 0;
       }
@@ -319,14 +360,22 @@ function labelOf(s) {
   if (s === 'spawn' || s.type === 'spawn') return 'Player start';
   if (s === 'ship' || s.type === 'ship') return 'Longship';
   switch (s.type) {
-    case 'object': return pretty(s.key);
-    case 'animal': return s.look ? pretty(s.look) : capital(WILD[s.kind].name);
-    case 'sea': return SEA_KINDS[s.kind].name;
-    case 'pirate': return 'Pirate ship';
-    case 'egg': return `${DRAGON_SPECIES[s.species].name} egg`;
-    case 'dragon': return `${s.name || DRAGON_SPECIES[s.species].defaultName}: ${stageName(s.stage)} ${DRAGON_SPECIES[s.species].name}`;
-    case 'terrain': return terrainName(Object.keys(T).find((id) => T[id] === s.t));
-    default: return '';
+    case 'object':
+      return pretty(s.key);
+    case 'animal':
+      return s.look ? pretty(s.look) : capital(WILD[s.kind].name);
+    case 'sea':
+      return SEA_KINDS[s.kind].name;
+    case 'pirate':
+      return 'Pirate ship';
+    case 'egg':
+      return `${DRAGON_SPECIES[s.species].name} egg`;
+    case 'dragon':
+      return `${s.name || DRAGON_SPECIES[s.species].defaultName}: ${stageName(s.stage)} ${DRAGON_SPECIES[s.species].name}`;
+    case 'terrain':
+      return terrainName(Object.keys(T).find((id) => T[id] === s.t));
+    default:
+      return '';
   }
 }
 
@@ -344,7 +393,9 @@ function loadLevel() {
 
 // Bred kinds go with the level that has them.
 function keepSpecies(L) {
-  for (const t of L.things) if (t.species && !GAME_SPECIES.includes(t.species) && DRAGON_SPECIES[t.species]) L.species[t.species] = DRAGON_SPECIES[t.species];
+  for (const t of L.things)
+    if (t.species && !GAME_SPECIES.includes(t.species) && DRAGON_SPECIES[t.species])
+      L.species[t.species] = DRAGON_SPECIES[t.species];
 }
 
 function saveLevel() {
@@ -398,7 +449,8 @@ function redo() {
 function standAtSpawn() {
   const s = ed.L.spawn;
   if (s) Object.assign(villageFire, { x: s.x, y: s.y });
-  if (!ed.game) Object.assign(player, s ? { x: s.x, y: s.y } : { x: -5000, y: -5000 }, { dir: 'down', anim: 0, frame: 0 });
+  if (!ed.game)
+    Object.assign(player, s ? { x: s.x, y: s.y } : { x: -5000, y: -5000 }, { dir: 'down', anim: 0, frame: 0 });
 }
 
 // ---------- painting the ground ----------
@@ -415,7 +467,8 @@ function brushTiles(x, y) {
     const fy = y / TILE;
     const r = n / 2;
     for (let ty = Math.floor(fy - r); ty <= fy + r; ty++) {
-      for (let tx = Math.floor(fx - r); tx <= fx + r; tx++) if (Math.hypot(tx + 0.5 - fx, ty + 0.5 - fy) <= r) out.push([tx, ty]);
+      for (let tx = Math.floor(fx - r); tx <= fx + r; tx++)
+        if (Math.hypot(tx + 0.5 - fx, ty + 0.5 - fy) <= r) out.push([tx, ty]);
     }
   }
   return out.filter(([tx, ty]) => inMap(tx, ty));
@@ -484,7 +537,12 @@ function fillAt(p) {
   while (q.length) {
     const [x, y] = q.pop();
     paintTile(x, y, to, out);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
       const nx = x + dx;
       const ny = y + dy;
       const i = ny * MAP_W + nx;
@@ -512,7 +570,8 @@ function placeAt(p) {
     d.pushed = true;
   }
   const { type, ...props } = spec;
-  if (type === 'dragon') Object.assign(props, { name: DRAGON_SPECIES[spec.species].defaultName, saddled: spec.stage >= GROWN });
+  if (type === 'dragon')
+    Object.assign(props, { name: DRAGON_SPECIES[spec.species].defaultName, saddled: spec.stage >= GROWN });
   if (type === 'pirate') Object.assign(props, { dir: 'left', crew: 3 });
   const t = newThing(type, props, x, y);
   ed.L.things.push(t);
@@ -651,7 +710,12 @@ function pick(p) {
       return choose({ type: 'dragon', species: t.species }, 'dragons');
     }
     if (t.type === 'pirate') return choose({ type: 'pirate' }, 'sea');
-    const tab = t.type === 'object' ? (TABS.find(([id]) => objectTabs[id] && objectTabs[id].includes(t.key)) || ['props'])[0] : t.type === 'animal' ? 'animals' : 'sea';
+    const tab =
+      t.type === 'object'
+        ? (TABS.find(([id]) => objectTabs[id] && objectTabs[id].includes(t.key)) || ['props'])[0]
+        : t.type === 'animal'
+          ? 'animals'
+          : 'sea';
     const { id, x, y, name, stage, saddled, flip, ...item } = t;
     return choose(item, tab);
   }
@@ -685,7 +749,12 @@ function toPlay(here) {
 // The editor's changes are already in the world. Off a dragon or ship that was taken away, and out of ground painted
 // over, onto somewhere to stand; with `at`, on foot there instead.
 function resumePlay(at) {
-  if ((flight && !dragons.includes(flight.dragon)) || (sail && shipObj.hidden) || (plunder && !pirates.includes(plunder))) calmPlayer();
+  if (
+    (flight && !dragons.includes(flight.dragon)) ||
+    (sail && shipObj.hidden) ||
+    (plunder && !pirates.includes(plunder))
+  )
+    calmPlayer();
   const free = !flight && !sail && !hop && !player.swimming;
   if (free && (at || !canStand(player, player.x, player.y))) {
     const spot = standableNear((at || player).x, (at || player).y);
@@ -730,7 +799,16 @@ window.render = () => {
   if (ed.mode === 'edit') drawOverlay();
 };
 
-const PAN_KEYS = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1] };
+const PAN_KEYS = {
+  KeyA: [-1, 0],
+  ArrowLeft: [-1, 0],
+  KeyD: [1, 0],
+  ArrowRight: [1, 0],
+  KeyW: [0, -1],
+  ArrowUp: [0, -1],
+  KeyS: [0, 1],
+  ArrowDown: [0, 1],
+};
 
 function editUpdate(dt) {
   time += dt;
@@ -842,7 +920,12 @@ function drawOverlay() {
     g.strokeStyle = color;
     g.lineWidth = 2 * dpr;
     g.setLineDash(dash ? [4 * dpr, 3 * dpr] : []);
-    g.strokeRect(Math.round(X(b.x0 - 1)), Math.round(Y(b.y0 - 1)), Math.round((b.x1 - b.x0 + 2) * s), Math.round((b.y1 - b.y0 + 2) * s));
+    g.strokeRect(
+      Math.round(X(b.x0 - 1)),
+      Math.round(Y(b.y0 - 1)),
+      Math.round((b.x1 - b.x0 + 2) * s),
+      Math.round((b.y1 - b.y0 + 2) * s),
+    );
     g.setLineDash([]);
   };
 
@@ -861,8 +944,10 @@ function drawOverlay() {
     g.fillText('START', X(x), Y(y - 26));
   }
 
-  const hover = ed.ptr && !ed.drag && (ed.tool === 'select' || ed.tool === 'erase') ? hitTest(ed.ptr.x, ed.ptr.y) : null;
-  if (hover && hover !== ed.sel) outline(selBox(hover), ed.tool === 'erase' ? 'rgba(255, 120, 90, 0.9)' : 'rgba(255, 255, 255, 0.6)', true);
+  const hover =
+    ed.ptr && !ed.drag && (ed.tool === 'select' || ed.tool === 'erase') ? hitTest(ed.ptr.x, ed.ptr.y) : null;
+  if (hover && hover !== ed.sel)
+    outline(selBox(hover), ed.tool === 'erase' ? 'rgba(255, 120, 90, 0.9)' : 'rgba(255, 255, 255, 0.6)', true);
   if (ed.sel) outline(selBox(ed.sel), '#ffd36b', true);
 
   const p = ed.ptr;
@@ -891,7 +976,10 @@ function drawOverlay() {
       const x = snapTo(p.x);
       const y = snapTo(p.y);
       const a = artFor(spec);
-      const bad = spec.type === 'spawn' ? !isLand(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE))) : placeProblem(spec.type, spec.kind, x, y);
+      const bad =
+        spec.type === 'spawn'
+          ? !isLand(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
+          : placeProblem(spec.type, spec.kind, x, y);
       if (a) {
         g.globalAlpha = 0.6;
         g.drawImage(a.img, X(x - a.ax), Y(y - a.ay), a.img.width * s, a.img.height * s);
@@ -907,8 +995,14 @@ function drawOverlay() {
 
 const ui = {};
 const TABS = [
-  ['terrain', 'Ground'], ['nature', 'Nature'], ['props', 'Props'], ['buildings', 'Houses'],
-  ['animals', 'Animals'], ['sea', 'Sea'], ['dragons', 'Dragons'], ['special', 'Start'],
+  ['terrain', 'Ground'],
+  ['nature', 'Nature'],
+  ['props', 'Props'],
+  ['buildings', 'Houses'],
+  ['animals', 'Animals'],
+  ['sea', 'Sea'],
+  ['dragons', 'Dragons'],
+  ['special', 'Start'],
 ];
 const TOOLS_ED = [
   ['select', 'Select', 'V', 'Pick things to change or drag them about'],
@@ -919,7 +1013,12 @@ const TOOLS_ED = [
 
 const SPENT = /(Spent|Cut|Burnt|Broken|Open|Picked|Melting|Empty)$/;
 const NATURE_AXE = new Set(['bush', 'ore', 'gold', 'boulder', 'bramble', 'log', 'crystal']);
-const isNature = (key) => TREES[key] || SOIL[key] || LEVEL_SOIL[key] || NATURE_AXE.has(AXE_KINDS[key]) || /^(stump|stalagmite|rock$|glowcaps$|caveCrystal$)/.test(key);
+const isNature = (key) =>
+  TREES[key] ||
+  SOIL[key] ||
+  LEVEL_SOIL[key] ||
+  NATURE_AXE.has(AXE_KINDS[key]) ||
+  /^(stump|stalagmite|rock$|glowcaps$|caveCrystal$)/.test(key);
 const objectTabs = { nature: [], props: [], buildings: [] };
 for (const key of Object.keys(SPR)) {
   const art = objectArt(key);
@@ -939,15 +1038,22 @@ function animalItems() {
 
 function paletteItems(tab) {
   switch (tab) {
-    case 'terrain': return TERRAINS.map(({ t }) => ({ type: 'terrain', t }));
+    case 'terrain':
+      return TERRAINS.map(({ t }) => ({ type: 'terrain', t }));
     case 'nature':
     case 'props':
-    case 'buildings': return objectTabs[tab].map((key) => ({ type: 'object', key }));
-    case 'animals': return animalItems();
-    case 'sea': return [...Object.keys(SEA_KINDS).map((kind) => ({ type: 'sea', kind })), { type: 'pirate' }];
-    case 'dragons': return Object.keys(DRAGON_SPECIES).map((species) => ({ type: 'dragon', species }));
-    case 'special': return [{ type: 'spawn' }, { type: 'ship' }];
-    default: return [];
+    case 'buildings':
+      return objectTabs[tab].map((key) => ({ type: 'object', key }));
+    case 'animals':
+      return animalItems();
+    case 'sea':
+      return [...Object.keys(SEA_KINDS).map((kind) => ({ type: 'sea', kind })), { type: 'pirate' }];
+    case 'dragons':
+      return Object.keys(DRAGON_SPECIES).map((species) => ({ type: 'dragon', species }));
+    case 'special':
+      return [{ type: 'spawn' }, { type: 'ship' }];
+    default:
+      return [];
   }
 }
 
@@ -969,8 +1075,17 @@ function choose(item, tab) {
 
 function renderPalette() {
   for (const b of ui.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tab === ed.tab));
-  ui.palette.replaceChildren(...paletteItems(ed.tab).map((item) => el('li', {},
-    button([iconCanvas(item), el('span', {}, paletteLabel(item))], paletteLabel(item), () => choose(item), { 'aria-pressed': String(sameItem(item, ed.item)) }))));
+  ui.palette.replaceChildren(
+    ...paletteItems(ed.tab).map((item) =>
+      el(
+        'li',
+        {},
+        button([iconCanvas(item), el('span', {}, paletteLabel(item))], paletteLabel(item), () => choose(item), {
+          'aria-pressed': String(sameItem(item, ed.item)),
+        }),
+      ),
+    ),
+  );
   renderOptions();
 }
 
@@ -978,7 +1093,13 @@ function renderOptions() {
   const o = ui.options;
   o.replaceChildren();
   if (ed.tab === 'terrain' || ed.tool === 'erase') {
-    const size = el('input', { type: 'range', min: '1', max: '12', value: String(ed.brush), 'aria-label': 'Brush size' });
+    const size = el('input', {
+      type: 'range',
+      min: '1',
+      max: '12',
+      value: String(ed.brush),
+      'aria-label': 'Brush size',
+    });
     const n = el('span', {}, String(ed.brush));
     size.addEventListener('input', () => {
       ed.brush = Number(size.value);
@@ -989,14 +1110,26 @@ function renderOptions() {
   }
   if (ed.tab === 'dragons') {
     for (let s = -1; s <= GROWN; s++) {
-      o.append(button(s < 0 ? 'Egg' : stageName(s), `Put dragons down as ${s < 0 ? 'eggs' : stageName(s).toLowerCase()}s`, () => {
-        ed.stage = s;
-        renderPalette();
-      }, { 'aria-pressed': String(ed.stage === s) }));
+      o.append(
+        button(
+          s < 0 ? 'Egg' : stageName(s),
+          `Put dragons down as ${s < 0 ? 'eggs' : stageName(s).toLowerCase()}s`,
+          () => {
+            ed.stage = s;
+            renderPalette();
+          },
+          { 'aria-pressed': String(ed.stage === s) },
+        ),
+      );
     }
-    o.append(button('Hatch all eggs', 'Crack every egg on the level open now', () => hatchThings(ed.L.things.filter((t) => t.type === 'egg'))));
+    o.append(
+      button('Hatch all eggs', 'Crack every egg on the level open now', () =>
+        hatchThings(ed.L.things.filter((t) => t.type === 'egg')),
+      ),
+    );
   }
-  if (ed.tab === 'special') o.append(el('span', { class: 'note' }, 'Click land to move the start, or water to moor the longship'));
+  if (ed.tab === 'special')
+    o.append(el('span', { class: 'note' }, 'Click land to move the start, or water to moor the longship'));
 }
 
 function syncBrush() {
@@ -1011,7 +1144,10 @@ function syncTool() {
   document.body.classList.toggle('ed-select', ed.mode === 'edit' && ed.tool === 'select');
   const hints = {
     select: 'Click a thing to change it, drag to move it. Del removes it. Drag empty ground to pan.',
-    paint: ed.item.type === 'terrain' ? 'Drag to paint. [ and ] change the brush. Alt-click picks up what is under the cursor.' : 'Click or drag to put things down. Alt-click picks up what is under the cursor.',
+    paint:
+      ed.item.type === 'terrain'
+        ? 'Drag to paint. [ and ] change the brush. Alt-click picks up what is under the cursor.'
+        : 'Click or drag to put things down. Alt-click picks up what is under the cursor.',
     fill: 'Click to fill the patch of ground under the cursor.',
     erase: 'Drag over things to take them away. [ and ] change the size.',
   };
@@ -1035,11 +1171,23 @@ function syncTop() {
   ui.snapBtn.setAttribute('aria-pressed', String(ed.snap));
 }
 
-const FACING_NAMES = { right: 'Right', se: 'Down right', down: 'Down', sw: 'Down left', left: 'Left', nw: 'Up left', up: 'Up', ne: 'Up right' };
+const FACING_NAMES = {
+  right: 'Right',
+  se: 'Down right',
+  down: 'Down',
+  sw: 'Down left',
+  left: 'Left',
+  nw: 'Up left',
+  up: 'Up',
+  ne: 'Up right',
+};
 
 function speciesSelect(value, onchange, label) {
-  const s = el('select', { 'aria-label': label, onchange: () => onchange(s.value) },
-    Object.entries(DRAGON_SPECIES).map(([id, sp]) => el('option', { value: id }, sp.name)));
+  const s = el(
+    'select',
+    { 'aria-label': label, onchange: () => onchange(s.value) },
+    Object.entries(DRAGON_SPECIES).map(([id, sp]) => el('option', { value: id }, sp.name)),
+  );
   s.value = value;
   return s;
 }
@@ -1056,21 +1204,34 @@ function renderInspector() {
     return;
   }
   if (s === 'ship') {
-    const dir = el('select', { 'aria-label': 'Facing', onchange: () => {
-      checkpoint();
-      ed.L.ship.dir = dir.value;
-      placeShip(ed.L.ship);
-      changed();
-    } }, ['right', 'left', 'up', 'down'].map((d) => el('option', { value: d }, capital(d))));
+    const dir = el(
+      'select',
+      {
+        'aria-label': 'Facing',
+        onchange: () => {
+          checkpoint();
+          ed.L.ship.dir = dir.value;
+          placeShip(ed.L.ship);
+          changed();
+        },
+      },
+      ['right', 'left', 'up', 'down'].map((d) => el('option', { value: d }, capital(d))),
+    );
     dir.value = ed.L.ship.dir || 'right';
     box.append(el('div', { class: 'row' }, el('label', {}, 'Facing'), dir));
-    box.append(el('div', { class: 'row' }, button('Remove', 'Take the longship off the level', () => {
-      checkpoint();
-      ed.L.ship = null;
-      placeShip(null);
-      select(null);
-      changed();
-    })));
+    box.append(
+      el(
+        'div',
+        { class: 'row' },
+        button('Remove', 'Take the longship off the level', () => {
+          checkpoint();
+          ed.L.ship = null;
+          placeShip(null);
+          select(null);
+          changed();
+        }),
+      ),
+    );
     return;
   }
   const t = s;
@@ -1085,48 +1246,154 @@ function renderInspector() {
   }
   if (t.type === 'dragon' || t.type === 'egg') {
     if (t.type === 'dragon') {
-      const name = el('input', { type: 'text', maxlength: '12', value: t.name || '', 'aria-label': 'Name', spellcheck: 'false' });
-      name.addEventListener('change', () => changeThing(t, (d) => { d.name = name.value.trim() || DRAGON_SPECIES[d.species].defaultName; }));
+      const name = el('input', {
+        type: 'text',
+        maxlength: '12',
+        value: t.name || '',
+        'aria-label': 'Name',
+        spellcheck: 'false',
+      });
+      name.addEventListener('change', () =>
+        changeThing(t, (d) => {
+          d.name = name.value.trim() || DRAGON_SPECIES[d.species].defaultName;
+        }),
+      );
       box.append(el('div', { class: 'row' }, el('label', {}, 'Name'), name));
     }
-    box.append(el('div', { class: 'row' }, el('label', {}, 'Kind'), speciesSelect(t.species, (v) => changeThing(t, (d) => { d.species = v; }), 'Kind')));
-    const stage = el('select', { 'aria-label': 'Stage', onchange: () => changeThing(t, (d) => setDragonStage(d, Number(stage.value))) },
-      Array.from({ length: GROWN + 2 }, (_, i) => el('option', { value: String(i - 1) }, i ? stageName(i - 1) : 'Egg')));
+    box.append(
+      el(
+        'div',
+        { class: 'row' },
+        el('label', {}, 'Kind'),
+        speciesSelect(
+          t.species,
+          (v) =>
+            changeThing(t, (d) => {
+              d.species = v;
+            }),
+          'Kind',
+        ),
+      ),
+    );
+    const stage = el(
+      'select',
+      { 'aria-label': 'Stage', onchange: () => changeThing(t, (d) => setDragonStage(d, Number(stage.value))) },
+      Array.from({ length: GROWN + 2 }, (_, i) => el('option', { value: String(i - 1) }, i ? stageName(i - 1) : 'Egg')),
+    );
     stage.value = String(t.type === 'egg' ? -1 : t.stage);
     box.append(el('div', { class: 'row' }, el('label', {}, 'Stage'), stage));
     if (t.type === 'dragon' && t.stage >= GROWN) {
-      const saddle = el('input', { type: 'checkbox', checked: t.saddled !== false, onchange: () => changeThing(t, (d) => { d.saddled = saddle.checked; }) });
-      const flip = el('input', { type: 'checkbox', checked: !!t.flip, onchange: () => changeThing(t, (d) => { d.flip = flip.checked; }) });
-      box.append(el('div', { class: 'row' }, el('label', {}, saddle, ' Saddled'), el('label', {}, flip, ' Face right')));
+      const saddle = el('input', {
+        type: 'checkbox',
+        checked: t.saddled !== false,
+        onchange: () =>
+          changeThing(t, (d) => {
+            d.saddled = saddle.checked;
+          }),
+      });
+      const flip = el('input', {
+        type: 'checkbox',
+        checked: !!t.flip,
+        onchange: () =>
+          changeThing(t, (d) => {
+            d.flip = flip.checked;
+          }),
+      });
+      box.append(
+        el('div', { class: 'row' }, el('label', {}, saddle, ' Saddled'), el('label', {}, flip, ' Face right')),
+      );
     }
-    if (t.type === 'egg') box.append(el('div', { class: 'row' }, button('Hatch', 'Crack this egg open now', () => hatchThings([t]))));
-    if (t.type === 'dragon' && t.stage < GROWN) box.append(el('div', { class: 'row' }, button('Grow', 'Grow it on a stage', () => changeThing(t, (d) => setDragonStage(d, d.stage + 1)))));
+    if (t.type === 'egg')
+      box.append(
+        el(
+          'div',
+          { class: 'row' },
+          button('Hatch', 'Crack this egg open now', () => hatchThings([t])),
+        ),
+      );
+    if (t.type === 'dragon' && t.stage < GROWN)
+      box.append(
+        el(
+          'div',
+          { class: 'row' },
+          button('Grow', 'Grow it on a stage', () => changeThing(t, (d) => setDragonStage(d, d.stage + 1))),
+        ),
+      );
   }
   if (t.type === 'animal') {
     const looks = animalItems().filter((i) => i.kind === t.kind);
     if (looks.length > 1) {
-      const look = el('select', { 'aria-label': 'Look', onchange: () => changeThing(t, (d) => { if (look.value === d.kind) delete d.look; else d.look = look.value; }) },
-        looks.map((i) => el('option', { value: i.look || i.kind }, labelOf(i))));
+      const look = el(
+        'select',
+        {
+          'aria-label': 'Look',
+          onchange: () =>
+            changeThing(t, (d) => {
+              if (look.value === d.kind) delete d.look;
+              else d.look = look.value;
+            }),
+        },
+        looks.map((i) => el('option', { value: i.look || i.kind }, labelOf(i))),
+      );
       look.value = t.look || t.kind;
       box.append(el('div', { class: 'row' }, el('label', {}, 'Look'), look));
     }
   }
   if (t.type === 'pirate') {
-    const dir = el('select', { 'aria-label': 'Facing', onchange: () => changeThing(t, (d) => { d.dir = dir.value; }) },
-      SHIP_FACINGS.map((f) => el('option', { value: f }, FACING_NAMES[f] || f.toUpperCase())));
+    const dir = el(
+      'select',
+      {
+        'aria-label': 'Facing',
+        onchange: () =>
+          changeThing(t, (d) => {
+            d.dir = dir.value;
+          }),
+      },
+      SHIP_FACINGS.map((f) => el('option', { value: f }, FACING_NAMES[f] || f.toUpperCase())),
+    );
     dir.value = t.dir || 'left';
-    const crew = el('select', { 'aria-label': 'Crew', onchange: () => changeThing(t, (d) => { d.crew = Number(crew.value); }) },
-      [2, 3].map((n) => el('option', { value: String(n) }, `${n} pirates`)));
+    const crew = el(
+      'select',
+      {
+        'aria-label': 'Crew',
+        onchange: () =>
+          changeThing(t, (d) => {
+            d.crew = Number(crew.value);
+          }),
+      },
+      [2, 3].map((n) => el('option', { value: String(n) }, `${n} pirates`)),
+    );
     crew.value = String(t.crew === 2 ? 2 : 3);
-    box.append(el('div', { class: 'row' }, el('label', {}, 'Facing'), dir), el('div', { class: 'row' }, el('label', {}, 'Crew'), crew));
+    box.append(
+      el('div', { class: 'row' }, el('label', {}, 'Facing'), dir),
+      el('div', { class: 'row' }, el('label', {}, 'Crew'), crew),
+    );
   }
-  if (t.type === 'object' && (SPR[t.key].dirs || /^dragon_/.test(t.key))) box.append(el('div', { class: 'row' }, el('label', {}, 'Facing'), button('Flip', 'Turn it round', () => changeThing(t, (d) => { d.flip = !d.flip; }))));
+  if (t.type === 'object' && (SPR[t.key].dirs || /^dragon_/.test(t.key)))
+    box.append(
+      el(
+        'div',
+        { class: 'row' },
+        el('label', {}, 'Facing'),
+        button('Flip', 'Turn it round', () =>
+          changeThing(t, (d) => {
+            d.flip = !d.flip;
+          }),
+        ),
+      ),
+    );
   box.append(el('p', {}, `At ${Math.floor(t.x / TILE)}, ${Math.floor(t.y / TILE)}`));
-  box.append(el('div', { class: 'row' }, button('Delete', 'Take it away (Del)', () => {
-    checkpoint();
-    removeThing(t);
-    changed();
-  })));
+  box.append(
+    el(
+      'div',
+      { class: 'row' },
+      button('Delete', 'Take it away (Del)', () => {
+        checkpoint();
+        removeThing(t);
+        changed();
+      }),
+    ),
+  );
 }
 
 // The game's own kinds of dragon to pick two parents from, in the editor's side column; bred kinds are under
@@ -1153,26 +1420,61 @@ function renderCombine() {
   const p = ed.parents.filter((id) => GAME_SPECIES.includes(id));
   ed.parents = p;
   const name = (id) => DRAGON_SPECIES[id].name;
-  const pair = p.length === 2 ? `${name(p[0])} + ${name(p[1])}` : p.length ? `${name(p[0])} + pick one more` : 'Pick two kinds of dragon';
+  const pair =
+    p.length === 2
+      ? `${name(p[0])} + ${name(p[1])}`
+      : p.length
+        ? `${name(p[0])} + pick one more`
+        : 'Pick two kinds of dragon';
   const bred = ed.bred && DRAGON_SPECIES[ed.bred];
   ui.combineEdit.replaceChildren(
     el('p', { class: 'pair' }, pair),
-    el('ul', { class: 'ed-kinds', 'aria-label': 'Kinds of dragon' }, GAME_SPECIES.map((id) => {
-      const k = p.indexOf(id);
-      return el('li', {}, button([
-        iconCanvas({ type: 'dragon', species: id, stage: GROWN }),
-        el('span', {}, name(id)),
-        k >= 0 ? el('b', { class: 'badge' }, 'AB'[k]) : null,
-      ], k >= 0 ? `${name(id)}: picked as ${'AB'[k]}, click to let it go` : `Pick the ${name(id)}`, () => pickParent(id), { 'aria-pressed': String(k >= 0) }));
-    })),
-    el('div', { class: 'row' },
+    el(
+      'ul',
+      { class: 'ed-kinds', 'aria-label': 'Kinds of dragon' },
+      GAME_SPECIES.map((id) => {
+        const k = p.indexOf(id);
+        return el(
+          'li',
+          {},
+          button(
+            [
+              iconCanvas({ type: 'dragon', species: id, stage: GROWN }),
+              el('span', {}, name(id)),
+              k >= 0 ? el('b', { class: 'badge' }, 'AB'[k]) : null,
+            ],
+            k >= 0 ? `${name(id)}: picked as ${'AB'[k]}, click to let it go` : `Pick the ${name(id)}`,
+            () => pickParent(id),
+            { 'aria-pressed': String(k >= 0) },
+          ),
+        );
+      }),
+    ),
+    el(
+      'div',
+      { class: 'row' },
       button('Combine', 'Breed the two into a new kind of dragon', combinePicked, { disabled: p.length < 2 }),
-      button('Clear', 'Let both go', () => {
-        ed.parents = [];
-        renderCombine();
-      }, { disabled: !p.length })),
-    ...(bred ? [el('p', { class: 'out' }, iconCanvas({ type: 'dragon', species: ed.bred, stage: GROWN }, 2), el('br'),
-      `${bred.name}, from ${bred.parents.join(' and ')}. Combine again for another.`)] : []),
+      button(
+        'Clear',
+        'Let both go',
+        () => {
+          ed.parents = [];
+          renderCombine();
+        },
+        { disabled: !p.length },
+      ),
+    ),
+    ...(bred
+      ? [
+          el(
+            'p',
+            { class: 'out' },
+            iconCanvas({ type: 'dragon', species: ed.bred, stage: GROWN }, 2),
+            el('br'),
+            `${bred.name}, from ${bred.parents.join(' and ')}. Combine again for another.`,
+          ),
+        ]
+      : []),
   );
 }
 
@@ -1195,36 +1497,58 @@ function breedRow(d) {
   const sp = DRAGON_SPECIES[d.species];
   const k = breed.picked.indexOf(d);
   const where = d === follower ? 'following you' : `${Math.round(distTo(d) / TILE)} steps away`;
-  const li = el('li', { class: k >= 0 ? 'picked' : '' },
+  const li = el(
+    'li',
+    { class: k >= 0 ? 'picked' : '' },
     el('span', { class: 'ware-icon' }, dragonIcon(d)),
-    el('span', { class: 'what' }, d.name, el('small', {}, `${sp.name}  ·  Breath: ${BREATH_NAMES[breathOf(d.species)]}  ·  ${where}`)));
-  li.append(tradeButton(k >= 0 ? 'PICKED' : 'PICK', k >= 0 ? `Take ${d.name} back out` : `Pick ${d.name}`, `breed-${dragons.indexOf(d)}`, true, () => {
-    if (k >= 0) breed.picked.splice(k, 1);
-    else if (breed.picked.length < BREED_SLOTS) breed.picked.push(d);
-    else breed.picked[BREED_SLOTS - 1] = d;
-    Sfx.drop();
-    renderBreed();
-  }));
+    el(
+      'span',
+      { class: 'what' },
+      d.name,
+      el('small', {}, `${sp.name}  ·  Breath: ${BREATH_NAMES[breathOf(d.species)]}  ·  ${where}`),
+    ),
+  );
+  li.append(
+    tradeButton(
+      k >= 0 ? 'PICKED' : 'PICK',
+      k >= 0 ? `Take ${d.name} back out` : `Pick ${d.name}`,
+      `breed-${dragons.indexOf(d)}`,
+      true,
+      () => {
+        if (k >= 0) breed.picked.splice(k, 1);
+        else if (breed.picked.length < BREED_SLOTS) breed.picked.push(d);
+        else breed.picked[BREED_SLOTS - 1] = d;
+        Sfx.drop();
+        renderBreed();
+      },
+    ),
+  );
   return li;
 }
 
 function renderBreed() {
   const focused = document.activeElement?.dataset?.key;
   breed.picked = breed.picked.filter((d) => dragons.includes(d) && grown(d));
-  ui.breedSlots.replaceChildren(...Array.from({ length: BREED_SLOTS }, (_, i) => {
-    const d = breed.picked[i];
-    if (!d) return el('li', { class: 'empty', 'aria-label': `Parent ${i + 1}, empty` });
-    const b = tradeButton('', `Take ${d.name} back out`, `slot-${i}`, true, () => {
-      breed.picked.splice(i, 1);
-      Sfx.drop();
-      renderBreed();
-    });
-    b.append(dragonIcon(d, 46));
-    return el('li', {}, b);
-  }));
+  ui.breedSlots.replaceChildren(
+    ...Array.from({ length: BREED_SLOTS }, (_, i) => {
+      const d = breed.picked[i];
+      if (!d) return el('li', { class: 'empty', 'aria-label': `Parent ${i + 1}, empty` });
+      const b = tradeButton('', `Take ${d.name} back out`, `slot-${i}`, true, () => {
+        breed.picked.splice(i, 1);
+        Sfx.drop();
+        renderBreed();
+      });
+      b.append(dragonIcon(d, 46));
+      return el('li', {}, b);
+    }),
+  );
   const list = dragons.filter(grown).sort((a, b) => (b === follower) - (a === follower) || distTo(a) - distTo(b));
   ui.breedTitle.textContent = `GROWN DRAGONS ON THE MAP ${list.length}`;
-  ui.breedList.replaceChildren(...(list.length ? list.map(breedRow) : [el('li', { class: 'none' }, 'No grown dragons here yet. Grow a young one, or set some out in the editor.')]));
+  ui.breedList.replaceChildren(
+    ...(list.length
+      ? list.map(breedRow)
+      : [el('li', { class: 'none' }, 'No grown dragons here yet. Grow a young one, or set some out in the editor.')]),
+  );
   ui.breedSay.textContent = breedForecast();
   ui.breedTry.disabled = breed.picked.length < BREED_SLOTS;
   ui.breedClear.disabled = !breed.picked.length;
@@ -1247,8 +1571,11 @@ function breathOdds(d1, d2) {
 function breedForecast() {
   if (breed.picked.length < BREED_SLOTS) return 'Which two should have an egg together?';
   const odds = breathOdds(...breed.picked);
-  const say = ([el, p]) => `${BREATH_NAMES[el]}${FUSED_FROM[el] ? ' (a fused breath!)' : ''}${odds.length > 1 ? ` ${p}%` : ''}`;
-  return odds.length > 1 ? `Their egg could breathe ${odds.map(say).join(', ')}.` : `Their egg will breathe ${say(odds[0])}.`;
+  const say = ([el, p]) =>
+    `${BREATH_NAMES[el]}${FUSED_FROM[el] ? ' (a fused breath!)' : ''}${odds.length > 1 ? ` ${p}%` : ''}`;
+  return odds.length > 1
+    ? `Their egg could breathe ${odds.map(say).join(', ')}.`
+    : `Their egg will breathe ${say(odds[0])}.`;
 }
 
 function toggleBreed(open = !breed.open) {
@@ -1320,19 +1647,25 @@ function drawMini() {
 function exportLevel() {
   keepSpecies(ed.L);
   const blob = new Blob([JSON.stringify(encodeLevel(ed.L))], { type: 'application/json' });
-  const a = el('a', { href: URL.createObjectURL(blob), download: `${(ed.L.name || 'level').replace(/[^\w-]+/g, '-').toLowerCase()}.json` });
+  const a = el('a', {
+    href: URL.createObjectURL(blob),
+    download: `${(ed.L.name || 'level').replace(/[^\w-]+/g, '-').toLowerCase()}.json`,
+  });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function importLevel(file) {
-  file.text().then((text) => {
-    const L = decodeLevel(JSON.parse(text));
-    checkpoint();
-    swapLevel(L);
-    if (L.spawn) Object.assign(ed, { cx: L.spawn.x, cy: L.spawn.y });
-    notice(`Opened ${L.name}`);
-  }).catch((e) => notice(`That file isn't a level: ${e.message}`, true));
+  file
+    .text()
+    .then((text) => {
+      const L = decodeLevel(JSON.parse(text));
+      checkpoint();
+      swapLevel(L);
+      if (L.spawn) Object.assign(ed, { cx: L.spawn.x, cy: L.spawn.y });
+      notice(`Opened ${L.name}`);
+    })
+    .catch((e) => notice(`That file isn't a level: ${e.message}`, true));
 }
 
 function newLevel(kind) {
@@ -1356,16 +1689,30 @@ function hatchNearest() {
       e.col.off = false;
     }
   }
-  const e = eggs.filter((e) => !e.hidden && (e.state === 'down' || e.state === 'wild')).sort((a, b) => distTo(a) - distTo(b))[0];
-  if (!e || distTo(e) > ED_HATCH_RANGE) return toast('NO EGG NEARBY', e ? `The nearest is ${Math.round(distTo(e) / TILE)} steps away` : 'Combine two dragons, or set an egg out in the editor');
+  const e = eggs
+    .filter((e) => !e.hidden && (e.state === 'down' || e.state === 'wild'))
+    .sort((a, b) => distTo(a) - distTo(b))[0];
+  if (!e || distTo(e) > ED_HATCH_RANGE)
+    return toast(
+      'NO EGG NEARBY',
+      e
+        ? `The nearest is ${Math.round(distTo(e) / TILE)} steps away`
+        : 'Combine two dragons, or set an egg out in the editor',
+    );
   Object.assign(e, { state: 'warming', hatchT: HATCH_TIME - 1.2, crack: 0 });
   toast('HATCHING', `The ${DRAGON_SPECIES[e.species].name} egg is cracking open`);
 }
 
 function growNearby() {
   const young = (d) => d.stage < GROWN;
-  const d = follower && young(follower) ? follower : dragons.filter(young).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
-  if (!d || Math.hypot(d.x - player.x, d.y - player.y) > ED_HATCH_RANGE) return toast('NO YOUNG DRAGON', 'Bring a young dragon close to grow it');
+  const d =
+    follower && young(follower)
+      ? follower
+      : dragons
+          .filter(young)
+          .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+  if (!d || Math.hypot(d.x - player.x, d.y - player.y) > ED_HATCH_RANGE)
+    return toast('NO YOUNG DRAGON', 'Bring a young dragon close to grow it');
   feedBaby(d);
 }
 
@@ -1382,40 +1729,102 @@ function buildUi() {
     ed.snap = !ed.snap;
     syncTop();
   });
-  ui.name = el('input', { id: 'ed-name', type: 'text', maxlength: '32', value: ed.L.name, 'aria-label': 'Level name', spellcheck: 'false' });
+  ui.name = el('input', {
+    id: 'ed-name',
+    type: 'text',
+    maxlength: '32',
+    value: ed.L.name,
+    'aria-label': 'Level name',
+    spellcheck: 'false',
+  });
   ui.name.addEventListener('input', () => {
     ed.L.name = ui.name.value;
     changed();
   });
-  const fresh = el('select', { 'aria-label': 'New level', onchange: () => {
-    if (fresh.value) newLevel(fresh.value);
-    fresh.value = '';
-    fresh.blur();
-  } }, el('option', { value: '' }, 'New...'), el('option', { value: 'default' }, 'Dragon Isle'), el('option', { value: 'empty' }, 'Empty sea'));
-  const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => {
-    if (file.files[0]) importLevel(file.files[0]);
-    file.value = '';
-  } });
-  const clockIn = el('input', { id: 'ed-clock', type: 'range', min: '0', max: '0.999', step: '0.005', value: String(clock), 'aria-label': 'Time of day' });
+  const fresh = el(
+    'select',
+    {
+      'aria-label': 'New level',
+      onchange: () => {
+        if (fresh.value) newLevel(fresh.value);
+        fresh.value = '';
+        fresh.blur();
+      },
+    },
+    el('option', { value: '' }, 'New...'),
+    el('option', { value: 'default' }, 'Dragon Isle'),
+    el('option', { value: 'empty' }, 'Empty sea'),
+  );
+  const file = el('input', {
+    type: 'file',
+    accept: '.json,application/json',
+    hidden: true,
+    onchange: () => {
+      if (file.files[0]) importLevel(file.files[0]);
+      file.value = '';
+    },
+  });
+  const clockIn = el('input', {
+    id: 'ed-clock',
+    type: 'range',
+    min: '0',
+    max: '0.999',
+    step: '0.005',
+    value: String(clock),
+    'aria-label': 'Time of day',
+  });
   const clockOut = el('span', {}, clockLabel());
   clockIn.addEventListener('input', () => {
     clock = Number(clockIn.value);
     renderClock();
     clockOut.textContent = clockLabel();
   });
-  ui.top = el('div', { id: 'ed-top', class: 'ed edit-only', role: 'toolbar', 'aria-label': 'Level editor' },
-    ui.editBtn, ui.playBtn, button('Play here', 'Play from the middle of the screen (Shift+`)', () => toPlay(true)),
-    el('span', { class: 'sep' }), ui.undoBtn, ui.redoBtn,
-    el('span', { class: 'sep' }), fresh, button('Open', 'Open a level file', () => file.click()), button('Save file', 'Save the level to a file', exportLevel), file,
-    el('span', { class: 'sep' }), ui.name,
-    el('span', { class: 'sep' }), el('label', {}, 'Time ', clockIn, ' ', clockOut),
-    el('span', { class: 'sep' }), ui.gridBtn, ui.snapBtn, button('?', 'Keys and help (H)', () => toggleHelp()));
+  ui.top = el(
+    'div',
+    { id: 'ed-top', class: 'ed edit-only', role: 'toolbar', 'aria-label': 'Level editor' },
+    ui.editBtn,
+    ui.playBtn,
+    button('Play here', 'Play from the middle of the screen (Shift+`)', () => toPlay(true)),
+    el('span', { class: 'sep' }),
+    ui.undoBtn,
+    ui.redoBtn,
+    el('span', { class: 'sep' }),
+    fresh,
+    button('Open', 'Open a level file', () => file.click()),
+    button('Save file', 'Save the level to a file', exportLevel),
+    file,
+    el('span', { class: 'sep' }),
+    ui.name,
+    el('span', { class: 'sep' }),
+    el('label', {}, 'Time ', clockIn, ' ', clockOut),
+    el('span', { class: 'sep' }),
+    ui.gridBtn,
+    ui.snapBtn,
+    button('?', 'Keys and help (H)', () => toggleHelp()),
+  );
 
-  ui.tools = el('div', { id: 'ed-tools' }, TOOLS_ED.map(([id, label, key, title]) => button(`${label} ${key}`, `${title} (${key})`, () => setTool(id), { 'data-tool': id })));
-  ui.tabs = el('div', { id: 'ed-tabs', role: 'tablist' }, TABS.map(([id, label], i) => button(label, `${label} (${i + 1})`, () => {
-    ed.tab = id;
-    renderPalette();
-  }, { 'data-tab': id })));
+  ui.tools = el(
+    'div',
+    { id: 'ed-tools' },
+    TOOLS_ED.map(([id, label, key, title]) =>
+      button(`${label} ${key}`, `${title} (${key})`, () => setTool(id), { 'data-tool': id }),
+    ),
+  );
+  ui.tabs = el(
+    'div',
+    { id: 'ed-tabs', role: 'tablist' },
+    TABS.map(([id, label], i) =>
+      button(
+        label,
+        `${label} (${i + 1})`,
+        () => {
+          ed.tab = id;
+          renderPalette();
+        },
+        { 'data-tab': id },
+      ),
+    ),
+  );
   ui.options = el('div', { id: 'ed-options' });
   ui.palette = el('ul', { id: 'ed-palette' });
   ui.hint = el('p', { id: 'ed-hint' });
@@ -1428,21 +1837,51 @@ function buildUi() {
   ui.breedTitle = el('h3', { id: 'ed-breed-list-title' });
   ui.breedList = el('ul', { id: 'ed-breed-list' });
   ui.breedTry = el('button', { type: 'button', onclick: breedPicked }, 'COMBINE');
-  ui.breedClear = el('button', { type: 'button', onclick: () => {
-    breed.picked = [];
-    renderBreed();
-  } }, 'CLEAR');
+  ui.breedClear = el(
+    'button',
+    {
+      type: 'button',
+      onclick: () => {
+        breed.picked = [];
+        renderBreed();
+      },
+    },
+    'CLEAR',
+  );
   ui.breedClose = el('button', { type: 'button', onclick: () => toggleBreed(false) }, 'CLOSE');
-  ui.breed = el('div', { id: 'ed-breed', class: 'overlay', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ed-breed-title', hidden: true },
-    el('div', { class: 'panel trade-panel' },
+  ui.breed = el(
+    'div',
+    {
+      id: 'ed-breed',
+      class: 'overlay',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'ed-breed-title',
+      hidden: true,
+    },
+    el(
+      'div',
+      { class: 'panel trade-panel' },
       el('h2', { id: 'ed-breed-title' }, 'COMBINE DRAGONS'),
-      el('p', { id: 'ed-breed-help' }, 'Pick two grown dragons on the map. They\'ll have an egg of a kind never seen before.'),
+      el(
+        'p',
+        { id: 'ed-breed-help' },
+        "Pick two grown dragons on the map. They'll have an egg of a kind never seen before.",
+      ),
       ui.breedSlots,
       el('div', { class: 'tinker-actions' }, ui.breedTry, ui.breedClear),
       ui.breedSay,
-      el('div', { class: 'trade-cols solo' }, el('section', { 'aria-labelledby': 'ed-breed-list-title' }, ui.breedTitle, ui.breedList)),
-      ui.breedClose));
-  ui.breed.addEventListener('pointerdown', (e) => { if (e.target === ui.breed) toggleBreed(false); });
+      el(
+        'div',
+        { class: 'trade-cols solo' },
+        el('section', { 'aria-labelledby': 'ed-breed-list-title' }, ui.breedTitle, ui.breedList),
+      ),
+      ui.breedClose,
+    ),
+  );
+  ui.breed.addEventListener('pointerdown', (e) => {
+    if (e.target === ui.breed) toggleBreed(false);
+  });
   ui.mini = el('canvas', { id: 'ed-mini', width: MAP_W, height: MAP_H, 'aria-label': 'Minimap: click to go there' });
   const jump = (e) => {
     if (!(e.buttons & 1)) return;
@@ -1455,33 +1894,72 @@ function buildUi() {
     jump(e);
   });
   ui.mini.addEventListener('pointermove', jump);
-  ui.right = el('div', { id: 'ed-right', class: 'ed edit-only' },
+  ui.right = el(
+    'div',
+    { id: 'ed-right', class: 'ed edit-only' },
     ui.inspect,
     el('section', { id: 'ed-combine' }, el('h3', {}, 'COMBINE DRAGONS'), ui.combineEdit),
-    el('section', {}, el('h3', {}, 'MAP'), ui.mini));
+    el('section', {}, el('h3', {}, 'MAP'), ui.mini),
+  );
 
   ui.status = el('div', { id: 'ed-status', class: 'ed edit-only', role: 'status' });
 
-  ui.play = el('div', { id: 'ed-playbar', class: 'ed play-only', role: 'toolbar', 'aria-label': 'Level editor' },
+  ui.play = el(
+    'div',
+    { id: 'ed-playbar', class: 'ed play-only', role: 'toolbar', 'aria-label': 'Level editor' },
     el('h3', {}, 'EDITOR'),
     button('Edit `', 'Back to editing the level (`)', () => toEdit()),
     button('Hatch egg', 'Hatch the egg nearest you now', hatchNearest),
     button('Grow dragon', 'Grow your young dragon on a stage', growNearby),
     button('Combine', 'Pick two grown dragons on the map to have an egg of a new kind', () => toggleBreed()),
-    button('Restart', 'Start the level again, from scratch', restartPlay));
+    button('Restart', 'Start the level again, from scratch', restartPlay),
+  );
 
   const keysHelp = [
-    ['`', 'Switch between editing and playing; play carries on where it was left (Shift+` from the middle of the screen)'],
-    ['WASD / arrows', 'Move about (Shift for faster)'], ['Wheel, + and -', 'Zoom'], ['Right drag, Space drag', 'Pan'],
-    ['V B G E', 'Select, Paint, Fill, Erase'], ['[ and ]', 'Brush size'], ['1 to 8', 'Palette tabs'], ['Alt-click', 'Pick up what is under the cursor'],
-    ['Del', 'Delete what is selected'], ['Ctrl+Z, Ctrl+Shift+Z', 'Undo, redo'], ['F', 'Go to the player start'], ['H', 'This help'],
+    [
+      '`',
+      'Switch between editing and playing; play carries on where it was left (Shift+` from the middle of the screen)',
+    ],
+    ['WASD / arrows', 'Move about (Shift for faster)'],
+    ['Wheel, + and -', 'Zoom'],
+    ['Right drag, Space drag', 'Pan'],
+    ['V B G E', 'Select, Paint, Fill, Erase'],
+    ['[ and ]', 'Brush size'],
+    ['1 to 8', 'Palette tabs'],
+    ['Alt-click', 'Pick up what is under the cursor'],
+    ['Del', 'Delete what is selected'],
+    ['Ctrl+Z, Ctrl+Shift+Z', 'Undo, redo'],
+    ['F', 'Go to the player start'],
+    ['H', 'This help'],
   ];
-  ui.help = el('div', { id: 'ed-help', class: 'ed', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ed-help-title', hidden: true },
+  ui.help = el(
+    'div',
+    {
+      id: 'ed-help',
+      class: 'ed',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'ed-help-title',
+      hidden: true,
+    },
     el('h3', { id: 'ed-help-title' }, 'LEVEL EDITOR'),
-    el('p', {}, 'Paint ground and set out trees, props, animals, sea creatures, pirate ships and dragons, then press ` to play the level with every game control. Everything is saved in this browser as you go; Save file keeps a copy.'),
-    el('dl', {}, keysHelp.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
-    el('p', {}, 'Dragons: choose a stage (or Egg) above the dragon palette. Combine: pick two kinds from the list and breed them into a new one, kept with the level. In play mode the editor bar hatches the egg nearest you, grows your dragon, and Combine lists the grown dragons on the map: pick two and they lay an egg of a new kind at your feet.'),
-    button('Close', 'Close (Esc)', () => toggleHelp(false)));
+    el(
+      'p',
+      {},
+      'Paint ground and set out trees, props, animals, sea creatures, pirate ships and dragons, then press ` to play the level with every game control. Everything is saved in this browser as you go; Save file keeps a copy.',
+    ),
+    el(
+      'dl',
+      {},
+      keysHelp.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]),
+    ),
+    el(
+      'p',
+      {},
+      'Dragons: choose a stage (or Egg) above the dragon palette. Combine: pick two kinds from the list and breed them into a new one, kept with the level. In play mode the editor bar hatches the egg nearest you, grows your dragon, and Combine lists the grown dragons on the map: pick two and they lay an egg of a new kind at your feet.',
+    ),
+    button('Close', 'Close (Esc)', () => toggleHelp(false)),
+  );
 
   document.body.append(ui.top, ui.side, ui.right, ui.status, ui.play, ui.breed, ui.help);
   renderCombine();
@@ -1496,7 +1974,8 @@ function toggleHelp(open = ui.help.hidden) {
 
 // ---------- input ----------
 
-const typing = (e) => e.target.closest && e.target.closest('input:not([type="checkbox"]):not([type="range"]), select, textarea');
+const typing = (e) =>
+  e.target.closest && e.target.closest('input:not([type="checkbox"]):not([type="range"]), select, textarea');
 
 function editKey(e) {
   const mod = e.ctrlKey || e.metaKey;
@@ -1555,31 +2034,43 @@ function editKey(e) {
   }
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Backquote' && !typing(e) && !(ed.mode === 'play' && (naming || document.activeElement === chatInput))) {
-    e.preventDefault();
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (
+      e.code === 'Backquote' &&
+      !typing(e) &&
+      !(ed.mode === 'play' && (naming || document.activeElement === chatInput))
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) toggleMode(e.shiftKey);
+      return;
+    }
+    // the game stands still for the combine menu, as for its own menus; buttons still take Enter and Space
+    if (ed.mode === 'play' && breed.open) {
+      e.stopImmediatePropagation();
+      if (e.code === 'Escape') toggleBreed(false);
+      return;
+    }
+    if (ed.mode !== 'edit') return;
     e.stopImmediatePropagation();
-    if (!e.repeat) toggleMode(e.shiftKey);
-    return;
-  }
-  // the game stands still for the combine menu, as for its own menus; buttons still take Enter and Space
-  if (ed.mode === 'play' && breed.open) {
-    e.stopImmediatePropagation();
-    if (e.code === 'Escape') toggleBreed(false);
-    return;
-  }
-  if (ed.mode !== 'edit') return;
-  e.stopImmediatePropagation();
-  if (typing(e)) return;
-  ed.keys.add(e.code);
-  editKey(e);
-}, true);
+    if (typing(e)) return;
+    ed.keys.add(e.code);
+    editKey(e);
+  },
+  true,
+);
 
-window.addEventListener('keyup', (e) => {
-  if (ed.mode !== 'edit') return;
-  e.stopImmediatePropagation();
-  ed.keys.delete(e.code);
-}, true);
+window.addEventListener(
+  'keyup',
+  (e) => {
+    if (ed.mode !== 'edit') return;
+    e.stopImmediatePropagation();
+    ed.keys.delete(e.code);
+  },
+  true,
+);
 
 window.addEventListener('blur', () => ed.keys.clear());
 
@@ -1599,96 +2090,112 @@ function endDrag() {
   if (d.kind === 'move' && d.moved) renderInspector();
 }
 
-window.addEventListener('pointerdown', (e) => {
-  if (ed.mode !== 'edit' || e.target !== screenCanvas) return;
-  e.stopImmediatePropagation();
-  e.preventDefault();
-  if (ed.drag) return;
-  screenCanvas.setPointerCapture(e.pointerId);
-  const p = toWorld(e);
-  ed.ptr = p;
-  if (e.button === 1 || e.button === 2 || ed.keys.has('Space')) return startPan(e);
-  if (e.button !== 0) return;
-  if (e.altKey) return pick(p);
-  const item = ed.item;
-  if (ed.tool === 'select') {
-    const hit = hitTest(p.x, p.y);
-    select(hit);
-    if (!hit) return startPan(e);
-    const at = hit === 'spawn' ? ed.L.spawn : hit === 'ship' ? ed.L.ship : hit;
-    ed.drag = { kind: 'move', hit, from: p, dx: at.x - p.x, dy: at.y - p.y, moved: false };
-  } else if (ed.tool === 'paint') {
-    if (item.type === 'terrain') {
-      checkpoint();
-      ed.drag = { kind: 'paint', last: p, stroke: [] };
-      paintLine(p, p, ed.drag.stroke);
-    } else if (item.type === 'spawn' || item.type === 'ship') {
-      checkpoint();
-      ed.drag = { kind: 'special', type: item.type };
-      placeSpecial(item.type, p);
-    } else {
-      ed.drag = { kind: 'place', last: p, gap: Infinity, pushed: false };
-      placeAt(p);
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (ed.mode !== 'edit' || e.target !== screenCanvas) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (ed.drag) return;
+    screenCanvas.setPointerCapture(e.pointerId);
+    const p = toWorld(e);
+    ed.ptr = p;
+    if (e.button === 1 || e.button === 2 || ed.keys.has('Space')) return startPan(e);
+    if (e.button !== 0) return;
+    if (e.altKey) return pick(p);
+    const item = ed.item;
+    if (ed.tool === 'select') {
+      const hit = hitTest(p.x, p.y);
+      select(hit);
+      if (!hit) return startPan(e);
+      const at = hit === 'spawn' ? ed.L.spawn : hit === 'ship' ? ed.L.ship : hit;
+      ed.drag = { kind: 'move', hit, from: p, dx: at.x - p.x, dy: at.y - p.y, moved: false };
+    } else if (ed.tool === 'paint') {
+      if (item.type === 'terrain') {
+        checkpoint();
+        ed.drag = { kind: 'paint', last: p, stroke: [] };
+        paintLine(p, p, ed.drag.stroke);
+      } else if (item.type === 'spawn' || item.type === 'ship') {
+        checkpoint();
+        ed.drag = { kind: 'special', type: item.type };
+        placeSpecial(item.type, p);
+      } else {
+        ed.drag = { kind: 'place', last: p, gap: Infinity, pushed: false };
+        placeAt(p);
+      }
+    } else if (ed.tool === 'fill') {
+      if (item.type === 'terrain') fillAt(p);
+      else notice('Fill paints ground: choose one under Ground', true);
+    } else if (ed.tool === 'erase') {
+      ed.drag = { kind: 'erase', pushed: false };
+      eraseAt(p);
     }
-  } else if (ed.tool === 'fill') {
-    if (item.type === 'terrain') fillAt(p);
-    else notice('Fill paints ground: choose one under Ground', true);
-  } else if (ed.tool === 'erase') {
-    ed.drag = { kind: 'erase', pushed: false };
-    eraseAt(p);
-  }
-}, true);
+  },
+  true,
+);
 
-window.addEventListener('pointermove', (e) => {
-  if (ed.mode !== 'edit') return;
-  if (e.target !== screenCanvas && !ed.drag) {
-    ed.ptr = null;
-    return;
-  }
-  e.stopImmediatePropagation();
-  const p = toWorld(e);
-  ed.ptr = p;
-  const d = ed.drag;
-  if (!d) return;
-  if (d.kind === 'pan') {
-    ed.cx = d.cx - (e.clientX - d.sx) / ed.zoom;
-    ed.cy = d.cy - (e.clientY - d.sy) / ed.zoom;
-  } else if (d.kind === 'paint') {
-    paintLine(d.last, p, d.stroke);
-    d.last = p;
-  } else if (d.kind === 'place') {
-    if (Math.hypot(p.x - d.last.x, p.y - d.last.y) >= d.gap) placeAt(p);
-  } else if (d.kind === 'erase') {
-    eraseAt(p);
-  } else if (d.kind === 'move') {
-    moveSel(d, p);
-  } else if (d.kind === 'special') {
-    placeSpecial(d.type, p);
-  }
-}, true);
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (ed.mode !== 'edit') return;
+    if (e.target !== screenCanvas && !ed.drag) {
+      ed.ptr = null;
+      return;
+    }
+    e.stopImmediatePropagation();
+    const p = toWorld(e);
+    ed.ptr = p;
+    const d = ed.drag;
+    if (!d) return;
+    if (d.kind === 'pan') {
+      ed.cx = d.cx - (e.clientX - d.sx) / ed.zoom;
+      ed.cy = d.cy - (e.clientY - d.sy) / ed.zoom;
+    } else if (d.kind === 'paint') {
+      paintLine(d.last, p, d.stroke);
+      d.last = p;
+    } else if (d.kind === 'place') {
+      if (Math.hypot(p.x - d.last.x, p.y - d.last.y) >= d.gap) placeAt(p);
+    } else if (d.kind === 'erase') {
+      eraseAt(p);
+    } else if (d.kind === 'move') {
+      moveSel(d, p);
+    } else if (d.kind === 'special') {
+      placeSpecial(d.type, p);
+    }
+  },
+  true,
+);
 
 for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, (e) => {
-    if (ed.mode !== 'edit' || (e.target !== screenCanvas && !ed.drag)) return;
-    e.stopImmediatePropagation();
-    endDrag();
-  }, true);
+  window.addEventListener(
+    type,
+    (e) => {
+      if (ed.mode !== 'edit' || (e.target !== screenCanvas && !ed.drag)) return;
+      e.stopImmediatePropagation();
+      endDrag();
+    },
+    true,
+  );
 }
 
-window.addEventListener('wheel', (e) => {
-  if (ed.mode !== 'edit' || e.target !== screenCanvas) return;
-  e.preventDefault();
-  // pinching a trackpad, or a mouse wheel's big steps, zooms; two fingers sliding on a trackpad pan
-  if (!e.ctrlKey && (e.deltaX || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40))) {
-    ed.cx += e.deltaX / ed.zoom;
-    ed.cy += e.deltaY / ed.zoom;
-    return;
-  }
-  ed.wheel += e.deltaMode ? e.deltaY * 40 : e.deltaY;
-  if (Math.abs(ed.wheel) < 40) return;
-  zoomBy(ed.wheel < 0 ? 1 : -1, e.clientX, e.clientY);
-  ed.wheel = 0;
-}, { passive: false, capture: true });
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (ed.mode !== 'edit' || e.target !== screenCanvas) return;
+    e.preventDefault();
+    // pinching a trackpad, or a mouse wheel's big steps, zooms; two fingers sliding on a trackpad pan
+    if (!e.ctrlKey && (e.deltaX || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40))) {
+      ed.cx += e.deltaX / ed.zoom;
+      ed.cy += e.deltaY / ed.zoom;
+      return;
+    }
+    ed.wheel += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(ed.wheel) < 40) return;
+    zoomBy(ed.wheel < 0 ? 1 : -1, e.clientX, e.clientY);
+    ed.wheel = 0;
+  },
+  { passive: false, capture: true },
+);
 
 screenCanvas.addEventListener('contextmenu', (e) => {
   if (ed.mode === 'edit') e.preventDefault();

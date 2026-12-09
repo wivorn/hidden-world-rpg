@@ -1,412 +1,632 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Numina</title>
-  <meta name="theme-color" content="#1d3263" />
-  <meta name="build" content="__BUILD__" />
-  <script>
-    // Sentry error reports, on the deployed game only, tagged with the build. The loader below catches errors from
-    // the start and fetches the full SDK only once there's one to send. The key in its address isn't a secret.
-    window.sentryOnLoad = () => {
-      const build = document.querySelector('meta[name="build"]')?.content;
-      Sentry.init({
-        release: build && !build.startsWith('__') ? build : 'dev',
-        enabled: location.protocol !== 'file:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Numina</title>
+    <meta name="theme-color" content="#1d3263" />
+    <meta name="build" content="__BUILD__" />
+    <script>
+      // Sentry error reports, on the deployed game only, tagged with the build. The loader below catches errors from
+      // the start and fetches the full SDK only once there's one to send. The key in its address isn't a secret.
+      window.sentryOnLoad = () => {
+        const build = document.querySelector('meta[name="build"]')?.content;
+        Sentry.init({
+          release: build && !build.startsWith('__') ? build : 'dev',
+          enabled: location.protocol !== 'file:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
+        });
+      };
+    </script>
+    <script src="https://js.sentry-cdn.com/6c8c9391d067653dabb200a04c7216b1.min.js" crossorigin="anonymous"></script>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Numina" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* Apply the zoom lock to HUD descendants as well as the canvas. */
+      body * {
+        touch-action: none;
+      }
+      /* Dialogs still need native scrolling when their contents exceed the screen. */
+      .overlay,
+      .overlay * {
+        touch-action: pan-y;
+      }
+      #worldmap-canvas {
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body class="title">
+    <canvas id="game"></canvas>
+    <div class="vignette"></div>
+    <div id="bubbles"></div>
+    <div id="prompt"></div>
+    <div id="hotbar" hidden>
+      <ul
+        id="hotbar-slots"
+        aria-label="Tools. Click one to take it in hand and fold the rest away, then click it, or press F, to use it; number keys pick one, Tab steps forward and Shift+Tab back"
+      ></ul>
+      <button
+        id="hotbar-fold"
+        class="fold"
+        type="button"
+        aria-expanded="true"
+        aria-controls="hotbar-slots"
+        aria-label="Show every tool"
+        title="Show or hide your tools (Q)"
+        data-key="Q"
+      >
+        <img alt="" />
+      </button>
+    </div>
+    <div id="pack" hidden>
+      <button
+        id="bag-btn"
+        class="toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="pack-tray"
+        title="Backpack (B)"
+        data-key="B"
+      >
+        <img alt="" /><span></span>
+      </button>
+      <section id="pack-tray" aria-labelledby="pack-title" hidden>
+        <div class="pack-head">
+          <h3 id="pack-title">BACKPACK <span id="pack-room"></span></h3>
+        </div>
+        <ul id="pack-slots"></ul>
+      </section>
+    </div>
+    <div id="pile" role="dialog" aria-labelledby="pile-title" hidden>
+      <h3 id="pile-title">PICK UP</h3>
+      <ul id="pile-list"></ul>
+      <p class="pile-help">1-9 or click to pick up · Esc to leave it</p>
+    </div>
+    <div id="daybar">
+      <div id="clock" role="img">
+        <img alt="" />
+        <div aria-hidden="true"><span></span><small></small></div>
+        <svg aria-hidden="true">
+          <rect id="stamina-line" width="100%" height="100%" pathLength="100" stroke-dasharray="100 100" /></svg
+        ><svg class="extra" aria-hidden="true">
+          <rect id="stamina-extra" width="100%" height="100%" pathLength="100" stroke-dasharray="0 100" />
+        </svg>
+      </div>
+      <div
+        id="stamina"
+        role="meter"
+        aria-label="Stamina"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="100"
+      ></div>
+    </div>
+    <div id="purse" role="status" hidden></div>
+    <div id="toggles">
+      <button
+        id="menu-btn"
+        class="toggle"
+        type="button"
+        aria-expanded="true"
+        aria-controls="menu-items"
+        aria-label="Menu"
+        title="Menu (O)"
+        data-key="O"
+      >
+        <img alt="" />
+      </button>
+      <div id="menu-items">
+        <button
+          id="hints"
+          class="toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Hints"
+          title="Hints (H)"
+          data-key="H"
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="sound"
+          class="toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Sound"
+          title="Sound (P)"
+          data-key="P"
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="autopick"
+          class="toggle"
+          type="button"
+          aria-pressed="false"
+          aria-label="Auto pick up"
+          title="Auto pick up (/)"
+          data-key="/"
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="stick-btn"
+          class="toggle"
+          type="button"
+          aria-pressed="false"
+          aria-label="Joystick"
+          title="Joystick"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="equip-btn"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Equipments"
+          title="Equipments (E)"
+          data-key="E"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="journal-btn"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Quest journal"
+          title="Quest journal (J)"
+          data-key="J"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="map"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="World map"
+          title="World map (M)"
+          data-key="M"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="dragonlog-btn"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Dragon log"
+          title="Dragon log (K)"
+          data-key="K"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="fishlog-btn"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Fish log"
+          title="Fish log (L)"
+          data-key="L"
+          hidden
+        >
+          <img alt="" />
+        </button>
+        <button
+          id="tinker-btn"
+          class="toggle"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Craft"
+          title="Craft (C)"
+          data-key="C"
+          hidden
+        >
+          <img alt="" />
+        </button>
+      </div>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div
+      id="exposure"
+      role="meter"
+      aria-label="Freezing"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      hidden
+    >
+      <span aria-hidden="true">FREEZING</span><i></i>
+    </div>
+    <div id="actions">
+      <button id="act-run" class="act" type="button">RUN</button>
+    </div>
+    <button id="chat-btn" class="toggle" type="button" aria-controls="chat" aria-expanded="false" aria-label="Chat">
+      <img alt="" />
+    </button>
+    <div id="stick" aria-hidden="true" hidden><i></i></div>
+    <form id="chat" autocomplete="off">
+      <label for="chat-input">SAY</label>
+      <input id="chat-input" maxlength="80" placeholder="Press Enter to chat" enterkeyhint="send" />
+    </form>
+    <div id="naming" class="overlay" role="dialog" aria-modal="true" aria-labelledby="naming-title" hidden>
+      <form id="naming-form" class="panel" autocomplete="off">
+        <h2 id="naming-title">YOUR DRAGON HATCHED!</h2>
+        <canvas class="dragon-preview" aria-hidden="true"></canvas>
+        <label class="name-label" for="dragon-name">NAME YOUR DRAGON</label>
+        <input id="dragon-name" class="name-input" maxlength="12" spellcheck="false" />
+        <button type="submit">OK</button>
+      </form>
+    </div>
+    <div id="worldmap" class="overlay" role="dialog" aria-modal="true" aria-labelledby="worldmap-title" hidden>
+      <div class="panel map-panel">
+        <h2 id="worldmap-title">MAP OF NUMINA</h2>
+        <canvas id="worldmap-canvas" role="img" aria-label="World map"></canvas>
+        <button id="worldmap-close" type="button">CLOSE</button>
+        <p id="worldmap-tip" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="journal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
+      <div class="panel journal-panel">
+        <h2 id="journal-title">QUEST JOURNAL</h2>
+        <p id="journal-when"></p>
+        <div id="journal-tabs" role="tablist" aria-label="Quests">
+          <button id="journal-tab-open" role="tab" type="button" aria-selected="true" aria-controls="journal-list">
+            ACTIVE
+          </button>
+          <button
+            id="journal-tab-done"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="journal-list"
+            tabindex="-1"
+          >
+            COMPLETED
+          </button>
+        </div>
+        <ul id="journal-list" role="tabpanel" aria-labelledby="journal-tab-open"></ul>
+        <button id="journal-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="dyepick" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dyepick-title" hidden>
+      <div class="panel lure-panel">
+        <h2 id="dyepick-title">WHICH COLOUR?</h2>
+        <ul id="dyepick-list"></ul>
+        <p class="lure-help">1-9 or click to pick · Esc to keep your wool</p>
+      </div>
+    </div>
+    <div id="dragonlog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dragonlog-title" hidden>
+      <div class="panel log-panel">
+        <h2 id="dragonlog-title">DRAGON LOG</h2>
+        <p id="dragonlog-sum"></p>
+        <div id="dragonlog-body">
+          <section aria-labelledby="dragonlog-kinds-title">
+            <h3 id="dragonlog-kinds-title" class="log-head">KINDS OF DRAGON</h3>
+            <ul id="dragonlog-kinds" class="log-grid"></ul>
+          </section>
+          <section aria-labelledby="dragonlog-mine-title">
+            <h3 id="dragonlog-mine-title" class="log-head">YOUR DRAGONS</h3>
+            <ul id="dragonlog-mine" class="log-grid"></ul>
+          </section>
+        </div>
+        <button id="dragonlog-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="fishlog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="fishlog-title" hidden>
+      <div class="panel log-panel">
+        <h2 id="fishlog-title">FISH LOG</h2>
+        <p id="fishlog-sum"></p>
+        <ul id="fishlog-list"></ul>
+        <button id="fishlog-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="trade" class="overlay" role="dialog" aria-modal="true" aria-labelledby="trade-title" hidden>
+      <div class="panel trade-panel">
+        <h2 id="trade-title">OTTAR'S SHIP</h2>
+        <p id="trade-purse"></p>
+        <div class="trade-cols">
+          <section aria-labelledby="trade-sell-title">
+            <h3 id="trade-sell-title">SELL</h3>
+            <ul id="trade-sell"></ul>
+          </section>
+          <section aria-labelledby="trade-buy-title">
+            <h3 id="trade-buy-title">BUY</h3>
+            <ul id="trade-buy"></ul>
+          </section>
+        </div>
+        <p id="trade-hint" hidden></p>
+        <div class="trade-actions">
+          <button id="trade-tiers" type="button" hidden>UPGRADES</button>
+          <button id="trade-mode" type="button" hidden>SELL</button>
+          <button id="trade-close" type="button">CLOSE</button>
+        </div>
+      </div>
+    </div>
+    <div id="chest" class="overlay" role="dialog" aria-modal="true" aria-labelledby="chest-title" hidden>
+      <div class="panel chest-panel">
+        <h2 id="chest-title">STORAGE CHEST</h2>
+        <p class="chest-hint">Click a stack to move all of it across.</p>
+        <div class="chest-cols">
+          <section aria-labelledby="chest-bag-title">
+            <h3 id="chest-bag-title">BACKPACK <span id="chest-bag-room"></span></h3>
+            <ul id="chest-bag" class="chest-grid"></ul>
+          </section>
+          <section aria-labelledby="chest-store-title">
+            <h3 id="chest-store-title">CHEST <span id="chest-store-room"></span></h3>
+            <ul id="chest-store" class="chest-grid"></ul>
+            <div class="chest-pager">
+              <button id="chest-prev" type="button" aria-label="Previous page" title="Previous page ([)">
+                &lsaquo;
+              </button>
+              <span id="chest-page" aria-live="polite"></span>
+              <button id="chest-next" type="button" aria-label="Next page" title="Next page (])">&rsaquo;</button>
+            </div>
+          </section>
+        </div>
+        <p id="chest-say" role="status" aria-live="polite"></p>
+        <button id="chest-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="tinker" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tinker-title" hidden>
+      <div class="panel trade-panel">
+        <h2 id="tinker-title">CRAFT</h2>
+        <p id="tinker-help">Put up to four things together and see what comes of it.</p>
+        <ul id="tinker-slots" aria-label="Things to put together"></ul>
+        <div class="tinker-actions">
+          <button id="tinker-try" type="button">TRY IT</button>
+          <button id="tinker-clear" type="button">CLEAR</button>
+        </div>
+        <p id="tinker-say" role="status" aria-live="polite"></p>
+        <div class="trade-cols">
+          <section aria-labelledby="tinker-bag-title">
+            <h3 id="tinker-bag-title">YOUR THINGS</h3>
+            <ul id="tinker-bag"></ul>
+          </section>
+          <section aria-labelledby="tinker-known-title">
+            <h3 id="tinker-known-title">DISCOVERIES</h3>
+            <ul id="tinker-known"></ul>
+          </section>
+        </div>
+        <button id="tinker-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="note" class="overlay" role="dialog" aria-modal="true" aria-labelledby="note-title" hidden>
+      <div class="panel note-panel">
+        <h2 id="note-title">A SAILOR'S NOTE</h2>
+        <p>Nine stones ring the egg on the old ruin isle. Touch every one by night, in this order, and it rises:</p>
+        <canvas id="note-runes" role="img"></canvas>
+        <p class="note-sign">Any wrong stone and they all go dark. Start again from the first.</p>
+        <button id="note-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="bag" class="overlay" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden>
+      <div class="panel bag-panel">
+        <h2 id="bag-title">EQUIPMENTS</h2>
+        <p id="bag-purse"></p>
+        <div class="bag-cols">
+          <section aria-labelledby="bag-wear-title">
+            <h3 id="bag-wear-title">WEARING</h3>
+            <canvas id="bag-hero" width="16" height="24" aria-hidden="true"></canvas>
+            <h4 id="bag-outfits-title">OUTFIT</h4>
+            <ul id="bag-outfits" class="bag-grid" aria-labelledby="bag-outfits-title"></ul>
+            <h4 id="bag-gear-title">GEAR</h4>
+            <ul id="bag-gear" class="bag-grid" aria-labelledby="bag-gear-title"></ul>
+          </section>
+          <section aria-labelledby="bag-tools-title">
+            <h3 id="bag-tools-title">TOOLS</h3>
+            <ul id="bag-tools" class="bag-grid"></ul>
+          </section>
+          <section aria-labelledby="bag-items-title">
+            <h3 id="bag-items-title">BACKPACK <span id="bag-room"></span></h3>
+            <ul id="bag-items" class="bag-grid" aria-labelledby="bag-items-title"></ul>
+          </section>
+        </div>
+        <div class="bag-detail">
+          <p id="bag-what" role="status" aria-live="polite"></p>
+          <div id="bag-actions"></div>
+        </div>
+        <p id="bag-keys">ARROWS or TAB choose · ENTER use · X drop · SHIFT+X drop all · E or ESC close</p>
+        <button id="bag-close" type="button">CLOSE</button>
+      </div>
+    </div>
+    <div id="start" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      <form id="start-form" class="panel" autocomplete="off">
+        <h1 id="start-title"><small>WELCOME TO</small> NUMINA</h1>
+        <fieldset class="heroes">
+          <legend>CHOOSE YOUR HERO</legend>
+          <label class="hero">
+            <input type="radio" name="hero" value="male" checked />
+            <canvas width="16" height="24" aria-hidden="true"></canvas>
+            <span>MALE</span>
+          </label>
+          <label class="hero">
+            <input type="radio" name="hero" value="female" />
+            <canvas width="16" height="24" aria-hidden="true"></canvas>
+            <span>FEMALE</span>
+          </label>
+        </fieldset>
+        <label class="name-label" for="hero-name">YOUR NAME</label>
+        <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
+        <button type="submit">START</button>
+        <button id="continue" class="continue" type="button" hidden>CONTINUE</button>
+        <p class="feedback">
+          Feedback? <a href="mailto:wivorn.c@gmail.com?subject=Numina%20feedback">wivorn.c@gmail.com</a>
+        </p>
+      </form>
+      <p id="dialogue-notice" class="dialogue-notice" role="status" hidden></p>
+    </div>
+    <div
+      id="crash"
+      class="overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="crash-title"
+      aria-describedby="crash-text"
+      hidden
+    >
+      <div class="panel">
+        <h2 id="crash-title">SOMETHING WENT WRONG</h2>
+        <p id="crash-text"></p>
+        <p id="crash-detail"></p>
+        <button id="crash-reload" type="button">RELOAD</button>
+      </div>
+    </div>
+
+    <script src="js/crash.js"></script>
+    <script src="js/pixel.js"></script>
+    <script src="js/sprites.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/mountain.js"></script>
+    <script src="js/craft.js"></script>
+    <script src="js/dye.js"></script>
+    <script src="js/bag.js"></script>
+    <script src="js/chat.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/orca.js"></script>
+    <script src="js/sea.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/sky.js"></script>
+    <script src="js/fishing.js"></script>
+    <script src="js/trade.js"></script>
+    <script src="js/chest.js"></script>
+    <script src="js/archery.js"></script>
+    <script src="js/cave.js"></script>
+    <script src="js/ruin.js"></script>
+    <script src="js/tor.js"></script>
+    <script src="js/whirlpool.js"></script>
+    <script src="js/skyisle.js"></script>
+    <script src="js/underwater.js"></script>
+    <script src="js/dunes.js"></script>
+    <script src="js/tinker.js"></script>
+    <script src="js/build.js"></script>
+    <script src="js/ice.js"></script>
+    <script src="js/peak.js"></script>
+    <script src="js/genes.js"></script>
+    <script src="js/dragonfood.js"></script>
+    <script src="js/roost.js"></script>
+    <script src="js/nursery.js"></script>
+    <script src="js/stew.js"></script>
+    <script src="js/seat.js"></script>
+    <script src="js/wear.js"></script>
+    <script src="js/wildlife.js"></script>
+    <script src="js/birds.js"></script>
+    <script src="js/breath.js"></script>
+    <script src="js/pirates.js"></script>
+    <script src="js/season.js"></script>
+    <script src="js/farm.js"></script>
+    <script src="js/journal.js"></script>
+    <script src="js/dragonlog.js"></script>
+    <script src="js/title.js"></script>
+    <script src="js/main.js"></script>
+    <script type="module" src="js/analytics.js"></script>
+    <script src="js/save.js"></script>
+    <script>
+      // index.html?editor opens the level editor over the game, sharing all of its code.
+      if (new URLSearchParams(location.search).has('editor')) {
+        document.documentElement.classList.add('editor');
+        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }));
+        for (const src of ['js/level.js', 'js/editor.js'])
+          document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
+      }
+      // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
+      if (new URLSearchParams(location.search).has('dev')) {
+        document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
+      }
+      // index.html?gallery shows every sprite the game has built, over the game
+      if (new URLSearchParams(location.search).has('gallery')) {
+        document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
+      }
+    </script>
+    <script>
+      // Prevent mobile browsers from interpreting game touches as page zoom gestures.
+      let menuTap = null;
+      const moved = (touch) => Math.hypot(touch.clientX - menuTap.x, touch.clientY - menuTap.y) > 10;
+
+      document.addEventListener(
+        'touchstart',
+        (event) => {
+          menuTap = null;
+          if (event.touches.length > 1) {
+            event.preventDefault();
+            return;
+          }
+          const target = event.target;
+          if (
+            target.closest?.('.overlay, #pile, #pack-tray') &&
+            !target.closest('input:not([type="radio"]), textarea')
+          ) {
+            const touch = event.changedTouches[0];
+            menuTap = { id: touch.identifier, x: touch.clientX, y: touch.clientY, start: event.timeStamp };
+          }
+        },
+        { passive: false },
+      );
+      document.addEventListener(
+        'touchmove',
+        (event) => {
+          if (event.touches.length > 1) event.preventDefault();
+          if (menuTap && moved(event.touches[0])) menuTap = null;
+        },
+        { passive: false },
+      );
+      document.addEventListener('touchcancel', () => {
+        menuTap = null;
       });
-    };
-  </script>
-  <script src="https://js.sentry-cdn.com/6c8c9391d067653dabb200a04c7216b1.min.js" crossorigin="anonymous"></script>
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Numina" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <style>
-    /* Apply the zoom lock to HUD descendants as well as the canvas. */
-    body * {
-      touch-action: none;
-    }
-    /* Dialogs still need native scrolling when their contents exceed the screen. */
-    .overlay,
-    .overlay * {
-      touch-action: pan-y;
-    }
-    #worldmap-canvas {
-      touch-action: none;
-    }
-  </style>
-</head>
-<body class="title">
-  <canvas id="game"></canvas>
-  <div class="vignette"></div>
-  <div id="bubbles"></div>
-  <div id="prompt"></div>
-  <div id="hotbar" hidden>
-    <ul id="hotbar-slots" aria-label="Tools. Click one to take it in hand and fold the rest away, then click it, or press F, to use it; number keys pick one, Tab steps forward and Shift+Tab back"></ul>
-    <button id="hotbar-fold" class="fold" type="button" aria-expanded="true" aria-controls="hotbar-slots" aria-label="Show every tool" title="Show or hide your tools (Q)" data-key="Q"><img alt="" /></button>
-  </div>
-  <div id="pack" hidden>
-    <button id="bag-btn" class="toggle" type="button" aria-expanded="false" aria-controls="pack-tray" title="Backpack (B)" data-key="B"><img alt="" /><span></span></button>
-    <section id="pack-tray" aria-labelledby="pack-title" hidden>
-      <div class="pack-head">
-        <h3 id="pack-title">BACKPACK <span id="pack-room"></span></h3>
-      </div>
-      <ul id="pack-slots"></ul>
-    </section>
-  </div>
-  <div id="pile" role="dialog" aria-labelledby="pile-title" hidden>
-    <h3 id="pile-title">PICK UP</h3>
-    <ul id="pile-list"></ul>
-    <p class="pile-help">1-9 or click to pick up   ·   Esc to leave it</p>
-  </div>
-  <div id="daybar">
-    <div id="clock" role="img"><img alt="" /><div aria-hidden="true"><span></span><small></small></div><svg aria-hidden="true"><rect id="stamina-line" width="100%" height="100%" pathLength="100" stroke-dasharray="100 100" /></svg><svg class="extra" aria-hidden="true"><rect id="stamina-extra" width="100%" height="100%" pathLength="100" stroke-dasharray="0 100" /></svg></div>
-    <div id="stamina" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-  </div>
-  <div id="purse" role="status" hidden></div>
-  <div id="toggles">
-    <button id="menu-btn" class="toggle" type="button" aria-expanded="true" aria-controls="menu-items" aria-label="Menu" title="Menu (O)" data-key="O"><img alt="" /></button>
-    <div id="menu-items">
-      <button id="hints" class="toggle" type="button" aria-pressed="true" aria-label="Hints" title="Hints (H)" data-key="H"><img alt="" /></button>
-      <button id="sound" class="toggle" type="button" aria-pressed="true" aria-label="Sound" title="Sound (P)" data-key="P"><img alt="" /></button>
-      <button id="autopick" class="toggle" type="button" aria-pressed="false" aria-label="Auto pick up" title="Auto pick up (/)" data-key="/"><img alt="" /></button>
-      <button id="stick-btn" class="toggle" type="button" aria-pressed="false" aria-label="Joystick" title="Joystick" hidden><img alt="" /></button>
-      <button id="equip-btn" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Equipments" title="Equipments (E)" data-key="E" hidden><img alt="" /></button>
-      <button id="journal-btn" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Quest journal" title="Quest journal (J)" data-key="J" hidden><img alt="" /></button>
-      <button id="map" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="World map" title="World map (M)" data-key="M" hidden><img alt="" /></button>
-      <button id="dragonlog-btn" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Dragon log" title="Dragon log (K)" data-key="K" hidden><img alt="" /></button>
-      <button id="fishlog-btn" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Fish log" title="Fish log (L)" data-key="L" hidden><img alt="" /></button>
-      <button id="tinker-btn" class="toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Craft" title="Craft (C)" data-key="C" hidden><img alt="" /></button>
-    </div>
-  </div>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <div id="exposure" role="meter" aria-label="Freezing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span aria-hidden="true">FREEZING</span><i></i></div>
-  <div id="actions">
-    <button id="act-run" class="act" type="button">RUN</button>
-  </div>
-  <button id="chat-btn" class="toggle" type="button" aria-controls="chat" aria-expanded="false" aria-label="Chat"><img alt="" /></button>
-  <div id="stick" aria-hidden="true" hidden><i></i></div>
-  <form id="chat" autocomplete="off">
-    <label for="chat-input">SAY</label>
-    <input id="chat-input" maxlength="80" placeholder="Press Enter to chat" enterkeyhint="send" />
-  </form>
-  <div id="naming" class="overlay" role="dialog" aria-modal="true" aria-labelledby="naming-title" hidden>
-    <form id="naming-form" class="panel" autocomplete="off">
-      <h2 id="naming-title">YOUR DRAGON HATCHED!</h2>
-      <canvas class="dragon-preview" aria-hidden="true"></canvas>
-      <label class="name-label" for="dragon-name">NAME YOUR DRAGON</label>
-      <input id="dragon-name" class="name-input" maxlength="12" spellcheck="false" />
-      <button type="submit">OK</button>
-    </form>
-  </div>
-  <div id="worldmap" class="overlay" role="dialog" aria-modal="true" aria-labelledby="worldmap-title" hidden>
-    <div class="panel map-panel">
-      <h2 id="worldmap-title">MAP OF NUMINA</h2>
-      <canvas id="worldmap-canvas" role="img" aria-label="World map"></canvas>
-      <button id="worldmap-close" type="button">CLOSE</button>
-      <p id="worldmap-tip" aria-live="polite"></p>
-    </div>
-  </div>
-  <div id="journal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
-    <div class="panel journal-panel">
-      <h2 id="journal-title">QUEST JOURNAL</h2>
-      <p id="journal-when"></p>
-      <div id="journal-tabs" role="tablist" aria-label="Quests">
-        <button id="journal-tab-open" role="tab" type="button" aria-selected="true" aria-controls="journal-list">ACTIVE</button>
-        <button id="journal-tab-done" role="tab" type="button" aria-selected="false" aria-controls="journal-list" tabindex="-1">COMPLETED</button>
-      </div>
-      <ul id="journal-list" role="tabpanel" aria-labelledby="journal-tab-open"></ul>
-      <button id="journal-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="dyepick" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dyepick-title" hidden>
-    <div class="panel lure-panel">
-      <h2 id="dyepick-title">WHICH COLOUR?</h2>
-      <ul id="dyepick-list"></ul>
-      <p class="lure-help">1-9 or click to pick   ·   Esc to keep your wool</p>
-    </div>
-  </div>
-  <div id="dragonlog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dragonlog-title" hidden>
-    <div class="panel log-panel">
-      <h2 id="dragonlog-title">DRAGON LOG</h2>
-      <p id="dragonlog-sum"></p>
-      <div id="dragonlog-body">
-        <section aria-labelledby="dragonlog-kinds-title">
-          <h3 id="dragonlog-kinds-title" class="log-head">KINDS OF DRAGON</h3>
-          <ul id="dragonlog-kinds" class="log-grid"></ul>
-        </section>
-        <section aria-labelledby="dragonlog-mine-title">
-          <h3 id="dragonlog-mine-title" class="log-head">YOUR DRAGONS</h3>
-          <ul id="dragonlog-mine" class="log-grid"></ul>
-        </section>
-      </div>
-      <button id="dragonlog-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="fishlog" class="overlay" role="dialog" aria-modal="true" aria-labelledby="fishlog-title" hidden>
-    <div class="panel log-panel">
-      <h2 id="fishlog-title">FISH LOG</h2>
-      <p id="fishlog-sum"></p>
-      <ul id="fishlog-list"></ul>
-      <button id="fishlog-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="trade" class="overlay" role="dialog" aria-modal="true" aria-labelledby="trade-title" hidden>
-    <div class="panel trade-panel">
-      <h2 id="trade-title">OTTAR'S SHIP</h2>
-      <p id="trade-purse"></p>
-      <div class="trade-cols">
-        <section aria-labelledby="trade-sell-title">
-          <h3 id="trade-sell-title">SELL</h3>
-          <ul id="trade-sell"></ul>
-        </section>
-        <section aria-labelledby="trade-buy-title">
-          <h3 id="trade-buy-title">BUY</h3>
-          <ul id="trade-buy"></ul>
-        </section>
-      </div>
-      <p id="trade-hint" hidden></p>
-      <div class="trade-actions">
-        <button id="trade-tiers" type="button" hidden>UPGRADES</button>
-        <button id="trade-mode" type="button" hidden>SELL</button>
-        <button id="trade-close" type="button">CLOSE</button>
-      </div>
-    </div>
-  </div>
-  <div id="chest" class="overlay" role="dialog" aria-modal="true" aria-labelledby="chest-title" hidden>
-    <div class="panel chest-panel">
-      <h2 id="chest-title">STORAGE CHEST</h2>
-      <p class="chest-hint">Click a stack to move all of it across.</p>
-      <div class="chest-cols">
-        <section aria-labelledby="chest-bag-title">
-          <h3 id="chest-bag-title">BACKPACK <span id="chest-bag-room"></span></h3>
-          <ul id="chest-bag" class="chest-grid"></ul>
-        </section>
-        <section aria-labelledby="chest-store-title">
-          <h3 id="chest-store-title">CHEST <span id="chest-store-room"></span></h3>
-          <ul id="chest-store" class="chest-grid"></ul>
-          <div class="chest-pager">
-            <button id="chest-prev" type="button" aria-label="Previous page" title="Previous page ([)">&lsaquo;</button>
-            <span id="chest-page" aria-live="polite"></span>
-            <button id="chest-next" type="button" aria-label="Next page" title="Next page (])">&rsaquo;</button>
-          </div>
-        </section>
-      </div>
-      <p id="chest-say" role="status" aria-live="polite"></p>
-      <button id="chest-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="tinker" class="overlay" role="dialog" aria-modal="true" aria-labelledby="tinker-title" hidden>
-    <div class="panel trade-panel">
-      <h2 id="tinker-title">CRAFT</h2>
-      <p id="tinker-help">Put up to four things together and see what comes of it.</p>
-      <ul id="tinker-slots" aria-label="Things to put together"></ul>
-      <div class="tinker-actions">
-        <button id="tinker-try" type="button">TRY IT</button>
-        <button id="tinker-clear" type="button">CLEAR</button>
-      </div>
-      <p id="tinker-say" role="status" aria-live="polite"></p>
-      <div class="trade-cols">
-        <section aria-labelledby="tinker-bag-title">
-          <h3 id="tinker-bag-title">YOUR THINGS</h3>
-          <ul id="tinker-bag"></ul>
-        </section>
-        <section aria-labelledby="tinker-known-title">
-          <h3 id="tinker-known-title">DISCOVERIES</h3>
-          <ul id="tinker-known"></ul>
-        </section>
-      </div>
-      <button id="tinker-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="note" class="overlay" role="dialog" aria-modal="true" aria-labelledby="note-title" hidden>
-    <div class="panel note-panel">
-      <h2 id="note-title">A SAILOR'S NOTE</h2>
-      <p>Nine stones ring the egg on the old ruin isle. Touch every one by night, in this order, and it rises:</p>
-      <canvas id="note-runes" role="img"></canvas>
-      <p class="note-sign">Any wrong stone and they all go dark. Start again from the first.</p>
-      <button id="note-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="bag" class="overlay" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden>
-    <div class="panel bag-panel">
-      <h2 id="bag-title">EQUIPMENTS</h2>
-      <p id="bag-purse"></p>
-      <div class="bag-cols">
-        <section aria-labelledby="bag-wear-title">
-          <h3 id="bag-wear-title">WEARING</h3>
-          <canvas id="bag-hero" width="16" height="24" aria-hidden="true"></canvas>
-          <h4 id="bag-outfits-title">OUTFIT</h4>
-          <ul id="bag-outfits" class="bag-grid" aria-labelledby="bag-outfits-title"></ul>
-          <h4 id="bag-gear-title">GEAR</h4>
-          <ul id="bag-gear" class="bag-grid" aria-labelledby="bag-gear-title"></ul>
-        </section>
-        <section aria-labelledby="bag-tools-title">
-          <h3 id="bag-tools-title">TOOLS</h3>
-          <ul id="bag-tools" class="bag-grid"></ul>
-        </section>
-        <section aria-labelledby="bag-items-title">
-          <h3 id="bag-items-title">BACKPACK <span id="bag-room"></span></h3>
-          <ul id="bag-items" class="bag-grid" aria-labelledby="bag-items-title"></ul>
-        </section>
-      </div>
-      <div class="bag-detail">
-        <p id="bag-what" role="status" aria-live="polite"></p>
-        <div id="bag-actions"></div>
-      </div>
-      <p id="bag-keys">ARROWS or TAB  choose   ·   ENTER  use   ·   X  drop   ·   SHIFT+X  drop all   ·   E or ESC  close</p>
-      <button id="bag-close" type="button">CLOSE</button>
-    </div>
-  </div>
-  <div id="start" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
-    <form id="start-form" class="panel" autocomplete="off">
-      <h1 id="start-title"><small>WELCOME TO</small> NUMINA</h1>
-      <fieldset class="heroes">
-        <legend>CHOOSE YOUR HERO</legend>
-        <label class="hero">
-          <input type="radio" name="hero" value="male" checked />
-          <canvas width="16" height="24" aria-hidden="true"></canvas>
-          <span>MALE</span>
-        </label>
-        <label class="hero">
-          <input type="radio" name="hero" value="female" />
-          <canvas width="16" height="24" aria-hidden="true"></canvas>
-          <span>FEMALE</span>
-        </label>
-      </fieldset>
-      <label class="name-label" for="hero-name">YOUR NAME</label>
-      <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
-      <button type="submit">START</button>
-      <button id="continue" class="continue" type="button" hidden>CONTINUE</button>
-      <p class="feedback">Feedback? <a href="mailto:wivorn.c@gmail.com?subject=Numina%20feedback">wivorn.c@gmail.com</a></p>
-    </form>
-    <p id="dialogue-notice" class="dialogue-notice" role="status" hidden></p>
-  </div>
-  <div id="crash" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="crash-title" aria-describedby="crash-text" hidden>
-    <div class="panel">
-      <h2 id="crash-title">SOMETHING WENT WRONG</h2>
-      <p id="crash-text"></p>
-      <p id="crash-detail"></p>
-      <button id="crash-reload" type="button">RELOAD</button>
-    </div>
-  </div>
+      // Safari can still recognize double taps on positioned elements. The canvas and
+      // these controls already handle pointer events, so they don't need a native tap.
+      document.addEventListener(
+        'touchend',
+        (event) => {
+          const pointerControl = event.target.closest?.(
+            '#game, #act-run, #actions [data-act]:not([data-act="Enterfalse"])',
+          );
+          const touch = event.changedTouches[0];
+          const isMenuTap =
+            menuTap && touch.identifier === menuTap.id && !moved(touch) && event.timeStamp - menuTap.start < 500;
+          menuTap = null;
+          if (!event.cancelable) return;
+          if (pointerControl || isMenuTap) event.preventDefault();
 
-  <script src="js/crash.js"></script>
-  <script src="js/pixel.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/mountain.js"></script>
-  <script src="js/craft.js"></script>
-  <script src="js/dye.js"></script>
-  <script src="js/bag.js"></script>
-  <script src="js/chat.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/orca.js"></script>
-  <script src="js/sea.js"></script>
-  <script src="js/map.js"></script>
-  <script src="js/sky.js"></script>
-  <script src="js/fishing.js"></script>
-  <script src="js/trade.js"></script>
-  <script src="js/chest.js"></script>
-  <script src="js/archery.js"></script>
-  <script src="js/cave.js"></script>
-  <script src="js/ruin.js"></script>
-  <script src="js/tor.js"></script>
-  <script src="js/whirlpool.js"></script>
-  <script src="js/skyisle.js"></script>
-  <script src="js/underwater.js"></script>
-  <script src="js/dunes.js"></script>
-  <script src="js/tinker.js"></script>
-  <script src="js/build.js"></script>
-  <script src="js/ice.js"></script>
-  <script src="js/peak.js"></script>
-  <script src="js/genes.js"></script>
-  <script src="js/dragonfood.js"></script>
-  <script src="js/roost.js"></script>
-  <script src="js/nursery.js"></script>
-  <script src="js/stew.js"></script>
-  <script src="js/seat.js"></script>
-  <script src="js/wear.js"></script>
-  <script src="js/wildlife.js"></script>
-  <script src="js/birds.js"></script>
-  <script src="js/breath.js"></script>
-  <script src="js/pirates.js"></script>
-  <script src="js/season.js"></script>
-  <script src="js/farm.js"></script>
-  <script src="js/journal.js"></script>
-  <script src="js/dragonlog.js"></script>
-  <script src="js/title.js"></script>
-  <script src="js/main.js"></script>
-  <script type="module" src="js/analytics.js"></script>
-  <script src="js/save.js"></script>
-  <script>
-    // index.html?editor opens the level editor over the game, sharing all of its code.
-    if (new URLSearchParams(location.search).has('editor')) {
-      document.documentElement.classList.add('editor');
-      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }));
-      for (const src of ['js/level.js', 'js/editor.js']) document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
-    }
-    // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
-    if (new URLSearchParams(location.search).has('dev')) {
-      document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
-    }
-    // index.html?gallery shows every sprite the game has built, over the game
-    if (new URLSearchParams(location.search).has('gallery')) {
-      document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
-    }
-  </script>
-  <script>
-    // Prevent mobile browsers from interpreting game touches as page zoom gestures.
-    let menuTap = null;
-    const moved = (touch) => Math.hypot(touch.clientX - menuTap.x, touch.clientY - menuTap.y) > 10;
-
-    document.addEventListener('touchstart', (event) => {
-      menuTap = null;
-      if (event.touches.length > 1) {
-        event.preventDefault();
-        return;
-      }
-      const target = event.target;
-      if (target.closest?.('.overlay, #pile, #pack-tray') && !target.closest('input:not([type="radio"]), textarea')) {
-        const touch = event.changedTouches[0];
-        menuTap = { id: touch.identifier, x: touch.clientX, y: touch.clientY, start: event.timeStamp };
-      }
-    }, { passive: false });
-    document.addEventListener('touchmove', (event) => {
-      if (event.touches.length > 1) event.preventDefault();
-      if (menuTap && moved(event.touches[0])) menuTap = null;
-    }, { passive: false });
-    document.addEventListener('touchcancel', () => { menuTap = null; });
-    // Safari can still recognize double taps on positioned elements. The canvas and
-    // these controls already handle pointer events, so they don't need a native tap.
-    document.addEventListener('touchend', (event) => {
-      const pointerControl = event.target.closest?.('#game, #act-run, #actions [data-act]:not([data-act="Enterfalse"])');
-      const touch = event.changedTouches[0];
-      const isMenuTap = menuTap && touch.identifier === menuTap.id
-        && !moved(touch) && event.timeStamp - menuTap.start < 500;
-      menuTap = null;
-      if (!event.cancelable) return;
-      if (pointerControl || isMenuTap) event.preventDefault();
-
-      // A canceled tap cannot produce a native click. Forward deliberate menu taps
-      // to their original controls, including buttons rendered after the menu opens.
-      if (isMenuTap) {
-        const target = event.target;
-        const control = target.closest('button, label, a[href], input[type="radio"]');
-        if (control) control.click();
-        else if (target.id === 'bag') target.click(); // The equipment backdrop closes on click.
-      }
-    }, { passive: false });
-    document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
-    document.addEventListener('gesturechange', (event) => event.preventDefault(), { passive: false });
-    document.addEventListener('gestureend', (event) => event.preventDefault(), { passive: false });
-  </script>
-</body>
+          // A canceled tap cannot produce a native click. Forward deliberate menu taps
+          // to their original controls, including buttons rendered after the menu opens.
+          if (isMenuTap) {
+            const target = event.target;
+            const control = target.closest('button, label, a[href], input[type="radio"]');
+            if (control) control.click();
+            else if (target.id === 'bag') target.click(); // The equipment backdrop closes on click.
+          }
+        },
+        { passive: false },
+      );
+      document.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+      document.addEventListener('gesturechange', (event) => event.preventDefault(), { passive: false });
+      document.addEventListener('gestureend', (event) => event.preventDefault(), { passive: false });
+    </script>
+  </body>
 </html>

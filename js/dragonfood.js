@@ -3,7 +3,19 @@
 // hates it spits it straight back out. Its mood (0-100) rises with pats, meals, games of fetch and flying, and sinks
 // while it's left on its own, goes hungry or sits out in the rain.
 
-const DRAGON_FRUIT = ['apple', 'pear', 'banana', 'pineapple', 'cherries', 'plum', 'peach', 'orange', 'lemon', 'berries', 'coconut'];
+const DRAGON_FRUIT = [
+  'apple',
+  'pear',
+  'banana',
+  'pineapple',
+  'cherries',
+  'plum',
+  'peach',
+  'orange',
+  'lemon',
+  'berries',
+  'coconut',
+];
 const DRAGON_FOODS = { fish: [...FISH_IDS, 'grilledFish'], meat: ['meat', 'roast'], fruit: DRAGON_FRUIT };
 const FOOD_KIND = Object.fromEntries(Object.entries(DRAGON_FOODS).flatMap(([k, ids]) => ids.map((id) => [id, k])));
 const dragonEats = (id) => !!FOOD_KIND[id];
@@ -20,7 +32,13 @@ const KIND_TASTES = {
   cloudDragon: { favorite: 'berries', dislike: 'meat' },
 };
 // Foods a bred kind can take to or against: nothing too rare to find.
-const TASTE_POOL = [...FISH_IDS.filter((id) => FISH[id].rarity === 'common' || FISH[id].rarity === 'uncommon'), 'grilledFish', 'meat', 'roast', ...DRAGON_FRUIT];
+const TASTE_POOL = [
+  ...FISH_IDS.filter((id) => FISH[id].rarity === 'common' || FISH[id].rarity === 'uncommon'),
+  'grilledFish',
+  'meat',
+  'roast',
+  ...DRAGON_FRUIT,
+];
 
 // Half the time a parent's favourite, now and then a parent's dislike too; otherwise anything at all.
 function bredTastes(id1, id2, r) {
@@ -60,7 +78,9 @@ const moodOf = (d) => d.mood ?? MOOD_START;
 const moodBand = (d) => (moodOf(d) >= MOOD_HAPPY ? 'happy' : moodOf(d) >= MOOD_SAD ? 'okay' : 'sad');
 const MOOD_WORDS = { happy: 'Happy', okay: 'Content', sad: 'Glum' };
 const dragonHungry = (d) => gameDays() - (d.fedAt ?? gameDays()) > 1;
-const cheer = (d, n) => { d.mood = Math.max(0, Math.min(100, moodOf(d) + n)); };
+const cheer = (d, n) => {
+  d.mood = Math.max(0, Math.min(100, moodOf(d) + n));
+};
 
 // How far mood moves in a game day: up with the player or a roost-mate, or in the hermit's care; down left alone,
 // and further down hungry or out in the rain.
@@ -68,7 +88,8 @@ const MOOD_DRIFT = { company: 20, alone: -12, roost: 15, nursery: 15, hungry: -3
 // Riding lifts it this much a minute.
 const RIDE_CHEER = 3;
 
-const wetOut = (d) => (weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5 && d.roost == null && !d.nursery;
+const wetOut = (d) =>
+  (weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5 && d.roost == null && !d.nursery;
 
 function updateMood(d, dt) {
   const now = gameDays();
@@ -77,8 +98,14 @@ function updateMood(d, dt) {
   d.fedAt ??= now;
   if (flight && flight.dragon === d) cheer(d, (RIDE_CHEER * dt) / 60);
   if (!days) return;
-  let rate = d === follower ? MOOD_DRIFT.company : d.roost != null && roosting().length > 1 ? MOOD_DRIFT.roost
-    : d.nursery ? MOOD_DRIFT.nursery : MOOD_DRIFT.alone;
+  let rate =
+    d === follower
+      ? MOOD_DRIFT.company
+      : d.roost != null && roosting().length > 1
+        ? MOOD_DRIFT.roost
+        : d.nursery
+          ? MOOD_DRIFT.nursery
+          : MOOD_DRIFT.alone;
   if (dragonHungry(d) && !d.nursery) rate += MOOD_DRIFT.hungry;
   if (wetOut(d)) rate += MOOD_DRIFT.wet;
   cheer(d, rate * days);
@@ -123,7 +150,16 @@ function feedDragon(d, id, saw = true) {
   Object.assign(d, { emote: taste === 'love' ? 'heart' : 'smile', emoteT: 1.8 });
   if (taste === 'love') {
     for (let i = 0; i < 6; i++) {
-      particles.push({ type: 'sparkle', layer: 'sky', x: d.x + (Math.random() - 0.5) * 24, y: d.y - 14 - Math.random() * 20, vx: 0, vy: -14, life: 0, max: 0.6 + Math.random() * 0.4 });
+      particles.push({
+        type: 'sparkle',
+        layer: 'sky',
+        x: d.x + (Math.random() - 0.5) * 24,
+        y: d.y - 14 - Math.random() * 20,
+        vx: 0,
+        vy: -14,
+        life: 0,
+        max: 0.6 + Math.random() * 0.4,
+      });
     }
     if (saw && !d.favKnown) {
       d.favKnown = true;
@@ -198,7 +234,14 @@ function feedByHand(d) {
   renderInventory();
   faceToward(player, d.x - player.x, d.y - player.y);
   if (!feedDragon(d, id)) {
-    spawnDrop(id, Math.round((d.x + player.x) / 2), Math.round((d.y + player.y) / 2) + 2, (player.x - d.x) * 0.8, 8, 60);
+    spawnDrop(
+      id,
+      Math.round((d.x + player.x) / 2),
+      Math.round((d.y + player.y) / 2) + 2,
+      (player.x - d.x) * 0.8,
+      8,
+      60,
+    );
     drops[drops.length - 1].left = true;
     return;
   }

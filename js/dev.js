@@ -35,7 +35,8 @@ const DEV_SCENARIOS = {
 // A building's front door by its room's name (dev.tp('home')), inside it with room: (dev.tp('room:home')), the map's
 // places by id (dev.tp('falls')), or a tile (dev.tp(80, 60)).
 function devTeleport(place, y) {
-  if (sail || flight || deep.on || hop || player.seat) throw new Error('dev.tp works on foot only: land, get off the ship or stand up first');
+  if (sail || flight || deep.on || hop || player.seat)
+    throw new Error('dev.tp works on foot only: land, get off the ship or stand up first');
   if (indoors === ROOMS.home) endMomSession();
   if (typeof place === 'number') {
     indoors = null;
@@ -51,7 +52,10 @@ function devTeleport(place, y) {
     Object.assign(player, outsideDoor(ROOMS[place]), { dir: 'down' });
   } else {
     const p = POIS.find((q) => q.id === place);
-    if (!p) throw new Error(`No place "${place}". Places: ${POIS.map((q) => q.id).join(', ')}, or room:<${Object.keys(ROOMS).join('|')}>, or tile x, y`);
+    if (!p)
+      throw new Error(
+        `No place "${place}". Places: ${POIS.map((q) => q.id).join(', ')}, or room:<${Object.keys(ROOMS).join('|')}>, or tile x, y`,
+      );
     indoors = null;
     Object.assign(player, standSpotNear(player, p.x * TILE, p.y * TILE));
   }
@@ -66,7 +70,7 @@ const dev = {
   help() {
     console.table({
       'dev.give(id, n)': 'put n of an item in the backpack (dev.give() lists the ids)',
-      'dev.tp(place)': 'go to a place on the map, a room (\'room:home\') or a tile (x, y)',
+      'dev.tp(place)': "go to a place on the map, a room ('room:home') or a tile (x, y)",
       'dev.time(hour)': 'set the time of day, 0 to 24',
       'dev.nextDay()': 'skip to tomorrow morning, as after a night in bed',
       'dev.flag(name, value)': 'set a story flag or counter in stats (dev.flag() lists them)',
@@ -79,7 +83,14 @@ const dev = {
 
   give(id, n = 1) {
     if (!id) return Object.keys(ITEMS).sort();
-    if (!ITEMS[id]) throw new Error(`No item "${id}". Close: ${Object.keys(ITEMS).filter((k) => k.toLowerCase().includes(String(id).toLowerCase().slice(0, 3))).join(', ') || 'none'}`);
+    if (!ITEMS[id])
+      throw new Error(
+        `No item "${id}". Close: ${
+          Object.keys(ITEMS)
+            .filter((k) => k.toLowerCase().includes(String(id).toLowerCase().slice(0, 3)))
+            .join(', ') || 'none'
+        }`,
+      );
     give(id, n);
     return `${ITEMS[id].name} ×${bag[id] || 0}`;
   },
@@ -117,7 +128,8 @@ const dev = {
 
   // A new game, past the start screen, at a story point.
   start(point = 'newGame') {
-    if (!DEV_SCENARIOS[point]) throw new Error(`No story point "${point}". Points: ${Object.keys(DEV_SCENARIOS).join(', ')}`);
+    if (!DEV_SCENARIOS[point])
+      throw new Error(`No story point "${point}". Points: ${Object.keys(DEV_SCENARIOS).join(', ')}`);
     if (started) {
       // the start screen is gone, so a new game means a fresh page
       clearSave();
@@ -139,7 +151,9 @@ const dev = {
 
   state() {
     return {
-      day: dayCount, time: timeOfDay(), place: indoors ? `room:${roomId()}` : 'outdoors',
+      day: dayCount,
+      time: timeOfDay(),
+      place: indoors ? `room:${roomId()}` : 'outdoors',
       tile: [Math.floor(player.x / TILE), Math.floor(player.y / TILE)],
       carrying: Object.fromEntries(Object.entries(bag).filter(([, n]) => n > 0)),
       dragons: dragons.map((d) => d.name),
@@ -165,8 +179,16 @@ const devPointReaches = () => [
 let devOverlayOn = false;
 const devStats = Object.assign(document.createElement('div'), { id: 'dev-stats', hidden: true });
 Object.assign(devStats.style, {
-  position: 'fixed', left: '8px', top: '8px', zIndex: 50, padding: '6px 8px', background: 'rgba(0,0,0,0.7)',
-  color: '#7cf05a', font: '10px/1.5 monospace', whiteSpace: 'pre', pointerEvents: 'none',
+  position: 'fixed',
+  left: '8px',
+  top: '8px',
+  zIndex: 50,
+  padding: '6px 8px',
+  background: 'rgba(0,0,0,0.7)',
+  color: '#7cf05a',
+  font: '10px/1.5 monospace',
+  whiteSpace: 'pre',
+  pointerEvents: 'none',
 });
 document.body.append(devStats);
 const devFrames = { last: 0, times: [], shownAt: 0 };
@@ -179,13 +201,27 @@ window.devDraw = (cx, cy) => {
   if (devFrames.times.length > 60) devFrames.times.shift();
   if (!devOverlayOn || worldScale() !== 1) return;
 
-  const onScreen = (o) => o.col && !o.col.off && !o.hidden && (!indoors || inRoom(indoors, o)) && o.x > cx - 60 && o.x < cx + viewW + 60 && o.y > cy - 60 && o.y < cy + viewH + 60;
+  const onScreen = (o) =>
+    o.col &&
+    !o.col.off &&
+    !o.hidden &&
+    (!indoors || inRoom(indoors, o)) &&
+    o.x > cx - 60 &&
+    o.x < cx + viewW + 60 &&
+    o.y > cy - 60 &&
+    o.y < cy + viewH + 60;
   const shown = objects.filter(onScreen);
   ctx.save();
   ctx.lineWidth = 1;
   // collision boxes
   ctx.strokeStyle = 'rgba(255, 70, 70, 0.9)';
-  for (const o of shown) ctx.strokeRect(Math.round(o.col.x0 - cx) + 0.5, Math.round(o.col.y0 - cy) + 0.5, o.col.x1 - o.col.x0, o.col.y1 - o.col.y0);
+  for (const o of shown)
+    ctx.strokeRect(
+      Math.round(o.col.x0 - cx) + 0.5,
+      Math.round(o.col.y0 - cy) + 0.5,
+      o.col.x1 - o.col.x0,
+      o.col.y1 - o.col.y0,
+    );
   // reaches: green where the player is in reach now
   for (const [, is, reach] of DEV_BOX_REACHES) {
     const r = reach();
@@ -193,12 +229,19 @@ window.devDraw = (cx, cy) => {
       if (!is(o)) continue;
       ctx.strokeStyle = boxDist(o.col) < r ? 'rgba(124, 240, 90, 0.95)' : 'rgba(90, 200, 255, 0.7)';
       ctx.beginPath();
-      ctx.roundRect(Math.round(o.col.x0 - r - cx) + 0.5, Math.round(o.col.y0 - r - cy) + 0.5, o.col.x1 - o.col.x0 + 2 * r, o.col.y1 - o.col.y0 + 2 * r, r);
+      ctx.roundRect(
+        Math.round(o.col.x0 - r - cx) + 0.5,
+        Math.round(o.col.y0 - r - cy) + 0.5,
+        o.col.x1 - o.col.x0 + 2 * r,
+        o.col.y1 - o.col.y0 + 2 * r,
+        r,
+      );
       ctx.stroke();
     }
   }
   for (const [x, y, r] of devPointReaches()) {
-    ctx.strokeStyle = Math.hypot(player.x - x, player.y - y) < r ? 'rgba(124, 240, 90, 0.95)' : 'rgba(90, 200, 255, 0.7)';
+    ctx.strokeStyle =
+      Math.hypot(player.x - x, player.y - y) < r ? 'rgba(124, 240, 90, 0.95)' : 'rgba(90, 200, 255, 0.7)';
     ctx.beginPath();
     ctx.arc(Math.round(x - cx) + 0.5, Math.round(y - cy) + 0.5, r, 0, Math.PI * 2);
     ctx.stroke();

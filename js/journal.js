@@ -8,197 +8,446 @@ const eggPast = (stage) => STAGES.indexOf(eggStage) >= STAGES.indexOf(stage);
 // `text` may be a function, for steps that count something.
 const QUESTS = [
   {
-    id: 'backpack', title: 'Off You Go', start: () => stats.momBag > 0 || has('backpack'),
+    id: 'backpack',
+    title: 'Off You Go',
+    start: () => stats.momBag > 0 || has('backpack'),
     steps: [{ id: 'backpack', text: 'Pick up your backpack at home', done: () => has('backpack') }],
   },
   {
-    id: 'axe', title: 'Every Viking Needs an Axe', start: () => stats.momAxe > 0 || has('axe'),
+    id: 'axe',
+    title: 'Every Viking Needs an Axe',
+    start: () => stats.momAxe > 0 || has('axe'),
     steps: [{ id: 'axe', text: 'Visit the smith at the forge', done: () => has('axe') }],
   },
   {
-    id: 'map', title: 'The Old Sea Map', start: () => npcBy('chief').tipTold > 0 || hasMap(),
+    id: 'map',
+    title: 'The Old Sea Map',
+    start: () => npcBy('chief').tipTold > 0 || hasMap(),
     steps: [{ id: 'map', text: 'Take the map from the wall of the great hall', done: hasMap }],
   },
   {
-    id: 'sheep', title: 'Runaway Sheep', start: () => flockAsked || flockDone,
-    steps: [{ id: 'sheep', text: () => `Herd the sheep back into the pen (${sheep.filter(inPen).length}/${sheep.length})`, done: () => flockDone }],
+    id: 'sheep',
+    title: 'Runaway Sheep',
+    start: () => flockAsked || flockDone,
+    steps: [
+      {
+        id: 'sheep',
+        text: () => `Herd the sheep back into the pen (${sheep.filter(inPen).length}/${sheep.length})`,
+        done: () => flockDone,
+      },
+    ],
   },
   {
-    id: 'dog', title: 'Where\'s Fred?', start: () => dog.asked || dog.state !== 'lost',
+    id: 'dog',
+    title: "Where's Fred?",
+    start: () => dog.asked || dog.state !== 'lost',
     steps: [
       { id: 'dogFound', text: 'Find Fred in the forest past the west gate', done: () => dog.state !== 'lost' },
       { id: 'dogHome', text: 'Carry him home to the girl in the village', done: () => dog.state === 'home' },
     ],
   },
   {
-    id: 'iron', title: 'Iron from the Fire Mountain', start: () => dog.state === 'home' || has('iron') || has('pickaxe'),
+    id: 'iron',
+    title: 'Iron from the Fire Mountain',
+    start: () => dog.state === 'home' || has('iron') || has('pickaxe'),
     steps: [
       { id: 'pickaxe', text: 'Ask the smith for a pickaxe (2 wood, 1 iron)', done: () => has('pickaxe') },
-      { id: 'ironJacket', text: 'Ask the seamstress for a fireproof jacket (2 fire eels, 2 wool). The volcano is too hot without one', done: () => has('fireJacket') || stats.ore > 0 },
+      {
+        id: 'ironJacket',
+        text: 'Ask the seamstress for a fireproof jacket (2 fire eels, 2 wool). The volcano is too hot without one',
+        done: () => has('fireJacket') || stats.ore > 0,
+      },
       { id: 'ore', text: 'Mine iron ore on the volcano isle', done: () => stats.ore > 0 },
     ],
   },
   {
-    id: 'bow', title: 'A Bow of Your Own', start: () => npcBy('archer').tipTold > 0 || npcBy('weaver').tipTold > 0 || haveOf('string') > 0 || has('bow'),
+    id: 'bow',
+    title: 'A Bow of Your Own',
+    start: () => npcBy('archer').tipTold > 0 || npcBy('weaver').tipTold > 0 || haveOf('string') > 0 || has('bow'),
     steps: [
-      { id: 'string', text: 'Bring wool to the weaver to spin into string, in any colour you like', done: () => haveOf('string') > 0 || has('bow') },
+      {
+        id: 'string',
+        text: 'Bring wool to the weaver to spin into string, in any colour you like',
+        done: () => haveOf('string') > 0 || has('bow'),
+      },
       { id: 'bow', text: 'Ask the smith for a bow (1 wood, 1 string)', done: () => has('bow') },
     ],
   },
   {
-    id: 'egg', title: 'The Dragon Egg', start: () => eggPast('carried') || POIS.find((p) => p.id === 'ruin').learned,
+    id: 'egg',
+    title: 'The Dragon Egg',
+    start: () => eggPast('carried') || POIS.find((p) => p.id === 'ruin').learned,
     steps: [
-      { id: 'reach', text: 'Find a way through the reefs to the ancient ruin', done: () => eggPast('carried') || stats.ruinLanded > 0 },
-      { id: 'stones', text: () => `At night, touch all nine rune stones in order. The walls show the start; the sailor's note in a skerry chest has the rest${ruinEgg && ruin.step && !ruin.solved ? ` (${ruin.step}/${RUIN_ORDER.length})` : ''}`, done: () => eggPast('carried') || ruin.solved },
+      {
+        id: 'reach',
+        text: 'Find a way through the reefs to the ancient ruin',
+        done: () => eggPast('carried') || stats.ruinLanded > 0,
+      },
+      {
+        id: 'stones',
+        text: () =>
+          `At night, touch all nine rune stones in order. The walls show the start; the sailor's note in a skerry chest has the rest${ruinEgg && ruin.step && !ruin.solved ? ` (${ruin.step}/${RUIN_ORDER.length})` : ''}`,
+        done: () => eggPast('carried') || ruin.solved,
+      },
       { id: 'egg', text: 'Take the dragon egg', done: () => eggPast('carried') },
-      { id: 'eggChief', text: 'Show the egg to the chief', done: () => stats.chiefEgg || stats.hermitEgg || eggPast('warming') },
-      { id: 'eggHermit', text: 'Take the egg to the old hermit on the north-east isle', done: () => stats.hermitEgg || eggPast('warming') },
-      { id: 'eggJacket', text: 'Get a fireproof jacket from the seamstress (2 fire eels, 2 wool) and put it on', done: () => outfit === 'fireJacket' || eggPast('warming') },
-      { id: 'hatch', text: 'Climb up through the cave at the foot of the fire mountain and throw the egg into the lava pool at the top, or drop it into the crater from dragonback', done: () => eggPast('hatched') },
-      { id: 'grow', text: 'Feed your dragon fish till it\'s grown: fish from the longship, or put a fish down and tell it to eat', done: () => eggPast('grown') },
+      {
+        id: 'eggChief',
+        text: 'Show the egg to the chief',
+        done: () => stats.chiefEgg || stats.hermitEgg || eggPast('warming'),
+      },
+      {
+        id: 'eggHermit',
+        text: 'Take the egg to the old hermit on the north-east isle',
+        done: () => stats.hermitEgg || eggPast('warming'),
+      },
+      {
+        id: 'eggJacket',
+        text: 'Get a fireproof jacket from the seamstress (2 fire eels, 2 wool) and put it on',
+        done: () => outfit === 'fireJacket' || eggPast('warming'),
+      },
+      {
+        id: 'hatch',
+        text: 'Climb up through the cave at the foot of the fire mountain and throw the egg into the lava pool at the top, or drop it into the crater from dragonback',
+        done: () => eggPast('hatched'),
+      },
+      {
+        id: 'grow',
+        text: "Feed your dragon fish till it's grown: fish from the longship, or put a fish down and tell it to eat",
+        done: () => eggPast('grown'),
+      },
     ],
   },
   {
-    id: 'saddle', title: 'Saddle Up', start: () => eggPast('grown'),
+    id: 'saddle',
+    title: 'Saddle Up',
+    start: () => eggPast('grown'),
     steps: [
-      { id: 'made', text: 'Bring the tanner 3 hides and ask for a saddle', done: () => has('saddle') || dragons.some((d) => d.saddled) },
-      { id: 'on', text: 'Stand by your grown dragon and press SPACE to strap the saddle on', done: () => dragons.some((d) => d.saddled) },
+      {
+        id: 'made',
+        text: 'Bring the tanner 3 hides and ask for a saddle',
+        done: () => has('saddle') || dragons.some((d) => d.saddled),
+      },
+      {
+        id: 'on',
+        text: 'Stand by your grown dragon and press SPACE to strap the saddle on',
+        done: () => dragons.some((d) => d.saddled),
+      },
       { id: 'fly', text: 'Climb on with SPACE and take to the skies', done: () => stats.flown > 0 },
     ],
   },
   {
-    id: 'roost', title: 'A Roost for Dragons', start: () => roost.asked,
+    id: 'roost',
+    title: 'A Roost for Dragons',
+    start: () => roost.asked,
     steps: [
-      { id: 'clear', text: () => `Fell the pines between the hermit's stakes (${siteTrees.length - treesLeft()}/${siteTrees.length})`, done: () => roost.built || !treesLeft() },
+      {
+        id: 'clear',
+        text: () =>
+          `Fell the pines between the hermit's stakes (${siteTrees.length - treesLeft()}/${siteTrees.length})`,
+        done: () => roost.built || !treesLeft(),
+      },
       { id: 'build', text: `Bring ${ROOST_WOOD} wood and build the roost between the stakes`, done: () => roost.built },
-      { id: 'leave', text: 'Bring two grown dragons and tell them to stay at the roost', done: () => roost.bred.length > 0 || roosting().length >= 2 },
-      { id: 'laid', text: `Wait ${ROOST_DAYS} days for an egg to turn up in the nest`, done: () => roost.bred.length > 0 },
-      { id: 'newKind', text: 'Hatch it in the volcano: a kind of dragon never seen before', done: () => dragons.some((d) => d.species.startsWith('bred')) },
+      {
+        id: 'leave',
+        text: 'Bring two grown dragons and tell them to stay at the roost',
+        done: () => roost.bred.length > 0 || roosting().length >= 2,
+      },
+      {
+        id: 'laid',
+        text: `Wait ${ROOST_DAYS} days for an egg to turn up in the nest`,
+        done: () => roost.bred.length > 0,
+      },
+      {
+        id: 'newKind',
+        text: 'Hatch it in the volcano: a kind of dragon never seen before',
+        done: () => dragons.some((d) => d.species.startsWith('bred')),
+      },
     ],
   },
   {
-    id: 'nursery', title: 'A Nursery for Hatchlings', start: () => nursery.asked,
+    id: 'nursery',
+    title: 'A Nursery for Hatchlings',
+    start: () => nursery.asked,
     steps: [
-      { id: 'nurseryClear', text: () => `Fell the trees between the stakes west of the hermit's hut (${nurseryTrees.length - nurseryTreesLeft()}/${nurseryTrees.length})`, done: () => nursery.built || !nurseryTreesLeft() },
-      { id: 'nurseryBuild', text: `Bring ${NURSERY_WOOD} wood and build the nursery between the stakes`, done: () => nursery.built },
-      { id: 'nurseryLeave', text: 'Bring a baby dragon and tell it to stay at the nursery', done: () => nursery.raised > 0 || dragons.some((d) => d.nursery) },
-      { id: 'nurseryRaised', text: `Let it grow up there, a size every ${NURSERY_DAYS} days`, done: () => nursery.raised > 0 },
+      {
+        id: 'nurseryClear',
+        text: () =>
+          `Fell the trees between the stakes west of the hermit's hut (${nurseryTrees.length - nurseryTreesLeft()}/${nurseryTrees.length})`,
+        done: () => nursery.built || !nurseryTreesLeft(),
+      },
+      {
+        id: 'nurseryBuild',
+        text: `Bring ${NURSERY_WOOD} wood and build the nursery between the stakes`,
+        done: () => nursery.built,
+      },
+      {
+        id: 'nurseryLeave',
+        text: 'Bring a baby dragon and tell it to stay at the nursery',
+        done: () => nursery.raised > 0 || dragons.some((d) => d.nursery),
+      },
+      {
+        id: 'nurseryRaised',
+        text: `Let it grow up there, a size every ${NURSERY_DAYS} days`,
+        done: () => nursery.raised > 0,
+      },
     ],
   },
   {
-    id: 'cook', title: 'A Hot Meal', start: () => npcBy('baker').tipTold > 0 || stats.cooked > 0,
+    id: 'cook',
+    title: 'A Hot Meal',
+    start: () => npcBy('baker').tipTold > 0 || stats.cooked > 0,
     steps: [
       { id: 'cooked', text: 'Grill a fish or bake an apple over a fire', done: () => stats.cooked > 0 },
-      { id: 'ate', text: 'Eat it while it\'s hot', done: () => stats.ate > 0 },
+      { id: 'ate', text: "Eat it while it's hot", done: () => stats.ate > 0 },
     ],
   },
   {
-    id: 'hunt', title: 'The Hunt', start: () => has('bow') || stats.hunted > 0,
+    id: 'hunt',
+    title: 'The Hunt',
+    start: () => has('bow') || stats.hunted > 0,
     steps: [
-      { id: 'hunted', text: 'Hunt a rabbit, deer or boar for meat. Deer graze in the western forest', done: () => stats.hunted > 0 },
+      {
+        id: 'hunted',
+        text: 'Hunt a rabbit, deer or boar for meat. Deer graze in the western forest',
+        done: () => stats.hunted > 0,
+      },
       { id: 'roasted', text: 'Roast the meat over a fire', done: () => stats.roasted > 0 },
-      { id: 'boar', text: 'Bring down a wild boar. Raise a shield as it charges and it bounces off!', done: () => stats.boar > 0 },
+      {
+        id: 'boar',
+        text: 'Bring down a wild boar. Raise a shield as it charges and it bounces off!',
+        done: () => stats.boar > 0,
+      },
     ],
   },
   {
-    id: 'fishlog', title: 'Fill the Fish Log', start: () => has('fishLog'),
-    steps: [{ id: 'fishlog', text: () => `Catch every kind of fish (${kindsCaught()}/${FISH_IDS.length}). Press L to read the log`, done: () => kindsCaught() >= FISH_IDS.length }],
-  },
-  {
-    id: 'veil', title: 'The Invisible Cloak', start: () => stats.ruinLanded > 0 || !!fishLog.caught.veilfish || has('veilCloak'),
+    id: 'fishlog',
+    title: 'Fill the Fish Log',
+    start: () => has('fishLog'),
     steps: [
-      { id: 'veilfish', text: 'Catch a veilfish in the water inside the ancient ruin\'s reefs. It\'s rare: try a glow lure', done: () => !!fishLog.caught.veilfish || has('veilCloak') },
-      { id: 'veilSewn', text: 'Ask the seamstress for an invisible cloak (1 veilfish, 2 wool, 1 string)', done: () => has('veilCloak') },
-      { id: 'veilWorn', text: 'Put on the cloak (I) and walk right up to a deer without it running off', done: () => outfit === 'veilCloak' },
+      {
+        id: 'fishlog',
+        text: () => `Catch every kind of fish (${kindsCaught()}/${FISH_IDS.length}). Press L to read the log`,
+        done: () => kindsCaught() >= FISH_IDS.length,
+      },
     ],
   },
   {
-    id: 'trade', title: 'The Merchant in the Bay', start: () => stats.ottarSeen > 0 || stats.sold > 0,
+    id: 'veil',
+    title: 'The Invisible Cloak',
+    start: () => stats.ruinLanded > 0 || !!fishLog.caught.veilfish || has('veilCloak'),
+    steps: [
+      {
+        id: 'veilfish',
+        text: "Catch a veilfish in the water inside the ancient ruin's reefs. It's rare: try a glow lure",
+        done: () => !!fishLog.caught.veilfish || has('veilCloak'),
+      },
+      {
+        id: 'veilSewn',
+        text: 'Ask the seamstress for an invisible cloak (1 veilfish, 2 wool, 1 string)',
+        done: () => has('veilCloak'),
+      },
+      {
+        id: 'veilWorn',
+        text: 'Put on the cloak (I) and walk right up to a deer without it running off',
+        done: () => outfit === 'veilCloak',
+      },
+    ],
+  },
+  {
+    id: 'trade',
+    title: 'The Merchant in the Bay',
+    start: () => stats.ottarSeen > 0 || stats.sold > 0,
     steps: [
       { id: 'sold', text: () => 'Sell something to Ottar, on the beach by his ship', done: () => stats.sold > 0 },
       { id: 'bought', text: 'Buy something with your coins', done: () => stats.bought > 0 },
     ],
   },
   {
-    id: 'fletch', title: 'Feathers and Fletching', start: () => archery.intro || has('feather'),
+    id: 'fletch',
+    title: 'Feathers and Fletching',
+    start: () => archery.intro || has('feather'),
     steps: [
-      { id: 'feather', text: 'Chase a hen in the farmyard until she drops a feather', done: () => has('feather') || stats.fletched > 0 },
+      {
+        id: 'feather',
+        text: 'Chase a hen in the farmyard until she drops a feather',
+        done: () => has('feather') || stats.fletched > 0,
+      },
       { id: 'fletch', text: 'Ask the archer for arrows (1 wood, 1 stone, 1 feather)', done: () => stats.fletched > 0 },
     ],
   },
   {
-    id: 'archery', title: 'The Archer\'s Challenges', start: () => archery.active || archery.stage > 0,
+    id: 'archery',
+    title: "The Archer's Challenges",
+    start: () => archery.active || archery.stage > 0,
     steps: CHALLENGES.map((c, i) => ({
-      id: `archery${i}`, text: () => `${c.title}${archery.active && archery.stage === i && c.progress ? c.progress() : ''}`, done: () => archery.stage > i,
+      id: `archery${i}`,
+      text: () => `${c.title}${archery.active && archery.stage === i && c.progress ? c.progress() : ''}`,
+      done: () => archery.stage > i,
     })),
   },
   {
-    id: 'cave', title: 'The Ice Cave', start: () => POIS.find((p) => p.id === 'cave').learned || stats.caves > 0,
+    id: 'cave',
+    title: 'The Ice Cave',
+    start: () => POIS.find((p) => p.id === 'cave').learned || stats.caves > 0,
     steps: [
-      { id: 'coat', text: 'Get a thick fur coat from the seamstress (4 hides, 2 wool). The frozen isle is too cold without one', done: () => has('furCoat') || stats.caves > 0 },
-      { id: 'torch', text: 'Get a torch: the smith makes one from 1 wood and 1 wool. Ready it and press F to light it', done: () => has('torch') || stats.caves > 0 },
-      { id: 'iceMelted', text: 'Melt a way through the ring of ice round the cave mouth', done: () => iceRing.some((o) => o.hidden) || stats.caves > 0 },
+      {
+        id: 'coat',
+        text: 'Get a thick fur coat from the seamstress (4 hides, 2 wool). The frozen isle is too cold without one',
+        done: () => has('furCoat') || stats.caves > 0,
+      },
+      {
+        id: 'torch',
+        text: 'Get a torch: the smith makes one from 1 wood and 1 wool. Ready it and press F to light it',
+        done: () => has('torch') || stats.caves > 0,
+      },
+      {
+        id: 'iceMelted',
+        text: 'Melt a way through the ring of ice round the cave mouth',
+        done: () => iceRing.some((o) => o.hidden) || stats.caves > 0,
+      },
       { id: 'caveFound', text: 'Go inside the ice cave on the frozen isle', done: () => stats.caves > 0 },
-      { id: 'caveEnd', text: 'Find what waits at the far end of the cave', done: () => eggs.find((e) => e.species === 'lightFury').state !== 'wild' },
+      {
+        id: 'caveEnd',
+        text: 'Find what waits at the far end of the cave',
+        done: () => eggs.find((e) => e.species === 'lightFury').state !== 'wild',
+      },
     ],
   },
   {
-    id: 'sphinx', title: 'The Sphinx\'s Riddles', start: () => POIS.find((p) => p.id === 'speck').learned || sphinx.met,
+    id: 'sphinx',
+    title: "The Sphinx's Riddles",
+    start: () => POIS.find((p) => p.id === 'speck').learned || sphinx.met,
     steps: [
       { id: 'sphinxMet', text: 'Find the sphinx on the dune isle, far to the south', done: () => sphinx.met },
-      { id: 'riddles', text: () => `Answer its three riddles. Press ENTER to speak (${sphinx.step}/3)`, done: () => sphinx.solved },
-      { id: 'sandEgg', text: 'Find the dragon egg in the sand cave', done: () => eggs.find((e) => e.species === 'terribleTerror').state !== 'wild' },
+      {
+        id: 'riddles',
+        text: () => `Answer its three riddles. Press ENTER to speak (${sphinx.step}/3)`,
+        done: () => sphinx.solved,
+      },
+      {
+        id: 'sandEgg',
+        text: 'Find the dragon egg in the sand cave',
+        done: () => eggs.find((e) => e.species === 'terribleTerror').state !== 'wild',
+      },
     ],
   },
   {
-    id: 'tinker', title: 'Crafting', start: () => tinker.told || tinker.known.size > 0,
+    id: 'tinker',
+    title: 'Crafting',
+    start: () => tinker.told || tinker.known.size > 0,
     steps: [
-      { id: 'tinkerFirst', text: 'Press C and put things together to discover something new', done: () => tinker.known.size > 0 },
-      { id: 'tinkerAll', text: () => `Discover everything there is to make (${tinker.known.size}/${TINKER.length}). Ask villagers how`, done: () => tinker.known.size >= TINKER.length },
+      {
+        id: 'tinkerFirst',
+        text: 'Press C and put things together to discover something new',
+        done: () => tinker.known.size > 0,
+      },
+      {
+        id: 'tinkerAll',
+        text: () => `Discover everything there is to make (${tinker.known.size}/${TINKER.length}). Ask villagers how`,
+        done: () => tinker.known.size >= TINKER.length,
+      },
     ],
   },
   {
-    id: 'hawk', title: 'Old Bjorn\'s Cache', start: () => POIS.find((p) => p.id === 'hawk').learned || stats.hawkTop > 0,
+    id: 'hawk',
+    title: "Old Bjorn's Cache",
+    start: () => POIS.find((p) => p.id === 'hawk').learned || stats.hawkTop > 0,
     steps: [
       { id: 'hawkTop', text: 'Get up the cliffs of Hawk Rock, out to the west', done: () => stats.hawkTop > 0 },
       { id: 'hawkAcross', text: 'Find a way across the rapids', done: () => stats.hawkAcross > 0 },
-      { id: 'hawkCache', text: 'Get through to the cairn and open Old Bjorn\'s cache', done: () => hawk.opened },
+      { id: 'hawkCache', text: "Get through to the cairn and open Old Bjorn's cache", done: () => hawk.opened },
     ],
   },
   {
-    id: 'tor', title: 'The Storm on the Tor', start: () => POIS.find((p) => p.id === 'tor').learned || stats.torLanded > 0,
+    id: 'tor',
+    title: 'The Storm on the Tor',
+    start: () => POIS.find((p) => p.id === 'tor').learned || stats.torLanded > 0,
     steps: [
-      { id: 'torLanded', text: 'Go ashore on Stormcrown Tor, far out east past the hermit\'s isle', done: () => stats.torLanded > 0 },
-      { id: 'torSeen', text: 'Find what lies on the barrow at the top. It only shows in the rain', done: () => stats.torSeen > 0 },
-      { id: 'torRods', text: () => `Set a lightning rod in each of the six sockets round the barrow (${rodCount()}/6)`, done: () => rodCount() === 6 || torEgg.state === 'hatched' },
+      {
+        id: 'torLanded',
+        text: "Go ashore on Stormcrown Tor, far out east past the hermit's isle",
+        done: () => stats.torLanded > 0,
+      },
+      {
+        id: 'torSeen',
+        text: 'Find what lies on the barrow at the top. It only shows in the rain',
+        done: () => stats.torSeen > 0,
+      },
+      {
+        id: 'torRods',
+        text: () => `Set a lightning rod in each of the six sockets round the barrow (${rodCount()}/6)`,
+        done: () => rodCount() === 6 || torEgg.state === 'hatched',
+      },
       { id: 'torHatched', text: 'Find a way to crack the egg', done: () => torEgg.state === 'hatched' },
     ],
   },
   {
-    id: 'maelstrom', title: 'Down the Maelstrom', start: () => POIS.find((p) => p.id === 'maelstrom').learned || stats.maelstrom > 0,
+    id: 'maelstrom',
+    title: 'Down the Maelstrom',
+    start: () => POIS.find((p) => p.id === 'maelstrom').learned || stats.maelstrom > 0,
     steps: [
-      { id: 'maelstromIn', text: 'Sail into the maelstrom, far out in the south-eastern sea', done: () => stats.maelstrom > 0 },
-      { id: 'grottoEgg', text: 'Ride the currents of the drowned grotto to the dragon egg', done: () => grottoEgg().state !== 'wild' },
+      {
+        id: 'maelstromIn',
+        text: 'Sail into the maelstrom, far out in the south-eastern sea',
+        done: () => stats.maelstrom > 0,
+      },
+      {
+        id: 'grottoEgg',
+        text: 'Ride the currents of the drowned grotto to the dragon egg',
+        done: () => grottoEgg().state !== 'wild',
+      },
       { id: 'jetOut', text: 'Find a way back up to the sea', done: () => stats.jetRides > 0 },
     ],
   },
   {
-    id: 'skyIsle', title: 'Above the Clouds', start: () => POIS.find((p) => p.id === 'skyIsle').learned || stats.skyRises > 0,
+    id: 'skyIsle',
+    title: 'Above the Clouds',
+    start: () => POIS.find((p) => p.id === 'skyIsle').learned || stats.skyRises > 0,
     steps: [
       { id: 'skyRise', text: 'On dragonback, fly up above the clouds (U)', done: () => stats.skyRises > 0 },
-      { id: 'skyIsleFound', text: 'Find the island floating on the clouds, high over the eastern sea', done: () => stats.skyIsle > 0 },
-      { id: 'skyRainbow', text: 'Turn the prisms with dragon breath and bring the sunbeam to the great prism', done: () => stats.rainbow > 0 },
-      { id: 'skyEgg', text: 'Scoop up the egg from the nest the rainbow uncovers', done: () => skyEgg().state !== 'wild' },
+      {
+        id: 'skyIsleFound',
+        text: 'Find the island floating on the clouds, high over the eastern sea',
+        done: () => stats.skyIsle > 0,
+      },
+      {
+        id: 'skyRainbow',
+        text: 'Turn the prisms with dragon breath and bring the sunbeam to the great prism',
+        done: () => stats.rainbow > 0,
+      },
+      {
+        id: 'skyEgg',
+        text: 'Scoop up the egg from the nest the rainbow uncovers',
+        done: () => skyEgg().state !== 'wild',
+      },
     ],
   },
   {
-    id: 'deep', title: 'The World Beneath the Waves', start: () => stats.dives > 0 || stats.orcaFed > 0 || POIS.some((p) => DEEP_SITES[p.id] && p.learned),
+    id: 'deep',
+    title: 'The World Beneath the Waves',
+    start: () => stats.dives > 0 || stats.orcaFed > 0 || POIS.some((p) => DEEP_SITES[p.id] && p.learned),
     steps: [
       { id: 'deepDive', text: 'Swim out from a beach and dive beneath the waves (U)', done: () => stats.dives > 0 },
-      { id: 'deepPearl', text: 'Prise a pearl from a giant clam out on the reef. A diving mask from Ottar lets you dive that deep', done: () => stats.pearls > 0 },
-      { id: 'deepOrca', text: 'Make friends with an orca: toss it a fish while it pokes its head up to look at you', done: () => pal.friend },
-      { id: 'deepWreck', text: 'Find the longship that sank south of the bay, down in the deep water, and open its treasure chest', done: () => seabed().chests.some((c) => c.wreck && c.opened) },
-      { id: 'deepTrench', text: 'Get down into the abyss trench, far out to the south-west, and find what glows at the bottom', done: () => stats.trench > 0 },
+      {
+        id: 'deepPearl',
+        text: 'Prise a pearl from a giant clam out on the reef. A diving mask from Ottar lets you dive that deep',
+        done: () => stats.pearls > 0,
+      },
+      {
+        id: 'deepOrca',
+        text: 'Make friends with an orca: toss it a fish while it pokes its head up to look at you',
+        done: () => pal.friend,
+      },
+      {
+        id: 'deepWreck',
+        text: 'Find the longship that sank south of the bay, down in the deep water, and open its treasure chest',
+        done: () => seabed().chests.some((c) => c.wreck && c.opened),
+      },
+      {
+        id: 'deepTrench',
+        text: 'Get down into the abyss trench, far out to the south-west, and find what glows at the bottom',
+        done: () => stats.trench > 0,
+      },
     ],
   },
 ];
@@ -249,7 +498,10 @@ function nextToast() {
     return;
   }
   toastEl.classList.toggle('setting', t[2]);
-  toastEl.replaceChildren(Object.assign(document.createElement('small'), { textContent: t[0] }), document.createTextNode(touchWords(t[1])));
+  toastEl.replaceChildren(
+    Object.assign(document.createElement('small'), { textContent: t[0] }),
+    document.createTextNode(touchWords(t[1])),
+  );
   toastTimer = setTimeout(nextToast, 3200);
 }
 
@@ -303,17 +555,24 @@ function renderJournal() {
   journalTabOpen.textContent = `ACTIVE (${open.length})`;
   journalTabDone.textContent = `COMPLETED (${done.length})`;
   const showDone = journalTab === 'done';
-  for (const [tab, on] of [[journalTabOpen, !showDone], [journalTabDone, showDone]]) {
+  for (const [tab, on] of [
+    [journalTabOpen, !showDone],
+    [journalTabDone, showDone],
+  ]) {
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
   }
   journalList.setAttribute('aria-labelledby', showDone ? journalTabDone.id : journalTabOpen.id);
   const items = (showDone ? done : open).map((q) => questCard(q, showDone));
   if (!items.length) {
-    items.push(Object.assign(document.createElement('li'), {
-      className: 'quest empty',
-      textContent: showDone ? 'No quests finished yet. Off you go!' : 'Nothing to do right now. Go and explore, or talk to the villagers!',
-    }));
+    items.push(
+      Object.assign(document.createElement('li'), {
+        className: 'quest empty',
+        textContent: showDone
+          ? 'No quests finished yet. Off you go!'
+          : 'Nothing to do right now. Go and explore, or talk to the villagers!',
+      }),
+    );
   }
   journalList.replaceChildren(...items);
 }
@@ -360,4 +619,6 @@ journalEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleJournal(false);
 });
-journalEl.addEventListener('pointerdown', (e) => { if (e.target === journalEl) toggleJournal(false); });
+journalEl.addEventListener('pointerdown', (e) => {
+  if (e.target === journalEl) toggleJournal(false);
+});

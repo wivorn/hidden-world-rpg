@@ -20,7 +20,8 @@ function stewFurniture() {
 const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
 const stewCooking = () => !!stew.step;
 const stewWaiting = () => !!stats.stewOnTable;
-const stewStatus = () => (stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stats.stewDay === dayCount ? 'eaten' : 'none');
+const stewStatus = () =>
+  stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stats.stewDay === dayCount ? 'eaten' : 'none';
 
 // A new game starts with a bowl of stew on the table, and Mom won't let them out of the door until they've taken it.
 // Later bowls they can leave where they are.
@@ -41,7 +42,12 @@ function serveMorningStew() {
 // Starts a pot unless one's on, a bowl's waiting, or she's cooked today already. Returns whether she started.
 function startStew() {
   if (stew.step || stewWaiting() || stats.stewDay === dayCount || !stewFurniture()) return false;
-  Object.assign(stew, { step: 'toHearth', t: 0, beatT: 0, spot: standSpotNear(mom, stewHearth.x + 12, stewHearth.y + 10) });
+  Object.assign(stew, {
+    step: 'toHearth',
+    t: 0,
+    beatT: 0,
+    spot: standSpotNear(mom, stewHearth.x + 12, stewHearth.y + 10),
+  });
   return true;
 }
 
@@ -50,7 +56,15 @@ function updateStew(dt) {
   if (!stewFurniture()) return;
   if (stewWaiting() && indoors === ROOMS.home && Math.random() < dt * 2.5) {
     const b = stewBowlAt();
-    particles.push({ type: 'steam', x: b.x + (Math.random() - 0.5) * 6, y: b.y - 3, vx: (Math.random() - 0.5) * 3, vy: -8 - Math.random() * 4, life: 0, max: 1 });
+    particles.push({
+      type: 'steam',
+      x: b.x + (Math.random() - 0.5) * 6,
+      y: b.y - 3,
+      vx: (Math.random() - 0.5) * 3,
+      vy: -8 - Math.random() * 4,
+      life: 0,
+      max: 1,
+    });
   }
 }
 
@@ -69,11 +83,20 @@ function momChore(n, dt) {
     if ((stew.beatT -= dt) <= 0) {
       stew.beatT = 0.35;
       const p = stewPotAt();
-      particles.push({ type: 'steam', x: p.x + (Math.random() - 0.5) * 8, y: p.y - 4, vx: (Math.random() - 0.5) * 4, vy: -12 - Math.random() * 6, life: 0, max: 1.1 });
+      particles.push({
+        type: 'steam',
+        x: p.x + (Math.random() - 0.5) * 8,
+        y: p.y - 4,
+        vx: (Math.random() - 0.5) * 4,
+        vy: -12 - Math.random() * 6,
+        life: 0,
+        max: 1.1,
+      });
       if (sameSpace(n) && Math.random() < 0.4) Sfx.sizzle(0.6);
       if (Math.random() < 0.12) Object.assign(n, { emote: 'note', emoteT: 1.2 });
     }
-    if (stew.t >= STEW_COOK) Object.assign(stew, { step: 'toTable', spot: standSpotNear(n, stewTable.x - 24, stewTable.y + 8) });
+    if (stew.t >= STEW_COOK)
+      Object.assign(stew, { step: 'toTable', spot: standSpotNear(n, stewTable.x - 24, stewTable.y + 8) });
     return true;
   }
   // toTable, bowl in hand
@@ -84,7 +107,14 @@ function momChore(n, dt) {
   stats.stewDay = dayCount;
   if (sameSpace(n)) {
     Sfx.thunk(0.5);
-    npcSay(n, pickLine('stewServed', ['Stew\'s on the table, {name}. Eat it while it\'s hot.', 'There. Stew. Don\'t tell the baker it\'s better than her bread.', 'Bowl\'s on the table. If the hens ask, it\'s not chicken.']));
+    npcSay(
+      n,
+      pickLine('stewServed', [
+        "Stew's on the table, {name}. Eat it while it's hot.",
+        "There. Stew. Don't tell the baker it's better than her bread.",
+        "Bowl's on the table. If the hens ask, it's not chicken.",
+      ]),
+    );
   }
   return true;
 }
@@ -105,20 +135,35 @@ function takeStew() {
   Sfx.pickup();
   popIcon('stew', b.x, b.y - 6);
   faceToward(player, b.x - player.x, b.y - player.y);
-  if (!stats.stews) toast('MOM\'S STEW', 'The heartiest meal on the island. Eat it from your backpack for a long burst of energy');
+  if (!stats.stews)
+    toast("MOM'S STEW", 'The heartiest meal on the island. Eat it from your backpack for a long burst of energy');
   stats.stews = (stats.stews || 0) + 1;
   const breakfast = stats.breakfastStew;
   stats.breakfastStew = 0;
   setMomLines();
-  if (breakfast && has('backpack') && (has('toolBelt') || homeBelt.hidden)) return npcSay(mom, 'Good. Now off you go, and be back for supper.');
-  npcSay(mom, pickLine('stewTaken', ['Mind, it\'s hot.', 'Take it with you if you must. Bring the bowl back.', 'That\'s the last of the carrots. Blame the hens.']));
+  if (breakfast && has('backpack') && (has('toolBelt') || homeBelt.hidden))
+    return npcSay(mom, 'Good. Now off you go, and be back for supper.');
+  npcSay(
+    mom,
+    pickLine('stewTaken', [
+      "Mind, it's hot.",
+      'Take it with you if you must. Bring the bowl back.',
+      "That's the last of the carrots. Blame the hens.",
+    ]),
+  );
 }
 
 // What she says when asked for food, in her scripted voice: about the stew, or nothing to leave it to her usual lines.
 function stewLine() {
-  if (stewWaiting()) return pickLine('stewWaiting', ['There\'s a bowl on the table with your name on it.', 'Stew. Table. Go on.']);
-  if (stewCooking()) return pickLine('stewCooking', ['It\'s on the fire. Patience, {name}.', 'Stirring as fast as I can, love.']);
-  if (stats.stewDay === dayCount) return pickLine('stewDone', ['One pot a day, love. I\'m your mother, not the baker.', 'You\'ve had your stew. The baker sells bread, I hear.']);
+  if (stewWaiting())
+    return pickLine('stewWaiting', ["There's a bowl on the table with your name on it.", 'Stew. Table. Go on.']);
+  if (stewCooking())
+    return pickLine('stewCooking', ["It's on the fire. Patience, {name}.", 'Stirring as fast as I can, love.']);
+  if (stats.stewDay === dayCount)
+    return pickLine('stewDone', [
+      "One pot a day, love. I'm your mother, not the baker.",
+      "You've had your stew. The baker sells bread, I hear.",
+    ]);
   return null;
 }
 
@@ -131,7 +176,11 @@ function stewItems(cx, cy) {
   }
   if (stew.step === 'toTable') {
     const side = { left: -5, right: 5 }[mom.dir] || 0;
-    items.push({ y: mom.y, sortY: mom.y + (mom.dir === 'up' ? -0.1 : 0.1), draw: () => drawStewBowl(mom.x + side, mom.y - 1, cx, cy) });
+    items.push({
+      y: mom.y,
+      sortY: mom.y + (mom.dir === 'up' ? -0.1 : 0.1),
+      draw: () => drawStewBowl(mom.x + side, mom.y - 1, cx, cy),
+    });
   }
   if (stewWaiting()) {
     const b = stewBowlAt();

@@ -11,8 +11,31 @@ const PIRATE_SEA = 4;
 
 // Ground that only belongs in rooms and caves, or that the game cuts itself (ice-fishing holes).
 const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE]);
-const TERRAINS = Object.entries(T).filter(([, t]) => !INDOOR_TILES.has(t)).map(([id, t]) => ({ id, t }));
-const TERRAIN_NAMES = { WATER: 'Water', GRASS: 'Grass', PATH: 'Cobbles', WOOD: 'Boardwalk', DIRT: 'Dirt', CLIFF: 'Cliff', STAIRS: 'Stairs', FALL: 'Waterfall', HAY: 'Hay', SAND: 'Sand', ROCK: 'Rock', SNOW: 'Snow', MOUNT: 'Mountain', SPRING: 'Hot spring', ASH: 'Ash', LAVA: 'Lava', ICE: 'Ice', FIELD: 'Field', JUNGLE: 'Jungle', MUD: 'Mud' };
+const TERRAINS = Object.entries(T)
+  .filter(([, t]) => !INDOOR_TILES.has(t))
+  .map(([id, t]) => ({ id, t }));
+const TERRAIN_NAMES = {
+  WATER: 'Water',
+  GRASS: 'Grass',
+  PATH: 'Cobbles',
+  WOOD: 'Boardwalk',
+  DIRT: 'Dirt',
+  CLIFF: 'Cliff',
+  STAIRS: 'Stairs',
+  FALL: 'Waterfall',
+  HAY: 'Hay',
+  SAND: 'Sand',
+  ROCK: 'Rock',
+  SNOW: 'Snow',
+  MOUNT: 'Mountain',
+  SPRING: 'Hot spring',
+  ASH: 'Ash',
+  LAVA: 'Lava',
+  ICE: 'Ice',
+  FIELD: 'Field',
+  JUNGLE: 'Jungle',
+  MUD: 'Mud',
+};
 const terrainName = (id) => TERRAIN_NAMES[id] || id[0] + id.slice(1).toLowerCase();
 
 // The kinds the game itself has; ones bred in the editor are kept with the level that has them.
@@ -22,18 +45,59 @@ const stageName = (s) => (s >= GROWN ? 'Grown' : ['Hatchling', 'Youngling', 'Juv
 
 // Where each thing grows best when the default level is laid out, for the ones the game itself never plants.
 const LEVEL_SOIL = {
-  vineTree: [T.JUNGLE, T.GRASS], fallenLog: [T.GRASS, T.DIRT], glowcaps: [T.GRASS, T.JUNGLE], ore: [T.ASH, T.ROCK], goldOre: [T.ASH, T.ROCK],
-  sandPillar: [T.SAND], column: [T.SAND, T.GRASS], cairn: [T.ROCK, T.SNOW, T.GRASS], bushPink: [T.GRASS], bushYellow: [T.GRASS],
+  vineTree: [T.JUNGLE, T.GRASS],
+  fallenLog: [T.GRASS, T.DIRT],
+  glowcaps: [T.GRASS, T.JUNGLE],
+  ore: [T.ASH, T.ROCK],
+  goldOre: [T.ASH, T.ROCK],
+  sandPillar: [T.SAND],
+  column: [T.SAND, T.GRASS],
+  cairn: [T.ROCK, T.SNOW, T.GRASS],
+  bushPink: [T.GRASS],
+  bushYellow: [T.GRASS],
 };
 const soilFor = (key) => LEVEL_SOIL[key] || SOIL[key] || [T.GRASS];
 
 // Belonging to the story, or pieces of something bigger: set out on their own they'd do nothing, or draw from
 // story state that isn't there (the ruin's carvings, the volcano's egg). Dragons, eggs and the ship have their own kinds.
 const STORY_ONLY = new Set([
-  'sphinx', 'menhir', 'altar', 'volcano', 'fireCaveMouth', 'lavaPool', 'roost', 'nursery', 'dragonPool', 'fishPlate', 'torMound',
-  'rodSocket', 'lightningRodSet', 'glassStreak', 'caveMouth', 'sandCave', 'ladder1', 'ladder2', 'ship', 'merchantShip', 'backpack',
-  'toolBelt', 'wallMap', 'stake', 'dais', 'hoardChest', 'goldStatue', 'coinPile', 'goldHeap', 'stoneCache', 'urn-0', 'urn-1',
-  'reef-0', 'reef-1', 'reef-2', 'iceWall', 'ruinWall',
+  'sphinx',
+  'menhir',
+  'altar',
+  'volcano',
+  'fireCaveMouth',
+  'lavaPool',
+  'roost',
+  'nursery',
+  'dragonPool',
+  'fishPlate',
+  'torMound',
+  'rodSocket',
+  'lightningRodSet',
+  'glassStreak',
+  'caveMouth',
+  'sandCave',
+  'ladder1',
+  'ladder2',
+  'ship',
+  'merchantShip',
+  'backpack',
+  'toolBelt',
+  'wallMap',
+  'stake',
+  'dais',
+  'hoardChest',
+  'goldStatue',
+  'coinPile',
+  'goldHeap',
+  'stoneCache',
+  'urn-0',
+  'urn-1',
+  'reef-0',
+  'reef-1',
+  'reef-2',
+  'iceWall',
+  'ruinWall',
 ]);
 const placeable = (key) => !STORY_ONLY.has(key) && !/^(dragon|egg)_/.test(key);
 
@@ -44,7 +108,15 @@ const newThing = (type, props, x, y) => ({ id: ++thingIds, type, x: Math.round(x
 
 // A small grassy isle in an empty sea, to start from scratch.
 function blankLevel() {
-  const L = { v: LEVEL_VERSION, name: 'Empty sea', tiles: new Uint8Array(LEVEL_TILES), spawn: null, ship: null, things: [], species: {} };
+  const L = {
+    v: LEVEL_VERSION,
+    name: 'Empty sea',
+    tiles: new Uint8Array(LEVEL_TILES),
+    spawn: null,
+    ship: null,
+    things: [],
+    species: {},
+  };
   const cx = MAP_W / 2;
   const cy = MAP_H / 2;
   for (let y = cy - 8; y <= cy + 8; y++) {
@@ -72,7 +144,13 @@ function encodeLevel(L) {
   }
   runs.push(t, n);
   return {
-    v: LEVEL_VERSION, name: L.name, world: [MAP_W, MAP_H], tiles: runs.join(','), spawn: L.spawn, ship: L.ship, species: L.species,
+    v: LEVEL_VERSION,
+    name: L.name,
+    world: [MAP_W, MAP_H],
+    tiles: runs.join(','),
+    spawn: L.spawn,
+    ship: L.ship,
+    species: L.species,
     things: L.things.map(({ id, ...t }) => t),
   };
 }
@@ -93,12 +171,24 @@ function decodeLevel(s) {
   for (let y = 0; y < Math.min(h, MAP_H); y++) tiles.set(flat.subarray(y * w, y * w + Math.min(w, MAP_W)), y * MAP_W);
   for (let j = 0; j < LEVEL_TILES; j++) if (INDOOR_TILES.has(tiles[j])) tiles[j] = T.WATER;
   return {
-    v: LEVEL_VERSION, name: s.name || 'Untitled', tiles, spawn: s.spawn || null, ship: s.ship || null, species: s.species || {},
+    v: LEVEL_VERSION,
+    name: s.name || 'Untitled',
+    tiles,
+    spawn: s.spawn || null,
+    ship: s.ship || null,
+    species: s.species || {},
     things: (s.things || []).filter((t) => t.type !== 'object' || SPR[t.key]).map((t) => ({ ...t, id: ++thingIds })),
   };
 }
 
-const cloneLevel = (L) => ({ ...L, tiles: L.tiles.slice(), things: L.things.map((t) => ({ ...t })), spawn: L.spawn && { ...L.spawn }, ship: L.ship && { ...L.ship }, species: { ...L.species } });
+const cloneLevel = (L) => ({
+  ...L,
+  tiles: L.tiles.slice(),
+  things: L.things.map((t) => ({ ...t })),
+  spawn: L.spawn && { ...L.spawn },
+  ship: L.ship && { ...L.ship },
+  species: { ...L.species },
+});
 
 // ---------- the live world ----------
 
@@ -112,8 +202,27 @@ let levelMode = false;
 function enterLevelMode() {
   if (levelMode) return;
   levelMode = true;
-  for (const name of ['saveGame', 'callPirates', 'updateMerchant', 'updateWhirlpool', 'drawWhirlpool', 'drawCurrents', 'updateTor', 'drawTorBolts', 'updateRuin',
-    'updateDunes', 'drawSphinxBubble', 'updatePeak', 'updateFestival', 'drawFestival', 'updateNpc', 'updateDog', 'updateHens', 'updateFlock', 'updateJournal']) {
+  for (const name of [
+    'saveGame',
+    'callPirates',
+    'updateMerchant',
+    'updateWhirlpool',
+    'drawWhirlpool',
+    'drawCurrents',
+    'updateTor',
+    'drawTorBolts',
+    'updateRuin',
+    'updateDunes',
+    'drawSphinxBubble',
+    'updatePeak',
+    'updateFestival',
+    'drawFestival',
+    'updateNpc',
+    'updateDog',
+    'updateHens',
+    'updateFlock',
+    'updateJournal',
+  ]) {
     window[name] = () => {};
   }
   window.overCrater = () => false;
@@ -171,11 +280,27 @@ function levelSteam(dt) {
   };
   for (const i of springTiles) {
     if (Math.random() > dt * 0.8 || !near(i)) continue;
-    particles.push({ type: 'steam', x: ((i % MAP_W) + Math.random()) * TILE, y: (Math.floor(i / MAP_W) + Math.random()) * TILE, vx: 2 + Math.random() * 4, vy: -9 - Math.random() * 6, life: 0, max: 1.8 + Math.random() * 1.2 });
+    particles.push({
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
+      vx: 2 + Math.random() * 4,
+      vy: -9 - Math.random() * 6,
+      life: 0,
+      max: 1.8 + Math.random() * 1.2,
+    });
   }
   for (const i of lavaShore) {
     if (Math.random() > dt * 2 || !near(i)) continue;
-    particles.push({ type: 'steam', x: ((i % MAP_W) + Math.random()) * TILE, y: (Math.floor(i / MAP_W) + 1) * TILE, vx: 3, vy: -14 - Math.random() * 8, life: 0, max: 2 + Math.random() });
+    particles.push({
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + 1) * TILE,
+      vx: 3,
+      vy: -14 - Math.random() * 8,
+      life: 0,
+      max: 2 + Math.random(),
+    });
   }
 }
 
@@ -223,7 +348,18 @@ function calmPlayer() {
   carried = null;
   whirl.sink = whirl.jet = null;
   shipObj.rider = null;
-  Object.assign(player, { flying: false, swimming: false, fishing: null, chop: null, nock: null, windup: null, knock: null, downT: 0, jumpT: -1, cook: null });
+  Object.assign(player, {
+    flying: false,
+    swimming: false,
+    fishing: null,
+    chop: null,
+    nock: null,
+    windup: null,
+    knock: null,
+    downT: 0,
+    jumpT: -1,
+    cook: null,
+  });
   Object.assign(exposure, { kind: null, v: 0, warned: false });
   nameQueue.length = 0;
   naming = null;
@@ -232,7 +368,14 @@ function calmPlayer() {
 }
 
 function closeMenus() {
-  for (const [open, close] of [[mapOpen, toggleMap], [journalOpen, toggleJournal], [fishLogOpen, toggleFishLog], [dragonLogOpen, toggleDragonLog], [tinkerOpen, toggleTinker], [bagOpen, toggleBag]]) {
+  for (const [open, close] of [
+    [mapOpen, toggleMap],
+    [journalOpen, toggleJournal],
+    [fishLogOpen, toggleFishLog],
+    [dragonLogOpen, toggleDragonLog],
+    [tinkerOpen, toggleTinker],
+    [bagOpen, toggleBag],
+  ]) {
     if (open) close(false);
   }
   if (pileOpen) closePile();
@@ -267,7 +410,21 @@ function clearOutdoors() {
   animals.length = 0;
   for (const list of Object.values(seaLife)) list.length = 0;
   clearPirates();
-  for (const list of [floaters, particles, drops, arrows, fireballs, beams, bolts, shocks, marks, burning, smoulder, placed]) list.length = 0;
+  for (const list of [
+    floaters,
+    particles,
+    drops,
+    arrows,
+    fireballs,
+    beams,
+    bolts,
+    shocks,
+    marks,
+    burning,
+    smoulder,
+    placed,
+  ])
+    list.length = 0;
   ores = [];
   snowyTrees.clear();
   merchant.ship = null;
@@ -300,7 +457,11 @@ function deriveTiles() {
   lavaShore.length = 0;
   for (let i = 0; i < LEVEL_TILES; i++) {
     if (map[i] === T.SPRING) springTiles.push(i);
-    if (map[i] === T.LAVA && (map[i - 1] === T.WATER || map[i + 1] === T.WATER || map[i + MAP_W] === T.WATER || map[i + MAP_W] === T.CLIFF)) lavaShore.push(i);
+    if (
+      map[i] === T.LAVA &&
+      (map[i - 1] === T.WATER || map[i + 1] === T.WATER || map[i + MAP_W] === T.WATER || map[i + MAP_W] === T.CLIFF)
+    )
+      lavaShore.push(i);
   }
 }
 
@@ -352,7 +513,8 @@ function applyLevel(L, play) {
   map.set(L.tiles);
   deriveTiles();
   // trees go in first, for owls to perch in and dragons and sea lions to keep clear of
-  for (const type of ['object', 'egg', 'dragon', 'animal', 'sea', 'pirate']) for (const t of L.things) if (t.type === type) spawnThing(t, play);
+  for (const type of ['object', 'egg', 'dragon', 'animal', 'sea', 'pirate'])
+    for (const t of L.things) if (t.type === type) spawnThing(t, play);
   placeShip(L.ship);
   if (L.spawn) Object.assign(villageFire, { x: L.spawn.x, y: L.spawn.y });
   refreshGround();
@@ -378,7 +540,10 @@ function despawnThing(t) {
   live.delete(t);
   if (t.type === 'object') {
     removeObject(h);
-    spliceOut(placed, placed.find((p) => p.o === h));
+    spliceOut(
+      placed,
+      placed.find((p) => p.o === h),
+    );
   } else if (t.type === 'egg') {
     removeObject(h);
     spliceOut(eggs, h);
@@ -420,12 +585,16 @@ function placeProblem(type, kind, x, y) {
     }
   }
   if (type === 'sea') {
-    if (SEA_KINDS[kind].shore) return seaLionColony(tx, ty, mulberry32(1)) ? null : 'Sea lions haul out on sand or rock right beside the open sea';
+    if (SEA_KINDS[kind].shore)
+      return seaLionColony(tx, ty, mulberry32(1))
+        ? null
+        : 'Sea lions haul out on sand or rock right beside the open sea';
     if (depthAt(x, y) < 1) return `${SEA_KINDS[kind].name} need water`;
   }
   if (type === 'ship' && tileAt(tx, ty) !== T.WATER) return 'The longship needs water';
   // as far out as she needs to turn and sail without running aground
-  if (type === 'pirate' && seaDepth(x, y) < PIRATE_SEA) return `Pirates keep to the open sea, ${PIRATE_SEA} tiles or more from land`;
+  if (type === 'pirate' && seaDepth(x, y) < PIRATE_SEA)
+    return `Pirates keep to the open sea, ${PIRATE_SEA} tiles or more from land`;
   return null;
 }
 
@@ -473,7 +642,9 @@ const SPAWN = {
     const k = SEA_KINDS[t.kind];
     if (!k) return null;
     const rng = thingRng(t);
-    const item = k.shore ? seaLionColony(Math.floor(t.x / TILE), Math.floor(t.y / TILE), rng) : k.make({ x: t.x, y: t.y }, rng);
+    const item = k.shore
+      ? seaLionColony(Math.floor(t.x / TILE), Math.floor(t.y / TILE), rng)
+      : k.make({ x: t.x, y: t.y }, rng);
     if (item) seaLife[t.kind].push(item);
     return item;
   },
@@ -485,14 +656,47 @@ const SPAWN = {
     const stage = Math.max(0, Math.min(GROWN, t.stage | 0));
     const { x, y } = t;
     const d = {
-      species: t.species, x, y, alt: 0, dir: 'down', anim: 0, frame: 0, flying: false, stuck: 0, jumpT: 0, jumpDelay: 0,
-      emote: null, emoteT: 0, chirpT: 4, stage, swoop: null, catchT: 0, home: { x, y }, wanderT: 3, name: t.name || sp.defaultName,
-      saddled: stage === GROWN && t.saddled !== false, roost: null, nursery: false, grow: 0,
-      mood: MOOD_START, fedAt: null, favKnown: false, disKnown: false,
+      species: t.species,
+      x,
+      y,
+      alt: 0,
+      dir: 'down',
+      anim: 0,
+      frame: 0,
+      flying: false,
+      stuck: 0,
+      jumpT: 0,
+      jumpDelay: 0,
+      emote: null,
+      emoteT: 0,
+      chirpT: 4,
+      stage,
+      swoop: null,
+      catchT: 0,
+      home: { x, y },
+      wanderT: 3,
+      name: t.name || sp.defaultName,
+      saddled: stage === GROWN && t.saddled !== false,
+      roost: null,
+      nursery: false,
+      grow: 0,
+      mood: MOOD_START,
+      fedAt: null,
+      favKnown: false,
+      disKnown: false,
     };
     dragons.push(d);
     if (stage === GROWN) {
-      const o = { key: `dragon_${t.species}`, x, y, phase: 0, hidden: false, saddled: d.saddled, col: { off: false }, faceRight: t.flip ?? hash(x, y, 5) < 0.5 };
+      const o = {
+        key: `dragon_${t.species}`,
+        x,
+        y,
+        phase: 0,
+        hidden: false,
+        saddled: d.saddled,
+        col: { off: false },
+        faceRight: t.flip ?? hash(x, y, 5) < 0.5,
+      };
       placeCollider(o);
       objects.push(o);
       colliders.push(o.col);
@@ -505,7 +709,19 @@ const SPAWN = {
 
   egg(t) {
     if (!DRAGON_SPECIES[t.species]) return null;
-    const e = { key: `egg_${t.species}`, x: t.x, y: t.y, phase: hash(t.x, t.y, 99) * 10, species: t.species, state: 'down', crack: 0, hatchT: 0, hidden: false, col: { off: false }, level: true };
+    const e = {
+      key: `egg_${t.species}`,
+      x: t.x,
+      y: t.y,
+      phase: hash(t.x, t.y, 99) * 10,
+      species: t.species,
+      state: 'down',
+      crack: 0,
+      hatchT: 0,
+      hidden: false,
+      col: { off: false },
+      level: true,
+    };
     placeCollider(e);
     objects.push(e);
     colliders.push(e.col);
@@ -527,7 +743,21 @@ const SPAWN = {
 // Everything there is to do something with, so every control has something to work on: every tool at its best,
 // every outfit and every bit of gear, and the longship with her silk sail and diving bell. The map pieces and the
 // rune note belong to the story, so they're left out.
-const PLAY_KIT = { saddle: 3, arrow: 40, fish: 9, meat: 3, featherLure: 5, spinner: 5, glowLure: 5, goldenLure: 5, campfire: 2, rope: 2, plank: 4, bridge: 1, ladder: 1 };
+const PLAY_KIT = {
+  saddle: 3,
+  arrow: 40,
+  fish: 9,
+  meat: 3,
+  featherLure: 5,
+  spinner: 5,
+  glowLure: 5,
+  goldenLure: 5,
+  campfire: 2,
+  rope: 2,
+  plank: 4,
+  bridge: 1,
+  ladder: 1,
+};
 const NOT_IN_KIT = new Set(['mapPiece', 'runeNote']);
 
 function giveKit() {
@@ -571,7 +801,10 @@ function standableNear(x, y) {
 function startPlay(L, at) {
   applyLevel(L, true);
   scatterStones();
-  const spot = standableNear((at || L.spawn || { x: MAP_W * TILE / 2 }).x, (at || L.spawn || { y: MAP_H * TILE / 2 }).y);
+  const spot = standableNear(
+    (at || L.spawn || { x: (MAP_W * TILE) / 2 }).x,
+    (at || L.spawn || { y: (MAP_H * TILE) / 2 }).y,
+  );
   if (spot) Object.assign(player, spot, { dir: 'down' });
   giveKit();
   fade = { t: FADE, act: null };
@@ -588,12 +821,22 @@ function startPlay(L, at) {
 // a farm and a camp in the middle, with every kind of dragon waiting at the camp. Small isles lie off its coasts,
 // the sea round it holds every kind of sea creature, and pirates lie in wait further out.
 function defaultLevel() {
-  const L = { v: LEVEL_VERSION, name: 'Dragon Isle', tiles: new Uint8Array(LEVEL_TILES), spawn: null, ship: null, things: [], species: {} };
+  const L = {
+    v: LEVEL_VERSION,
+    name: 'Dragon Isle',
+    tiles: new Uint8Array(LEVEL_TILES),
+    spawn: null,
+    ship: null,
+    things: [],
+    species: {},
+  };
   const g = L.tiles;
   const rng = mulberry32(90210);
   const inMap = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
   const at = (x, y) => (inMap(x, y) ? g[y * MAP_W + x] : T.WATER);
-  const put = (x, y, t) => { if (inMap(x, y)) g[y * MAP_W + x] = t; };
+  const put = (x, y, t) => {
+    if (inMap(x, y)) g[y * MAP_W + x] = t;
+  };
   const blob = (cx, cy, rx, ry, t, ok = () => true, seed = 61) => {
     for (let y = Math.floor(cy - ry - 3); y <= cy + ry + 3; y++) {
       for (let x = Math.floor(cx - rx - 3); x <= cx + rx + 3; x++) {
@@ -657,7 +900,8 @@ function defaultLevel() {
   ];
   for (const s of ISLES) {
     blob(s.x, s.y, s.rx, s.ry, s.t, () => true, 63);
-    for (let y = s.y - s.ry - 3; y <= s.y + s.ry + 3; y++) for (let x = s.x - s.rx - 3; x <= s.x + s.rx + 3; x++) if (at(x, y) === s.t) biome[y * MAP_W + x] = s.b;
+    for (let y = s.y - s.ry - 3; y <= s.y + s.ry + 3; y++)
+      for (let x = s.x - s.rx - 3; x <= s.x + s.rx + 3; x++) if (at(x, y) === s.t) biome[y * MAP_W + x] = s.b;
   }
 
   // beaches round every coast but the snowy and volcanic ones
@@ -667,7 +911,12 @@ function defaultLevel() {
       const t = at(x, y);
       if (t === T.WATER || t === T.SNOW || t === T.ASH) continue;
       let wet = false;
-      for (let dy = -2; dy <= 2 && !wet; dy++) for (let dx = -2; dx <= 2; dx++) if (at(x + dx, y + dy) === T.WATER) { wet = true; break; }
+      for (let dy = -2; dy <= 2 && !wet; dy++)
+        for (let dx = -2; dx <= 2; dx++)
+          if (at(x + dx, y + dy) === T.WATER) {
+            wet = true;
+            break;
+          }
       if (wet) sandy.push([x, y]);
     }
   }
@@ -698,7 +947,12 @@ function defaultLevel() {
   blob(fx, fy, 13, 6, T.ICE, (t) => t === T.SNOW || t === T.ROCK);
   const [hx, hy] = P(0.36, -0.56);
   blob(hx, hy, 8, 5, T.ROCK, land);
-  for (const [dx, dy, rx, ry] of [[-3, -1, 2.2, 1.6], [2, 0.5, 2.8, 1.8], [-0.5, 2.2, 1.8, 1.3]]) blob(hx + dx, hy + dy, rx, ry, T.SPRING, (t) => t === T.ROCK);
+  for (const [dx, dy, rx, ry] of [
+    [-3, -1, 2.2, 1.6],
+    [2, 0.5, 2.8, 1.8],
+    [-0.5, 2.2, 1.8, 1.3],
+  ])
+    blob(hx + dx, hy + dy, rx, ry, T.SPRING, (t) => t === T.ROCK);
 
   // the forest lake, the river from the mountains through it to the west coast, and a pond in the meadows
   const [lx, ly] = P(-0.7, -0.02);
@@ -721,7 +975,13 @@ function defaultLevel() {
   // the camp in the middle, with roads out to every corner
   const camp = { x: C.x, y: C.y + 4 };
   blob(camp.x, camp.y, 9, 6, T.PATH, land);
-  const road = (to) => stroke([[camp.x, camp.y], to], 1, T.DIRT, (t) => t === T.GRASS || t === T.SAND || t === T.JUNGLE || t === T.SNOW || t === T.ASH);
+  const road = (to) =>
+    stroke(
+      [[camp.x, camp.y], to],
+      1,
+      T.DIRT,
+      (t) => t === T.GRASS || t === T.SAND || t === T.JUNGLE || t === T.SNOW || t === T.ASH,
+    );
   road([lx + 12, ly]);
   road([fx, fy + 8]);
   road(P(0.62, -0.08));
@@ -730,7 +990,9 @@ function defaultLevel() {
   road([hx - 6, hy + 4]);
   // the farm: a field and haystacks, east of the camp
   const farm = { x0: camp.x + 14, y0: camp.y - 12, x1: camp.x + 30, y1: camp.y - 2 };
-  for (let y = farm.y0; y <= farm.y1; y++) for (let x = farm.x0; x <= farm.x1; x++) if (at(x, y) === T.GRASS || at(x, y) === T.DIRT) put(x, y, y >= farm.y1 - 1 ? T.HAY : T.FIELD);
+  for (let y = farm.y0; y <= farm.y1; y++)
+    for (let x = farm.x0; x <= farm.x1; x++)
+      if (at(x, y) === T.GRASS || at(x, y) === T.DIRT) put(x, y, y >= farm.y1 - 1 ? T.HAY : T.FIELD);
   // the jetty, straight out from the south coast below the camp
   const jx = camp.x + 34;
   let coast = camp.y;
@@ -743,11 +1005,16 @@ function defaultLevel() {
   // ---- what's set out on it ----
   const taken = new Uint8Array(LEVEL_TILES);
   const free = (tx, ty, r) => {
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!inMap(tx + dx, ty + dy) || taken[(ty + dy) * MAP_W + tx + dx]) return false;
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) if (!inMap(tx + dx, ty + dy) || taken[(ty + dy) * MAP_W + tx + dx]) return false;
     return true;
   };
-  const claim = (tx, ty, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (inMap(tx + dx, ty + dy)) taken[(ty + dy) * MAP_W + tx + dx] = 1; };
-  for (let i = 0; i < LEVEL_TILES; i++) if (g[i] === T.DIRT || g[i] === T.PATH || g[i] === T.WOOD || g[i] === T.FIELD || g[i] === T.HAY) taken[i] = 1;
+  const claim = (tx, ty, r) => {
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) if (inMap(tx + dx, ty + dy)) taken[(ty + dy) * MAP_W + tx + dx] = 1;
+  };
+  for (let i = 0; i < LEVEL_TILES; i++)
+    if (g[i] === T.DIRT || g[i] === T.PATH || g[i] === T.WOOD || g[i] === T.FIELD || g[i] === T.HAY) taken[i] = 1;
   const add = (type, props, tx, ty) => {
     const t = newThing(type, props, tx * TILE, ty * TILE);
     L.things.push(t);
@@ -759,7 +1026,8 @@ function defaultLevel() {
   };
   const soilOk = (key, tx, ty) => {
     const soil = soilFor(key);
-    for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) if (!soil.includes(at(tx + dx, ty + dy))) return false;
+    for (let dy = -2; dy <= 0; dy++)
+      for (let dx = -1; dx <= 1; dx++) if (!soil.includes(at(tx + dx, ty + dy))) return false;
     return true;
   };
   const plantAt = (key, x, y) => {
@@ -780,7 +1048,13 @@ function defaultLevel() {
   prop('barrel', camp.x + 9.5, camp.y + 3.2);
   prop('workbench', camp.x - 7.5, camp.y + 3.5);
   prop('anvil', camp.x - 5, camp.y + 4.2);
-  for (const [dx, dy] of [[-8.5, -5], [9.5, -5], [-9, 5.2], [10, 5.2]]) prop('torch', camp.x + dx, camp.y + dy);
+  for (const [dx, dy] of [
+    [-8.5, -5],
+    [9.5, -5],
+    [-9, 5.2],
+    [10, 5.2],
+  ])
+    prop('torch', camp.x + dx, camp.y + dy);
   prop('bannerRed', camp.x - 3, camp.y - 5);
   prop('bannerBlue', camp.x + 4, camp.y - 5);
   // round the farm: a fence, a scarecrow and an orchard
@@ -793,8 +1067,12 @@ function defaultLevel() {
     if (y < farm.y1 - 1 || y > farm.y1 + 1) prop('fenceV', farm.x1 + 1.3, y + 0.2, 0);
   }
   prop('scarecrow', (farm.x0 + farm.x1) / 2, (farm.y0 + farm.y1) / 2);
-  const fruit = Object.keys(TREES).filter((k) => k.endsWith('Tree') && soilFor(k).includes(T.GRASS) && k !== 'jungleTree');
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) plantAt(fruit[(i + j * 2) % fruit.length], farm.x0 + 2 + i * 4.2, farm.y1 + 6 + j * 3.6);
+  const fruit = Object.keys(TREES).filter(
+    (k) => k.endsWith('Tree') && soilFor(k).includes(T.GRASS) && k !== 'jungleTree',
+  );
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      plantAt(fruit[(i + j * 2) % fruit.length], farm.x0 + 2 + i * 4.2, farm.y1 + 6 + j * 3.6);
 
   // every kind of dragon at the camp: grown ones saddled in a ring round the meadow north of it, young ones by the
   // fire, and an egg of each on its nest to hatch
@@ -804,9 +1082,19 @@ function defaultLevel() {
     const tx = camp.x - 4 + Math.cos(a) * 16;
     const ty = camp.y - 12 + Math.sin(a) * 8;
     claim(Math.floor(tx), Math.floor(ty) - 1, 3);
-    add('dragon', { species: id, stage: GROWN, saddled: true, name: DRAGON_SPECIES[id].defaultName, flip: tx > camp.x - 4 }, tx, ty);
+    add(
+      'dragon',
+      { species: id, stage: GROWN, saddled: true, name: DRAGON_SPECIES[id].defaultName, flip: tx > camp.x - 4 },
+      tx,
+      ty,
+    );
     const b = (i / kinds.length) * Math.PI * 2;
-    add('dragon', { species: id, stage: i % GROWN, name: `${DRAGON_SPECIES[id].defaultName} Jr` }, camp.x + 0.5 + Math.cos(b) * 4.2, camp.y + 0.6 + Math.sin(b) * 2.8);
+    add(
+      'dragon',
+      { species: id, stage: i % GROWN, name: `${DRAGON_SPECIES[id].defaultName} Jr` },
+      camp.x + 0.5 + Math.cos(b) * 4.2,
+      camp.y + 0.6 + Math.sin(b) * 2.8,
+    );
     const ex = camp.x - 14 - (i % 3) * 3;
     const ey = camp.y + 6 + Math.floor(i / 3) * 3;
     claim(Math.floor(ex), Math.floor(ey) - 1, 1);
@@ -816,13 +1104,88 @@ function defaultLevel() {
 
   // trees and the like, thick or thin by biome, in clumps
   const FLORA = {
-    [B.forest]: { step: 2.6, density: 0.62, clear: 0.32, pick: (r) => (r < 0.32 ? 'pine' : r < 0.55 ? 'pine2' : r < 0.8 ? 'oak' : r < 0.85 ? 'fern' : r < 0.89 ? 'bushPink' : r < 0.92 ? 'fallenLog' : r < 0.95 ? 'glowcaps' : r < 0.98 ? 'boulder' : 'appleTree') },
-    [B.meadow]: { step: 3, density: 0.1, clear: 0, pick: (r) => (r < 0.35 ? 'oak' : r < 0.55 ? 'bushYellow' : r < 0.72 ? 'bushPink' : r < 0.88 ? fruit[Math.floor(r * 97) % fruit.length] : 'boulder') },
-    [B.snow]: { step: 3, density: 0.3, clear: 0.3, pick: (r) => (r < 0.68 ? 'snowPine' : r < 0.84 ? 'boulderSnow' : r < 0.96 ? 'iceCrystal' : 'cairn') },
-    [B.jungle]: { step: 2.4, density: 0.6, clear: 0.25, pick: (r) => (r < 0.42 ? 'jungleTree' : r < 0.56 ? 'vineTree' : r < 0.68 ? 'bananaTree' : r < 0.8 ? 'fern' : r < 0.88 ? 'palm' : r < 0.94 ? 'orangeTree' : 'lemonTree') },
-    [B.desert]: { step: 3.4, density: 0.12, clear: 0, pick: (r) => (r < 0.34 ? 'cactus' : r < 0.58 ? 'cactusTall' : r < 0.86 ? 'barrelCactus' : r < 0.94 ? 'sandPillar' : 'column') },
-    [B.ash]: { step: 3, density: 0.16, clear: 0, pick: (r) => (r < 0.4 ? 'deadTree' : r < 0.74 ? 'boulderDark' : r < 0.9 ? 'ore' : 'goldOre') },
-    [B.isle]: { step: 2.8, density: 0.3, clear: 0, pick: (r) => (r < 0.5 ? 'palm' : r < 0.7 ? 'bananaTree' : r < 0.85 ? 'fern' : 'boulder') },
+    [B.forest]: {
+      step: 2.6,
+      density: 0.62,
+      clear: 0.32,
+      pick: (r) =>
+        r < 0.32
+          ? 'pine'
+          : r < 0.55
+            ? 'pine2'
+            : r < 0.8
+              ? 'oak'
+              : r < 0.85
+                ? 'fern'
+                : r < 0.89
+                  ? 'bushPink'
+                  : r < 0.92
+                    ? 'fallenLog'
+                    : r < 0.95
+                      ? 'glowcaps'
+                      : r < 0.98
+                        ? 'boulder'
+                        : 'appleTree',
+    },
+    [B.meadow]: {
+      step: 3,
+      density: 0.1,
+      clear: 0,
+      pick: (r) =>
+        r < 0.35
+          ? 'oak'
+          : r < 0.55
+            ? 'bushYellow'
+            : r < 0.72
+              ? 'bushPink'
+              : r < 0.88
+                ? fruit[Math.floor(r * 97) % fruit.length]
+                : 'boulder',
+    },
+    [B.snow]: {
+      step: 3,
+      density: 0.3,
+      clear: 0.3,
+      pick: (r) => (r < 0.68 ? 'snowPine' : r < 0.84 ? 'boulderSnow' : r < 0.96 ? 'iceCrystal' : 'cairn'),
+    },
+    [B.jungle]: {
+      step: 2.4,
+      density: 0.6,
+      clear: 0.25,
+      pick: (r) =>
+        r < 0.42
+          ? 'jungleTree'
+          : r < 0.56
+            ? 'vineTree'
+            : r < 0.68
+              ? 'bananaTree'
+              : r < 0.8
+                ? 'fern'
+                : r < 0.88
+                  ? 'palm'
+                  : r < 0.94
+                    ? 'orangeTree'
+                    : 'lemonTree',
+    },
+    [B.desert]: {
+      step: 3.4,
+      density: 0.12,
+      clear: 0,
+      pick: (r) =>
+        r < 0.34 ? 'cactus' : r < 0.58 ? 'cactusTall' : r < 0.86 ? 'barrelCactus' : r < 0.94 ? 'sandPillar' : 'column',
+    },
+    [B.ash]: {
+      step: 3,
+      density: 0.16,
+      clear: 0,
+      pick: (r) => (r < 0.4 ? 'deadTree' : r < 0.74 ? 'boulderDark' : r < 0.9 ? 'ore' : 'goldOre'),
+    },
+    [B.isle]: {
+      step: 2.8,
+      density: 0.3,
+      clear: 0,
+      pick: (r) => (r < 0.5 ? 'palm' : r < 0.7 ? 'bananaTree' : r < 0.85 ? 'fern' : 'boulder'),
+    },
   };
   for (let y = 4; y < MAP_H - 4; y += 2.6) {
     for (let x = 4; x < MAP_W - 4; x += 2.6) {
@@ -842,7 +1205,12 @@ function defaultLevel() {
   }
 
   // the animals, each in the parts of the island it likes
-  const owlTrees = L.things.filter((t) => t.type === 'object' && (t.key === 'oak' || t.key === 'pine') && biome[Math.floor(t.y / TILE) * MAP_W + Math.floor(t.x / TILE)] === B.forest);
+  const owlTrees = L.things.filter(
+    (t) =>
+      t.type === 'object' &&
+      (t.key === 'oak' || t.key === 'pine') &&
+      biome[Math.floor(t.y / TILE) * MAP_W + Math.floor(t.x / TILE)] === B.forest,
+  );
   const roam = (kind, n, inB, look) => {
     const tiles = WILD[kind].tiles;
     for (let k = 0, placed = 0; k < 4000 && placed < n; k++) {
@@ -851,7 +1219,8 @@ function defaultLevel() {
       if (!inMap(tx, ty) || biome[ty * MAP_W + tx] !== inB || !tiles.includes(at(tx, ty)) || !free(tx, ty, 0)) continue;
       if (kind === 'frog') {
         let wet = false;
-        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (at(tx + dx, ty + dy) === T.WATER) wet = true;
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) if (at(tx + dx, ty + dy) === T.WATER) wet = true;
         if (!wet) continue;
       }
       claim(tx, ty, 0);
@@ -861,13 +1230,34 @@ function defaultLevel() {
   };
   const stags = (i) => (i % 3 === 0 ? 'stag' : 'deer');
   for (const [kind, n, b, look] of [
-    ['deer', 7, B.forest, stags], ['boar', 4, B.forest], ['badger', 3, B.forest], ['hedgehog', 3, B.forest], ['wolf', 3, B.forest], ['fox', 2, B.forest],
-    ['rabbit', 3, B.forest], ['frog', 5, B.forest], ['bat', 3, B.forest],
-    ['rabbit', 8, B.meadow], ['deer', 4, B.meadow, stags], ['hedgehog', 3, B.meadow], ['frog', 4, B.meadow], ['bat', 3, B.meadow], ['fox', 2, B.meadow],
-    ['penguin', 9, B.snow], ['fox', 3, B.snow, () => 'arcticFox'], ['wolf', 3, B.snow], ['goat', 6, B.snow],
-    ['snake', 8, B.jungle], ['boar', 3, B.jungle], ['frog', 3, B.jungle],
-    ['javelina', 5, B.desert], ['scorpion', 6, B.desert], ['frog', 2, B.desert], ['rabbit', 3, B.isle],
-  ]) roam(kind, n, b, look);
+    ['deer', 7, B.forest, stags],
+    ['boar', 4, B.forest],
+    ['badger', 3, B.forest],
+    ['hedgehog', 3, B.forest],
+    ['wolf', 3, B.forest],
+    ['fox', 2, B.forest],
+    ['rabbit', 3, B.forest],
+    ['frog', 5, B.forest],
+    ['bat', 3, B.forest],
+    ['rabbit', 8, B.meadow],
+    ['deer', 4, B.meadow, stags],
+    ['hedgehog', 3, B.meadow],
+    ['frog', 4, B.meadow],
+    ['bat', 3, B.meadow],
+    ['fox', 2, B.meadow],
+    ['penguin', 9, B.snow],
+    ['fox', 3, B.snow, () => 'arcticFox'],
+    ['wolf', 3, B.snow],
+    ['goat', 6, B.snow],
+    ['snake', 8, B.jungle],
+    ['boar', 3, B.jungle],
+    ['frog', 3, B.jungle],
+    ['javelina', 5, B.desert],
+    ['scorpion', 6, B.desert],
+    ['frog', 2, B.desert],
+    ['rabbit', 3, B.isle],
+  ])
+    roam(kind, n, b, look);
   for (let i = 0; i < 5 && owlTrees.length; i++) {
     const t = owlTrees.splice(Math.floor(rng() * owlTrees.length), 1)[0];
     add('animal', { kind: 'owl' }, (t.x + 3) / TILE, (t.y + 1) / TILE);
@@ -876,11 +1266,24 @@ function defaultLevel() {
   // every kind of sea creature in the ocean round the island, no further out than a long swim
   const depth = new Uint8Array(LEVEL_TILES).fill(255);
   const q = [];
-  for (let i = 0; i < LEVEL_TILES; i++) if (g[i] !== T.WATER && g[i] !== T.WOOD) { depth[i] = 0; q.push(i); }
+  for (let i = 0; i < LEVEL_TILES; i++)
+    if (g[i] !== T.WATER && g[i] !== T.WOOD) {
+      depth[i] = 0;
+      q.push(i);
+    }
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
     const x = i % MAP_W;
-    for (const j of [i - MAP_W, i + MAP_W, x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1, i - MAP_W - 1, i - MAP_W + 1, i + MAP_W - 1, i + MAP_W + 1]) {
+    for (const j of [
+      i - MAP_W,
+      i + MAP_W,
+      x > 0 ? i - 1 : -1,
+      x < MAP_W - 1 ? i + 1 : -1,
+      i - MAP_W - 1,
+      i - MAP_W + 1,
+      i + MAP_W - 1,
+      i + MAP_W + 1,
+    ]) {
       if (j < 0 || j >= LEVEL_TILES || depth[j] <= depth[i] + 1) continue;
       depth[j] = depth[i] + 1;
       q.push(j);
@@ -888,7 +1291,18 @@ function defaultLevel() {
   }
   const lakes = new Uint8Array(LEVEL_TILES);
   markLakes(g, lakes);
-  const SEA_COUNTS = { pods: 10, whales: 6, schools: 80, turtles: 16, jellies: 20, seals: 24, gulls: 12, mantas: 8, orcas: 5, sharks: 7 };
+  const SEA_COUNTS = {
+    pods: 10,
+    whales: 6,
+    schools: 80,
+    turtles: 16,
+    jellies: 20,
+    seals: 24,
+    gulls: 12,
+    mantas: 8,
+    orcas: 5,
+    sharks: 7,
+  };
   for (const [kind, n] of Object.entries(SEA_COUNTS)) {
     const k = SEA_KINDS[kind];
     const [lo, hi] = [k.depth[0], Math.min(k.depth[1], 48)];
@@ -911,7 +1325,20 @@ function defaultLevel() {
     const ty = Math.floor(rng() * MAP_H);
     const t = at(tx, ty);
     if ((t !== T.SAND && t !== T.ROCK) || Math.hypot(tx - jx, ty - coast) < 30) continue;
-    if (![[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => at(tx + dx, ty + dy) === T.WATER && !lakes[(ty + dy) * MAP_W + tx + dx] && depth[(ty + dy * 2) * MAP_W + tx + dx * 2] >= 1)) continue;
+    if (
+      ![
+        [0, 1],
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+      ].some(
+        ([dx, dy]) =>
+          at(tx + dx, ty + dy) === T.WATER &&
+          !lakes[(ty + dy) * MAP_W + tx + dx] &&
+          depth[(ty + dy * 2) * MAP_W + tx + dx * 2] >= 1,
+      )
+    )
+      continue;
     if (lionSpots.some(([x, y]) => Math.hypot(x - tx, y - ty) < 18)) continue;
     lionSpots.push([tx, ty]);
     add('sea', { kind: 'lions' }, tx + 0.5, ty + 0.5);
@@ -923,7 +1350,8 @@ function defaultLevel() {
     const ty = Math.floor(C.y - C.ry - 50 + rng() * (C.ry * 2 + 100));
     if (!inMap(tx, ty)) continue;
     const j = ty * MAP_W + tx;
-    if (g[j] !== T.WATER || lakes[j] || depth[j] < 12 || depth[j] > 22 || Math.hypot(tx - jx, ty - coast) < 60) continue;
+    if (g[j] !== T.WATER || lakes[j] || depth[j] < 12 || depth[j] > 22 || Math.hypot(tx - jx, ty - coast) < 60)
+      continue;
     if (pirateSpots.some(([x, y]) => Math.hypot(x - tx, y - ty) < 90)) continue;
     pirateSpots.push([tx, ty]);
     add('pirate', { dir: rng() < 0.5 ? 'left' : 'right', crew: 2 + (pirateSpots.length % 2) }, tx + 0.5, ty + 0.5);

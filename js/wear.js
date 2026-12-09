@@ -5,13 +5,14 @@
 let outfit = null;
 const OUTFIT_NOTE = {
   furCoat: 'Warm enough for the frozen isle and the ice cave.',
-  fireJacket: 'Fire eel skin: the volcano\'s heat can\'t get through it.',
+  fireJacket: "Fire eel skin: the volcano's heat can't get through it.",
   woolCloak: 'Snug on a chilly night. No match for the frozen isle, mind.',
   veilCloak: 'Veilfish skin: nobody can see you in it. Press I to slip it on or off. Not warm, and not fireproof.',
   ...Object.fromEntries(Object.values(FURS).map((f) => [f.cloak, f.note])),
 };
 // The outfit worn, or else one in the bag, that keeps out the cold or the heat.
-const keeper = (kind) => (ITEMS[outfit]?.keeps === kind ? outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id)));
+const keeper = (kind) =>
+  ITEMS[outfit]?.keeps === kind ? outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id));
 
 // In the invisible cloak no wild beast takes any notice of the player: none bolts, stares, strikes or charges.
 const unseen = () => outfit === 'veilCloak';
@@ -55,15 +56,27 @@ function seamstressHears(n, text) {
   if (n.look.id !== 'seamstress') return false;
   const id = HEAT_WORDS.test(text) ? 'fireJacket' : COLD_WORDS.test(text) ? 'furCoat' : null;
   if (!id) return false;
-  if (!keeper(ITEMS[id].keeps) && MAKE_WORDS.test(text) && askCraft(n, id === 'fireJacket' ? 'fireproof jacket' : 'fur coat')) return true;
+  if (
+    !keeper(ITEMS[id].keeps) &&
+    MAKE_WORDS.test(text) &&
+    askCraft(n, id === 'fireJacket' ? 'fireproof jacket' : 'fur coat')
+  )
+    return true;
   if (id === 'fireJacket') stats.jacketAsked = 1;
-  npcSay(n, id === 'fireJacket'
-    ? outfit === id ? 'That fireproof jacket will see you right, dear. Fire eel skin: nothing burns it.'
-      : has(id) ? 'Off to the fire mountain? Put on the fireproof jacket I made you first, dear. Open your equipments (E) and wear it.'
-        : `Fire? The volcano?! Not in that tunic, dear. You'll want a fireproof jacket: fire eel skin outside, wool underneath. Bring me 2 fire eels and 2 wool and ask me to make one.${(bag.eel || 0) < 2 ? ' The fisher knows where the eels bite.' : ''}`
-    : ITEMS[outfit]?.keeps === 'cold' ? `Snug in that ${ITEMS[outfit].name.toLowerCase()}? The cold won't touch you.`
-      : keeper('cold') ? `Somewhere cold? Put on the ${ITEMS[keeper('cold')].name.toLowerCase()} I made you, dear. Open your equipments (E) and wear it.`
-        : `Cold? The frozen isle?! You'd freeze solid in that tunic, dear. Bring me 4 hides and 2 wool and ask me for a thick fur coat.${(bag.hide || 0) < 4 ? ' Deer and boar in the south woods give hides.' : ''}`);
+  npcSay(
+    n,
+    id === 'fireJacket'
+      ? outfit === id
+        ? 'That fireproof jacket will see you right, dear. Fire eel skin: nothing burns it.'
+        : has(id)
+          ? 'Off to the fire mountain? Put on the fireproof jacket I made you first, dear. Open your equipments (E) and wear it.'
+          : `Fire? The volcano?! Not in that tunic, dear. You'll want a fireproof jacket: fire eel skin outside, wool underneath. Bring me 2 fire eels and 2 wool and ask me to make one.${(bag.eel || 0) < 2 ? ' The fisher knows where the eels bite.' : ''}`
+      : ITEMS[outfit]?.keeps === 'cold'
+        ? `Snug in that ${ITEMS[outfit].name.toLowerCase()}? The cold won't touch you.`
+        : keeper('cold')
+          ? `Somewhere cold? Put on the ${ITEMS[keeper('cold')].name.toLowerCase()} I made you, dear. Open your equipments (E) and wear it.`
+          : `Cold? The frozen isle?! You'd freeze solid in that tunic, dear. Bring me 4 hides and 2 wool and ask me for a thick fur coat.${(bag.hide || 0) < 4 ? ' Deer and boar in the south woods give hides.' : ''}`,
+  );
   return true;
 }
 
@@ -73,7 +86,12 @@ function seamstressHears(n, text) {
 const EXPOSE_T = 6;
 const EXPOSE = {
   cold: { outfit: 'furCoat', isle: 'frozen', label: 'FREEZING', back: 'Brrr! Too cold! Back I go to warm up.' },
-  heat: { outfit: 'fireJacket', isle: 'volcano', label: 'SCORCHING', back: 'Too hot! I can\'t breathe in this heat. Back I go!' },
+  heat: {
+    outfit: 'fireJacket',
+    isle: 'volcano',
+    label: 'SCORCHING',
+    back: "Too hot! I can't breathe in this heat. Back I go!",
+  },
 };
 const exposure = { kind: null, v: 0, warned: false, puffT: 0 };
 const exposureEl = document.getElementById('exposure');
@@ -105,7 +123,11 @@ function autoDress(kind) {
       if (dressedFrom === undefined) dressedFrom = outfit;
       wear(own);
       const name = ITEMS[own].name.toLowerCase();
-      muse(kind === 'cold' ? `Brrr, it's bitter out here! Good thing I packed my ${name}.` : `Phew, the ground's baking! On goes my ${name}.`);
+      muse(
+        kind === 'cold'
+          ? `Brrr, it's bitter out here! Good thing I packed my ${name}.`
+          : `Phew, the ground's baking! On goes my ${name}.`,
+      );
     }
   }
   if (!kind && dressedFrom !== undefined && (sail || flight)) {
@@ -143,9 +165,12 @@ function warnExposure(e, kind) {
   const own = keeper(kind);
   const name = ITEMS[own || e.outfit].name.toLowerCase();
   const r = RECIPES.find((x) => x.item === e.outfit);
-  const start = kind === 'cold' ? 'Brrr! It\'s bitter cold here.' : 'Phew! The ground\'s hot enough to cook on.';
-  muse(own ? `${start} My ${name} is in my bag. I should put it on (E)!`
-    : `${start} I need a ${name}. The ${r.maker} could sew one from ${listNeeds(r.needs)}.`);
+  const start = kind === 'cold' ? "Brrr! It's bitter cold here." : "Phew! The ground's hot enough to cook on.";
+  muse(
+    own
+      ? `${start} My ${name} is in my bag. I should put it on (E)!`
+      : `${start} I need a ${name}. The ${r.maker} could sew one from ${listNeeds(r.needs)}.`,
+  );
 }
 
 // Frosty breath and shivers in the cold; sweat and smoke in the heat.
@@ -154,8 +179,27 @@ function puff(kind) {
   if (kind === 'cold') {
     particles.push({ type: 'steam', x, y: player.y - 17, vx: (Math.random() - 0.5) * 8, vy: -8, life: 0, max: 0.9 });
   } else {
-    particles.push({ type: 'smoke', x: player.x + (Math.random() - 0.5) * 10, y: player.y - 8 - Math.random() * 10, vx: (Math.random() - 0.5) * 6, vy: -14, life: 0, max: 0.9 });
-    if (Math.random() < 0.5) particles.push({ type: 'spark', x, y: player.y - 18, vx: (Math.random() - 0.5) * 20, vy: 10, c: '#bfe6ff', c2: '#7ab8e0', life: 0, max: 0.4 });
+    particles.push({
+      type: 'smoke',
+      x: player.x + (Math.random() - 0.5) * 10,
+      y: player.y - 8 - Math.random() * 10,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -14,
+      life: 0,
+      max: 0.9,
+    });
+    if (Math.random() < 0.5)
+      particles.push({
+        type: 'spark',
+        x,
+        y: player.y - 18,
+        vx: (Math.random() - 0.5) * 20,
+        vy: 10,
+        c: '#bfe6ff',
+        c2: '#7ab8e0',
+        life: 0,
+        max: 0.4,
+      });
   }
 }
 
@@ -168,7 +212,9 @@ function turnBack(e) {
     indoors = null;
     Object.assign(player, { x: out.x, y: out.y, fishing: null, chop: null, nock: null, swimming: false });
     Object.assign(exposure, { v: 0, warned: false });
-    const d = dragons.find((b) => b.stage === GROWN && b.perched && b.saddled && Math.hypot(b.x - player.x, b.y - player.y) < 360);
+    const d = dragons.find(
+      (b) => b.stage === GROWN && b.perched && b.saddled && Math.hypot(b.x - player.x, b.y - player.y) < 360,
+    );
     if (d) {
       Object.assign(player, standSpotNear(player, d.x, d.y + 12));
       return mount(d);

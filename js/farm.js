@@ -8,10 +8,18 @@ const CROPS = {
   turnip: { shape: 'root', leaf: '#6aa84a', color: '#e8dcec', top: '#a04a9a', yield: 2 },
   cabbage: { shape: 'head', leaf: '#4e9a3a', color: '#9ad468', yield: 1 },
   wheat: { shape: 'grain', leaf: '#7aa83a', color: '#e8c25a', yield: 3 },
-  ...Object.fromEntries([
-    ['apple', '#3a2414'], ['pear', '#3a2414'], ['cherries', '#c8a878'], ['plum', '#c8a060'], ['peach', '#8a5a3a'],
-    ['orange', '#f4e8c8'], ['lemon', '#f4ecc8'], ['berries', '#2a1a0e'],
-  ].map(([id, pip]) => [id, { fruit: true, shape: 'fruit', leaf: '#3e7a2e', color: EDIBLE[id], pip, yield: 3 }])),
+  ...Object.fromEntries(
+    [
+      ['apple', '#3a2414'],
+      ['pear', '#3a2414'],
+      ['cherries', '#c8a878'],
+      ['plum', '#c8a060'],
+      ['peach', '#8a5a3a'],
+      ['orange', '#f4e8c8'],
+      ['lemon', '#f4ecc8'],
+      ['berries', '#2a1a0e'],
+    ].map(([id, pip]) => [id, { fruit: true, shape: 'fruit', leaf: '#3e7a2e', color: EDIBLE[id], pip, yield: 3 }]),
+  ),
 };
 const VEGGIES = Object.keys(CROPS).filter((id) => !CROPS[id].fruit);
 const seedOf = (id) => `${id}Seed`;
@@ -24,10 +32,12 @@ Object.assign(ITEMS, {
   turnip: { name: 'Turnip', stack: true, plural: 'turnips' },
   cabbage: { name: 'Cabbage', stack: true, plural: 'cabbages' },
   wheat: { name: 'Wheat', stack: true, plural: 'sheaves of wheat' },
-  ...Object.fromEntries(Object.keys(CROPS).map((id) => {
-    const name = `${SEED_NAMES[id] || ITEMS[id]?.name || id[0].toUpperCase() + id.slice(1)} seed`;
-    return [seedOf(id), { name, stack: true, plural: `${name.toLowerCase()}s` }];
-  })),
+  ...Object.fromEntries(
+    Object.keys(CROPS).map((id) => {
+      const name = `${SEED_NAMES[id] || ITEMS[id]?.name || id[0].toUpperCase() + id.slice(1)} seed`;
+      return [seedOf(id), { name, stack: true, plural: `${name.toLowerCase()}s` }];
+    }),
+  ),
 });
 const cropName = (id) => itemName(seedOf(id)).replace(/ seed$/, '');
 
@@ -64,9 +74,10 @@ function tillSpot() {
 function tillMiss() {
   if (!openAir()) return 'Not in here. The hoe wants open ground.';
   const [tx, ty] = tileAhead();
-  if (!TILLABLE.has(tileAt(tx, ty))) return 'I shouldn\'t dig up just anywhere. The garden patches are by the scarecrows, on the farm east of the village or out on the hermit\'s isle.';
-  if (plotAt(tx, ty)) return 'That bit\'s dug already.';
-  return 'Something\'s in the way there.';
+  if (!TILLABLE.has(tileAt(tx, ty)))
+    return "I shouldn't dig up just anywhere. The garden patches are by the scarecrows, on the farm east of the village or out on the hermit's isle.";
+  if (plotAt(tx, ty)) return "That bit's dug already.";
+  return "Something's in the way there.";
 }
 
 function useHoe() {
@@ -86,9 +97,19 @@ function tillSoil(spot) {
   stats.tilled++;
   Sfx.thunk(0.6);
   for (let i = 0; i < 8; i++) {
-    particles.push({ type: 'chip', x: plotX(p) + (Math.random() - 0.5) * 10, y: plotY(p), vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 30, c: ['#7a5232', '#5a3a22', '#4a8a2a'][i % 3], life: 0, max: 0.45 });
+    particles.push({
+      type: 'chip',
+      x: plotX(p) + (Math.random() - 0.5) * 10,
+      y: plotY(p),
+      vx: (Math.random() - 0.5) * 60,
+      vy: -30 - Math.random() * 30,
+      c: ['#7a5232', '#5a3a22', '#4a8a2a'][i % 3],
+      life: 0,
+      max: 0.45,
+    });
   }
-  if (stats.tilled === 1) muse('A patch of good soil! Hold a seed out of the backpack (B) and press X beside it to plant it.');
+  if (stats.tilled === 1)
+    muse('A patch of good soil! Hold a seed out of the backpack (B) and press X beside it to plant it.');
 }
 
 // An empty plot in reach: the one ahead first, then the nearest.
@@ -102,7 +123,10 @@ function plantSpot() {
   for (const p of plots) {
     if (p.crop) continue;
     const d = Math.hypot(plotX(p) - player.x, plotY(p) - player.y);
-    if (d < bestD) { best = p; bestD = d; }
+    if (d < bestD) {
+      best = p;
+      bestD = d;
+    }
   }
   return best;
 }
@@ -118,7 +142,9 @@ function plantSeed(id, p) {
   faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
   burst(plotX(p), plotY(p), ['#a8d86a', '#f0e0a8'], 6, 20);
   if (stats.planted === 1) {
-    muse(`The ${cropName(p.crop)} seed is in! Water it once a day and it'll grow a little each time.${has('wateringCan') ? '' : ' The gardener at the seed shop, east of the square, sells watering cans.'}`);
+    muse(
+      `The ${cropName(p.crop)} seed is in! Water it once a day and it'll grow a little each time.${has('wateringCan') ? '' : ' The gardener at the seed shop, east of the square, sells watering cans.'}`,
+    );
   }
 }
 
@@ -135,7 +161,10 @@ function canTarget() {
   for (const p of plots) {
     if (!p.crop || p.stage >= RIPE) continue;
     const d = Math.hypot(plotX(p) - player.x, plotY(p) - player.y);
-    if (d < bestD) { best = p; bestD = d; }
+    if (d < bestD) {
+      best = p;
+      bestD = d;
+    }
   }
   return best;
 }
@@ -145,7 +174,13 @@ function pourCan() {
   const p = canTarget();
   if (!p) {
     const bare = plots.find((q) => nearPlot(q, 30));
-    return muse(bare && !bare.crop ? 'Nothing planted there yet to water.' : bare ? 'That one\'s ripe! Press SPACE to pick it.' : 'The can is for seeded soil. Nothing here needs watering.');
+    return muse(
+      bare && !bare.crop
+        ? 'Nothing planted there yet to water.'
+        : bare
+          ? "That one's ripe! Press SPACE to pick it."
+          : 'The can is for seeded soil. Nothing here needs watering.',
+    );
   }
   faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
   player.pour = { t: 0, plot: p, done: false };
@@ -168,7 +203,7 @@ function waterPlot(p, quiet = false) {
   const fresh = p.grew !== dayCount;
   p.wet = dayCount;
   if (!fresh) {
-    if (!quiet && !stats.ripened) muse('It\'s had its water for today. It\'ll grow again tomorrow.');
+    if (!quiet && !stats.ripened) muse("It's had its water for today. It'll grow again tomorrow.");
     return false;
   }
   p.grew = dayCount;
@@ -183,7 +218,17 @@ function ripenPlot(p) {
   p.stage = RIPE;
   p.grew = dayCount;
   burst(plotX(p), plotY(p) - 8, RAINBOW, 12, 40);
-  for (let i = 0; i < 6; i++) particles.push({ type: 'sparkle', layer: 'sky', x: plotX(p) + (Math.random() - 0.5) * 14, y: plotY(p) - 4 - Math.random() * 14, vx: 0, vy: -12, life: -i * 0.06, max: 0.7 });
+  for (let i = 0; i < 6; i++)
+    particles.push({
+      type: 'sparkle',
+      layer: 'sky',
+      x: plotX(p) + (Math.random() - 0.5) * 14,
+      y: plotY(p) - 4 - Math.random() * 14,
+      vx: 0,
+      vy: -12,
+      life: -i * 0.06,
+      max: 0.7,
+    });
   ripened(p);
   return true;
 }
@@ -191,7 +236,8 @@ function ripenPlot(p) {
 function ripened(p) {
   stats.ripened++;
   Sfx.chirp?.(0.5);
-  if (stats.ripened === 1 && nearPlot(p, 160) && !flight) muse(`The ${cropName(p.crop)} is ripe! Press SPACE beside it to pick it.`);
+  if (stats.ripened === 1 && nearPlot(p, 160) && !flight)
+    muse(`The ${cropName(p.crop)} is ripe! Press SPACE beside it to pick it.`);
 }
 
 // Where breath lands: water soaks the soil (and grows today's stage); rainbow ripens what's planted.
@@ -210,7 +256,10 @@ function ripePlot() {
   for (const p of plots) {
     if (p.stage < RIPE) continue;
     const d = Math.hypot(plotX(p) - player.x, plotY(p) - (player.y - 4));
-    if (d < bestD) { best = p; bestD = d; }
+    if (d < bestD) {
+      best = p;
+      bestD = d;
+    }
   }
   return best;
 }
@@ -231,9 +280,21 @@ function harvest(p) {
   p.grew = -1;
   faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
   for (let i = 0; i < 6; i++) {
-    particles.push({ type: 'chip', x: plotX(p), y: plotY(p), vx: (Math.random() - 0.5) * 50, vy: -30 - Math.random() * 30, c: ['#7a5232', c.leaf][i % 2], life: 0, max: 0.4 });
+    particles.push({
+      type: 'chip',
+      x: plotX(p),
+      y: plotY(p),
+      vx: (Math.random() - 0.5) * 50,
+      vy: -30 - Math.random() * 30,
+      c: ['#7a5232', c.leaf][i % 2],
+      life: 0,
+      max: 0.4,
+    });
   }
-  if (stats.harvested === 1) muse(`${c.yield} ${c.yield > 1 ? ITEMS[id].plural : itemName(id)}${seed ? ', and a seed to plant again' : ''}! The soil's ready for another.`);
+  if (stats.harvested === 1)
+    muse(
+      `${c.yield} ${c.yield > 1 ? ITEMS[id].plural : itemName(id)}${seed ? ', and a seed to plant again' : ''}! The soil's ready for another.`,
+    );
 }
 
 const ripeHint = (p) => `SPACE  Pick the ${cropName(p.crop)}`;
@@ -255,7 +316,9 @@ function farmHint(id) {
   if (id !== 'wateringCan') return '';
   const p = canTarget();
   if (!p) return '';
-  return p.grew === dayCount ? `F  Water the ${cropName(p.crop)} (it's grown today)` : `F  Water the ${cropName(p.crop)}`;
+  return p.grew === dayCount
+    ? `F  Water the ${cropName(p.crop)} (it's grown today)`
+    : `F  Water the ${cropName(p.crop)}`;
 }
 
 function updateFarm(dt) {
@@ -265,7 +328,14 @@ function updateFarm(dt) {
     if (pour.t > 0.2 && Math.random() < dt * 40) {
       const [sx, sy] = spoutAt(player);
       const p = pour.plot;
-      pourDrops.push({ x: sx, y: sy, vx: (plotX(p) - sx) * 1.6 + (Math.random() - 0.5) * 10, vy: 10, gy: plotY(p), life: 0 });
+      pourDrops.push({
+        x: sx,
+        y: sy,
+        vx: (plotX(p) - sx) * 1.6 + (Math.random() - 0.5) * 10,
+        vy: 10,
+        gy: plotY(p),
+        life: 0,
+      });
     }
     if (!pour.done && pour.t > 0.45) {
       pour.done = true;
@@ -281,21 +351,50 @@ function updateFarm(dt) {
     d.x += d.vx * dt;
     d.y += d.vy * dt;
     if (d.y >= d.gy || d.life > 1) {
-      if (Math.random() < 0.4) particles.push({ type: 'ring', layer: 'water', x: d.x, y: d.y, vx: 0, vy: 0, r: 1, grow: 6, flat: 0.45, pal: ['#bfe4f4'], life: 0, max: 0.3 });
+      if (Math.random() < 0.4)
+        particles.push({
+          type: 'ring',
+          layer: 'water',
+          x: d.x,
+          y: d.y,
+          vx: 0,
+          vy: 0,
+          r: 1,
+          grow: 6,
+          flat: 0.45,
+          pal: ['#bfe4f4'],
+          life: 0,
+          max: 0.3,
+        });
       pourDrops.splice(i, 1);
     }
   }
   if (!openAir()) return;
   for (const p of plots) {
     if (p.stage >= RIPE && Math.random() < dt * 0.8) {
-      particles.push({ type: 'sparkle', x: plotX(p) + (Math.random() - 0.5) * 12, y: plotY(p) - 6 - Math.random() * 10, vx: 0, vy: -8, life: 0, max: 0.6 });
+      particles.push({
+        type: 'sparkle',
+        x: plotX(p) + (Math.random() - 0.5) * 12,
+        y: plotY(p) - 6 - Math.random() * 10,
+        vx: 0,
+        vy: -8,
+        life: 0,
+        max: 0.6,
+      });
     }
   }
 }
 
 // ---------- drawing ----------
 
-const SEED_PIPS = [[4, 4], [10, 4], [7, 8], [12, 8], [4, 12], [10, 12]];
+const SEED_PIPS = [
+  [4, 4],
+  [10, 4],
+  [7, 8],
+  [12, 8],
+  [4, 12],
+  [10, 12],
+];
 
 function outlineTile(x, y, c) {
   ctx.fillStyle = c;
@@ -314,7 +413,8 @@ function drawPlots(cx, cy) {
     const y = p.ty * TILE - cy;
     if (x < -TILE || y < -TILE || x > viewW || y > viewH) continue;
     const k = p.ty * MAP_W + p.tx;
-    const open = (dug.has(k - MAP_W) ? 0 : 1) | (dug.has(k + 1) ? 0 : 2) | (dug.has(k + MAP_W) ? 0 : 4) | (dug.has(k - 1) ? 0 : 8);
+    const open =
+      (dug.has(k - MAP_W) ? 0 : 1) | (dug.has(k + 1) ? 0 : 2) | (dug.has(k + MAP_W) ? 0 : 4) | (dug.has(k - 1) ? 0 : 8);
     ctx.drawImage(SPR.soil[p.wet === dayCount ? 1 : 0][open], x, y);
     if (p.crop && p.stage === 0) {
       const c = CROPS[p.crop];
@@ -347,10 +447,13 @@ function cropItems(cx, cy) {
     out.push({ y: by, draw: () => ctx.drawImage(img, Math.round(x - img.width / 2) + sway, by - cy - img.height + 2) });
   }
   if (pourDrops.length) {
-    out.push({ y: player.y + 1, draw: () => {
-      ctx.fillStyle = '#bfe4f4';
-      for (const d of pourDrops) ctx.fillRect(Math.round(d.x - cx), Math.round(d.y - cy), 1, 2);
-    } });
+    out.push({
+      y: player.y + 1,
+      draw: () => {
+        ctx.fillStyle = '#bfe4f4';
+        for (const d of pourDrops) ctx.fillRect(Math.round(d.x - cx), Math.round(d.y - cy), 1, 2);
+      },
+    });
   }
   return out;
 }

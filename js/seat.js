@@ -23,7 +23,9 @@ function nearStool() {
 
 // Seated, they face the table beside the stool, or else out into the room.
 function seatFacing(stool) {
-  const table = objects.find((o) => TABLES.includes(o.key) && inRoom(indoors, o) && Math.abs(o.x - stool.x) < 40 && Math.abs(o.y - stool.y) < 16);
+  const table = objects.find(
+    (o) => TABLES.includes(o.key) && inRoom(indoors, o) && Math.abs(o.x - stool.x) < 40 && Math.abs(o.y - stool.y) < 16,
+  );
   if (!table) return 'down';
   return table.x > stool.x ? 'right' : 'left';
 }

@@ -40,11 +40,20 @@ function craterLand(e) {
   Object.assign(e, { x: c.x, y: c.y, hidden: true, crater: true, crack: 0, hatchT: 0, state: 'warming' });
   e.col.off = true;
   burst(c.x, c.y - 2, [PAL.lava, PAL.lavaLight, '#ffe9a8'], 18, 50);
-  for (let i = 0; i < 16; i++) particles.push({ type: 'ember', x: c.x + (Math.random() - 0.5) * 20, y: c.y - 2, vx: (Math.random() - 0.5) * 40, vy: -40 - Math.random() * 40, life: 0, max: 0.6 + Math.random() * 0.6 });
+  for (let i = 0; i < 16; i++)
+    particles.push({
+      type: 'ember',
+      x: c.x + (Math.random() - 0.5) * 20,
+      y: c.y - 2,
+      vx: (Math.random() - 0.5) * 40,
+      vy: -40 - Math.random() * 40,
+      life: 0,
+      max: 0.6 + Math.random() * 0.6,
+    });
   Sfx.splash(0.5);
   Sfx.stoke(1);
   setStage('warming');
-  muse('Straight into the fire! Look, it\'s cracking already...');
+  muse("Straight into the fire! Look, it's cracking already...");
 }
 
 // Falling from the dragon, faster and faster; then sitting in the crater's lava, rocking harder with every crack.
@@ -70,7 +79,11 @@ function drawCraterEgg(g, x, y) {
   g.drawImage(img, cx - s.ox + rock, cy + 2 - img.height);
 }
 
-const poolDist = (x, y) => Math.hypot((x - lavaPool.x) / (FIRE_POOL.rx * TILE + POOL_REACH), (y - lavaPool.y) / (FIRE_POOL.ry * TILE + POOL_REACH));
+const poolDist = (x, y) =>
+  Math.hypot(
+    (x - lavaPool.x) / (FIRE_POOL.rx * TILE + POOL_REACH),
+    (y - lavaPool.y) / (FIRE_POOL.ry * TILE + POOL_REACH),
+  );
 
 function nearPool() {
   return indoors === ROOMS.fireCave && !hop && !eggThrow && grounded() && poolDist(player.x, player.y) < 1;
@@ -89,7 +102,16 @@ function sinkEgg(e) {
   Object.assign(e, { x: lavaPool.x, y: lavaPool.y, hidden: true, pool: true, crack: 0, hatchT: 0, state: 'warming' });
   e.col.off = true;
   burst(e.x, e.y - 2, [PAL.lava, PAL.lavaLight, '#ffe9a8'], 18, 50);
-  for (let i = 0; i < 16; i++) particles.push({ type: 'ember', x: e.x + (Math.random() - 0.5) * 20, y: e.y - 2, vx: (Math.random() - 0.5) * 40, vy: -40 - Math.random() * 40, life: 0, max: 0.6 + Math.random() * 0.6 });
+  for (let i = 0; i < 16; i++)
+    particles.push({
+      type: 'ember',
+      x: e.x + (Math.random() - 0.5) * 20,
+      y: e.y - 2,
+      vx: (Math.random() - 0.5) * 40,
+      vy: -40 - Math.random() * 40,
+      life: 0,
+      max: 0.6 + Math.random() * 0.6,
+    });
   Sfx.splash(0.5);
   Sfx.stoke(1);
   setStage('warming');
@@ -100,7 +122,11 @@ function sinkEgg(e) {
 function updatePeak(dt) {
   if (indoors === ROOMS.fireCave && !stats.summits && !fade && poolDist(player.x, player.y) < 2.2) {
     stats.summits++;
-    muse(carried ? 'The heart of the mountain! That lava will warm the egg, if anything can.' : 'A pool of lava, right at the top. The heat in here!');
+    muse(
+      carried
+        ? 'The heart of the mountain! That lava will warm the egg, if anything can.'
+        : 'A pool of lava, right at the top. The heat in here!',
+    );
   }
   if (eggThrow && (eggThrow.t += dt) >= EGG_THROW) sinkEgg(eggThrow.e);
   if (eggDrop && (eggDrop.t += dt) >= EGG_DROP) craterLand(eggDrop.e);
@@ -130,5 +156,9 @@ function drawPoolEgg(g, x, y) {
 function poolHatchSpot(d) {
   if (indoors !== ROOMS.fireCave) return outsideDoor(ROOMS.fireCave);
   const a = Math.atan2(player.y - lavaPool.y, player.x - lavaPool.x);
-  return standSpotNear(d, lavaPool.x + Math.cos(a) * (FIRE_POOL.rx * TILE + 8), lavaPool.y + Math.sin(a) * (FIRE_POOL.ry * TILE + 8));
+  return standSpotNear(
+    d,
+    lavaPool.x + Math.cos(a) * (FIRE_POOL.rx * TILE + 8),
+    lavaPool.y + Math.sin(a) * (FIRE_POOL.ry * TILE + 8),
+  );
 }

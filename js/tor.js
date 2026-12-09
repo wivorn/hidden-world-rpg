@@ -45,7 +45,8 @@ function torReach(x, y) {
 // How much of it is over the middle of the view.
 const torSky = () => (!started || indoors ? 0 : torReach(cam.x + viewW / 2, cam.y + viewH / 2) * smooth(tor.level));
 
-const torRaining = () => tor.level > 0.5 || ((weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5);
+const torRaining = () =>
+  tor.level > 0.5 || ((weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5);
 
 const onTor = () => {
   const t = isle('tor');
@@ -75,7 +76,7 @@ function updateTor(dt) {
   syncTorEgg();
   if (torEgg.state === 'wild' && !torEgg.hidden && !stats.torSeen && nearBarrow(8) && !sail && !flight) {
     stats.torSeen = 1;
-    muse('Sparks on top of the barrow... there\'s an egg up there!');
+    muse("Sparks on top of the barrow... there's an egg up there!");
   }
   updateStrike(dt);
   updateBuzz(dt);
@@ -92,7 +93,8 @@ function syncTorEgg(quiet = false) {
   if (up) {
     Sfx.zap(0.6);
     burst(torEgg.x, torEgg.y - 8, ['#e6f6ff', '#9fdcff', '#3a3f66'], 16, 50);
-  } else if (stats.torSeen) muse('The rain\'s easing off... and the egg fades into the turf with it. It only shows in the storm.');
+  } else if (stats.torSeen)
+    muse("The rain's easing off... and the egg fades into the turf with it. It only shows in the storm.");
 }
 
 // ---------- the rods and the strike ----------
@@ -119,14 +121,17 @@ const nearRodSocket = () => {
   return best;
 };
 
-const rodSocketPrompt = () => (has('lightningRod') ? 'SPACE  Set a lightning rod in the socket' : 'SPACE  Look at the socket');
+const rodSocketPrompt = () =>
+  has('lightningRod') ? 'SPACE  Set a lightning rod in the socket' : 'SPACE  Look at the socket';
 
 function useRodSocket(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   if (!has('lightningRod')) {
-    muse(rodCount()
-      ? 'Another socket, empty. It wants a lightning rod like the others.'
-      : 'A six-sided socket cut into the rock, rusty round the hole. Something tall and iron stood here once. The smith could forge it.');
+    muse(
+      rodCount()
+        ? 'Another socket, empty. It wants a lightning rod like the others.'
+        : 'A six-sided socket cut into the rock, rusty round the hole. Something tall and iron stood here once. The smith could forge it.',
+    );
     return;
   }
   useUp('lightningRod');
@@ -138,13 +143,14 @@ function useRodSocket(o) {
   if (left > 0) muse(left === 1 ? 'One socket left.' : `${left} sockets left.`);
   else if (torEgg.state !== 'wild') muse('All six rods standing.');
   else if (!torRaining()) muse('All six rods standing. Now I just need the storm to come back.');
-  else muse('All six rods standing... the air\'s starting to hum!');
+  else muse("All six rods standing... the air's starting to hum!");
 }
 
 function updateStrike(dt) {
   if (!tor.strike) {
     if (torEgg.state !== 'wild' || torEgg.hidden || !nearBarrow(18) || sail || flight) return;
-    if (rodCount() === torSockets.length && torSockets.length) startStrike(torRods.map((o) => ({ x: o.x, y: o.y - ROD_TIP })));
+    if (rodCount() === torSockets.length && torSockets.length)
+      startStrike(torRods.map((o) => ({ x: o.x, y: o.y - ROD_TIP })));
     else rodSparks(dt);
     return;
   }
@@ -154,7 +160,18 @@ function updateStrike(dt) {
   const at = (k) => was < k && s.t >= k;
   if (s.t < STRIKE.bolt && Math.random() < dt * (12 + s.t * 14)) {
     const p = s.ring[Math.floor(Math.random() * s.ring.length)];
-    particles.push({ type: 'spark', layer: 'sky', x: p.x + (Math.random() - 0.5) * 4, y: p.y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 40, c: '#ffffff', c2: '#7fd8ff', life: 0, max: 0.35 });
+    particles.push({
+      type: 'spark',
+      layer: 'sky',
+      x: p.x + (Math.random() - 0.5) * 4,
+      y: p.y,
+      vx: (Math.random() - 0.5) * 40,
+      vy: -20 - Math.random() * 40,
+      c: '#ffffff',
+      c2: '#7fd8ff',
+      life: 0,
+      max: 0.35,
+    });
     if (Math.random() < 0.25) Sfx.zap(0.3 + s.t * 0.15);
   }
   if (at(STRIKE.arcs)) Sfx.zap(0.8);
@@ -177,7 +194,18 @@ function rodSparks(dt) {
   if (!torRaining()) return;
   for (const o of torRods) {
     if (o.hidden || Math.random() > dt * 1.5) continue;
-    particles.push({ type: 'spark', layer: 'sky', x: o.x + (Math.random() - 0.5) * 3, y: o.y - ROD_TIP, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 25, c: '#e6f6ff', c2: '#7fd8ff', life: 0, max: 0.3 });
+    particles.push({
+      type: 'spark',
+      layer: 'sky',
+      x: o.x + (Math.random() - 0.5) * 3,
+      y: o.y - ROD_TIP,
+      vx: (Math.random() - 0.5) * 30,
+      vy: -10 - Math.random() * 25,
+      c: '#e6f6ff',
+      c2: '#7fd8ff',
+      life: 0,
+      max: 0.3,
+    });
     if (Math.random() < 0.15) Sfx.zap(0.15);
   }
 }
@@ -192,7 +220,8 @@ function boltFalls() {
   Sfx.strike();
   const { x, y } = torEgg;
   burst(x, y - 6, ['#ffffff', '#e6f6ff', '#7fd8ff', '#3f7fff'], 34, 110);
-  for (let i = 0; i < 4; i++) particles.push({ type: 'smoke', x: x + (i - 1.5) * 8, y: y - 6, vx: (i - 1.5) * 6, vy: -18, life: 0, max: 1.6 });
+  for (let i = 0; i < 4; i++)
+    particles.push({ type: 'smoke', x: x + (i - 1.5) * 8, y: y - 6, vx: (i - 1.5) * 6, vy: -18, life: 0, max: 1.6 });
   addMark('scorch', x, y - 2, 16);
   // anyone standing right by the egg is thrown clear
   const dx = player.x - x;
@@ -216,8 +245,16 @@ function updateBuzz(dt) {
   tor.buzzT = 0.15 + Math.random() * 0.4;
   const back = player.dir === 'left' ? 3 : player.dir === 'right' ? -3 : 0;
   particles.push({
-    type: 'spark', layer: 'sky', x: player.x + back + (Math.random() - 0.5) * 8, y: player.y - 9 - Math.random() * 6,
-    vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 20, c: '#e6f6ff', c2: '#7fd8ff', life: 0, max: 0.3,
+    type: 'spark',
+    layer: 'sky',
+    x: player.x + back + (Math.random() - 0.5) * 8,
+    y: player.y - 9 - Math.random() * 6,
+    vx: (Math.random() - 0.5) * 30,
+    vy: -10 - Math.random() * 20,
+    c: '#e6f6ff',
+    c2: '#7fd8ff',
+    life: 0,
+    max: 0.3,
   });
   if (Math.random() < 0.3) Sfx.zap(0.2);
   if (!stats.torBuzz && nearBarrow(10)) {
@@ -227,11 +264,21 @@ function updateBuzz(dt) {
 }
 
 const TOUCH_LINES = [
-  'Ow! It snapped a spark at me. Hard as stone, too. It\'ll take a far bigger jolt than that to crack it.',
+  "Ow! It snapped a spark at me. Hard as stone, too. It'll take a far bigger jolt than that to crack it.",
   'It hums like a struck bell. Somewhere up in that cloud is a jolt big enough to crack it.',
 ];
 
-const nearTorEgg = () => (torEgg && torEgg.state === 'wild' && !torEgg.hidden && !carrying() && grounded() && !sail && !flight && boxDist(torEgg.col) < 14 ? torEgg : null);
+const nearTorEgg = () =>
+  torEgg &&
+  torEgg.state === 'wild' &&
+  !torEgg.hidden &&
+  !carrying() &&
+  grounded() &&
+  !sail &&
+  !flight &&
+  boxDist(torEgg.col) < 14
+    ? torEgg
+    : null;
 
 function touchTorEgg() {
   faceToward(player, torEgg.x - player.x, torEgg.y - player.y);
@@ -240,11 +287,14 @@ function touchTorEgg() {
   muse(tor.strike ? 'Better stand back!' : TOUCH_LINES[stats.torTouch++ % TOUCH_LINES.length]);
 }
 
-const nearLookout = () => (torLookout && !indoors && !sail && !flight && grounded() && boxDist(torLookout.col) < 12 ? torLookout : null);
+const nearLookout = () =>
+  torLookout && !indoors && !sail && !flight && grounded() && boxDist(torLookout.col) < 12 ? torLookout : null;
 
 function readLookout() {
   faceToward(player, torLookout.x - player.x, torLookout.y - player.y);
-  muse('Scratched into the post: "The sky strikes iron. Raise six rods round the hill, one in every socket, and the hammer falls."');
+  muse(
+    'Scratched into the post: "The sky strikes iron. Raise six rods round the hill, one in every socket, and the hammer falls."',
+  );
 }
 
 // ---------- drawing ----------
@@ -288,9 +338,14 @@ function jag(x0, y0, x1, y1, n, wob) {
 }
 
 function strokeJag(pts, cx, cy, bright = 1) {
-  for (const [w, c, a] of [[3, '#5fb8ff', 0.35], [2, '#cfeaff', 0.8], [1, '#ffffff', 1]]) {
+  for (const [w, c, a] of [
+    [3, '#5fb8ff', 0.35],
+    [2, '#cfeaff', 0.8],
+    [1, '#ffffff', 1],
+  ]) {
     ctx.globalAlpha = a * bright;
-    for (let i = 0; i + 1 < pts.length; i++) line(ctx, pts[i][0] - cx, pts[i][1] - cy, pts[i + 1][0] - cx, pts[i + 1][1] - cy, c, w);
+    for (let i = 0; i + 1 < pts.length; i++)
+      line(ctx, pts[i][0] - cx, pts[i][1] - cy, pts[i + 1][0] - cx, pts[i + 1][1] - cy, c, w);
   }
   ctx.globalAlpha = 1;
 }
@@ -310,7 +365,8 @@ function drawTorBolts(cx, cy) {
       const b = ring[(i + 1) % ring.length];
       strokeJag(jag(a.x, a.y, b.x, b.y, 8, 6), cx, cy, 0.5 + k * 0.5);
     }
-    if (s.t >= STRIKE.spokes) for (const p of ring) if (Math.random() < 0.7) strokeJag(jag(p.x, p.y, ex, ey, 5, 5), cx, cy);
+    if (s.t >= STRIKE.spokes)
+      for (const p of ring) if (Math.random() < 0.7) strokeJag(jag(p.x, p.y, ex, ey, 5, 5), cx, cy);
   }
   const u = s.t - STRIKE.bolt;
   if (u < 0 || u > 0.8) return;

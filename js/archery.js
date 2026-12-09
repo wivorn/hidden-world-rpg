@@ -9,7 +9,8 @@ const FEATHER_WAIT = 25;
 const FEATHER_CHANCE = 0.3;
 const hens = [];
 
-const henFree = (x, y) => x > HEN_YARD.x0 && x < HEN_YARD.x1 && y > HEN_YARD.y0 && y < HEN_YARD.y1 && !blocked(x - 4, y - 3, x + 4, y, null);
+const henFree = (x, y) =>
+  x > HEN_YARD.x0 && x < HEN_YARD.x1 && y > HEN_YARD.y0 && y < HEN_YARD.y1 && !blocked(x - 4, y - 3, x + 4, y, null);
 
 function initHens() {
   const rng = mulberry32(77);
@@ -18,7 +19,17 @@ function initHens() {
       const x = HEN_YARD.x0 + rng() * (HEN_YARD.x1 - HEN_YARD.x0);
       const y = HEN_YARD.y0 + rng() * (HEN_YARD.y1 - HEN_YARD.y0);
       if (!henFree(x, y)) continue;
-      hens.push({ x, y, dir: rng() < 0.5 ? 'left' : 'right', state: 'peck', timer: rng() * 2, anim: 0, featherT: 0, cluckT: 3 + rng() * 12, target: null });
+      hens.push({
+        x,
+        y,
+        dir: rng() < 0.5 ? 'left' : 'right',
+        state: 'peck',
+        timer: rng() * 2,
+        anim: 0,
+        featherT: 0,
+        cluckT: 3 + rng() * 12,
+        target: null,
+      });
       break;
     }
   }
@@ -74,7 +85,16 @@ function updateHens(dt) {
 
 function drawHen(h, cx, cy) {
   const frames = SPR.hen[h.dir];
-  const f = h.state === 'flee' ? (Math.floor(h.anim) % 2 ? 3 : 1) : h.state === 'walk' ? Math.floor(h.anim) % 2 : Math.floor(h.anim * 0.5) % 3 === 0 ? 2 : 0;
+  const f =
+    h.state === 'flee'
+      ? Math.floor(h.anim) % 2
+        ? 3
+        : 1
+      : h.state === 'walk'
+        ? Math.floor(h.anim) % 2
+        : Math.floor(h.anim * 0.5) % 3 === 0
+          ? 2
+          : 0;
   const hop = h.state === 'flee' ? Math.round(Math.abs(Math.sin(h.anim * 0.5)) * 3) : 0;
   const img = frames[f];
   drawShadow(Math.round(h.x) - cx, Math.round(h.y) - cy, 5, 1.5);
@@ -114,7 +134,7 @@ const CHALLENGES = [
       if (archery.first && archery.first !== o && time - archery.firstT <= BOTH_TIME) return true;
       if (archery.first && archery.first !== o) archerCall('Too slow! That one counts as your first. Again!');
       else if (archery.first === o && time - archery.firstT <= BOTH_TIME) archerCall('Same target! The OTHER one!');
-      else archerCall('That\'s one. Now the other, quick!');
+      else archerCall("That's one. Now the other, quick!");
       archery.first = o;
       archery.firstT = time;
       return false;
@@ -122,7 +142,7 @@ const CHALLENGES = [
   },
   {
     title: 'Hit a target from seven paces back',
-    set: 'Third challenge: a long shot. I\'ve chalked a line seven paces back. Stand on a cross behind it, draw the bow right back, and hit a target.',
+    set: "Third challenge: a long shot. I've chalked a line seven paces back. Stand on a cross behind it, draw the bow right back, and hit a target.",
     reward: { arrows: 8 },
     hit(o, a) {
       if (Math.hypot(a.from.x - o.x, a.from.y - o.y) >= FAR_SHOT) return true;
@@ -212,9 +232,12 @@ function finishChallenge() {
   Sfx.reward();
   burst(player.x, player.y - 16, ['#fff27a', '#ffffff', PAL.red], 12, 40);
   const last = archery.stage >= CHALLENGES.length;
-  npcSay(archer, last
-    ? `FIVE! ...I take back everything I said, {name}. You're a true Sharpshooter. Here's ${paid}.`
-    : `Done! Well shot. Here's ${paid}. Talk to me when you want the next challenge.`);
+  npcSay(
+    archer,
+    last
+      ? `FIVE! ...I take back everything I said, {name}. You're a true Sharpshooter. Here's ${paid}.`
+      : `Done! Well shot. Here's ${paid}. Talk to me when you want the next challenge.`,
+  );
   toast('CHALLENGE COMPLETE', c.title);
   updateArcherLines();
 }
@@ -236,12 +259,18 @@ function archerTalk(n) {
       popIcon('arrow', player.x, player.y - 30);
       Sfx.reward();
     }
-    npcSay(n, `A bow of your own!${gift ? ' Here, five arrows to start.' : ''} When you run out, bring me 1 wood, 1 stone and 1 feather and I'll fletch five more. Talk to me again for a challenge!`);
+    npcSay(
+      n,
+      `A bow of your own!${gift ? ' Here, five arrows to start.' : ''} When you run out, bring me 1 wood, 1 stone and 1 feather and I'll fletch five more. Talk to me again for a challenge!`,
+    );
     return true;
   }
   if (archery.stage >= CHALLENGES.length) return false;
   if (!has('arrow') && (archery.nag = (archery.nag || 0) + 1) % 2 === 1) {
-    npcSay(n, 'No arrows? Bring me 1 wood, 1 stone and 1 feather, and ask me for arrows. The hens by the farm drop feathers.');
+    npcSay(
+      n,
+      'No arrows? Bring me 1 wood, 1 stone and 1 feather, and ask me for arrows. The hens by the farm drop feathers.',
+    );
     return true;
   }
   if (!archery.active) {
@@ -256,6 +285,15 @@ function archerTalk(n) {
 function updateArcherLines() {
   const n = archerNpc();
   if (!n || archery.stage < CHALLENGES.length) return;
-  n.lines = ['Well shot, Sharpshooter!', 'Fancy a contest some time? ...Maybe not.', 'Feathers from the hens make the straightest arrows.', 'Practice every day, Sharpshooter.'];
-  n.nightLines = ['Evening, Sharpshooter!', 'Even a Sharpshooter can\'t hit what they can\'t see. Get some sleep.', 'Hear that thunk? That\'s a hit. You learn the sound.'];
+  n.lines = [
+    'Well shot, Sharpshooter!',
+    'Fancy a contest some time? ...Maybe not.',
+    'Feathers from the hens make the straightest arrows.',
+    'Practice every day, Sharpshooter.',
+  ];
+  n.nightLines = [
+    'Evening, Sharpshooter!',
+    "Even a Sharpshooter can't hit what they can't see. Get some sleep.",
+    "Hear that thunk? That's a hit. You learn the sound.",
+  ];
 }

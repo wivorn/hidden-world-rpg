@@ -10,15 +10,30 @@ const FISH = {
   anglerfish: { zone: 'deep', rarity: 'rare', size: [30, 80], where: 'Deep open sea, very rarely' },
   trout: { zone: 'lake', rarity: 'common', size: [24, 52], where: 'Lakes and rivers' },
   salmon: { zone: 'lake', rarity: 'uncommon', size: [50, 95], where: 'Lakes and rivers, now and then' },
-  eel: { zone: 'volcano', rarity: 'common', size: [50, 130], where: 'Hot sea round the fire mountain, and the hot spring' },
+  eel: {
+    zone: 'volcano',
+    rarity: 'common',
+    size: [50, 130],
+    where: 'Hot sea round the fire mountain, and the hot spring',
+  },
   emberKoi: { zone: 'volcano', rarity: 'rare', size: [35, 70], where: 'Hot water by the fire mountain, very rarely' },
   cavefish: { zone: 'cave', rarity: 'common', size: [10, 22], where: 'The pool deep in the ice cave' },
   crystalFish: { zone: 'cave', rarity: 'rare', size: [12, 26], where: 'The ice cave pool, very rarely' },
   arcticChar: { zone: 'ice', rarity: 'common', size: [30, 60], where: 'Through a hole in a frozen lake' },
   frostPike: { zone: 'ice', rarity: 'uncommon', size: [60, 120], where: 'Under the lake ice, now and then' },
-  glacierSturgeon: { zone: 'ice', rarity: 'legendary', size: [150, 290], where: 'Deep under the lake ice, once in a long while' },
+  glacierSturgeon: {
+    zone: 'ice',
+    rarity: 'legendary',
+    size: [150, 290],
+    where: 'Deep under the lake ice, once in a long while',
+  },
   runeCarp: { zone: 'ruin', rarity: 'common', size: [30, 64], where: 'Inside the reefs round the ancient ruin' },
-  veilfish: { zone: 'ruin', rarity: 'rare', size: [26, 52], where: 'Inside the ruin\'s reefs, very rarely. Its skin makes an invisible cloak' },
+  veilfish: {
+    zone: 'ruin',
+    rarity: 'rare',
+    size: [26, 52],
+    where: "Inside the ruin's reefs, very rarely. Its skin makes an invisible cloak",
+  },
   goldenFish: { zone: 'any', rarity: 'legendary', size: [30, 48], where: 'Anywhere at all, once in a long while' },
 };
 const FISH_IDS = Object.keys(FISH);
@@ -28,10 +43,30 @@ const GOLDEN_CHANCE = 0.025;
 // One lure goes on the hook per cast, and is used up when a fish is landed with it. Fish bite `bite` times as soon,
 // the rarer fish of each water come `boost` times as often, and a golden fish bites at the `golden` chance.
 const LURES = {
-  featherLure: { bite: 0.8, boost: { uncommon: 2, rare: 1.5 }, golden: 0.03, note: 'Bites come sooner; rarer fish a little oftener.' },
-  spinner: { bite: 0.7, boost: { uncommon: 3, rare: 3 }, golden: 0.04, note: 'Flashes silver. Rarer fish come three times as often.' },
-  glowLure: { bite: 0.6, boost: { uncommon: 3, rare: 6 }, golden: 0.05, note: 'Glows in deep or dark water. The rarest fish can\'t resist it.' },
-  goldenLure: { bite: 0.6, boost: { uncommon: 4, rare: 8 }, golden: 0.12, note: 'Golden fish bite five times as often, and rare fish far oftener.' },
+  featherLure: {
+    bite: 0.8,
+    boost: { uncommon: 2, rare: 1.5 },
+    golden: 0.03,
+    note: 'Bites come sooner; rarer fish a little oftener.',
+  },
+  spinner: {
+    bite: 0.7,
+    boost: { uncommon: 3, rare: 3 },
+    golden: 0.04,
+    note: 'Flashes silver. Rarer fish come three times as often.',
+  },
+  glowLure: {
+    bite: 0.6,
+    boost: { uncommon: 3, rare: 6 },
+    golden: 0.05,
+    note: "Glows in deep or dark water. The rarest fish can't resist it.",
+  },
+  goldenLure: {
+    bite: 0.6,
+    boost: { uncommon: 4, rare: 8 },
+    golden: 0.12,
+    note: 'Golden fish bite five times as often, and rare fish far oftener.',
+  },
 };
 const LURE_IDS = Object.keys(LURES);
 
@@ -75,7 +110,14 @@ function catchFish(f, keep = true) {
   const log = fishLog.caught[id];
   if (!log) {
     fishLog.caught[id] = { n: 1, best: size };
-    toast(legend ? 'LEGENDARY CATCH!' : FISH[id].rarity === 'common' ? 'NEW FISH' : `${FISH[id].rarity.toUpperCase()} CATCH!`, `${ITEMS[id].name}  ·  ${size} cm`);
+    toast(
+      legend
+        ? 'LEGENDARY CATCH!'
+        : FISH[id].rarity === 'common'
+          ? 'NEW FISH'
+          : `${FISH[id].rarity.toUpperCase()} CATCH!`,
+      `${ITEMS[id].name}  ·  ${size} cm`,
+    );
   } else {
     log.n++;
     if (size > log.best) {
@@ -83,7 +125,14 @@ function catchFish(f, keep = true) {
       toast('NEW RECORD', `${ITEMS[id].name}  ·  ${size} cm`);
     }
   }
-  if (legend) burst(player.x, player.y - 20, golden ? ['#f2c03a', '#fff0a0', '#ffffff'] : ['#8cc0da', '#e9f8ff', '#ffffff'], 18, 50);
+  if (legend)
+    burst(
+      player.x,
+      player.y - 20,
+      golden ? ['#f2c03a', '#fff0a0', '#ffffff'] : ['#8cc0da', '#e9f8ff', '#ffffff'],
+      18,
+      50,
+    );
   if (fishLogOpen) renderFishLog();
   return id;
 }
@@ -115,7 +164,8 @@ function iceAhead() {
   if ((back ? lo - (k + 1) * TILE : k * TILE - hi) > HOLE_REACH) return null;
   const tx = vx ? k : Math.floor(x / TILE);
   const ty = vx ? Math.floor((y - 2) / TILE) : k;
-  if (!lakeIce(tx, ty) || standingOn(tx, ty) || solidAt(tx * TILE, ty * TILE, (tx + 1) * TILE, (ty + 1) * TILE)) return null;
+  if (!lakeIce(tx, ty) || standingOn(tx, ty) || solidAt(tx * TILE, ty * TILE, (tx + 1) * TILE, (ty + 1) * TILE))
+    return null;
   let near = false;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near ||= tileAt(tx + dx, ty + dy) === T.HOLE;
   return { tx, ty, near };
@@ -135,7 +185,7 @@ function chipIce({ tx, ty }, tool) {
   retile([[tx, ty]]);
   seaSplash(at.x, at.y - 4, 0.5);
   Sfx.splash(0.4);
-  if (!stats.iceHoles++) muse('Through the ice! There\'s dark water down there. Now for the rod...');
+  if (!stats.iceHoles++) muse("Through the ice! There's dark water down there. Now for the rod...");
 }
 
 function updateHoles(dt) {
@@ -156,23 +206,29 @@ function updateHoles(dt) {
 // ---------- the fisher's commentary ----------
 
 const FISHER_SAYS = {
-  fish: 'A herring! That\'s how every angler starts. Fry it, salt it, or feed it to a dragon.',
-  cod: 'A cod from the deep! You took the longship out, didn\'t you? Proper fisherfolk now.',
+  fish: "A herring! That's how every angler starts. Fry it, salt it, or feed it to a dragon.",
+  cod: "A cod from the deep! You took the longship out, didn't you? Proper fisherfolk now.",
   trout: 'Trout! Sweet as honey, from fresh water. The lake by the village is full of them.',
   eel: 'A fire eel?! From the hot water by the volcano? Hold it by the tail, they bite!',
-  cavefish: 'A cave fish... no eyes at all! Where did you find that? Brr, it\'s cold as ice.',
+  cavefish: "A cave fish... no eyes at all! Where did you find that? Brr, it's cold as ice.",
   mackerel: 'A mackerel! Look at those stripes. Quick little things, they go for anything shiny.',
-  pufferfish: 'A pufferfish! Look at it swell up. Mind the spines, and whatever you do, don\'t eat the wrong bit.',
+  pufferfish: "A pufferfish! Look at it swell up. Mind the spines, and whatever you do, don't eat the wrong bit.",
   salmon: 'A salmon, from fresh water! Strong as an ox, those. You did well to land it.',
-  anglerfish: 'By the gods, what IS that? An anglerfish, from the very bottom of the deep. It\'s got its own lantern!',
-  emberKoi: 'An ember koi! I\'ve heard of them but never seen one. It\'s still warm!',
+  anglerfish: "By the gods, what IS that? An anglerfish, from the very bottom of the deep. It's got its own lantern!",
+  emberKoi: "An ember koi! I've heard of them but never seen one. It's still warm!",
   crystalFish: 'A crystal fish... you can see right through it! The hermit will never believe this.',
-  arcticChar: 'An arctic char! You fished through the ice? Look at that red belly. Best eating there is, in the cold months.',
-  frostPike: 'A frost pike! Look at the teeth on it. They lurk under the ice all winter, waiting for something to swim by.',
-  glacierSturgeon: 'Is that... the glacier sturgeon? My grandfather swore it was real, older than the ice itself. And you pulled it up through a hole!',
-  runeCarp: 'A rune carp, from the ruin? Look at its scales, marked like the old stones. Some say they\'ve swum round that isle since the towers stood.',
-  veilfish: 'Where\'s... oh! It\'s right there in your hand, I just can\'t see it. A veilfish! Take that to the seamstress. Its skin makes a cloak nobody can see.',
-  goldenFish: 'By Odin\'s beard... a GOLDEN FISH! Forty winters I\'ve fished and never landed one. The merchant would pay a fortune for that.',
+  arcticChar:
+    'An arctic char! You fished through the ice? Look at that red belly. Best eating there is, in the cold months.',
+  frostPike:
+    'A frost pike! Look at the teeth on it. They lurk under the ice all winter, waiting for something to swim by.',
+  glacierSturgeon:
+    'Is that... the glacier sturgeon? My grandfather swore it was real, older than the ice itself. And you pulled it up through a hole!',
+  runeCarp:
+    "A rune carp, from the ruin? Look at its scales, marked like the old stones. Some say they've swum round that isle since the towers stood.",
+  veilfish:
+    "Where's... oh! It's right there in your hand, I just can't see it. A veilfish! Take that to the seamstress. Its skin makes a cloak nobody can see.",
+  goldenFish:
+    "By Odin's beard... a GOLDEN FISH! Forty winters I've fished and never landed one. The merchant would pay a fortune for that.",
 };
 
 // The first time the fisher sees a new kind in your bag (or your log), he has something to say.
@@ -182,7 +238,10 @@ function fisherTalk(n) {
   if (!id) return false;
   fishLog.told[id] = true;
   const left = FISH_IDS.length - kindsCaught();
-  npcSay(n, `${FISHER_SAYS[id]}${left ? '' : ' And that\'s every fish in these waters. You\'re a master angler, {name}!'}`);
+  npcSay(
+    n,
+    `${FISHER_SAYS[id]}${left ? '' : " And that's every fish in these waters. You're a master angler, {name}!"}`,
+  );
   faceToward(n, player.x - n.x, player.y - n.y);
   return true;
 }
@@ -192,22 +251,31 @@ function fisherTip() {
   const id = FISH_IDS.find((k) => !fishLog.caught[k]);
   return {
     fish: 'Start simple, {name}: cast off the jetty. The herring practically jump on the hook.',
-    cod: 'Want a big one? Sail the longship out into the deep sea and cast from the deck. That\'s where the cod are.',
+    cod: "Want a big one? Sail the longship out into the deep sea and cast from the deck. That's where the cod are.",
     trout: 'Try the lake by the village sometime. Fresh water, fresh fish. Trout, mostly.',
     eel: 'The water round the fire mountain runs hot. Something lives in it, red as embers. Fire eels!',
-    cavefish: 'The hermit swears there\'s a pool inside the ice cave on the frozen isle, with pale fish in it. Bring a torch.',
-    mackerel: 'Mackerel dart about the shallows, but they\'re choosy. A feather lure or a spinner from my shack gets their attention.',
-    pufferfish: 'Now and then a pufferfish wanders into the shallows. Round as a ball and twice as grumpy. A spinner helps.',
-    salmon: 'There\'s salmon in the lake, now and then. Put a lure on and be patient.',
-    anglerfish: 'Out in the deep there\'s a fish with its own lantern. They say a glow lure fools it.',
+    cavefish:
+      "The hermit swears there's a pool inside the ice cave on the frozen isle, with pale fish in it. Bring a torch.",
+    mackerel:
+      "Mackerel dart about the shallows, but they're choosy. A feather lure or a spinner from my shack gets their attention.",
+    pufferfish:
+      'Now and then a pufferfish wanders into the shallows. Round as a ball and twice as grumpy. A spinner helps.',
+    salmon: "There's salmon in the lake, now and then. Put a lure on and be patient.",
+    anglerfish: "Out in the deep there's a fish with its own lantern. They say a glow lure fools it.",
     emberKoi: 'Among the fire eels by the volcano swims an ember koi, once in a blue moon. Try a glow lure.',
     crystalFish: 'The ice cave pool hides a fish clear as glass. Rare as rubies. Take your best lure.',
-    arcticChar: 'The lake on the frozen isle is iced over, but there\'s fish under it. Chop a hole with your pickaxe and drop a line in.',
-    frostPike: 'Under the frozen isle\'s lake ice there are pike, long as your arm. A spinner tempts them. Hold on tight!',
-    glacierSturgeon: 'There\'s a tale of a sturgeon under the frozen isle\'s lake, longer than a longship\'s oar. It almost never bites, and when it does it pulls like a troll. Keep at it.',
-    runeCarp: 'Inside the reefs round the ancient ruin the water\'s still as glass, and there are carp in it with runes on their scales.',
-    veilfish: 'Among the rune carp at the ruin swims a fish you can see right through: the veilfish. A glow lure helps. Its skin makes an invisible cloak!',
-    goldenFish: 'Every so often there\'s a golden fish, anywhere at all. The merchant sells a golden lure that tempts them.',
+    arcticChar:
+      "The lake on the frozen isle is iced over, but there's fish under it. Chop a hole with your pickaxe and drop a line in.",
+    frostPike:
+      "Under the frozen isle's lake ice there are pike, long as your arm. A spinner tempts them. Hold on tight!",
+    glacierSturgeon:
+      "There's a tale of a sturgeon under the frozen isle's lake, longer than a longship's oar. It almost never bites, and when it does it pulls like a troll. Keep at it.",
+    runeCarp:
+      "Inside the reefs round the ancient ruin the water's still as glass, and there are carp in it with runes on their scales.",
+    veilfish:
+      'Among the rune carp at the ruin swims a fish you can see right through: the veilfish. A glow lure helps. Its skin makes an invisible cloak!',
+    goldenFish:
+      "Every so often there's a golden fish, anywhere at all. The merchant sells a golden lure that tempts them.",
   }[id];
 }
 
@@ -243,21 +311,35 @@ function giveFishLog() {
 
 function renderFishLog() {
   fishLogSum.textContent = `${kindsCaught()} OF ${FISH_IDS.length} KINDS CAUGHT`;
-  fishLogList.replaceChildren(...byRarity.map((id) => {
-    const got = fishLog.caught[id];
-    const li = document.createElement('li');
-    li.className = got ? 'fish got' : 'fish';
-    const img = document.createElement('img');
-    img.src = got ? (iconUrls[id] ||= SPR.icon[id].toDataURL()) : silhouette(id);
-    img.alt = '';
-    img.style.width = `${SPR.icon[id].width * 3}px`;
-    const name = Object.assign(document.createElement('h3'), { textContent: got ? ITEMS[id].name : '???' });
-    li.append(img, name);
-    if (got) li.append(Object.assign(document.createElement('p'), { textContent: FISH[id].where }));
-    if (FISH[id].rarity !== 'common') li.append(Object.assign(document.createElement('p'), { className: `rarity ${FISH[id].rarity}`, textContent: FISH[id].rarity.toUpperCase() }));
-    if (got) li.append(Object.assign(document.createElement('p'), { className: 'tally', textContent: `CAUGHT ${got.n}  ·  BEST ${got.best} CM` }));
-    return li;
-  }));
+  fishLogList.replaceChildren(
+    ...byRarity.map((id) => {
+      const got = fishLog.caught[id];
+      const li = document.createElement('li');
+      li.className = got ? 'fish got' : 'fish';
+      const img = document.createElement('img');
+      img.src = got ? (iconUrls[id] ||= SPR.icon[id].toDataURL()) : silhouette(id);
+      img.alt = '';
+      img.style.width = `${SPR.icon[id].width * 3}px`;
+      const name = Object.assign(document.createElement('h3'), { textContent: got ? ITEMS[id].name : '???' });
+      li.append(img, name);
+      if (got) li.append(Object.assign(document.createElement('p'), { textContent: FISH[id].where }));
+      if (FISH[id].rarity !== 'common')
+        li.append(
+          Object.assign(document.createElement('p'), {
+            className: `rarity ${FISH[id].rarity}`,
+            textContent: FISH[id].rarity.toUpperCase(),
+          }),
+        );
+      if (got)
+        li.append(
+          Object.assign(document.createElement('p'), {
+            className: 'tally',
+            textContent: `CAUGHT ${got.n}  ·  BEST ${got.best} CM`,
+          }),
+        );
+      return li;
+    }),
+  );
 }
 
 function toggleFishLog(open = !fishLogOpen) {
@@ -283,7 +365,9 @@ fishLogEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleFishLog(false);
 });
-fishLogEl.addEventListener('pointerdown', (e) => { if (e.target === fishLogEl) toggleFishLog(false); });
+fishLogEl.addEventListener('pointerdown', (e) => {
+  if (e.target === fishLogEl) toggleFishLog(false);
+});
 
 // ---------- the lure on the hook ----------
 
@@ -325,7 +409,10 @@ function useLure(id) {
   if (!id || !has(id)) return;
   bag[id]--;
   renderInventory();
-  if (!has(id)) muse(`That was my last ${ITEMS[id].name.toLowerCase()}.${lureOn() ? ` On with a ${ITEMS[lureOn()].name.toLowerCase()}.` : ''}`);
+  if (!has(id))
+    muse(
+      `That was my last ${ITEMS[id].name.toLowerCase()}.${lureOn() ? ` On with a ${ITEMS[lureOn()].name.toLowerCase()}.` : ''}`,
+    );
 }
 
 // The button and its tray, for the rod's slot on the hotbar; null while it's not shown.
@@ -336,7 +423,11 @@ function lureControl() {
   }
   const on = lureOn();
   const box = Object.assign(document.createElement('div'), { className: 'lure' });
-  const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'lure-btn toggle', title: `${lureName(on)} (N)` });
+  const btn = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'lure-btn toggle',
+    title: `${lureName(on)} (N)`,
+  });
   btn.dataset.key = 'N';
   btn.setAttribute('aria-expanded', String(lureTrayOpen));
   btn.setAttribute('aria-label', `Lure: ${on ? `${itemLabel(on)}` : 'bare hook'}. Press to pick another`);
@@ -349,19 +440,24 @@ function lureControl() {
     const head = Object.assign(document.createElement('h3'), { textContent: 'LURE ' });
     head.append(Object.assign(document.createElement('small'), { textContent: lureName(on) }));
     const list = document.createElement('ul');
-    list.replaceChildren(...[...LURE_IDS.filter(has), null].map((id) => {
-      const li = document.createElement('li');
-      li.classList.toggle('on', id === on);
-      const b = Object.assign(document.createElement('button'), { type: 'button', title: id ? `${ITEMS[id].name}: ${LURES[id].note}` : 'Bare hook: saves your lures' });
-      b.dataset.lure = id || '';
-      b.setAttribute('aria-label', id ? `${itemLabel(id)}. ${LURES[id].note}` : 'Bare hook. Saves your lures');
-      b.setAttribute('aria-pressed', String(id === on));
-      b.append(id ? iconImg(id, 2) : hookIcon());
-      const c = id && countTag(id);
-      if (c) b.append(c);
-      li.append(b);
-      return li;
-    }));
+    list.replaceChildren(
+      ...[...LURE_IDS.filter(has), null].map((id) => {
+        const li = document.createElement('li');
+        li.classList.toggle('on', id === on);
+        const b = Object.assign(document.createElement('button'), {
+          type: 'button',
+          title: id ? `${ITEMS[id].name}: ${LURES[id].note}` : 'Bare hook: saves your lures',
+        });
+        b.dataset.lure = id || '';
+        b.setAttribute('aria-label', id ? `${itemLabel(id)}. ${LURES[id].note}` : 'Bare hook. Saves your lures');
+        b.setAttribute('aria-pressed', String(id === on));
+        b.append(id ? iconImg(id, 2) : hookIcon());
+        const c = id && countTag(id);
+        if (c) b.append(c);
+        li.append(b);
+        return li;
+      }),
+    );
     tray.append(head, list);
     box.append(tray);
   }

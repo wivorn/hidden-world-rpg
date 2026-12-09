@@ -23,7 +23,17 @@ const ORCA_LIGHT = [0, 0.33, 0.94];
 const ORCA_INK = { k: '#15181d', k2: '#2c323a', rim: '#46505e', eye: '#9aa6b4', scar: '#363d47' };
 const ORCA_SADDLES = ['#8a929c', '#a3abb4', '#737b86'];
 // The flukes' outline across one half, back from their root (a) and out from the middle (b), in lengths.
-const ORCA_FLUKE = [[-0.03, 0], [-0.03, 0.03], [0.05, 0.08], [0.105, 0.155], [0.14, 0.172], [0.153, 0.15], [0.14, 0.08], [0.125, 0.03], [0.113, 0]];
+const ORCA_FLUKE = [
+  [-0.03, 0],
+  [-0.03, 0.03],
+  [0.05, 0.08],
+  [0.105, 0.155],
+  [0.14, 0.172],
+  [0.153, 0.15],
+  [0.14, 0.08],
+  [0.125, 0.03],
+  [0.113, 0],
+];
 
 const orcaAngle = (dir) => dir * ORCA_STEP;
 
@@ -49,10 +59,12 @@ const orcaAhead = (dir) => Math.sin(orcaAngle(dir)) > 0.3;
 // Near enough straight up or down the screen to be seen from above rather than side on.
 const orcaUpright = (dir) => Math.abs(Math.sin(orcaAngle(dir))) > 0.85;
 // Which of the four ways a person on its back faces.
-const orcaFacing = (dir) => (orcaUpright(dir) ? (Math.sin(orcaAngle(dir)) > 0 ? 'down' : 'up') : Math.cos(orcaAngle(dir)) > 0 ? 'right' : 'left');
+const orcaFacing = (dir) =>
+  orcaUpright(dir) ? (Math.sin(orcaAngle(dir)) > 0 ? 'down' : 'up') : Math.cos(orcaAngle(dir)) > 0 ? 'right' : 'left';
 
 // A lone orca is an old bull; a pod is a family of cows and their young, led by a bull once it's big enough.
-const orcaRole = (j, n) => (n === 1 || (n >= 4 && j === 0) ? 'bull' : n >= 3 && j === n - 1 ? 'calf' : j % 2 ? 'young' : 'cow');
+const orcaRole = (j, n) =>
+  n === 1 || (n >= 4 && j === 0) ? 'bull' : n >= 3 && j === n - 1 ? 'calf' : j % 2 ? 'young' : 'cow';
 
 // One orca's looks, from a seed so that the same animal always looks the same.
 function orcaLook(seed, role) {
@@ -63,7 +75,8 @@ function orcaLook(seed, role) {
   const white = calf ? '#ecd6bf' : '#f4f4ef';
   const saddle = ORCA_SADDLES[Math.floor(rng() * ORCA_SADDLES.length)];
   const look = {
-    seed, role,
+    seed,
+    role,
     size: { bull: r(1.15, 1.25), cow: r(0.92, 1.02), young: r(0.74, 0.82), calf: r(0.55, 0.62) }[role],
     finH: { bull: r(0.28, 0.32), cow: r(0.15, 0.18), young: r(0.13, 0.15), calf: r(0.1, 0.11) }[role],
     lean: bull ? r(-0.01, 0.02) : r(0.05, 0.09),
@@ -71,7 +84,11 @@ function orcaLook(seed, role) {
     // the eye patch: how big, how far back and how steeply it climbs
     patch: [r(0.85, 1.2), r(-0.02, 0.025), r(0.8, 1.7)],
     nick: rng() < 0.3 ? r(0.35, 0.7) : 0,
-    scars: Array.from({ length: bull ? 1 + Math.floor(rng() * 2) : Math.floor(rng() * 1.6) }, () => [r(0.3, 0.78), r(-0.2, 0.55), r(-0.7, 0.7)]),
+    scars: Array.from({ length: bull ? 1 + Math.floor(rng() * 2) : Math.floor(rng() * 1.6) }, () => [
+      r(0.3, 0.78),
+      r(-0.2, 0.55),
+      r(-0.7, 0.7),
+    ]),
     views: new Map(),
   };
   const rgb = (hex) => {
@@ -79,8 +96,15 @@ function orcaLook(seed, role) {
     return (cr << 16) | (cg << 8) | cb;
   };
   look.ink = {
-    k: rgb(ORCA_INK.k), k2: rgb(ORCA_INK.k2), rim: rgb(ORCA_INK.rim), eye: rgb(ORCA_INK.eye), scar: rgb(ORCA_INK.scar),
-    w: rgb(white), wD: rgb(shade(white, -0.2)), s: rgb(saddle), sD: rgb(shade(saddle, -0.22)),
+    k: rgb(ORCA_INK.k),
+    k2: rgb(ORCA_INK.k2),
+    rim: rgb(ORCA_INK.rim),
+    eye: rgb(ORCA_INK.eye),
+    scar: rgb(ORCA_INK.scar),
+    w: rgb(white),
+    wD: rgb(shade(white, -0.2)),
+    s: rgb(saddle),
+    sD: rgb(shade(saddle, -0.22)),
   };
   return look;
 }
@@ -88,7 +112,10 @@ function orcaLook(seed, role) {
 // Half the body's height and half its width at `x`, from the snout (0) to the root of the flukes (1), in lengths.
 function orcaGirth(x) {
   if (x <= 0 || x > 1) return [0, 0];
-  const h = x < 0.3 ? 0.135 * Math.sqrt(1 - ((x - 0.3) / 0.3) ** 2) : 0.038 + 0.097 * ((1 + Math.cos((Math.PI * (x - 0.3)) / 0.7)) / 2) ** 0.75;
+  const h =
+    x < 0.3
+      ? 0.135 * Math.sqrt(1 - ((x - 0.3) / 0.3) ** 2)
+      : 0.038 + 0.097 * ((1 + Math.cos((Math.PI * (x - 0.3)) / 0.7)) / 2) ** 0.75;
   return [h, h * (x < 0.3 ? 0.85 : 0.85 - (0.5 * (x - 0.3)) / 0.7)];
 }
 
@@ -139,7 +166,9 @@ function orcaFin(look) {
   const tip = [x0 + 0.07 + look.lean, H];
   const bez = (a, b, c, t) => [0, 1].map((i) => (1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i]);
   const lead = Array.from({ length: 13 }, (_, i) => bez([x0, 0], [x0 + 0.015, H * 0.65], tip, i / 12));
-  const trail = Array.from({ length: 13 }, (_, i) => bez(tip, [x0 + 0.085 + look.lean * 0.35, H * 0.3], [0.53, 0], i / 12));
+  const trail = Array.from({ length: 13 }, (_, i) =>
+    bez(tip, [x0 + 0.085 + look.lean * 0.35, H * 0.3], [0.53, 0], i / 12),
+  );
   return { lead, trail, H, poly: [[x0, -0.03], ...lead, ...trail.slice(1), [0.53, -0.03]] };
 }
 
@@ -168,7 +197,9 @@ function orcaXf(pose) {
   const kick = pose.still ? 0 : Math.sin(2 * Math.PI * pose.beat);
   const swing = pose.still ? 0 : Math.cos(2 * Math.PI * pose.beat);
   const arch = pose.arch || 0;
-  const zc = (x) => (x > 0.4 ? ORCA_BEND * kick * ((x - 0.4) / 0.6) ** 2 : (-0.015 * kick * (0.4 - x)) / 0.4) - arch * ((x - 0.45) / 0.55) ** 2;
+  const zc = (x) =>
+    (x > 0.4 ? ORCA_BEND * kick * ((x - 0.4) / 0.6) ** 2 : (-0.015 * kick * (0.4 - x)) / 0.4) -
+    arch * ((x - 0.45) / 0.55) ** 2;
   const ca = Math.cos(pose.a);
   const sa = Math.sin(pose.a);
   const cp = Math.cos(pose.pitch || 0);
@@ -218,7 +249,13 @@ function orcaSplats(look, xf, emit, density) {
       const t = (j / n) * 2 * Math.PI;
       const c = Math.cos(t);
       const s = Math.sin(t);
-      splat(x, w * c, h * s, [(c * c * dw) / w + (s * s * dh) / h + (s * dz) / h, c / w, s / h], orcaSkin(look, x, s, Math.abs(c)));
+      splat(
+        x,
+        w * c,
+        h * s,
+        [(c * c * dw) / w + (s * s * dh) / h + (s * dz) / h, c / w, s / h],
+        orcaSkin(look, x, s, Math.abs(c)),
+      );
     }
   }
 
@@ -291,17 +328,22 @@ function orcaPaint(look, xf, W, H, ox, oy, over, wl = null) {
   const sunk = wl == null ? null : layer();
   const fins = over ? new Uint8Array(n) : null;
   const wz = wl == null ? 0 : wl * xf.L;
-  orcaSplats(look, xf, (sx, sy, d, rgb, fin, z) => {
-    const x = Math.floor(sx + ox);
-    const y = Math.floor(sy + oy);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    const i = y * W + x;
-    const to = sunk && z < wz ? sunk : top;
-    if (d <= to.zb[i]) return;
-    to.zb[i] = d;
-    to.cb[i] = rgb;
-    if (fins && to === top) fins[i] = fin ? 1 : 0;
-  }, 2.2);
+  orcaSplats(
+    look,
+    xf,
+    (sx, sy, d, rgb, fin, z) => {
+      const x = Math.floor(sx + ox);
+      const y = Math.floor(sy + oy);
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const i = y * W + x;
+      const to = sunk && z < wz ? sunk : top;
+      if (d <= to.zb[i]) return;
+      to.zb[i] = d;
+      to.cb[i] = rgb;
+      if (fins && to === top) fins[i] = fin ? 1 : 0;
+    },
+    2.2,
+  );
   const paint = ({ zb, cb }, keep, lined = true) => {
     const c = makeCanvas(W, H);
     const g = c.getContext('2d');
@@ -317,7 +359,11 @@ function orcaPaint(look, xf, W, H, ox, oy, over, wl = null) {
     g.putImageData(img, 0, 0);
     return lined ? outline(c) : c;
   };
-  return { img: paint(top, () => true), over: fins && paint(top, (i) => fins[i]), under: sunk && paint(sunk, () => true, false) };
+  return {
+    img: paint(top, () => true),
+    over: fins && paint(top, (i) => fins[i]),
+    under: sunk && paint(sunk, () => true, false),
+  };
 }
 
 // A run of poses on canvases all the same size, so the orca holds still on them as its tail moves; each is
@@ -330,12 +376,17 @@ function orcaSheet(look, poses, over = false, wl = null) {
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (const xf of xfs) {
-    orcaSplats(look, xf, (sx, sy) => {
-      x0 = Math.min(x0, sx);
-      y0 = Math.min(y0, sy);
-      x1 = Math.max(x1, sx);
-      y1 = Math.max(y1, sy);
-    }, 0.6);
+    orcaSplats(
+      look,
+      xf,
+      (sx, sy) => {
+        x0 = Math.min(x0, sx);
+        y0 = Math.min(y0, sy);
+        x1 = Math.max(x1, sx);
+        y1 = Math.max(y1, sy);
+      },
+      0.6,
+    );
   }
   const ox = 3 - Math.floor(x0);
   const oy = 3 - Math.floor(y0);
@@ -360,9 +411,16 @@ function orcaView(look, dir, len = ORCA_DEEP_LEN, over = false, wl = null) {
   if (src != null) {
     const b = orcaView(look, src, len, over, wl);
     const frames = [];
-    const flip = (fr) => ({ img: mirror(fr.img), over: fr.over && mirror(fr.over), under: fr.under && mirror(fr.under) });
+    const flip = (fr) => ({
+      img: mirror(fr.img),
+      over: fr.over && mirror(fr.over),
+      under: fr.under && mirror(fr.under),
+    });
     v = {
-      W: b.W, H: b.H, ax: b.W - b.ax, ay: b.ay,
+      W: b.W,
+      H: b.H,
+      ax: b.W - b.ax,
+      ay: b.ay,
       at: (f, ...p) => {
         const [x, y] = b.at(f, ...p);
         return [b.W - x, y];
@@ -371,7 +429,17 @@ function orcaView(look, dir, len = ORCA_DEEP_LEN, over = false, wl = null) {
     };
   } else {
     const a = orcaAngle(dir);
-    v = orcaSheet(look, Array.from({ length: ORCA_FRAMES }, (_, f) => ({ L: len * look.size, a, phi: orcaTilt(a), beat: f / ORCA_FRAMES })), over, wl);
+    v = orcaSheet(
+      look,
+      Array.from({ length: ORCA_FRAMES }, (_, f) => ({
+        L: len * look.size,
+        a,
+        phi: orcaTilt(a),
+        beat: f / ORCA_FRAMES,
+      })),
+      over,
+      wl,
+    );
   }
   look.views.set(key, v);
   return v;
@@ -383,7 +451,9 @@ function orcaStill(look, kind) {
   let s = look.views.get(kind);
   if (s) return s;
   const spy = kind === 'spy';
-  const sheet = orcaSheet(look, [{ L: ORCA_SEA_LEN * look.size, a: 0, phi: orcaTilt(0), still: true, arch: spy ? 0 : 0.16, pitch: spy ? 1.4 : 0 }]);
+  const sheet = orcaSheet(look, [
+    { L: ORCA_SEA_LEN * look.size, a: 0, phi: orcaTilt(0), still: true, arch: spy ? 0 : 0.16, pitch: spy ? 1.4 : 0 },
+  ]);
   const img = sheet.frame(0).img;
   const [cx] = sheet.at(0, spy ? 0.1 : 0.45, 0, 0);
   // a spy-hop stops short of the dorsal fin (see orcaFin), which stays under

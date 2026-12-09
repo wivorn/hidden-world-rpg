@@ -7,31 +7,142 @@ const POIS = [
   { id: 'hall', name: 'Great Hall', icon: 'hall', x: 78 + OX, y: 38.5 + OY, words: /\b(great hall|chief)\b/i },
   { id: 'forge', name: 'Forge', icon: 'anvil', x: 58.5 + OX, y: 56.5 + OY, words: /\b(smith|forge)\b/i },
   { id: 'bakery', name: 'Bakery', icon: 'bread', x: 70 + OX, y: 69 + OY, words: /\b(baker|bread|oven)\b/i },
-  { id: 'workshop', name: 'Carpenter', icon: 'saw', x: 95 + OX, y: 67 + OY, words: /\b(carpenter|longbows?|horn bows?)\b/i },
-  { id: 'market', name: 'Market', icon: 'stall', x: 78.5 + OX, y: 56 + OY, words: /\b(market|plaza|square|stalls?)\b/i },
-  { id: 'seeds', name: 'Seed Shop', icon: 'sprout', x: 93 + OX, y: 56 + OY, words: /\b(gardener|seeds?|seed (stall|shop)|watering cans?)\b/i },
+  {
+    id: 'workshop',
+    name: 'Carpenter',
+    icon: 'saw',
+    x: 95 + OX,
+    y: 67 + OY,
+    words: /\b(carpenter|longbows?|horn bows?)\b/i,
+  },
+  {
+    id: 'market',
+    name: 'Market',
+    icon: 'stall',
+    x: 78.5 + OX,
+    y: 56 + OY,
+    words: /\b(market|plaza|square|stalls?)\b/i,
+  },
+  {
+    id: 'seeds',
+    name: 'Seed Shop',
+    icon: 'sprout',
+    x: 93 + OX,
+    y: 56 + OY,
+    words: /\b(gardener|seeds?|seed (stall|shop)|watering cans?)\b/i,
+  },
   { id: 'pen', name: 'Sheep Pen', icon: 'sheep', x: 115.5 + OX, y: 54.5 + OY, words: /\b(sheep|pen|shepherd|farm)\b/i },
-  { id: 'range', name: 'Archery Range', icon: 'target', x: 97 + OX, y: 76 + OY, words: /\b(archer|archery|targets?|bullseye)\b/i },
+  {
+    id: 'range',
+    name: 'Archery Range',
+    icon: 'target',
+    x: 97 + OX,
+    y: 76 + OY,
+    words: /\b(archer|archery|targets?|bullseye)\b/i,
+  },
   { id: 'gate', name: 'Southern Gate', icon: 'gate', x: 78.5 + OX, y: 92 + OY, words: /\b(southern gate|gate)\b/i },
   { id: 'falls', name: 'Waterfall', icon: 'falls', x: 54 + OX, y: 44 + OY, words: /\bwaterfall\b/i },
   { id: 'docks', name: 'Harbour', icon: 'ship', x: 82 + OX, y: 100 + OY, words: /\b(docks?|harbou?r|longship)\b/i },
-  { id: 'forest', name: 'Forest', icon: 'tree', x: 24 + OX, y: 66 + OY, r: 14, words: /\b(forest|woods|woodcutter|clearing)\b/i },
+  {
+    id: 'forest',
+    name: 'Forest',
+    icon: 'tree',
+    x: 24 + OX,
+    y: 66 + OY,
+    r: 14,
+    words: /\b(forest|woods|woodcutter|clearing)\b/i,
+  },
   { id: 'spring', name: 'Hot Spring', icon: 'spring', x: 111 + OX, y: 36 + OY, r: 8, words: /\bhot ?springs?\b/i },
-  { id: 'mountains', name: 'Mountains', icon: 'mountain', x: 96 + OX, y: 18 + OY, r: 16, words: /\b(mountains?|peaks?|mountain pass)\b/i },
-  { id: 'valley', name: 'Snowy Valley', icon: 'frozen', x: 66 + OX, y: 10 + OY, r: 8, words: /\b(snowy valley|valley|the pass)\b/i },
-  { id: 'hut', name: 'Hermit\'s Hut', icon: 'hut', x: 396, y: 68, words: /\bhermit\b/i },
-  { id: 'ruin', name: 'Ancient Ruin', icon: 'ruin', x: 52, y: 292.5, words: /\b(ancient ruins?|ruins?|stone towers)\b/i },
-  { id: 'volcano', name: 'Fire Mountain', icon: 'volcano', x: 250, y: 50, r: 14, words: /\b(volcano|fire mountain)\b/i },
+  {
+    id: 'mountains',
+    name: 'Mountains',
+    icon: 'mountain',
+    x: 96 + OX,
+    y: 18 + OY,
+    r: 16,
+    words: /\b(mountains?|peaks?|mountain pass)\b/i,
+  },
+  {
+    id: 'valley',
+    name: 'Snowy Valley',
+    icon: 'frozen',
+    x: 66 + OX,
+    y: 10 + OY,
+    r: 8,
+    words: /\b(snowy valley|valley|the pass)\b/i,
+  },
+  { id: 'hut', name: "Hermit's Hut", icon: 'hut', x: 396, y: 68, words: /\bhermit\b/i },
+  {
+    id: 'ruin',
+    name: 'Ancient Ruin',
+    icon: 'ruin',
+    x: 52,
+    y: 292.5,
+    words: /\b(ancient ruins?|ruins?|stone towers)\b/i,
+  },
+  {
+    id: 'volcano',
+    name: 'Fire Mountain',
+    icon: 'volcano',
+    x: 250,
+    y: 50,
+    r: 14,
+    words: /\b(volcano|fire mountain)\b/i,
+  },
   { id: 'frozen', name: 'Frozen Isle', icon: 'frozen', x: 70, y: 60, r: 14, words: /\bfrozen isle\b/i },
   { id: 'cave', name: 'Ice Cave', icon: 'cave', x: 64, y: 58.4, words: /\b(ice cave|caves?)\b/i },
   { id: 'jungle', name: 'Jungle Isle', icon: 'jungle', x: 410, y: 280, r: 14, words: /\bjungle( isle)?\b/i },
-  { id: 'swamp', name: 'Croc Swamp', icon: 'swamp', x: isle('swamp').x, y: isle('swamp').y + 1, r: 10, words: /\b(swamp|crocodiles?|gharials?)\b/i },
-  { id: 'speck', name: 'Dune Isle', icon: 'isle', x: 262, y: 324, words: /\b(dune isle|sphinx|speck of sand|far isles)\b/i },
+  {
+    id: 'swamp',
+    name: 'Croc Swamp',
+    icon: 'swamp',
+    x: isle('swamp').x,
+    y: isle('swamp').y + 1,
+    r: 10,
+    words: /\b(swamp|crocodiles?|gharials?)\b/i,
+  },
+  {
+    id: 'speck',
+    name: 'Dune Isle',
+    icon: 'isle',
+    x: 262,
+    y: 324,
+    words: /\b(dune isle|sphinx|speck of sand|far isles)\b/i,
+  },
   { id: 'hawk', name: 'Hawk Rock', icon: 'mountain', x: 60, y: 178, r: 12, words: /\b(hawk rock|bjorn)\b/i },
-  { id: 'tor', name: 'Stormcrown Tor', icon: 'storm', x: TOR_AT.x, y: TOR_AT.y, r: 14, words: /\b(stormcrown|the tor)\b/i },
-  { id: 'maelstrom', name: 'The Maelstrom', icon: 'whirl', x: MAELSTROM.x, y: MAELSTROM.y, r: 18, words: /\b(maelstrom|whirlpool)\b/i },
-  { id: 'skyIsle', name: 'Sky Island', icon: 'cloud', x: SKY_ISLE.x, y: SKY_ISLE.y, words: /\b(sky (island|isle)|knot of cloud)\b/i },
-  ...[['isletNorth', 'Frost Skerry'], ['isletEast', 'Pine Skerry'], ['isletWest', 'Oak Skerry'], ['isletSouth', 'Palm Skerry'], ['isletFar', 'Far Skerry']].map(([id, name]) => {
+  {
+    id: 'tor',
+    name: 'Stormcrown Tor',
+    icon: 'storm',
+    x: TOR_AT.x,
+    y: TOR_AT.y,
+    r: 14,
+    words: /\b(stormcrown|the tor)\b/i,
+  },
+  {
+    id: 'maelstrom',
+    name: 'The Maelstrom',
+    icon: 'whirl',
+    x: MAELSTROM.x,
+    y: MAELSTROM.y,
+    r: 18,
+    words: /\b(maelstrom|whirlpool)\b/i,
+  },
+  {
+    id: 'skyIsle',
+    name: 'Sky Island',
+    icon: 'cloud',
+    x: SKY_ISLE.x,
+    y: SKY_ISLE.y,
+    words: /\b(sky (island|isle)|knot of cloud)\b/i,
+  },
+  ...[
+    ['isletNorth', 'Frost Skerry'],
+    ['isletEast', 'Pine Skerry'],
+    ['isletWest', 'Oak Skerry'],
+    ['isletSouth', 'Palm Skerry'],
+    ['isletFar', 'Far Skerry'],
+  ].map(([id, name]) => {
     const i = isle(id);
     return { id, name, icon: 'isle', x: i.x, y: i.y, words: /\bskerr(y|ies)\b/i };
   }),
@@ -47,7 +158,9 @@ const EGG_MARKS = ['ruin', 'cave', 'jungle', 'speck'];
 
 // A map piece puts its X on the map: the place `id`, or the next egg not yet marked.
 function markEgg(id) {
-  const p = POIS.find((q) => q.id === (EGG_MARKS.includes(id) ? id : EGG_MARKS.find((k) => !POIS.find((q) => q.id === k).marked)));
+  const p = POIS.find(
+    (q) => q.id === (EGG_MARKS.includes(id) ? id : EGG_MARKS.find((k) => !POIS.find((q) => q.id === k).marked)),
+  );
   if (!p || p.marked) return;
   Object.assign(p, { marked: true, learned: true });
   toast('MAP PIECE', `An X on your map marks a dragon egg: ${p.name}`);
@@ -132,16 +245,25 @@ function revealHomeIsle() {
     const i = q.pop();
     const x = i % MAP_W;
     const y = Math.floor(i / MAP_W);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
       const n = i + dy * MAP_W + dx;
-      if (open(x + dx, y + dy) && !land.has(n) && isle(n)) { land.add(n); q.push(n); }
+      if (open(x + dx, y + dy) && !land.has(n) && isle(n)) {
+        land.add(n);
+        q.push(n);
+      }
     }
   }
   for (const i of land) {
     const x = i % MAP_W;
     const y = Math.floor(i / MAP_W);
     for (let j = -COAST; j <= COAST; j++) {
-      for (let k = -COAST; k <= COAST; k++) if (k * k + j * j <= COAST * COAST && open(x + k, y + j)) seen[(y + j) * MAP_W + x + k] = 1;
+      for (let k = -COAST; k <= COAST; k++)
+        if (k * k + j * j <= COAST * COAST && open(x + k, y + j)) seen[(y + j) * MAP_W + x + k] = 1;
     }
   }
   fogDirty = true;
@@ -185,31 +307,70 @@ function tileColor(t, i) {
       const d = Math.min(seaDist[i], 12);
       return `rgb(${Math.round(118 - d * 5)}, ${Math.round(160 - d * 5)}, ${Math.round(178 - d * 3)})`;
     }
-    case T.FALL: return '#a9d2e6';
-    case T.SAND: return '#e8d49a';
-    case T.CLIFF: return tier[i] ? ['#8f7a5c', '#7d7468', '#6f6e74', '#68707e', '#6c7788', '#76839a'][Math.min(tier[i], TIERS)] : '#8f7a5c';
-    case T.PATH: case T.STAIRS: return '#bba987';
-    case T.WOOD: return '#9a6a3c';
-    case T.DIRT: return '#b89464';
-    case T.HAY: return '#d8b852';
-    case T.ROCK: return tier[i] >= 2 ? '#a3a5ab' : '#a49c8c';
-    case T.SNOW: case T.ICE: return '#eef0ee';
-    case T.HOLE: return '#5a8aa8';
-    case T.MOUNT: return elev[i] === 255 ? '#4c4446' : elev[i] >= 3 ? '#d8dbd8' : '#8a8278';
-    case T.SPRING: return '#7cc6bc';
-    case T.ASH: return '#7a7072';
-    case T.LAVA: return '#e0622a';
-    case T.FIELD: return '#a88a52';
-    case T.JUNGLE: return '#6f9a4a';
-    case T.MUD: return '#7a6a48';
-    default: return '#93ad62';
+    case T.FALL:
+      return '#a9d2e6';
+    case T.SAND:
+      return '#e8d49a';
+    case T.CLIFF:
+      return tier[i]
+        ? ['#8f7a5c', '#7d7468', '#6f6e74', '#68707e', '#6c7788', '#76839a'][Math.min(tier[i], TIERS)]
+        : '#8f7a5c';
+    case T.PATH:
+    case T.STAIRS:
+      return '#bba987';
+    case T.WOOD:
+      return '#9a6a3c';
+    case T.DIRT:
+      return '#b89464';
+    case T.HAY:
+      return '#d8b852';
+    case T.ROCK:
+      return tier[i] >= 2 ? '#a3a5ab' : '#a49c8c';
+    case T.SNOW:
+    case T.ICE:
+      return '#eef0ee';
+    case T.HOLE:
+      return '#5a8aa8';
+    case T.MOUNT:
+      return elev[i] === 255 ? '#4c4446' : elev[i] >= 3 ? '#d8dbd8' : '#8a8278';
+    case T.SPRING:
+      return '#7cc6bc';
+    case T.ASH:
+      return '#7a7072';
+    case T.LAVA:
+      return '#e0622a';
+    case T.FIELD:
+      return '#a88a52';
+    case T.JUNGLE:
+      return '#6f9a4a';
+    case T.MUD:
+      return '#7a6a48';
+    default:
+      return '#93ad62';
   }
 }
 
 let mapBase = null;
 
-const MAP_TREES = { pine: '#5d7f45', pine2: '#5d7f45', oak: '#6a8a44', palm: '#7a9a48', jungleTree: '#3f7a3a', mangrove: '#3f6a34', snowPine: '#7d9488', cactus: '#4f8a3c', cactusTall: '#4f8a3c',
-  appleTree: '#6a8a44', pearTree: '#6a8a44', cherryTree: '#6a8a44', plumTree: '#6a8a44', peachTree: '#6a8a44', orangeTree: '#4f7a3a', lemonTree: '#4f7a3a', bananaTree: '#5a9a44' };
+const MAP_TREES = {
+  pine: '#5d7f45',
+  pine2: '#5d7f45',
+  oak: '#6a8a44',
+  palm: '#7a9a48',
+  jungleTree: '#3f7a3a',
+  mangrove: '#3f6a34',
+  snowPine: '#7d9488',
+  cactus: '#4f8a3c',
+  cactusTall: '#4f8a3c',
+  appleTree: '#6a8a44',
+  pearTree: '#6a8a44',
+  cherryTree: '#6a8a44',
+  plumTree: '#6a8a44',
+  peachTree: '#6a8a44',
+  orangeTree: '#4f7a3a',
+  lemonTree: '#4f7a3a',
+  bananaTree: '#5a9a44',
+};
 
 // One pixel per tile, plus trees as dark dots and buildings as ink blocks; scaled up when shown.
 function buildMapBase() {
@@ -240,42 +401,418 @@ function buildMapBase() {
 }
 
 const MAP_ICONS = {
-  house: (g) => { poly(g, [[1, 5], [5, 1], [9, 5]], '#a8432f'); rect(g, 2, 5, 7, 4, '#8a5a3a'); rect(g, 4, 6, 2, 3, MAP_INK); },
-  hall: (g) => { poly(g, [[0, 5], [5, 0], [10, 5]], '#a8432f'); rect(g, 1, 5, 9, 4, '#8a5a3a'); rect(g, 4, 6, 3, 3, '#ffd36b'); },
-  anvil: (g) => { rect(g, 1, 3, 9, 2, '#56565e'); rect(g, 4, 5, 3, 2, '#56565e'); rect(g, 2, 7, 7, 2, '#45454c'); px(g, 8, 1, '#ff8a2a'); },
-  saw: (g) => { poly(g, [[1, 7], [9, 3], [9, 6], [2, 9]], '#c8ccd4'); for (let x = 2; x < 9; x += 2) px(g, x, 8 - Math.floor((x - 2) / 2), '#56565e'); rect(g, 8, 2, 2, 5, '#8a5a3a'); },
-  bread: (g) => { ellipse(g, 5, 5, 4, 3, '#c88a3a'); rect(g, 3, 4, 1, 2, '#8a5a2a'); rect(g, 6, 4, 1, 2, '#8a5a2a'); },
-  stall: (g) => { rect(g, 1, 2, 9, 2, '#c8322a'); rect(g, 1, 2, 3, 2, '#f4e6c0'); rect(g, 7, 2, 3, 2, '#f4e6c0'); rect(g, 2, 4, 1, 5, '#8a5a3a'); rect(g, 8, 4, 1, 5, '#8a5a3a'); rect(g, 2, 6, 7, 2, '#9a6a3c'); },
-  sprout: (g) => { rect(g, 1, 7, 9, 3, '#7a5232'); rect(g, 1, 8, 9, 1, '#5a3a22'); rect(g, 5, 3, 1, 5, '#3f7a2e'); ellipse(g, 3, 3, 2, 1.3, '#5aa83a'); ellipse(g, 8, 2.5, 2, 1.3, '#7ac84a'); },
-  sheep: (g) => { ellipse(g, 5, 5, 4, 3, '#f4f0e6'); rect(g, 8, 4, 2, 2, MAP_INK); rect(g, 3, 8, 1, 1, MAP_INK); rect(g, 7, 8, 1, 1, MAP_INK); },
-  target: (g) => { ellipse(g, 5, 5, 4, 4, '#c8322a'); ellipse(g, 5, 5, 2.5, 2.5, '#f4e6c0'); rect(g, 5, 5, 1, 1, '#c8322a'); },
-  gate: (g) => { rect(g, 1, 1, 2, 8, '#8a5a3a'); rect(g, 8, 1, 2, 8, '#8a5a3a'); rect(g, 1, 2, 9, 1, '#6a4a2a'); rect(g, 1, 6, 2, 1, '#6a4a2a'); rect(g, 8, 6, 2, 1, '#6a4a2a'); },
-  falls: (g) => { rect(g, 3, 1, 5, 6, '#5aa6ec'); rect(g, 4, 1, 1, 6, '#d6efff'); ellipse(g, 5, 8, 4, 1.5, '#d6efff'); },
-  ship: (g) => { poly(g, [[0, 6], [10, 6], [8, 9], [2, 9]], '#8a5a3a'); rect(g, 5, 0, 1, 6, MAP_INK); rect(g, 3, 1, 5, 4, '#f4e6c0'); rect(g, 3, 2, 5, 1, '#c8322a'); },
-  hut: (g) => { poly(g, [[1, 5], [5, 1], [9, 5]], '#b89464'); rect(g, 2, 5, 7, 4, '#8a5a3a'); px(g, 7, 0, '#bfb6a2'); },
-  ruin: (g) => { for (const x of [1, 4, 7]) rect(g, x, 2 + (x % 2), 2, 7 - (x % 2), '#a3a2a6'); rect(g, 4, 1, 2, 1, '#9fd2fa'); },
-  isle: (g) => { ellipse(g, 5, 7, 4, 2, '#e8d49a'); rect(g, 5, 2, 1, 5, '#8a5a3a'); poly(g, [[2, 3], [5, 1], [8, 3], [5, 2]], '#4f8a3a'); },
-  tree: (g) => { poly(g, [[3, 7], [6, 1], [9, 7]], '#3f6a34'); poly(g, [[0, 9], [3, 3], [6, 9]], '#4f8a3a'); rect(g, 3, 9, 1, 2, '#6a4a2a'); rect(g, 6, 7, 1, 3, '#6a4a2a'); },
-  spring: (g) => { ellipse(g, 5, 7, 5, 2.5, '#4dbab2'); ellipse(g, 5, 7, 3, 1, '#8fe2d6'); for (const x of [2, 5, 8]) { px(g, x, 3, '#ffffff'); px(g, x + 1, 1, '#ffffff'); px(g, x, 4, '#e6f6ff'); } },
-  mountain: (g) => { poly(g, [[0, 10], [4, 2], [8, 10]], '#7a7a80'); poly(g, [[4, 10], [8, 0], [12, 10]], '#8f8f96'); poly(g, [[7, 2], [8, 0], [9, 2]], '#ffffff'); poly(g, [[3, 4], [4, 2], [5, 4]], '#ffffff'); },
-  volcano: (g) => { poly(g, [[0, 10], [4, 3], [8, 3], [12, 10]], '#4c4547'); rect(g, 4, 3, 4, 1, '#ff7a1a'); rect(g, 5, 4, 1, 4, '#ff7a1a'); ellipse(g, 6, 1, 2, 1, '#8a7f80'); },
-  cave: (g) => { ellipse(g, 6, 7, 6, 4, '#7a7a80'); ellipse(g, 6, 4.5, 5, 2, '#f4f6fa'); poly(g, [[3, 11], [3, 7], [6, 5], [9, 7], [9, 11]], MAP_INK); px(g, 6, 9, '#5affd8'); },
-  frozen: (g) => { poly(g, [[1, 9], [4, 3], [7, 9]], '#c3d0e3'); poly(g, [[5, 9], [8, 1], [11, 9]], '#e6edf6'); rect(g, 2, 9, 9, 2, '#bfe2f2'); px(g, 8, 1, '#ffffff'); },
-  storm: (g) => { ellipse(g, 4, 4, 3, 2, '#5a6070'); ellipse(g, 7, 3, 4, 3, '#6a7080'); rect(g, 1, 5, 10, 1, '#4a5060'); poly(g, [[6, 6], [4, 9], [6, 9], [5, 12], [8, 8], [6, 8], [7, 6]], '#ffd23a'); },
-  whirl: (g) => { ellipse(g, 6, 6, 5.5, 4.5, '#3f8fb4'); ellipse(g, 6, 6, 3.5, 2.8, '#2a6f94'); for (const [x, y] of [[2, 4], [3, 3], [5, 2], [8, 3], [9, 5], [9, 7], [7, 9], [4, 8], [5, 5], [7, 6]]) px(g, x, y, '#e8faff'); ellipse(g, 6, 6, 1.2, 1, '#0d2a3a'); },
-  cloud: (g) => { ['#e8443a', '#f4b43a', '#4fa648', '#3a7ad8'].forEach((c, i) => { for (let x = 1 + i; x <= 11 - i; x++) px(g, x, 1 + i + Math.round(Math.abs(x - 6) ** 2 / (8 - i)), c); }); ellipse(g, 4, 8, 3, 2, '#f4f6ff'); ellipse(g, 8, 8, 3.5, 2.5, '#ffffff'); rect(g, 1, 10, 10, 1, '#b8c4dc'); },
-  kelp: (g) => { rect(g, 0, 10, 12, 2, '#c8b47a'); for (const [x, h, c] of [[2, 8, '#3e6a1e'], [5, 10, '#5a8a2a'], [8, 7, '#3e6a1e'], [10, 9, '#5a8a2a']]) { rect(g, x, 10 - h, 1, h, c); px(g, x + 1, 10 - h + 2, '#7aa83a'); px(g, x - 1, 10 - h + 5, '#7aa83a'); } },
-  wreck: (g) => { poly(g, [[0, 8], [2, 5], [10, 5], [12, 8], [10, 10], [2, 10]], '#5a4632'); rect(g, 3, 6, 6, 3, '#2a2018'); for (let x = 3; x < 9; x += 2) rect(g, x, 6, 1, 3, '#7a6448'); line(g, 3, 1, 9, 11, '#8a6a48'); px(g, 11, 4, '#e8d06a'); },
-  pirateWreck: (g) => { ellipse(g, 6, 9, 6, 2, '#2a6f94'); poly(g, [[1, 7], [3, 9], [9, 9], [11, 6], [8, 7], [2, 6]], '#5a4632'); line(g, 4, 8, 8, 1, MAP_INK); poly(g, [[6, 2], [10, 3], [9, 6], [6, 5]], '#1e1c22'); px(g, 8, 4, '#f4e6c0'); },
-  trench: (g) => { ellipse(g, 6, 6, 6, 5, '#1d3f63'); poly(g, [[1, 3], [5, 5], [7, 4], [11, 8], [7, 7], [5, 8]], '#050a14'); ellipse(g, 6, 6, 1.5, 1.2, '#9fc0ff'); px(g, 6, 5, '#ffffff'); },
+  house: (g) => {
+    poly(
+      g,
+      [
+        [1, 5],
+        [5, 1],
+        [9, 5],
+      ],
+      '#a8432f',
+    );
+    rect(g, 2, 5, 7, 4, '#8a5a3a');
+    rect(g, 4, 6, 2, 3, MAP_INK);
+  },
+  hall: (g) => {
+    poly(
+      g,
+      [
+        [0, 5],
+        [5, 0],
+        [10, 5],
+      ],
+      '#a8432f',
+    );
+    rect(g, 1, 5, 9, 4, '#8a5a3a');
+    rect(g, 4, 6, 3, 3, '#ffd36b');
+  },
+  anvil: (g) => {
+    rect(g, 1, 3, 9, 2, '#56565e');
+    rect(g, 4, 5, 3, 2, '#56565e');
+    rect(g, 2, 7, 7, 2, '#45454c');
+    px(g, 8, 1, '#ff8a2a');
+  },
+  saw: (g) => {
+    poly(
+      g,
+      [
+        [1, 7],
+        [9, 3],
+        [9, 6],
+        [2, 9],
+      ],
+      '#c8ccd4',
+    );
+    for (let x = 2; x < 9; x += 2) px(g, x, 8 - Math.floor((x - 2) / 2), '#56565e');
+    rect(g, 8, 2, 2, 5, '#8a5a3a');
+  },
+  bread: (g) => {
+    ellipse(g, 5, 5, 4, 3, '#c88a3a');
+    rect(g, 3, 4, 1, 2, '#8a5a2a');
+    rect(g, 6, 4, 1, 2, '#8a5a2a');
+  },
+  stall: (g) => {
+    rect(g, 1, 2, 9, 2, '#c8322a');
+    rect(g, 1, 2, 3, 2, '#f4e6c0');
+    rect(g, 7, 2, 3, 2, '#f4e6c0');
+    rect(g, 2, 4, 1, 5, '#8a5a3a');
+    rect(g, 8, 4, 1, 5, '#8a5a3a');
+    rect(g, 2, 6, 7, 2, '#9a6a3c');
+  },
+  sprout: (g) => {
+    rect(g, 1, 7, 9, 3, '#7a5232');
+    rect(g, 1, 8, 9, 1, '#5a3a22');
+    rect(g, 5, 3, 1, 5, '#3f7a2e');
+    ellipse(g, 3, 3, 2, 1.3, '#5aa83a');
+    ellipse(g, 8, 2.5, 2, 1.3, '#7ac84a');
+  },
+  sheep: (g) => {
+    ellipse(g, 5, 5, 4, 3, '#f4f0e6');
+    rect(g, 8, 4, 2, 2, MAP_INK);
+    rect(g, 3, 8, 1, 1, MAP_INK);
+    rect(g, 7, 8, 1, 1, MAP_INK);
+  },
+  target: (g) => {
+    ellipse(g, 5, 5, 4, 4, '#c8322a');
+    ellipse(g, 5, 5, 2.5, 2.5, '#f4e6c0');
+    rect(g, 5, 5, 1, 1, '#c8322a');
+  },
+  gate: (g) => {
+    rect(g, 1, 1, 2, 8, '#8a5a3a');
+    rect(g, 8, 1, 2, 8, '#8a5a3a');
+    rect(g, 1, 2, 9, 1, '#6a4a2a');
+    rect(g, 1, 6, 2, 1, '#6a4a2a');
+    rect(g, 8, 6, 2, 1, '#6a4a2a');
+  },
+  falls: (g) => {
+    rect(g, 3, 1, 5, 6, '#5aa6ec');
+    rect(g, 4, 1, 1, 6, '#d6efff');
+    ellipse(g, 5, 8, 4, 1.5, '#d6efff');
+  },
+  ship: (g) => {
+    poly(
+      g,
+      [
+        [0, 6],
+        [10, 6],
+        [8, 9],
+        [2, 9],
+      ],
+      '#8a5a3a',
+    );
+    rect(g, 5, 0, 1, 6, MAP_INK);
+    rect(g, 3, 1, 5, 4, '#f4e6c0');
+    rect(g, 3, 2, 5, 1, '#c8322a');
+  },
+  hut: (g) => {
+    poly(
+      g,
+      [
+        [1, 5],
+        [5, 1],
+        [9, 5],
+      ],
+      '#b89464',
+    );
+    rect(g, 2, 5, 7, 4, '#8a5a3a');
+    px(g, 7, 0, '#bfb6a2');
+  },
+  ruin: (g) => {
+    for (const x of [1, 4, 7]) rect(g, x, 2 + (x % 2), 2, 7 - (x % 2), '#a3a2a6');
+    rect(g, 4, 1, 2, 1, '#9fd2fa');
+  },
+  isle: (g) => {
+    ellipse(g, 5, 7, 4, 2, '#e8d49a');
+    rect(g, 5, 2, 1, 5, '#8a5a3a');
+    poly(
+      g,
+      [
+        [2, 3],
+        [5, 1],
+        [8, 3],
+        [5, 2],
+      ],
+      '#4f8a3a',
+    );
+  },
+  tree: (g) => {
+    poly(
+      g,
+      [
+        [3, 7],
+        [6, 1],
+        [9, 7],
+      ],
+      '#3f6a34',
+    );
+    poly(
+      g,
+      [
+        [0, 9],
+        [3, 3],
+        [6, 9],
+      ],
+      '#4f8a3a',
+    );
+    rect(g, 3, 9, 1, 2, '#6a4a2a');
+    rect(g, 6, 7, 1, 3, '#6a4a2a');
+  },
+  spring: (g) => {
+    ellipse(g, 5, 7, 5, 2.5, '#4dbab2');
+    ellipse(g, 5, 7, 3, 1, '#8fe2d6');
+    for (const x of [2, 5, 8]) {
+      px(g, x, 3, '#ffffff');
+      px(g, x + 1, 1, '#ffffff');
+      px(g, x, 4, '#e6f6ff');
+    }
+  },
+  mountain: (g) => {
+    poly(
+      g,
+      [
+        [0, 10],
+        [4, 2],
+        [8, 10],
+      ],
+      '#7a7a80',
+    );
+    poly(
+      g,
+      [
+        [4, 10],
+        [8, 0],
+        [12, 10],
+      ],
+      '#8f8f96',
+    );
+    poly(
+      g,
+      [
+        [7, 2],
+        [8, 0],
+        [9, 2],
+      ],
+      '#ffffff',
+    );
+    poly(
+      g,
+      [
+        [3, 4],
+        [4, 2],
+        [5, 4],
+      ],
+      '#ffffff',
+    );
+  },
+  volcano: (g) => {
+    poly(
+      g,
+      [
+        [0, 10],
+        [4, 3],
+        [8, 3],
+        [12, 10],
+      ],
+      '#4c4547',
+    );
+    rect(g, 4, 3, 4, 1, '#ff7a1a');
+    rect(g, 5, 4, 1, 4, '#ff7a1a');
+    ellipse(g, 6, 1, 2, 1, '#8a7f80');
+  },
+  cave: (g) => {
+    ellipse(g, 6, 7, 6, 4, '#7a7a80');
+    ellipse(g, 6, 4.5, 5, 2, '#f4f6fa');
+    poly(
+      g,
+      [
+        [3, 11],
+        [3, 7],
+        [6, 5],
+        [9, 7],
+        [9, 11],
+      ],
+      MAP_INK,
+    );
+    px(g, 6, 9, '#5affd8');
+  },
+  frozen: (g) => {
+    poly(
+      g,
+      [
+        [1, 9],
+        [4, 3],
+        [7, 9],
+      ],
+      '#c3d0e3',
+    );
+    poly(
+      g,
+      [
+        [5, 9],
+        [8, 1],
+        [11, 9],
+      ],
+      '#e6edf6',
+    );
+    rect(g, 2, 9, 9, 2, '#bfe2f2');
+    px(g, 8, 1, '#ffffff');
+  },
+  storm: (g) => {
+    ellipse(g, 4, 4, 3, 2, '#5a6070');
+    ellipse(g, 7, 3, 4, 3, '#6a7080');
+    rect(g, 1, 5, 10, 1, '#4a5060');
+    poly(
+      g,
+      [
+        [6, 6],
+        [4, 9],
+        [6, 9],
+        [5, 12],
+        [8, 8],
+        [6, 8],
+        [7, 6],
+      ],
+      '#ffd23a',
+    );
+  },
+  whirl: (g) => {
+    ellipse(g, 6, 6, 5.5, 4.5, '#3f8fb4');
+    ellipse(g, 6, 6, 3.5, 2.8, '#2a6f94');
+    for (const [x, y] of [
+      [2, 4],
+      [3, 3],
+      [5, 2],
+      [8, 3],
+      [9, 5],
+      [9, 7],
+      [7, 9],
+      [4, 8],
+      [5, 5],
+      [7, 6],
+    ])
+      px(g, x, y, '#e8faff');
+    ellipse(g, 6, 6, 1.2, 1, '#0d2a3a');
+  },
+  cloud: (g) => {
+    ['#e8443a', '#f4b43a', '#4fa648', '#3a7ad8'].forEach((c, i) => {
+      for (let x = 1 + i; x <= 11 - i; x++) px(g, x, 1 + i + Math.round(Math.abs(x - 6) ** 2 / (8 - i)), c);
+    });
+    ellipse(g, 4, 8, 3, 2, '#f4f6ff');
+    ellipse(g, 8, 8, 3.5, 2.5, '#ffffff');
+    rect(g, 1, 10, 10, 1, '#b8c4dc');
+  },
+  kelp: (g) => {
+    rect(g, 0, 10, 12, 2, '#c8b47a');
+    for (const [x, h, c] of [
+      [2, 8, '#3e6a1e'],
+      [5, 10, '#5a8a2a'],
+      [8, 7, '#3e6a1e'],
+      [10, 9, '#5a8a2a'],
+    ]) {
+      rect(g, x, 10 - h, 1, h, c);
+      px(g, x + 1, 10 - h + 2, '#7aa83a');
+      px(g, x - 1, 10 - h + 5, '#7aa83a');
+    }
+  },
+  wreck: (g) => {
+    poly(
+      g,
+      [
+        [0, 8],
+        [2, 5],
+        [10, 5],
+        [12, 8],
+        [10, 10],
+        [2, 10],
+      ],
+      '#5a4632',
+    );
+    rect(g, 3, 6, 6, 3, '#2a2018');
+    for (let x = 3; x < 9; x += 2) rect(g, x, 6, 1, 3, '#7a6448');
+    line(g, 3, 1, 9, 11, '#8a6a48');
+    px(g, 11, 4, '#e8d06a');
+  },
+  pirateWreck: (g) => {
+    ellipse(g, 6, 9, 6, 2, '#2a6f94');
+    poly(
+      g,
+      [
+        [1, 7],
+        [3, 9],
+        [9, 9],
+        [11, 6],
+        [8, 7],
+        [2, 6],
+      ],
+      '#5a4632',
+    );
+    line(g, 4, 8, 8, 1, MAP_INK);
+    poly(
+      g,
+      [
+        [6, 2],
+        [10, 3],
+        [9, 6],
+        [6, 5],
+      ],
+      '#1e1c22',
+    );
+    px(g, 8, 4, '#f4e6c0');
+  },
+  trench: (g) => {
+    ellipse(g, 6, 6, 6, 5, '#1d3f63');
+    poly(
+      g,
+      [
+        [1, 3],
+        [5, 5],
+        [7, 4],
+        [11, 8],
+        [7, 7],
+        [5, 8],
+      ],
+      '#050a14',
+    );
+    ellipse(g, 6, 6, 1.5, 1.2, '#9fc0ff');
+    px(g, 6, 5, '#ffffff');
+  },
   swamp: (g) => {
     ellipse(g, 6, 8, 5, 2, '#2f4436');
-    for (const [x, top] of [[2, 3], [4, 2], [10, 4]]) line(g, x, 8, x, top, '#86a246');
+    for (const [x, top] of [
+      [2, 3],
+      [4, 2],
+      [10, 4],
+    ])
+      line(g, x, 8, x, top, '#86a246');
     rect(g, 4, 1, 1, 2, '#6a4426');
     rect(g, 6, 7, 4, 1, '#6f7d3c');
     px(g, 7, 6, '#e2c23a');
   },
-  jungle: (g) => { ellipse(g, 6, 9, 5, 2, '#e8d49a'); rect(g, 6, 3, 1, 6, '#8a5a3a'); poly(g, [[1, 4], [6, 1], [11, 4], [6, 3]], '#2f7d3a'); poly(g, [[2, 6], [6, 2], [10, 6], [6, 4]], '#4fa648'); },
+  jungle: (g) => {
+    ellipse(g, 6, 9, 5, 2, '#e8d49a');
+    rect(g, 6, 3, 1, 6, '#8a5a3a');
+    poly(
+      g,
+      [
+        [1, 4],
+        [6, 1],
+        [11, 4],
+        [6, 3],
+      ],
+      '#2f7d3a',
+    );
+    poly(
+      g,
+      [
+        [2, 6],
+        [6, 2],
+        [10, 6],
+        [6, 4],
+      ],
+      '#4fa648',
+    );
+  },
 };
 let mapIcons = null;
 const fog = makeCanvas(MAP_W, MAP_H);
@@ -382,7 +919,14 @@ function drawMap() {
   }
   // where pirate ships went down: faded once their treasure's been brought up
   for (const w of pirateWrecks) {
-    if (w.settled) marks.push({ icon: mapIcons.pirateWreck, name: w.chest.opened ? '' : 'Pirate wreck', x: w.x, y: w.y, faded: w.chest.opened });
+    if (w.settled)
+      marks.push({
+        icon: mapIcons.pirateWreck,
+        name: w.chest.opened ? '' : 'Pirate wreck',
+        x: w.x,
+        y: w.y,
+        faded: w.chest.opened,
+      });
   }
   for (const m of marks) {
     const x = Math.round((m.x / TILE - ox) * S);
@@ -415,12 +959,27 @@ function drawMap() {
   g.arc(mx, my, r - 1, 0, Math.PI * 2);
   g.fill();
   drawCompass(g, W, H);
-  const tip = (touchScreen.matches ? [canFlyTo() ? 'TAP A PLACE TO FLY THERE' : '']
-    : [canFlyTo() ? 'CLICK A PLACE TO FLY THERE' : '', 'SCROLL OR +/- TO ZOOM', mapView.z > 1 ? 'ARROWS TO MOVE' : '', 'ESC TO CLOSE']).filter(Boolean).join('\n');
+  const tip = (
+    touchScreen.matches
+      ? [canFlyTo() ? 'TAP A PLACE TO FLY THERE' : '']
+      : [
+          canFlyTo() ? 'CLICK A PLACE TO FLY THERE' : '',
+          'SCROLL OR +/- TO ZOOM',
+          mapView.z > 1 ? 'ARROWS TO MOVE' : '',
+          'ESC TO CLOSE',
+        ]
+  )
+    .filter(Boolean)
+    .join('\n');
   if (mapTip.textContent !== tip) mapTip.textContent = tip;
   mapCanvas.classList.toggle('fly', canFlyTo() && !!flyHit);
 
-  mapCanvas.setAttribute('aria-label', `World map. Known places: ${POIS.filter((p) => p.learned && onMap(p)).map((p) => p.name).join(', ')}.`);
+  mapCanvas.setAttribute(
+    'aria-label',
+    `World map. Known places: ${POIS.filter((p) => p.learned && onMap(p))
+      .map((p) => p.name)
+      .join(', ')}.`,
+  );
 }
 
 // A compass rose in the bottom right corner, held still while the map pans and zooms under it: north is up.
@@ -468,7 +1027,12 @@ function drawCompass(g, W, H) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const far = R + fontPx * 0.5 + 4;
-  for (const [text, dx, dy] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]]) {
+  for (const [text, dx, dy] of [
+    ['N', 0, -1],
+    ['E', 1, 0],
+    ['S', 0, 1],
+    ['W', -1, 0],
+  ]) {
     g.fillStyle = text === 'N' ? '#c8322a' : MAP_INK;
     g.fillText(text, cx + dx * far, cy + dy * far + 1);
   }
@@ -479,8 +1043,26 @@ const mapDragonIcons = {};
 function mapDragonIcon(species) {
   const sp = DRAGON_SPECIES[species];
   return (mapDragonIcons[species] ||= sprite(12, 12, (g) => {
-    poly(g, [[1, 3], [5, 5], [5, 7], [1, 8]], sp.wing);
-    poly(g, [[11, 3], [7, 5], [7, 7], [11, 8]], sp.wing);
+    poly(
+      g,
+      [
+        [1, 3],
+        [5, 5],
+        [5, 7],
+        [1, 8],
+      ],
+      sp.wing,
+    );
+    poly(
+      g,
+      [
+        [11, 3],
+        [7, 5],
+        [7, 7],
+        [11, 8],
+      ],
+      sp.wing,
+    );
     ellipse(g, 6, 6, 2, 3, sp.body);
     rect(g, 5, 1, 3, 2, sp.body);
     rect(g, 6, 9, 1, 2, sp.body);
@@ -492,7 +1074,10 @@ function mapDragonIcon(species) {
 // A red X, `r` from its middle to each arm's end, outlined in ink.
 function drawX(g, x, y, r) {
   g.lineCap = 'round';
-  for (const [w, c] of [[Math.max(3, r * 0.7), MAP_INK], [Math.max(1.5, r * 0.4), '#d8342a']]) {
+  for (const [w, c] of [
+    [Math.max(3, r * 0.7), MAP_INK],
+    [Math.max(1.5, r * 0.4), '#d8342a'],
+  ]) {
     g.lineWidth = w;
     g.strokeStyle = c;
     g.beginPath();
@@ -519,7 +1104,10 @@ function hitAt(e) {
   let bd = Infinity;
   for (const h of mapHits) {
     const d = Math.hypot(h.x - x, h.y - y);
-    if (d < h.r && d < bd) { bd = d; best = h.p; }
+    if (d < h.r && d < bd) {
+      bd = d;
+      best = h.p;
+    }
   }
   return best;
 }
@@ -574,8 +1162,16 @@ function updateWarp(f, dt) {
   player.dir = f.dir;
   if (speed > 150 && Math.random() < dt * 60) {
     particles.push({
-      type: 'wind', layer: 'sky', x: cam.x + Math.random() * viewW, y: cam.y + Math.random() * viewH,
-      dx: w.ux, dy: w.uy, vx: 0, vy: 0, life: 0, max: 0.35,
+      type: 'wind',
+      layer: 'sky',
+      x: cam.x + Math.random() * viewW,
+      y: cam.y + Math.random() * viewH,
+      dx: w.ux,
+      dy: w.uy,
+      vx: 0,
+      vy: 0,
+      life: 0,
+      max: 0.35,
     });
   }
 }
@@ -663,10 +1259,14 @@ const mapTileAt = (e) => {
     mapView.y + ((e.clientY - b.top) / b.height - 0.5) * (MAP_H / mapView.z),
   ];
 };
-mapCanvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  zoomMap(e.deltaY < 0 ? 1.25 : 0.8, ...mapTileAt(e));
-}, { passive: false });
+mapCanvas.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    zoomMap(e.deltaY < 0 ? 1.25 : 0.8, ...mapTileAt(e));
+  },
+  { passive: false },
+);
 let mapDrag = null;
 mapCanvas.addEventListener('pointerdown', (e) => {
   mapDrag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
@@ -687,4 +1287,6 @@ mapCanvas.addEventListener('pointerup', (e) => {
   const p = click && canFlyTo() && hitAt(e);
   if (p) flyTo(p);
 });
-mapEl.addEventListener('pointerdown', (e) => { if (e.target === mapEl) toggleMap(false); });
+mapEl.addEventListener('pointerdown', (e) => {
+  if (e.target === mapEl) toggleMap(false);
+});

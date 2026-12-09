@@ -66,7 +66,14 @@ function waterAhead(span) {
   const [vx, vy] = DIR_VEC[player.dir];
   const tx = tileX(player.x);
   const ty = tileY(player.y);
-  const edge = vx > 0 ? (tx + 1) * TILE - (player.x + 5) : vx < 0 ? player.x - 5 - tx * TILE : vy < 0 ? player.y - 4 - ty * TILE : (ty + 1) * TILE - player.y;
+  const edge =
+    vx > 0
+      ? (tx + 1) * TILE - (player.x + 5)
+      : vx < 0
+        ? player.x - 5 - tx * TILE
+        : vy < 0
+          ? player.y - 4 - ty * TILE
+          : (ty + 1) * TILE - player.y;
   const wet = (x, y) => tileAt(x, y) === T.WATER && !isReef(x, y);
   if (edge > 6 || !wet(tx + vx, ty + vy)) return null;
   let k = 1;
@@ -85,7 +92,8 @@ function campfireSpot() {
   const x = Math.round(player.x + vx * 22);
   const y = Math.round(player.y + (vy > 0 ? 13 : vy < 0 ? -7 : 2));
   if (blocked(x - 14, y - 9, x + 14, y, player)) return null;
-  for (let ty = tileY(y - 8); ty <= tileY(y); ty++) for (let tx = tileX(x - 14); tx <= tileX(x + 13); tx++) if (!isLand(tileAt(tx, ty))) return null;
+  for (let ty = tileY(y - 8); ty <= tileY(y); ty++)
+    for (let tx = tileX(x - 14); tx <= tileX(x + 13); tx++) if (!isLand(tileAt(tx, ty))) return null;
   return { x, y };
 }
 
@@ -97,7 +105,8 @@ function tentSpot() {
   const y = Math.round(player.y + (vy > 0 ? 20 : vy < 0 ? -10 : 2));
   if (blocked(x - 17, y - 12, x + 17, y + 12, player)) return null;
   for (let ty = tileY(y - 12); ty <= tileY(y + 12); ty++) {
-    for (let tx = tileX(x - 17); tx <= tileX(x + 16); tx++) if (!isLand(tileAt(tx, ty)) || tileAt(tx, ty) === T.STAIRS) return null;
+    for (let tx = tileX(x - 17); tx <= tileX(x + 16); tx++)
+      if (!isLand(tileAt(tx, ty)) || tileAt(tx, ty) === T.STAIRS) return null;
   }
   return { x, y };
 }
@@ -130,7 +139,10 @@ function removePlacedObject(o) {
   objects.splice(objects.indexOf(o), 1);
   if (!o.col) return;
   o.col.off = true;
-  for (const k of o.col.cells) { const a = colGrid.get(k); a.splice(a.indexOf(o.col), 1); }
+  for (const k of o.col.cells) {
+    const a = colGrid.get(k);
+    a.splice(a.indexOf(o.col), 1);
+  }
   colliders.splice(colliders.indexOf(o.col), 1);
 }
 
@@ -172,7 +184,7 @@ function placeThing(id) {
       Sfx.thunk();
       return;
     }
-    if (c) return muse('Too high. The ladder won\'t reach the top.');
+    if (c) return muse("Too high. The ladder won't reach the top.");
   }
   const w = waterAhead(SPAN[id]);
   if (w && !w.wide) {
@@ -183,7 +195,11 @@ function placeThing(id) {
     return;
   }
   if (w) return muse(`Too wide. The ${itemName(id)} won't reach the other side.`);
-  muse(id === 'ladder' ? 'Nothing here to lean it on, or lay it over.' : 'Nothing here to bridge. I need to face a stream or a narrow channel.');
+  muse(
+    id === 'ladder'
+      ? 'Nothing here to lean it on, or lay it over.'
+      : 'Nothing here to bridge. I need to face a stream or a narrow channel.',
+  );
 }
 
 function buildCampfire(x, y) {
@@ -199,7 +215,9 @@ function pitchTent(x, y) {
 // The pitched tent whose open flap the player is standing at.
 function nearTent() {
   if (!canUseTool()) return null;
-  const p = placed.find((q) => q.kind === 'tent' && Math.abs(player.x - q.o.x) < 12 && player.y > q.o.y && player.y - q.o.y < 18);
+  const p = placed.find(
+    (q) => q.kind === 'tent' && Math.abs(player.x - q.o.x) < 12 && player.y > q.o.y && player.y - q.o.y < 18,
+  );
   return p ? p.o : null;
 }
 
@@ -224,7 +242,7 @@ function layBridge(kind, w) {
   const { k, tx, ty, vx, vy } = w;
   const ns = vy !== 0;
   // a bridge is two tiles wide, on the side of the player's middle; a ladder is just the one
-  const side = ns ? (player.x - tx * TILE < TILE / 2 ? -1 : 1) : (player.y - ty * TILE < TILE / 2 ? -1 : 1);
+  const side = ns ? (player.x - tx * TILE < TILE / 2 ? -1 : 1) : player.y - ty * TILE < TILE / 2 ? -1 : 1;
   const lines = kind === 'bridge' ? [0, side] : [0];
   const tiles = [];
   for (const l of lines) {
@@ -235,7 +253,10 @@ function layBridge(kind, w) {
       tiles.push([x, y]);
     }
   }
-  const ends = [[Math.round(player.x), Math.round(player.y)], [w.far.x, w.far.y]];
+  const ends = [
+    [Math.round(player.x), Math.round(player.y)],
+    [w.far.x, w.far.y],
+  ];
   setBridge({ kind, tiles, ns, ends });
 }
 
@@ -280,14 +301,23 @@ function takeBack() {
 function takeUp(p) {
   const item = p.kind === 'campfire' ? null : p.kind === 'bridge' ? 'bridge' : 'ladder';
   if (item && bagFull(item)) {
-    muse('My pack\'s too full to carry it.');
+    muse("My pack's too full to carry it.");
     return false;
   }
   placed.splice(placed.indexOf(p), 1);
   if (p.kind === 'campfire') {
     removePlacedObject(p.o);
     Sfx.hiss(1);
-    for (let i = 0; i < 6; i++) particles.push({ type: 'smoke', x: p.o.x + (Math.random() - 0.5) * 14, y: p.o.y - 6, vx: (Math.random() - 0.5) * 8, vy: -16 - Math.random() * 8, life: 0, max: 1.2 });
+    for (let i = 0; i < 6; i++)
+      particles.push({
+        type: 'smoke',
+        x: p.o.x + (Math.random() - 0.5) * 14,
+        y: p.o.y - 6,
+        vx: (Math.random() - 0.5) * 8,
+        vy: -16 - Math.random() * 8,
+        life: 0,
+        max: 1.2,
+      });
     for (let i = 0; i < 2; i++) spawnDrop('stone', p.o.x + (i - 0.5) * 14, p.o.y + 2, (i - 0.5) * 20, 4, 50);
     return true;
   }
@@ -382,7 +412,8 @@ function hookAnchor() {
   const consider = (o, name) => {
     const c = o.col;
     if (!c || c.off) return;
-    const gap = vx > 0 ? c.x0 - (player.x + 5) : vx < 0 ? player.x - 5 - c.x1 : vy < 0 ? player.y - 4 - c.y1 : c.y0 - player.y;
+    const gap =
+      vx > 0 ? c.x0 - (player.x + 5) : vx < 0 ? player.x - 5 - c.x1 : vy < 0 ? player.y - 4 - c.y1 : c.y0 - player.y;
     const inLine = vx ? c.y0 < player.y && c.y1 > player.y - 4 : c.x0 < player.x + 5 && c.x1 > player.x - 5;
     if (inLine && gap >= HOOK_MIN && gap <= HOOK_RANGE && !(best && gap >= best.gap)) best = { c, gap, name };
   };
@@ -411,12 +442,18 @@ function throwGrapple() {
     if (c.k > HOOK_REACH) return muse('Too high, even for the hook.');
     const up = c.s < 0;
     const lip = c.base - c.k * TILE;
-    player.grapple = { t: 0, from, hook: { x: c.x, y: up ? lip - 2 : player.y - 4 }, to: up ? c.top : c.bottom, rows: c.k };
+    player.grapple = {
+      t: 0,
+      from,
+      hook: { x: c.x, y: up ? lip - 2 : player.y - 4 },
+      to: up ? c.top : c.bottom,
+      rows: c.k,
+    };
     Sfx.swish();
     return;
   }
   const a = hookAnchor();
-  if (a && !a.clear) return muse('Something\'s in the way. The rope would never pull me through.');
+  if (a && !a.clear) return muse("Something's in the way. The rope would never pull me through.");
   if (!a) return muse(waterAhead(SPAN.bridge) ? 'Nothing over there to hook onto.' : 'Nothing up there to hook onto.');
   player.grapple = { t: 0, from, hook: a.hook, to: a.to, pull: true };
   Sfx.swish();
@@ -474,7 +511,7 @@ function sweptAlong(dt) {
   if (!isRapids(tx, ty) || !isWet(tileAt(tx, ty))) return false;
   if (!player.swept) {
     player.swept = true;
-    muse('Whoa! The current\'s far too strong!');
+    muse("Whoa! The current's far too strong!");
     Sfx.splash();
   }
   const [, iy] = readInput();
@@ -484,7 +521,17 @@ function sweptAlong(dt) {
   player.dir = 'right';
   player.anim += dt * 8;
   player.frame = Math.floor(player.anim) % 4;
-  if (Math.random() < dt * 20) particles.push({ type: 'wake', layer: 'water', x: player.x - 6, y: player.y - 2, vx: -20, vy: (Math.random() - 0.5) * 10, life: 0, max: 0.6 });
+  if (Math.random() < dt * 20)
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: player.x - 6,
+      y: player.y - 2,
+      vx: -20,
+      vy: (Math.random() - 0.5) * 10,
+      life: 0,
+      max: 0.6,
+    });
   if (onLand(player.x, player.y)) player.swimming = false;
   else if (player.x - x0 < CURRENT * dt * 0.3) overTheFalls();
   return true;
@@ -522,7 +569,14 @@ function drawRapids(cx, cy) {
         const h = hash(x, y * 3 + i, 77);
         const ph = (time * (1.6 + h) + h * 7) % 1;
         ctx.globalAlpha = 0.85 * Math.sin(ph * Math.PI);
-        rect(ctx, x * TILE - cx + Math.floor(ph * 16) - 3, y * TILE - cy + 2 + i * 5, 5 + Math.floor(h * 4), 1, i === 1 ? '#e6f6ff' : '#a8d6fa');
+        rect(
+          ctx,
+          x * TILE - cx + Math.floor(ph * 16) - 3,
+          y * TILE - cy + 2 + i * 5,
+          5 + Math.floor(h * 4),
+          1,
+          i === 1 ? '#e6f6ff' : '#a8d6fa',
+        );
       }
     }
   }
@@ -543,7 +597,9 @@ function ignite(o, delay = 0, any = false) {
 // Brambles within a torch's reach, if the player holds a lit one.
 function burnTarget() {
   if (!torchLit() || !canUseTool()) return null;
-  return hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) || null;
+  return (
+    hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) || null
+  );
 }
 
 function lightBrambles(o) {
@@ -561,7 +617,11 @@ const spriteImg = (o) => SPR[o.key].img || SPR[o.key].frames[0];
 // the wood has got.
 function burnState(o) {
   const t = Math.max(0, o.burnT) / burnTime(o);
-  return { front: Math.min(1.2, t / 0.4), fade: 1 - smooth(Math.min(1, Math.max(0, (t - 0.7) / 0.3))), char: smooth(Math.min(1, t / 0.8)) };
+  return {
+    front: Math.min(1.2, t / 0.4),
+    fade: 1 - smooth(Math.min(1, Math.max(0, (t - 0.7) / 0.3))),
+    char: smooth(Math.min(1, t / 0.8)),
+  };
 }
 
 // Spots on a sprite's solid pixels for flames to lick at, each with how high up it is: cached per image.
@@ -586,7 +646,9 @@ function flamePoints(img) {
 // The flame points the fire has reached, with how hard each is burning.
 function litPoints(o) {
   const { front, fade } = burnState(o);
-  return flamePoints(spriteImg(o)).map((p) => ({ p, k: Math.min(1, Math.max(0, (front - p.up) * 3)) * fade })).filter((f) => f.k > 0.05);
+  return flamePoints(spriteImg(o))
+    .map((p) => ({ p, k: Math.min(1, Math.max(0, (front - p.up) * 3)) * fade }))
+    .filter((f) => f.k > 0.05);
 }
 
 // Each bramble burns for BURN_TIME and sets its neighbours going on the way; a dragon's fireball can start it too.
@@ -605,14 +667,31 @@ function updateBurning(dt) {
     const big = img.height > 30;
     if (lit.length && Math.random() < dt * (big ? 50 : 24)) {
       const { p } = lit[Math.floor(Math.random() * lit.length)];
-      particles.push({ type: 'ember', x: x0 + p.x, y: y0 + p.y - 2, vx: (Math.random() - 0.5) * 24, vy: -30 - Math.random() * 40, life: 0, max: 0.6 + Math.random() * 0.7 });
+      particles.push({
+        type: 'ember',
+        x: x0 + p.x,
+        y: y0 + p.y - 2,
+        vx: (Math.random() - 0.5) * 24,
+        vy: -30 - Math.random() * 40,
+        life: 0,
+        max: 0.6 + Math.random() * 0.7,
+      });
     }
     if (lit.length && Math.random() < dt * (big ? 7 : 5)) {
       const top = lit.reduce((a, f) => (f.p.y < a.p.y ? f : a));
-      particles.push({ type: big ? 'plume' : 'smoke', x: x0 + top.p.x, y: y0 + top.p.y - 4, vx: 2 + Math.random() * 4, vy: -16 - Math.random() * 8, life: 0, max: big ? 2.2 : 1.6 });
+      particles.push({
+        type: big ? 'plume' : 'smoke',
+        x: x0 + top.p.x,
+        y: y0 + top.p.y - 4,
+        vx: 2 + Math.random() * 4,
+        vy: -16 - Math.random() * 8,
+        life: 0,
+        max: big ? 2.2 : 1.6,
+      });
     }
     if (was < 0.5 && o.burnT >= 0.5) {
-      for (const n of hittables) if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, Math.random() * 0.3);
+      for (const n of hittables)
+        if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, Math.random() * 0.3);
     }
     if (o.burnT < burnTime(o)) continue;
     burning.splice(i, 1);
@@ -631,22 +710,55 @@ function updateBurning(dt) {
   for (let i = smoulder.length - 1; i >= 0; i--) {
     const s = smoulder[i];
     s.t += dt;
-    if (s.t >= s.max) { smoulder.splice(i, 1); continue; }
-    if (Math.random() < dt * 3 * (1 - s.t / s.max)) particles.push({ type: 'smoke', x: s.x + (Math.random() - 0.5) * 6, y: s.y - 5, vx: 2 + Math.random() * 3, vy: -10 - Math.random() * 4, life: 0, max: 1.8 });
+    if (s.t >= s.max) {
+      smoulder.splice(i, 1);
+      continue;
+    }
+    if (Math.random() < dt * 3 * (1 - s.t / s.max))
+      particles.push({
+        type: 'smoke',
+        x: s.x + (Math.random() - 0.5) * 6,
+        y: s.y - 5,
+        vx: 2 + Math.random() * 3,
+        vy: -10 - Math.random() * 4,
+        life: 0,
+        max: 1.8,
+      });
   }
 }
 
 function burnOut(o, big) {
   const n = big ? 18 : 8;
   for (let i = 0; i < n; i++) {
-    particles.push({ type: 'ember', x: o.x + (Math.random() - 0.5) * (big ? 22 : 12), y: o.y - 4 - Math.random() * (big ? 24 : 8), vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 50, life: 0, max: 0.5 + Math.random() * 0.8 });
+    particles.push({
+      type: 'ember',
+      x: o.x + (Math.random() - 0.5) * (big ? 22 : 12),
+      y: o.y - 4 - Math.random() * (big ? 24 : 8),
+      vx: (Math.random() - 0.5) * 60,
+      vy: -20 - Math.random() * 50,
+      life: 0,
+      max: 0.5 + Math.random() * 0.8,
+    });
   }
-  for (let i = 0; i < (big ? 4 : 2); i++) particles.push({ type: big ? 'plume' : 'smoke', x: o.x + (i - 1.5) * 6, y: o.y - 8, vx: (Math.random() - 0.5) * 6, vy: -10 - Math.random() * 6, life: 0, max: 2 + Math.random() });
+  for (let i = 0; i < (big ? 4 : 2); i++)
+    particles.push({
+      type: big ? 'plume' : 'smoke',
+      x: o.x + (i - 1.5) * 6,
+      y: o.y - 8,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -10 - Math.random() * 6,
+      life: 0,
+      max: 2 + Math.random(),
+    });
   if (big) Sfx.stoke(0.4 * earshot(o.x, o.y));
   smoulder.push({ x: o.x, y: o.y, t: 0, max: big ? 9 : 3, seed: Math.random() * 9 });
 }
 
-const FLAME_LAYERS = [['#b8361a', 1], ['#ff7a24', 0.68], ['#ffd85a', 0.36]];
+const FLAME_LAYERS = [
+  ['#b8361a', 1],
+  ['#ff7a24', 0.68],
+  ['#ffd85a', 0.36],
+];
 
 // A flickering tongue of flame standing on (x, y), `k` how hard it burns.
 function tongue(x, y, k, seed, color, s) {
@@ -655,7 +767,17 @@ function tongue(x, y, k, seed, color, s) {
   const h = (4 + 10 * k) * s * flick;
   const sway = Math.sin(time * 7 + seed) * 1.5 * k;
   const r = Math.round;
-  poly(ctx, [[r(x - w), r(y)], [r(x - w * 0.5), r(y + w * 0.6)], [r(x + w * 0.5), r(y + w * 0.6)], [r(x + w), r(y)], [r(x + sway), r(y - h)]], color);
+  poly(
+    ctx,
+    [
+      [r(x - w), r(y)],
+      [r(x - w * 0.5), r(y + w * 0.6)],
+      [r(x + w * 0.5), r(y + w * 0.6)],
+      [r(x + w), r(y)],
+      [r(x + sway), r(y - h)],
+    ],
+    color,
+  );
 }
 
 function drawBurning(cx, cy) {
@@ -689,7 +811,8 @@ function drawBurning(cx, cy) {
     ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
     ctx.globalCompositeOperation = 'source-over';
     const big = img.height > 30 ? 1.3 : 1;
-    for (const [c, s] of FLAME_LAYERS) for (const f of lit) tongue(x0 + f.p.x, y0 + f.p.y, f.k * f.p.size, f.p.seed, c, s * big);
+    for (const [c, s] of FLAME_LAYERS)
+      for (const f of lit) tongue(x0 + f.p.x, y0 + f.p.y, f.k * f.p.size, f.p.seed, c, s * big);
   }
 }
 
@@ -704,7 +827,13 @@ function charImg(img) {
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = '#21170f';
   g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < c.width * c.height / 24; i++) px(g, Math.floor(hash(i, c.width, 620) * c.width), Math.floor(hash(i, c.height, 621) * c.height), hash(i, 1, 622) < 0.3 ? '#6a2a14' : '#3a2a20');
+  for (let i = 0; i < (c.width * c.height) / 24; i++)
+    px(
+      g,
+      Math.floor(hash(i, c.width, 620) * c.width),
+      Math.floor(hash(i, c.height, 621) * c.height),
+      hash(i, 1, 622) < 0.3 ? '#6a2a14' : '#3a2a20',
+    );
   charImgs.set(img, c);
   return c;
 }
@@ -727,7 +856,9 @@ function burnLight(o) {
   const heat = Math.min(1, front) * fade;
   if (heat < 0.05) return null;
   const img = spriteImg(o);
-  const r = Math.round((img.height > 30 ? 80 : 40) * (0.5 + 0.5 * heat) * (0.92 + 0.08 * Math.sin(time * 11 + (o.phase || 0))));
+  const r = Math.round(
+    (img.height > 30 ? 80 : 40) * (0.5 + 0.5 * heat) * (0.92 + 0.08 * Math.sin(time * 11 + (o.phase || 0))),
+  );
   return { x: o.x, y: o.y - img.height * 0.4, r, k: 0.95, glow: Math.round(r * 0.4) };
 }
 
@@ -747,13 +878,23 @@ function updatePush(dt) {
     }
     return;
   }
-  if (!r || r.hidden || hop || !canUseTool() || player.jumpT >= 0) { pushT = 0; return; }
+  if (!r || r.hidden || hop || !canUseTool() || player.jumpT >= 0) {
+    pushT = 0;
+    return;
+  }
   const [ix, iy] = readInput();
   const [vx, vy] = DIR_VEC[player.dir];
   const toward = vx ? Math.sign(ix) === vx && Math.abs(ix) > 0.7 : Math.sign(iy) === vy && Math.abs(iy) > 0.7;
   const c = r.col;
-  const touching = player.x + 5 + vx * 2 > c.x0 && player.x - 5 + vx * 2 < c.x1 && player.y + vy * 2 > c.y0 && player.y - 4 + vy * 2 < c.y1;
-  if (!toward || !touching) { pushT = Math.min(pushT, 0); return; }
+  const touching =
+    player.x + 5 + vx * 2 > c.x0 &&
+    player.x - 5 + vx * 2 < c.x1 &&
+    player.y + vy * 2 > c.y0 &&
+    player.y - 4 + vy * 2 < c.y1;
+  if (!toward || !touching) {
+    pushT = Math.min(pushT, 0);
+    return;
+  }
   pushT += dt;
   if (pushT < 0.45) return;
   pushT = -0.5;
@@ -764,7 +905,7 @@ function updatePush(dt) {
   const free = !blocked(tx - f.w / 2, ty - f.h, tx + f.w / 2, ty, null);
   c.off = false;
   if (!free) {
-    muse('It won\'t budge that way.');
+    muse("It won't budge that way.");
     Sfx.thunk(0.4);
     return;
   }
@@ -774,7 +915,8 @@ function updatePush(dt) {
 
 // ---------- Old Bjorn's cache ----------
 
-const cacheStopped = () => !looseRock.hidden && Math.abs(looseRock.x - cacheObj.x) < 14 && Math.abs(looseRock.y - cacheObj.y - 8) < 10;
+const cacheStopped = () =>
+  !looseRock.hidden && Math.abs(looseRock.x - cacheObj.x) < 14 && Math.abs(looseRock.y - cacheObj.y - 8) < 10;
 
 function nearCache() {
   if (!cacheObj || hawk.opened || !canUseTool() || cacheStopped()) return null;
@@ -791,8 +933,8 @@ function openCache(c) {
   popIcon('goldCoin', player.x, player.y - 30);
   stats.treasure++;
   Sfx.reward();
-  toast('OLD BJORN\'S CACHE', '3 gold coins, gold, iron and gems');
-  muse('Old Bjorn\'s hoard! Three gold coins, and more besides.');
+  toast("OLD BJORN'S CACHE", '3 gold coins, gold, iron and gems');
+  muse("Old Bjorn's hoard! Three gold coins, and more besides.");
 }
 
 // ---------- prompts and hints ----------
@@ -812,23 +954,40 @@ function buildHint(id) {
   if (!canUseTool()) return '';
   if (id === 'grapple') {
     const c = cliffAhead();
-    if (c) return c.k <= HOOK_REACH ? `F  Throw the hook and climb ${c.s < 0 ? 'up' : 'down'}` : 'Too high, even for the hook';
+    if (c)
+      return c.k <= HOOK_REACH
+        ? `F  Throw the hook and climb ${c.s < 0 ? 'up' : 'down'}`
+        : 'Too high, even for the hook';
     const a = hookAnchor();
     if (a && a.clear) return `F  Hook ${a.name} and pull yourself over`;
   }
-  if (id === 'tent') return tentNear() ? 'F  Pack up the tent' : tentSpot() ? 'F  Pitch the tent here' : indoors ? '' : 'Find open level ground to pitch the tent';
+  if (id === 'tent')
+    return tentNear()
+      ? 'F  Pack up the tent'
+      : tentSpot()
+        ? 'F  Pitch the tent here'
+        : indoors
+          ? ''
+          : 'Find open level ground to pitch the tent';
   return '';
 }
 
 // A word about what's in the way when nothing in the pack is ready for it.
 function obstacleHint() {
   if (!canUseTool()) return '';
-  if (hittables.some((o) => kindOf(o) === 'bramble' && boxDist(o.col) < 10)) return 'Thorny brambles. Something sharp could cut a way through... or something burning';
-  if (hittables.some((o) => kindOf(o) === 'log' && boxDist(o.col) < 10)) return 'A fallen trunk. An axe would chop it up, or take a run at it and leap';
-  if (looseRock && !looseRock.hidden && !looseRock.slide && boxDist(looseRock.col) < 8) return 'A loose boulder. Lean into it to roll it aside, or break it with a pickaxe';
+  if (hittables.some((o) => kindOf(o) === 'bramble' && boxDist(o.col) < 10))
+    return 'Thorny brambles. Something sharp could cut a way through... or something burning';
+  if (hittables.some((o) => kindOf(o) === 'log' && boxDist(o.col) < 10))
+    return 'A fallen trunk. An axe would chop it up, or take a run at it and leap';
+  if (looseRock && !looseRock.hidden && !looseRock.slide && boxDist(looseRock.col) < 8)
+    return 'A loose boulder. Lean into it to roll it aside, or break it with a pickaxe';
   const c = cliffAhead();
-  if (c && c.s < 0 && tierAt(tileX(c.x), tileY(player.y) - 1)) return 'Too high to climb by hand. Look for a lower bit of the ledge, or lean a ladder on it';
-  if (c) return c.k <= LADDER_REACH ? 'Too sheer to climb by hand. A ladder would reach the top' : 'Far too high to climb. A hook and rope might do it';
+  if (c && c.s < 0 && tierAt(tileX(c.x), tileY(player.y) - 1))
+    return 'Too high to climb by hand. Look for a lower bit of the ledge, or lean a ladder on it';
+  if (c)
+    return c.k <= LADDER_REACH
+      ? 'Too sheer to climb by hand. A ladder would reach the top'
+      : 'Far too high to climb. A hook and rope might do it';
   const w = waterAhead(SPAN.bridge);
   if (w && w.rough) return 'Rapids! Much too fast to swim. A bridge, or something long laid across?';
   return '';
@@ -836,7 +995,10 @@ function obstacleHint() {
 
 // ---------- each frame ----------
 
-const onHawk = (tx, ty) => { const k = isle('hawk'); return Math.abs(tx - k.x) <= k.rx + 2 && Math.abs(ty - k.y) <= k.ry + 2; };
+const onHawk = (tx, ty) => {
+  const k = isle('hawk');
+  return Math.abs(tx - k.x) <= k.rx + 2 && Math.abs(ty - k.y) <= k.ry + 2;
+};
 
 function updateBuild(dt) {
   updateGrapple(dt);
@@ -858,9 +1020,13 @@ function updateBuild(dt) {
 function saveBuild() {
   return {
     opened: hawk.opened,
-    placed: placed.map((p) => (p.kind === 'campfire' || p.kind === 'tent' ? { kind: p.kind, x: p.o.x, y: p.o.y }
-      : p.kind === 'ladder' ? { kind: p.kind, x: p.x, base: p.base, k: p.k }
-        : { kind: p.kind, tiles: p.tiles, ns: p.ns, ends: p.ends })),
+    placed: placed.map((p) =>
+      p.kind === 'campfire' || p.kind === 'tent'
+        ? { kind: p.kind, x: p.o.x, y: p.o.y }
+        : p.kind === 'ladder'
+          ? { kind: p.kind, x: p.x, base: p.base, k: p.k }
+          : { kind: p.kind, tiles: p.tiles, ns: p.ns, ends: p.ends },
+    ),
   };
 }
 
@@ -871,8 +1037,12 @@ function restoreBuild(s) {
   for (const p of s.placed || []) {
     if (p.kind === 'campfire') buildCampfire(p.x, p.y);
     // older saves took the tent off the hotbar while it was pitched
-    else if (p.kind === 'tent') { pitchTent(p.x, p.y); bag.tent ||= 1; stats.pitched ||= 1; }
-    else if (p.kind === 'ladder') leanLadder(p.x, p.base, p.k);
-    else setBridge({ kind: p.kind, tiles: p.tiles.filter(([x, y]) => tileAt(x, y) === T.WATER), ns: p.ns, ends: p.ends });
+    else if (p.kind === 'tent') {
+      pitchTent(p.x, p.y);
+      bag.tent ||= 1;
+      stats.pitched ||= 1;
+    } else if (p.kind === 'ladder') leanLadder(p.x, p.base, p.k);
+    else
+      setBridge({ kind: p.kind, tiles: p.tiles.filter(([x, y]) => tileAt(x, y) === T.WATER), ns: p.ns, ends: p.ends });
   }
 }

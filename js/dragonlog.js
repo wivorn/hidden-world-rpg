@@ -4,7 +4,8 @@
 
 const DRAGON_LORE = {
   nightFury: {
-    rumour: 'Old tales speak of a ring of standing stones far to the south-west, and something asleep beneath its altar.',
+    rumour:
+      'Old tales speak of a ring of standing stones far to the south-west, and something asleep beneath its altar.',
     where: 'Sealed under the altar in the ring of rune stones on the ruin isle.',
     about: 'Rarest of them all. Fast as a falling star, and black as the night it hunts in.',
   },
@@ -14,40 +15,62 @@ const DRAGON_LORE = {
     about: 'Pale as moonlight on snow. Its breath turns water to ice and snuffs out fires.',
   },
   thunderdrum: {
-    rumour: 'A maze of vine trees fills the jungle isle\'s heart. Something big nests at the middle.',
+    rumour: "A maze of vine trees fills the jungle isle's heart. Something big nests at the middle.",
     where: 'In a nest at the heart of the vine maze on the jungle isle.',
     about: 'Its roar is a wall of sound: it knocks things flat and shakes the fruit off trees.',
   },
   terribleTerror: {
-    rumour: 'A sphinx guards a cave of treasure on the dune isle, far to the south. It lets by only those who answer its riddles.',
+    rumour:
+      'A sphinx guards a cave of treasure on the dune isle, far to the south. It lets by only those who answer its riddles.',
     where: 'On the dais at the back of the sand cave, behind the sphinx on the dune isle.',
     about: 'Small, quick and very sure of itself. Sets whatever it breathes on alight.',
   },
   skrill: {
-    rumour: 'A storm sits on Stormcrown Tor, far out east, and never leaves. Sailors say something sparks on the hill in the rain.',
+    rumour:
+      'A storm sits on Stormcrown Tor, far out east, and never leaves. Sailors say something sparks on the hill in the rain.',
     where: 'On the barrow at the top of Stormcrown Tor. It only shows in the rain.',
-    about: 'Rides the storm. Its lightning strikes the moment it\'s breathed.',
+    about: "Rides the storm. Its lightning strikes the moment it's breathed.",
   },
   tideGlider: {
-    rumour: 'Sailors tell of a maelstrom far out in the south-eastern sea that swallows ships whole. What lies at the bottom, nobody knows.',
+    rumour:
+      'Sailors tell of a maelstrom far out in the south-eastern sea that swallows ships whole. What lies at the bottom, nobody knows.',
     where: 'On an islet in a grotto under the maelstrom, through a maze of currents.',
-    about: 'Swims as well as it flies. Its breath is a jet of water: it puts out fires, cools lava and bowls animals over.',
+    about:
+      'Swims as well as it flies. Its breath is a jet of water: it puts out fires, cools lava and bowls animals over.',
   },
   cloudDragon: {
-    rumour: 'On clear days a knot of cloud hangs over the eastern sea and never drifts. Fly high enough, the old songs say, and there\'s land up there.',
+    rumour:
+      "On clear days a knot of cloud hangs over the eastern sea and never drifts. Fly high enough, the old songs say, and there's land up there.",
     where: 'On the sky island above the clouds, behind a maze of cloud banks and a lock of crystal light.',
-    about: 'Light as a cloud and twice as gentle. Its rainbow breath harms nothing: it glows in the dark and charms animals still.',
+    about:
+      'Light as a cloud and twice as gentle. Its rainbow breath harms nothing: it glows in the dark and charms animals still.',
   },
 };
 const BREATH_NAMES = {
-  plasma: 'Plasma blast', fire: 'Fire', frost: 'Frost', sonic: 'Sonic roar', lightning: 'Lightning', water: 'Water jet', rainbow: 'Rainbow',
-  steam: 'Steam', thunder: 'Thunder', moonbeam: 'Moonbeam',
+  plasma: 'Plasma blast',
+  fire: 'Fire',
+  frost: 'Frost',
+  sonic: 'Sonic roar',
+  lightning: 'Lightning',
+  water: 'Water jet',
+  rainbow: 'Rainbow',
+  steam: 'Steam',
+  thunder: 'Thunder',
+  moonbeam: 'Moonbeam',
 };
 const AGE_NAMES = ['HATCHLING', 'YOUNGLING', 'JUVENILE', 'GROWN'];
 // How each shown allele reads in a bred kind's list of traits; shape genes at 'mid' go unmentioned.
 const TRAIT_WORDS = {
   breath: Object.fromEntries(Object.entries(BREATH_NAMES).map(([k, v]) => [k, `${v} breath`])),
-  horns: { horns: 'Horns', crest: 'Crest', fins: 'Head fins', frill: 'Frill', fury: 'Ear flaps', antlers: 'Antlers and whiskers', none: 'No horns' },
+  horns: {
+    horns: 'Horns',
+    crest: 'Crest',
+    fins: 'Head fins',
+    frill: 'Frill',
+    fury: 'Ear flaps',
+    antlers: 'Antlers and whiskers',
+    none: 'No horns',
+  },
   spines: { spikes: 'Back spikes', plates: 'Back plates', nubs: 'Back nubs', mane: 'Cloud mane', none: 'Smooth back' },
   tail: { club: 'Club tail', spade: 'Spade tail', fins: 'Tail fins', fan: 'Fan tail', plume: 'Plume tail' },
   marks: { stripes: 'Stripes', spots: 'Spots', bubbles: 'Bubble marks', swirls: 'Swirl marks', none: 'Plain scales' },
@@ -83,7 +106,13 @@ function kindState(id) {
   return id === 'skrill' && stats.torSeen ? 'seen' : 'unknown';
 }
 
-const KIND_STATUS = { hatched: 'HATCHED', warming: 'EGG WARMING IN THE LAVA', found: 'EGG FOUND', seen: 'EGG SEEN', unknown: 'EGG NOT FOUND' };
+const KIND_STATUS = {
+  hatched: 'HATCHED',
+  warming: 'EGG WARMING IN THE LAVA',
+  found: 'EGG FOUND',
+  seen: 'EGG SEEN',
+  unknown: 'EGG NOT FOUND',
+};
 
 // A sprite as an image URL, or all in black as a silhouette.
 function dragonPic(key, img, dark = false) {
@@ -111,7 +140,8 @@ function logImg(src, w, h) {
   return img;
 }
 
-const logLine = (text, className = '') => Object.assign(document.createElement('p'), { textContent: touchWords(text), className });
+const logLine = (text, className = '') =>
+  Object.assign(document.createElement('p'), { textContent: touchWords(text), className });
 
 // ---------- the family tree ----------
 
@@ -129,7 +159,8 @@ const ORIGIN_WORDS = {
   throwback: (o) => `skipped a generation, from ${kinName(o.from)}`,
   hidden: (o) => `hidden in ${kinName(o.from)}'s line`,
   mutation: () => 'new: a mutation',
-  fusion: (o) => `fused from ${BREATH_NAMES[o.parts[0]].toLowerCase()} (${kinName(o.from[0])}) and ${BREATH_NAMES[o.parts[1]].toLowerCase()} (${kinName(o.from[1])})`,
+  fusion: (o) =>
+    `fused from ${BREATH_NAMES[o.parts[0]].toLowerCase()} (${kinName(o.from[0])}) and ${BREATH_NAMES[o.parts[1]].toLowerCase()} (${kinName(o.from[1])})`,
 };
 
 // Each trait the kind shows and where it came from.
@@ -152,7 +183,8 @@ function traitList(id) {
 function familyLines(id) {
   const lines = [logLine(childOf(id))];
   parentIdsOf(id).forEach((p, i) => {
-    if (parentIdsOf(p).length) lines.push(logLine(`${parentNamesOf(id)[i]} is a ${childOf(p)[0].toLowerCase()}${childOf(p).slice(1)}`));
+    if (parentIdsOf(p).length)
+      lines.push(logLine(`${parentNamesOf(id)[i]} is a ${childOf(p)[0].toLowerCase()}${childOf(p).slice(1)}`));
   });
   return lines;
 }
@@ -166,7 +198,13 @@ function kindCard(id) {
   li.className = `fish dragon-kind${state === 'hatched' ? ' got' : ''}`;
   const pic = state === 'hatched' || state === 'unknown' ? grownImg(id) : eggImg(id);
   const k = state === 'hatched' || state === 'unknown' ? 2 : 2.5;
-  li.append(logImg(dragonPic(`${id}:${pic === eggImg(id) ? 'egg' : 'grown'}`, pic, state === 'unknown'), pic.width * k, pic.height * k));
+  li.append(
+    logImg(
+      dragonPic(`${id}:${pic === eggImg(id) ? 'egg' : 'grown'}`, pic, state === 'unknown'),
+      pic.width * k,
+      pic.height * k,
+    ),
+  );
   li.append(Object.assign(document.createElement('h3'), { textContent: known ? sp.name : '???' }));
   li.append(logLine(known ? lore.where : lore.rumour));
   if (state === 'hatched') {
@@ -224,14 +262,20 @@ function dragonCard(d) {
     if (n) li.append(logLine(`Carries ${n} hidden trait${n > 1 ? 's' : ''} it could pass on.`));
   }
   li.append(moodLine(d));
-  if (dragonHungry(d)) li.append(logLine('Hungry: it hasn\'t eaten in over a day.'));
+  if (dragonHungry(d)) li.append(logLine("Hungry: it hasn't eaten in over a day."));
   const t = tastesOf(d.species);
-  li.append(logLine(`Loves: ${d.favKnown ? ITEMS[t.favorite].name : '???'}  ·  Won't eat: ${d.disKnown ? ITEMS[t.dislike].name : '???'}`));
+  li.append(
+    logLine(
+      `Loves: ${d.favKnown ? ITEMS[t.favorite].name : '???'}  ·  Won't eat: ${d.disKnown ? ITEMS[t.dislike].name : '???'}`,
+    ),
+  );
   if (d.stage < GROWN) {
     const left = GROWN - d.stage;
     li.append(logLine(`Feed ${left} more fish or meat to grow ${left > 1 ? 'up' : 'into a grown dragon'}.`));
   } else {
-    li.append(logLine(d.saddled ? 'Saddled and ready to ride.' : 'Grown, but it needs a saddle before you can ride it.'));
+    li.append(
+      logLine(d.saddled ? 'Saddled and ready to ride.' : 'Grown, but it needs a saddle before you can ride it.'),
+    );
   }
   li.append(logLine(dragonWhere(d), 'tally'));
   return li;
@@ -243,7 +287,13 @@ function renderDragonLog() {
   dragonLogSum.textContent = `${hatched} OF ${kinds.length} KINDS HATCHED  ·  ${dragons.length} DRAGON${dragons.length === 1 ? '' : 'S'} RAISED`;
   dragonLogKinds.replaceChildren(...kinds.map(kindCard));
   const mine = dragons.map(dragonCard);
-  if (!mine.length) mine.push(Object.assign(document.createElement('li'), { className: 'quest empty', textContent: 'No dragons yet. Find an egg and hatch it!' }));
+  if (!mine.length)
+    mine.push(
+      Object.assign(document.createElement('li'), {
+        className: 'quest empty',
+        textContent: 'No dragons yet. Find an egg and hatch it!',
+      }),
+    );
   dragonLogMine.replaceChildren(...mine);
 }
 
@@ -270,4 +320,6 @@ dragonLogEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleDragonLog(false);
 });
-dragonLogEl.addEventListener('pointerdown', (e) => { if (e.target === dragonLogEl) toggleDragonLog(false); });
+dragonLogEl.addEventListener('pointerdown', (e) => {
+  if (e.target === dragonLogEl) toggleDragonLog(false);
+});

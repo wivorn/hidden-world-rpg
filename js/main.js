@@ -43,7 +43,27 @@ function earshot(x, y) {
   return Math.max(0, Math.min(1, 1.3 - d / (viewW * 0.6)));
 }
 
-const VOICES = { male: 330, female: 460, chief: 150, smith: 120, baker: 380, weaver: 420, seamstress: 500, tanner: 170, carpenter: 200, gardener: 440, kid: 620, girl: 520, archer: 300, guard: 140, villager: 260, fisher: 190, hermit: 110, mom: 400, merchant: 230 };
+const VOICES = {
+  male: 330,
+  female: 460,
+  chief: 150,
+  smith: 120,
+  baker: 380,
+  weaver: 420,
+  seamstress: 500,
+  tanner: 170,
+  carpenter: 200,
+  gardener: 440,
+  kid: 620,
+  girl: 520,
+  archer: 300,
+  guard: 140,
+  villager: 260,
+  fisher: 190,
+  hermit: 110,
+  mom: 400,
+  merchant: 230,
+};
 
 function surfaceUnder(x, y) {
   const t = tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE));
@@ -82,37 +102,49 @@ player.running = false;
 player.stamina = 1;
 player.winded = false;
 
-const npcs = NPCS.map((d) => Object.assign(makeEntity(LOOKS[d.look], d.x * TILE, d.y * TILE), {
-  home: { x: d.x * TILE, y: d.y * TILE },
-  origin: { x: d.x * TILE, y: d.y * TILE },
-  roam: (d.roam || 0) * TILE,
-  fixed: d.fixed,
-  stays: d.stays,
-  job: d.job && {
-    station: { x: d.job.station[0] * TILE, y: d.job.station[1] * TILE },
-    face: d.job.face,
-    prop: objects.find((o) => o.key === d.job.prop),
-    working: false,
-    effectT: 0,
-  },
-  lines: d.lines,
-  nightLines: d.nightLines || d.lines,
-  line: null,
-  lineI: 0,
-  dir: d.fixed || 'down',
-  state: 'idle',
-  timer: 1 + Math.random() * 3,
-  target: null,
-  stuck: 0,
-  talkT: 0,
-  bubble: null,
-}));
+const npcs = NPCS.map((d) =>
+  Object.assign(makeEntity(LOOKS[d.look], d.x * TILE, d.y * TILE), {
+    home: { x: d.x * TILE, y: d.y * TILE },
+    origin: { x: d.x * TILE, y: d.y * TILE },
+    roam: (d.roam || 0) * TILE,
+    fixed: d.fixed,
+    stays: d.stays,
+    job: d.job && {
+      station: { x: d.job.station[0] * TILE, y: d.job.station[1] * TILE },
+      face: d.job.face,
+      prop: objects.find((o) => o.key === d.job.prop),
+      working: false,
+      effectT: 0,
+    },
+    lines: d.lines,
+    nightLines: d.nightLines || d.lines,
+    line: null,
+    lineI: 0,
+    dir: d.fixed || 'down',
+    state: 'idle',
+    timer: 1 + Math.random() * 3,
+    target: null,
+    stuck: 0,
+    talkT: 0,
+    bubble: null,
+  }),
+);
 
 const entities = [player, ...npcs];
 
 const sheep = SHEEP.map((s) => ({
-  x: s.x * TILE, y: s.y * TILE, dir: Math.random() < 0.5 ? 'left' : 'right', state: 'graze', timer: Math.random() * 3,
-  target: null, anim: 0, stuck: 0, phase: Math.random() * 3, baaT: 3 + Math.random() * 12, emote: null, emoteT: 0,
+  x: s.x * TILE,
+  y: s.y * TILE,
+  dir: Math.random() < 0.5 ? 'left' : 'right',
+  state: 'graze',
+  timer: Math.random() * 3,
+  target: null,
+  anim: 0,
+  stuck: 0,
+  phase: Math.random() * 3,
+  baaT: 3 + Math.random() * 12,
+  emote: null,
+  emoteT: 0,
 }));
 initHens();
 initTrade();
@@ -143,7 +175,8 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
   for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
     for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
       if (!inBounds(tx, ty)) return true;
-      if (tileStops(tx, ty, x0, y0, x1, y1, (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t)))) return true;
+      if (tileStops(tx, ty, x0, y0, x1, y1, (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t))))
+        return true;
     }
   }
   if (solidAt(x0, y0, x1, y1)) return true;
@@ -185,16 +218,22 @@ function nudge(e, dx, dy) {
 function move(e, dx, dy) {
   let moved = false;
   if (dx) {
-    if (canStand(e, e.x + dx, e.y)) { e.x += dx; moved = true; } else if (!dy) moved = nudge(e, dx, 0);
+    if (canStand(e, e.x + dx, e.y)) {
+      e.x += dx;
+      moved = true;
+    } else if (!dy) moved = nudge(e, dx, 0);
   }
   if (dy) {
-    if (canStand(e, e.x, e.y + dy)) { e.y += dy; moved = true; } else if (!dx) moved = nudge(e, 0, dy) || moved;
+    if (canStand(e, e.x, e.y + dy)) {
+      e.y += dy;
+      moved = true;
+    } else if (!dx) moved = nudge(e, 0, dy) || moved;
   }
   return moved;
 }
 
 function faceToward(e, dx, dy) {
-  e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 }
 
 // ---------- input ----------
@@ -217,7 +256,8 @@ let staminaShown = -1;
 
 function updateStamina(dt, sprinting, moving) {
   if (sprinting) player.stamina = Math.max(0, player.stamina - dt / STAMINA_RUN);
-  else if (player.stamina < 1) player.stamina = Math.min(1, player.stamina + dt / (moving ? STAMINA_WALK : STAMINA_REST));
+  else if (player.stamina < 1)
+    player.stamina = Math.min(1, player.stamina + dt / (moving ? STAMINA_WALK : STAMINA_REST));
   if (player.stamina <= 0 && !player.winded) {
     player.winded = true;
     muse('Phew... I need to catch my breath.');
@@ -234,7 +274,12 @@ function restStamina(k, cap = 1) {
 }
 
 // Yellow down to about half, turning orange there and red as it runs out; red too while winded.
-const STAMINA_COLORS = [[0.15, [224, 52, 42]], [0.3, [242, 132, 48]], [0.45, [242, 132, 48]], [0.6, [242, 194, 48]]];
+const STAMINA_COLORS = [
+  [0.15, [224, 52, 42]],
+  [0.3, [242, 132, 48]],
+  [0.45, [242, 132, 48]],
+  [0.6, [242, 194, 48]],
+];
 
 function staminaColor(s) {
   const last = STAMINA_COLORS.length - 1;
@@ -275,7 +320,10 @@ function readInput() {
     const oy = flight ? flight.y - flight.alt - 12 : sail ? player.y - 30 : player.y - 8;
     const dx = pointer.x / zoom + Math.round(cam.x) - player.x;
     const dy = pointer.y / zoom + Math.round(cam.y) - oy;
-    if (Math.hypot(dx, dy) > 6) { ix = dx; iy = dy; }
+    if (Math.hypot(dx, dy) > 6) {
+      ix = dx;
+      iy = dy;
+    }
   }
   const len = Math.hypot(ix, iy);
   return len ? [ix / len, iy / len] : [0, 0];
@@ -325,7 +373,9 @@ const FENCES = new Set(['fenceH', 'fenceV', 'post', 'fallenLog']);
 function fenceHopSpot() {
   if (indoors || player.swimming || player.flying || hop || sail) return null;
   const [vx, vy] = DIR_VEC[player.dir];
-  const near = objects.filter((o) => FENCES.has(o.key) && !o.col.off && Math.abs(o.x - player.x) < 32 && Math.abs(o.y - player.y) < 32);
+  const near = objects.filter(
+    (o) => FENCES.has(o.key) && !o.col.off && Math.abs(o.x - player.x) < 32 && Math.abs(o.y - player.y) < 32,
+  );
   const hitBy = (x, y) => near.find(({ col: c }) => x + 5 > c.x0 && x - 5 < c.x1 && y > c.y0 && y - 4 < c.y1);
   let d = 1;
   while (d <= 6 && !hitBy(player.x + vx * d, player.y + vy * d)) d++;
@@ -353,7 +403,12 @@ function diveSpot() {
       if (d > 12 || solidAt(x - 5, y - 4, x + 5, y)) return null;
       continue;
     }
-    const wet = [[-5, -4], [5, -4], [-5, 0], [5, 0]].every(([ox, oy]) => inWater(x + ox, y + oy));
+    const wet = [
+      [-5, -4],
+      [5, -4],
+      [-5, 0],
+      [5, 0],
+    ].every(([ox, oy]) => inWater(x + ox, y + oy));
     if (wet && !blocked(x - 5, y - 4, x + 5, y, player, true)) return { x, y };
   }
   return null;
@@ -380,11 +435,22 @@ function jumpInLava(spot) {
   startHop(spot.x, spot.y, 0, 0, () => {
     lavaSplash(player.x, player.y);
     player.smokeT = 2.8;
-    hop = { fx: player.x, fy: player.y, tx: from.x, ty: from.y, lift0: 0, lift1: 0, t: 0, dur: 0.7, arc: 34, done: () => {
-      player.flying = false;
-      dust(player.x, player.y);
-      Sfx.land();
-    } };
+    hop = {
+      fx: player.x,
+      fy: player.y,
+      tx: from.x,
+      ty: from.y,
+      lift0: 0,
+      lift1: 0,
+      t: 0,
+      dur: 0.7,
+      arc: 34,
+      done: () => {
+        player.flying = false;
+        dust(player.x, player.y);
+        Sfx.land();
+      },
+    };
     faceToward(player, from.x - player.x, from.y - player.y);
     stats.lava++;
     muse(['YOW! Hot hot HOT!', 'Ow ow ow! My feet!', 'Lava. Very hot. Must remember that.'][(stats.lava - 1) % 3]);
@@ -397,10 +463,26 @@ function lavaSplash(x, y) {
   Sfx.hiss(0.8);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    particles.push({ type: 'ember', x: x + Math.cos(a) * 4, y: y - 2, vx: Math.cos(a) * 40, vy: -30 - Math.random() * 50, life: 0, max: 0.5 + Math.random() * 0.5 });
+    particles.push({
+      type: 'ember',
+      x: x + Math.cos(a) * 4,
+      y: y - 2,
+      vx: Math.cos(a) * 40,
+      vy: -30 - Math.random() * 50,
+      life: 0,
+      max: 0.5 + Math.random() * 0.5,
+    });
   }
   for (let i = 0; i < 8; i++) {
-    particles.push({ type: 'plume', x: x + (Math.random() - 0.5) * 12, y: y - 6 - Math.random() * 8, vx: (Math.random() - 0.5) * 14, vy: -18 - Math.random() * 14, life: 0, max: 1.2 + Math.random() * 0.8 });
+    particles.push({
+      type: 'plume',
+      x: x + (Math.random() - 0.5) * 12,
+      y: y - 6 - Math.random() * 8,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -18 - Math.random() * 14,
+      life: 0,
+      max: 1.2 + Math.random() * 0.8,
+    });
   }
 }
 
@@ -410,17 +492,42 @@ function updateSinged(dt) {
   player.smokeT -= dt;
   if (Math.random() < dt * 20) {
     const type = Math.random() < 0.4 ? 'plume' : 'smoke';
-    particles.push({ type, x: player.x + (Math.random() - 0.5) * 8, y: player.y - 8 - Math.random() * 14, vx: (Math.random() - 0.5) * 6, vy: -16 - Math.random() * 8, life: 0, max: 0.9 + Math.random() * 0.5 });
+    particles.push({
+      type,
+      x: player.x + (Math.random() - 0.5) * 8,
+      y: player.y - 8 - Math.random() * 14,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -16 - Math.random() * 8,
+      life: 0,
+      max: 0.9 + Math.random() * 0.5,
+    });
   }
 }
 
 function splash(x, y) {
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    particles.push({ type: 'wake', layer: 'water', x, y: y - 2, vx: Math.cos(a) * 26, vy: Math.sin(a) * 9, life: 0, max: 0.7 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x,
+      y: y - 2,
+      vx: Math.cos(a) * 26,
+      vy: Math.sin(a) * 9,
+      life: 0,
+      max: 0.7,
+    });
   }
   for (let i = 0; i < 12; i++) {
-    particles.push({ type: 'drop', x: x + (Math.random() - 0.5) * 8, y: y - 3, vx: (Math.random() - 0.5) * 50, vy: -40 - Math.random() * 50, life: 0, max: 0.55 });
+    particles.push({
+      type: 'drop',
+      x: x + (Math.random() - 0.5) * 8,
+      y: y - 3,
+      vx: (Math.random() - 0.5) * 50,
+      vy: -40 - Math.random() * 50,
+      life: 0,
+      max: 0.55,
+    });
   }
 }
 
@@ -443,7 +550,15 @@ function strokeSplash(side) {
   const x = player.x + hx;
   const y = player.y - 3 + hy;
   for (let i = 0; i < 5; i++) {
-    particles.push({ type: 'drop', x, y, vx: (Math.random() - 0.5) * 30, vy: -25 - Math.random() * 25, life: 0, max: 0.4 });
+    particles.push({
+      type: 'drop',
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 30,
+      vy: -25 - Math.random() * 25,
+      life: 0,
+      max: 0.4,
+    });
   }
   particles.push({ type: 'wake', layer: 'water', x, y: y + 1, vx: 0, vy: 0, life: 0, max: 0.6 });
   Sfx.swim(1.2);
@@ -474,7 +589,16 @@ function updateSwim(dt) {
     Sfx.swim();
   }
   if (Math.random() < dt * 14) {
-    particles.push({ type: 'wake', layer: 'water', x: player.x - ix * 5, y: player.y - 2 - iy * 3, vx: -ix * 8, vy: -iy * 8, life: 0, max: 0.8 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: player.x - ix * 5,
+      y: player.y - 2 - iy * 3,
+      vx: -ix * 8,
+      vy: -iy * 8,
+      life: 0,
+      max: 0.8,
+    });
   }
   if (onLand(player.x, player.y)) player.swimming = false;
 }
@@ -548,7 +672,15 @@ function updatePlayer(dt) {
     Sfx.step(surfaceUnder(player.x, player.y));
     if (running) {
       for (let i = 0; i < 3; i++) {
-        particles.push({ type: 'dust', x: player.x - ix * 4, y: player.y - 1, vx: -ix * 20 + (Math.random() - 0.5) * 14, vy: -iy * 10 - Math.random() * 6, life: 0, max: 0.3 + Math.random() * 0.15 });
+        particles.push({
+          type: 'dust',
+          x: player.x - ix * 4,
+          y: player.y - 1,
+          vx: -ix * 20 + (Math.random() - 0.5) * 14,
+          vy: -iy * 10 - Math.random() * 6,
+          life: 0,
+          max: 0.3 + Math.random() * 0.15,
+        });
       }
     }
   }
@@ -571,7 +703,8 @@ const SKID_END = 25;
 function iceSkid() {
   const g = player.glide && time - player.glide.t < 0.1 ? player.glide : null;
   const gs = g ? Math.hypot(g.vx, g.vy) : 0;
-  const [fx, fy] = gs > 20 ? [g.vx / gs, g.vy / gs] : { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[player.dir];
+  const [fx, fy] =
+    gs > 20 ? [g.vx / gs, g.vy / gs] : { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[player.dir];
   const sp = Math.max(SKID_SPEED, gs * 1.2);
   player.glide = { vx: fx * sp, vy: fy * sp, t: time, run: 0, skid: true };
 }
@@ -602,7 +735,15 @@ function slideOnIce(dt, tx, ty) {
     g.run = 0;
   }
   if (sp > 40 && Math.random() < dt * 14) {
-    particles.push({ type: 'steam', x: player.x + (Math.random() - 0.5) * 6, y: player.y - 1, vx: -g.vx * 0.15, vy: -6 - Math.random() * 6, life: 0, max: 0.35 });
+    particles.push({
+      type: 'steam',
+      x: player.x + (Math.random() - 0.5) * 6,
+      y: player.y - 1,
+      vx: -g.vx * 0.15,
+      vy: -6 - Math.random() * 6,
+      life: 0,
+      max: 0.35,
+    });
   }
 }
 
@@ -618,7 +759,8 @@ function updateNpc(n, dt) {
   if (n.emoteT > 0) n.emoteT -= dt;
   updateJump(n, dt);
   if (n.bumpT > 0) n.bumpT -= dt;
-  else if (unseen() && grounded() && !sail && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 12) bumped(n);
+  else if (unseen() && grounded() && !sail && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 12)
+    bumped(n);
   if (n.pending) {
     n.pending.t -= dt;
     if (n.pending.t <= 0) {
@@ -682,7 +824,16 @@ function updateNpc(n, dt) {
 }
 
 // After dark each shopkeeper shuts up and goes home to bed, and at dawn heads back out to work.
-const NIGHT_HOMES = { smith: 'smithy', tanner: 'tannery', weaver: 'weaverHouse', seamstress: 'seamstressHouse', baker: 'bakery', carpenter: 'workshop', gardener: 'cottage', fisher: 'fishShack' };
+const NIGHT_HOMES = {
+  smith: 'smithy',
+  tanner: 'tannery',
+  weaver: 'weaverHouse',
+  seamstress: 'seamstressHouse',
+  baker: 'bakery',
+  carpenter: 'workshop',
+  gardener: 'cottage',
+  fisher: 'fishShack',
+};
 const roomDoor = (r) => ({ x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 4 });
 
 function nightHome(n) {
@@ -746,7 +897,15 @@ function updateJob(n, dt) {
 const WORK = {
   baker(n, o) {
     for (let i = 0; i < 3; i++) {
-      particles.push({ type: 'ember', x: o.x + (Math.random() - 0.5) * 8, y: o.y - 8, vx: (Math.random() - 0.5) * 10, vy: -18 - Math.random() * 14, life: 0, max: 0.6 + Math.random() * 0.4 });
+      particles.push({
+        type: 'ember',
+        x: o.x + (Math.random() - 0.5) * 8,
+        y: o.y - 8,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -18 - Math.random() * 14,
+        life: 0,
+        max: 0.6 + Math.random() * 0.4,
+      });
     }
     return 0.5;
   },
@@ -755,19 +914,44 @@ const WORK = {
     return 0.4;
   },
   seamstress(n, o) {
-    particles.push({ type: 'sparkle', x: o.x + (Math.random() - 0.5) * 8, y: o.y - 8 - Math.random() * 14, vx: 0, vy: -4, life: 0, max: 0.4 });
+    particles.push({
+      type: 'sparkle',
+      x: o.x + (Math.random() - 0.5) * 8,
+      y: o.y - 8 - Math.random() * 14,
+      vx: 0,
+      vy: -4,
+      life: 0,
+      max: 0.4,
+    });
     return 0.7;
   },
   carpenter(n, o) {
     Sfx.swish(0.5 * earshot(o.x, o.y));
     for (let i = 0; i < 3; i++) {
-      particles.push({ type: 'chip', x: o.x + (Math.random() - 0.5) * 10, y: o.y - 9, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 20, c: i % 2 ? '#d9b07a' : '#f4e0b0', life: 0, max: 0.4 });
+      particles.push({
+        type: 'chip',
+        x: o.x + (Math.random() - 0.5) * 10,
+        y: o.y - 9,
+        vx: (Math.random() - 0.5) * 40,
+        vy: -20 - Math.random() * 20,
+        c: i % 2 ? '#d9b07a' : '#f4e0b0',
+        life: 0,
+        max: 0.4,
+      });
     }
     return 0.45;
   },
   gardener(n, o) {
     for (let i = 0; i < 4; i++) {
-      particles.push({ type: 'drop', x: o.x + (Math.random() - 0.5) * 16, y: o.y - 12, vx: (Math.random() - 0.5) * 10, vy: 10 + Math.random() * 10, life: 0, max: 0.25 });
+      particles.push({
+        type: 'drop',
+        x: o.x + (Math.random() - 0.5) * 16,
+        y: o.y - 12,
+        vx: (Math.random() - 0.5) * 10,
+        vy: 10 + Math.random() * 10,
+        life: 0,
+        max: 0.25,
+      });
     }
     return 0.3;
   },
@@ -775,7 +959,16 @@ const WORK = {
     o.shakeT = 0.15;
     Sfx.swish(0.5 * earshot(o.x, o.y));
     for (let i = 0; i < 3; i++) {
-      particles.push({ type: 'chip', x: o.x - 2, y: o.y - 14, vx: 10 + Math.random() * 20, vy: -20 - Math.random() * 20, c: '#d8b484', life: 0, max: 0.4 });
+      particles.push({
+        type: 'chip',
+        x: o.x - 2,
+        y: o.y - 14,
+        vx: 10 + Math.random() * 20,
+        vy: -20 - Math.random() * 20,
+        c: '#d8b484',
+        life: 0,
+        max: 0.4,
+      });
     }
     return 0.6;
   },
@@ -787,7 +980,10 @@ function nearNpc() {
   for (const n of npcs) {
     if (n.followT > 0 || !sameSpace(n)) continue;
     const d = Math.hypot(n.x - player.x, n.y - player.y);
-    if (d < bestD) { bestD = d; best = n; }
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
   }
   return best;
 }
@@ -799,7 +995,15 @@ function talk() {
     spook(best, true);
     return true;
   }
-  const special = welcomeGift(best) || dogTalk(best) || spinWool(best) || tradeTalk(best) || archerTalk(best) || fisherTalk(best) || nurseryTalk(best) || roostTalk(best);
+  const special =
+    welcomeGift(best) ||
+    dogTalk(best) ||
+    spinWool(best) ||
+    tradeTalk(best) ||
+    archerTalk(best) ||
+    fisherTalk(best) ||
+    nurseryTalk(best) ||
+    roostTalk(best);
   if (!special) npcSay(best, eggLine(best) || tipLine(best) || skyLine(best) || nextLine(best));
   faceToward(player, best.x - player.x, best.y - player.y);
   return true;
@@ -824,7 +1028,7 @@ function spook(n, reply) {
   npcSay(n, thing ? ghostReply(n.look.id, 'float').replace('{thing}', thing) : ghostReply(n.look.id, 'voice'));
   if (ghostHinted) return;
   ghostHinted = true;
-  muse('Nobody can see me in this cloak. I\'d have to take it off to really talk to anyone.');
+  muse("Nobody can see me in this cloak. I'd have to take it off to really talk to anyone.");
 }
 
 // "Boo!" from nowhere sends villagers running, all but the few who know better; in plain sight it's just a laugh.
@@ -852,11 +1056,11 @@ function bumped(n) {
 const TIPS = {
   chief: {
     needed: () => !hasMap(),
-    text: 'There\'s an old sea map on the wall of the great hall, {name}. Take it, you\'ll need it out on the water. Press M to read it.',
+    text: "There's an old sea map on the wall of the great hall, {name}. Take it, you'll need it out on the water. Press M to read it.",
   },
   archer: {
     needed: () => !has('bow'),
-    text: 'Want a bow of your own? Take some wool to the weaver and she\'ll spin you string. Then bring the smith 1 wood and 1 string.',
+    text: "Want a bow of your own? Take some wool to the weaver and she'll spin you string. Then bring the smith 1 wood and 1 string.",
   },
   baker: {
     needed: () => !stats.cooked,
@@ -864,51 +1068,58 @@ const TIPS = {
   },
   weaver: {
     needed: () => (!has('bow') && !haveOf('string')) || (has('backpack') && !has('haversack') && (bag.wool || 0) >= 2),
-    text: () => (!has('bow') && !haveOf('string')
-      ? 'Got any wool, dear? Bring it to me and I\'ll spin it into string. The shepherd has plenty, if you lend him a hand.'
-      : 'That\'s good wool you\'re carrying, dear. Bring me 4 wool and 2 string and ask for a haversack. Room for two more things.'),
+    text: () =>
+      !has('bow') && !haveOf('string')
+        ? "Got any wool, dear? Bring it to me and I'll spin it into string. The shepherd has plenty, if you lend him a hand."
+        : "That's good wool you're carrying, dear. Bring me 4 wool and 2 string and ask for a haversack. Room for two more things.",
   },
   fisher: {
     needed: () => eelsWanted() || (has('fishLog') && kindsCaught() < FISH_IDS.length),
-    text: () => (eelsWanted()
-      ? 'Need fire eels, {name}? They only bite in hot water. Sail up to the fire mountain, due north, and cast where the sea steams. Or try the hot spring up the east stairs from the square. Tap F fast when one bites!'
-      : fisherTip()),
+    text: () =>
+      eelsWanted()
+        ? 'Need fire eels, {name}? They only bite in hot water. Sail up to the fire mountain, due north, and cast where the sea steams. Or try the hot spring up the east stairs from the square. Tap F fast when one bites!'
+        : fisherTip(),
   },
   tanner: {
-    needed: () => needsSaddle() || (has('backpack') && (!has('toolBelt') || (has('hide') && (!has('pouch') || !has('kitbag'))))),
-    text: () => (needsSaddle()
-      ? 'Grown yourself a dragon, have you? You\'ll want a saddle before you climb on. Bring me 3 hides and ask for one.'
-      : !has('toolBelt')
-        ? 'Pack filling up, {name}? Bring me two hides and I\'ll make you a tool belt with four pouches on it. Deer and boar in the south woods give hides.'
-        : !has('pouch')
-          ? 'That\'s a fine hide you\'ve got! Bring me two and I\'ll stitch you a hunter\'s pouch. Room for two more things in your pack.'
-          : 'Still short of room? Bring me 4 hides and 2 string and ask for a kit bag. Two more things, slung over your shoulder.'),
+    needed: () =>
+      needsSaddle() || (has('backpack') && (!has('toolBelt') || (has('hide') && (!has('pouch') || !has('kitbag'))))),
+    text: () =>
+      needsSaddle()
+        ? "Grown yourself a dragon, have you? You'll want a saddle before you climb on. Bring me 3 hides and ask for one."
+        : !has('toolBelt')
+          ? "Pack filling up, {name}? Bring me two hides and I'll make you a tool belt with four pouches on it. Deer and boar in the south woods give hides."
+          : !has('pouch')
+            ? "That's a fine hide you've got! Bring me two and I'll stitch you a hunter's pouch. Room for two more things in your pack."
+            : 'Still short of room? Bring me 4 hides and 2 string and ask for a kit bag. Two more things, slung over your shoulder.',
   },
   seamstress: {
     needed: () => has('backpack') && (!keeper('cold') || !has('fireJacket') || (!has('pocketVest') && packCramped())),
-    text: () => (!has('pocketVest') && packCramped()
-      ? 'Bursting at the seams, that pack! Bring me 1 hide, 2 wool and 1 string and ask for a pocket vest. Room for two more things.'
-      : !keeper('cold')
-        ? 'Going out to the frozen isle in that tunic, {name}? You\'d freeze solid! Bring me 4 hides and 2 wool and I\'ll sew you a thick fur coat.'
-        : 'Near the fire mountain the very air burns. Bring me 2 fire eels and 2 wool for a fireproof jacket. Eels love hot water, even the hot spring.'),
+    text: () =>
+      !has('pocketVest') && packCramped()
+        ? 'Bursting at the seams, that pack! Bring me 1 hide, 2 wool and 1 string and ask for a pocket vest. Room for two more things.'
+        : !keeper('cold')
+          ? "Going out to the frozen isle in that tunic, {name}? You'd freeze solid! Bring me 4 hides and 2 wool and I'll sew you a thick fur coat."
+          : 'Near the fire mountain the very air burns. Bring me 2 fire eels and 2 wool for a fireproof jacket. Eels love hot water, even the hot spring.',
   },
   carpenter: {
     needed: () => has('bow') && upgrades.bow < BOWS.length - 1,
-    text: () => (upgrades.bow
-      ? 'That longbow could go farther yet. Bring me 2 hides, 1 iron and 1 string and ask for a horn bow.'
-      : 'A bow, eh? Bring me 3 wood and 1 string and ask for a longbow. It\'ll shoot half as far again.'),
+    text: () =>
+      upgrades.bow
+        ? 'That longbow could go farther yet. Bring me 2 hides, 1 iron and 1 string and ask for a horn bow.'
+        : "A bow, eh? Bring me 3 wood and 1 string and ask for a longbow. It'll shoot half as far again.",
   },
   gardener: {
     needed: () => !stats.harvested,
-    text: () => (!has('hoe')
-      ? 'Want to grow your own, {name}? Get a hoe from the smith and dig a patch in the fields by the scarecrows. Then come back for seeds!'
-      : !has('wateringCan')
-        ? 'Seeds want water, {name}. One of my watering cans will see them right. Water them once a day.'
-        : 'Hold a seed out of your backpack and press X beside your patch to plant it. Water it each day, and a rainbow, they say, ripens anything at once.'),
+    text: () =>
+      !has('hoe')
+        ? 'Want to grow your own, {name}? Get a hoe from the smith and dig a patch in the fields by the scarecrows. Then come back for seeds!'
+        : !has('wateringCan')
+          ? 'Seeds want water, {name}. One of my watering cans will see them right. Water them once a day.'
+          : 'Hold a seed out of your backpack and press X beside your patch to plant it. Water it each day, and a rainbow, they say, ripens anything at once.',
   },
   smith: {
     needed: () => has('pickaxe') && !has('torch') && !stats.caves,
-    text: 'Heard of the ice cave on the frozen isle? Ice all round the mouth and black as pitch inside. Bring me 1 wood and 1 wool and I\'ll make you a torch.',
+    text: "Heard of the ice cave on the frozen isle? Ice all round the mouth and black as pitch inside. Bring me 1 wood and 1 wool and I'll make you a torch.",
   },
 };
 
@@ -959,7 +1170,8 @@ function npcSay(n, text, generated = false) {
     if (/\baxe\b/i.test(text)) stats.momAxe = 1;
   }
   // the smith telling them they can craft things themselves opens up crafting
-  if (n.look.id === 'smith' && /\bcraft/i.test(text) && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 80) stats.craftTold = 1;
+  if (n.look.id === 'smith' && /\bcraft/i.test(text) && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 80)
+    stats.craftTold = 1;
   n.bubble.textContent = text;
   n.bubble.classList.add('show');
   n.talkT = 2.5 + text.length * 0.05;
@@ -970,10 +1182,11 @@ function npcSay(n, text, generated = false) {
 function hear(text) {
   if (sphinxHears(text)) return;
   const [lx, ly] = flight ? [flight.x, flight.y] : sail ? [shipObj.x, shipObj.y] : [player.x, player.y];
-  const byDist = (list, r) => list
-    .map((n) => [n, Math.hypot(n.x - lx, n.y - ly)])
-    .filter(([, d]) => d < r)
-    .sort((a, b) => a[1] - b[1]);
+  const byDist = (list, r) =>
+    list
+      .map((n) => [n, Math.hypot(n.x - lx, n.y - ly)])
+      .filter(([, d]) => d < r)
+      .sort((a, b) => a[1] - b[1]);
   const nearD = byDist(npcs.filter(sameSpace), 80);
   const near = nearD.map(([n]) => n);
   const topic = chatTopic(text);
@@ -987,7 +1200,12 @@ function hear(text) {
     return hit && (named.length || /\b(dragons?|baby)\b/i.test(text) || !npcFirst) ? hit[0] : null;
   };
   if (topic === 'follow' || topic === 'stop') {
-    const d = dragonFor(topic === 'follow' ? dragons.filter((d) => d !== follower && !(flight && flight.dragon === d)) : [follower].filter(Boolean), topic === 'follow' ? 90 : 140);
+    const d = dragonFor(
+      topic === 'follow'
+        ? dragons.filter((d) => d !== follower && !(flight && flight.dragon === d))
+        : [follower].filter(Boolean),
+      topic === 'follow' ? 90 : 140,
+    );
     if (d) return commandDragon(d, topic);
   }
   if (HUNT_WORDS.test(text) && !flight && follower) {
@@ -995,7 +1213,10 @@ function hear(text) {
     if (d) return askToHunt(d);
   }
   if (EAT_WORDS.test(text) && !flight && !sail) {
-    const d = dragonFor(dragons.filter((d) => d.stage < GROWN || d.perched), 120);
+    const d = dragonFor(
+      dragons.filter((d) => d.stage < GROWN || d.perched),
+      120,
+    );
     if (d) return askToEat(d);
   }
   if (!near.length || (!unseen() && teachHears(text, near))) return;
@@ -1061,7 +1282,8 @@ function react(n, { topic: heard, text, reply }) {
   if ((topic === 'string' || topic === 'cloth' || topic === 'sheep') && spinWool(n, text)) return;
   if ((topic === 'shop' || topic === 'wares') && tradeTalk(n)) return;
   if (topic === 'roost' && roostChat(n)) return;
-  if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled)) return npcSay(n, 'Ride what? You\'ll need a grown dragon with a saddle on first.');
+  if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled))
+    return npcSay(n, "Ride what? You'll need a grown dragon with a saddle on first.");
   // asking Mom for food gets a pot on the hearth, before she answers, so what she says can follow what she does
   if (n === mom) return replyAsMom(text, topic, topic === 'food' && startStew());
   npcSay(n, npcReply(n.look.id, topic));
@@ -1099,7 +1321,9 @@ const dialogueKeyEntry = new URL(location.href).searchParams.get('dialogue');
     try {
       if (key) localStorage.setItem(DIALOGUE_KEY_STORE, key);
       else localStorage.removeItem(DIALOGUE_KEY_STORE);
-    } catch (e) { /* storage unavailable */ }
+    } catch (e) {
+      /* storage unavailable */
+    }
     url.searchParams.delete('dialogue');
     history.replaceState(null, '', url);
   }
@@ -1110,29 +1334,48 @@ async function checkDialogueKey() {
   if (dialogueKeyEntry === null || !notice) return;
   const show = (kind, title, text) => {
     notice.className = 'dialogue-notice ' + kind;
-    notice.replaceChildren(Object.assign(document.createElement('strong'), { textContent: title }), document.createTextNode(text));
+    notice.replaceChildren(
+      Object.assign(document.createElement('strong'), { textContent: title }),
+      document.createTextNode(text),
+    );
     notice.hidden = false;
     setTimeout(() => {
       notice.classList.add('gone');
-      setTimeout(() => { notice.hidden = true; }, 650);
+      setTimeout(() => {
+        notice.hidden = true;
+      }, 650);
     }, 7000);
   };
   if (!dialogueKeyEntry) return show('info', 'DIALOGUE KEY FORGOTTEN', 'Mom will use her usual lines here.');
   let res;
   try {
-    res = await fetch('/api/dialogue/check', { method: 'POST', headers: dialogueHeaders(), body: '{}', signal: AbortSignal.timeout(8000) });
+    res = await fetch('/api/dialogue/check', {
+      method: 'POST',
+      headers: dialogueHeaders(),
+      body: '{}',
+      signal: AbortSignal.timeout(8000),
+    });
   } catch (e) {
-    return show('warn', 'DIALOGUE KEY SAVED', 'Couldn\'t reach a dialogue server to check it.');
+    return show('warn', 'DIALOGUE KEY SAVED', "Couldn't reach a dialogue server to check it.");
   }
   if (res.status === 401) {
-    try { localStorage.removeItem(DIALOGUE_KEY_STORE); } catch (e) { /* storage unavailable */ }
+    try {
+      localStorage.removeItem(DIALOGUE_KEY_STORE);
+    } catch (e) {
+      /* storage unavailable */
+    }
     return show('bad', 'DIALOGUE KEY NOT ACCEPTED', 'Check the key and open the link again.');
   }
-  if (noServer(res.status)) return show('warn', 'DIALOGUE KEY SAVED', 'There\'s no dialogue server here, so Mom uses her usual lines.');
-  if (!res.ok) return show('warn', 'DIALOGUE KEY SAVED', 'Couldn\'t check it right now.');
+  if (noServer(res.status))
+    return show('warn', 'DIALOGUE KEY SAVED', "There's no dialogue server here, so Mom uses her usual lines.");
+  if (!res.ok) return show('warn', 'DIALOGUE KEY SAVED', "Couldn't check it right now.");
   const { locked, model } = await res.json().catch(() => ({}));
   if (!locked) return show('info', 'NO KEY NEEDED', 'Live dialogue is open on this server.');
-  show(model ? 'ok' : 'warn', 'LIVE DIALOGUE UNLOCKED', model ? 'Mom will speak her own mind!' : 'But the server has no model key set yet.');
+  show(
+    model ? 'ok' : 'warn',
+    'LIVE DIALOGUE UNLOCKED',
+    model ? 'Mom will speak her own mind!' : 'But the server has no model key set yet.',
+  );
 }
 
 function dialogueHeaders() {
@@ -1140,7 +1383,9 @@ function dialogueHeaders() {
   try {
     const key = localStorage.getItem(DIALOGUE_KEY_STORE);
     if (key) headers.Authorization = 'Bearer ' + key;
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
   return headers;
 }
 
@@ -1152,13 +1397,17 @@ function loadMomMemory(id = conversationId) {
   try {
     const stored = JSON.parse(localStorage.getItem(MOM_MEMORY_KEY));
     if (stored && stored.id === id) return stored.memory;
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
   return {};
 }
 function saveMomMemory(memory, id = conversationId) {
   try {
     localStorage.setItem(MOM_MEMORY_KEY, JSON.stringify({ id, memory }));
-  } catch (e) { /* storage full or unavailable */ }
+  } catch (e) {
+    /* storage full or unavailable */
+  }
 }
 
 function endMomSession() {
@@ -1167,11 +1416,17 @@ function endMomSession() {
   const memory = loadMomMemory(id);
   if (!id || !dialogueServer || !memory.turns?.length) return;
   fetch('/api/npcs/mom/session-end', {
-    method: 'POST', headers: dialogueHeaders(), body: JSON.stringify({ memory }),
-  }).then((res) => (res.ok ? res.json() : null)).then((done) => {
-    // only her insights change; anything said since the summary began is kept
-    if (done && conversationId === id) saveMomMemory({ ...loadMomMemory(id), insights: done.insights, insightsThrough: done.insightsThrough }, id);
-  }).catch(() => {});
+    method: 'POST',
+    headers: dialogueHeaders(),
+    body: JSON.stringify({ memory }),
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((done) => {
+      // only her insights change; anything said since the summary began is kept
+      if (done && conversationId === id)
+        saveMomMemory({ ...loadMomMemory(id), insights: done.insights, insightsThrough: done.insightsThrough }, id);
+    })
+    .catch(() => {});
 }
 
 const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mom.x, player.y - mom.y) < 80;
@@ -1190,12 +1445,25 @@ async function replyAsMom(message, topic, startedStew = false) {
     const id = conversationId;
     momSession ||= crypto.randomUUID();
     const context = {
-      name: player.name, hero: player.look.id, day: dayCount, night: isNight(), backpack: has('backpack'),
-      toolBelt: has('toolBelt'), eggStage, stew: startedStew ? 'started' : stewStatus(),
+      name: player.name,
+      hero: player.look.id,
+      day: dayCount,
+      night: isNight(),
+      backpack: has('backpack'),
+      toolBelt: has('toolBelt'),
+      eggStage,
+      stew: startedStew ? 'started' : stewStatus(),
     };
     const response = await fetch('/api/npcs/mom/chat', {
-      method: 'POST', headers: dialogueHeaders(),
-      body: JSON.stringify({ turnId: crypto.randomUUID(), session: momSession, message, context, memory: loadMomMemory(id) }),
+      method: 'POST',
+      headers: dialogueHeaders(),
+      body: JSON.stringify({
+        turnId: crypto.randomUUID(),
+        session: momSession,
+        message,
+        context,
+        memory: loadMomMemory(id),
+      }),
       signal: AbortSignal.timeout(95000),
     });
     if (noServer(response.status)) dialogueServer = false;
@@ -1209,7 +1477,11 @@ async function replyAsMom(message, topic, startedStew = false) {
     // a request that can't even be sent means there's nothing at the other end (opened as a file, say)
     if (e instanceof TypeError) dialogueServer = false;
     if (!turn.stale && withinMomEarshot()) {
-      const food = topic === 'food' && (startedStew ? pickLine('stewAsked', ['Stew it is. Give me a few minutes.', 'Hungry? Sit. I\'ll get the pot on.']) : stewLine());
+      const food =
+        topic === 'food' &&
+        (startedStew
+          ? pickLine('stewAsked', ['Stew it is. Give me a few minutes.', "Hungry? Sit. I'll get the pot on."])
+          : stewLine());
       npcSay(mom, food || npcReply('mom', topic));
       if (dialogueServer) toast('DIALOGUE OFFLINE', 'Mom is using her usual lines.');
       window.trackEvent?.('mom_chat', { live: false });
@@ -1258,7 +1530,7 @@ function updateReaction(n, dt) {
     if (n.followT <= 0) {
       n.home = { x: n.x, y: n.y };
       n.wantsRide = false;
-      npcSay(n, 'I\'d best stay here.');
+      npcSay(n, "I'd best stay here.");
       return true;
     }
     const dx = player.x - n.x;
@@ -1311,7 +1583,11 @@ function headPos() {
     const d = deckPos();
     return [d.x, shipObj.y - d.lift - 20];
   }
-  if (hop) return [player.x, player.y - 24 - hop.lift0 - (hop.lift1 - hop.lift0) * hop.t - Math.sin(hop.t * Math.PI) * (hop.arc ?? 16)];
+  if (hop)
+    return [
+      player.x,
+      player.y - 24 - hop.lift0 - (hop.lift1 - hop.lift0) * hop.t - Math.sin(hop.t * Math.PI) * (hop.arc ?? 16),
+    ];
   if (deep.on) return diverTop();
   if (player.swimming && inWater(player.x, player.y)) return [player.x, player.y - 18];
   return [player.x, player.y - 24 - jumpLift(player)];
@@ -1334,7 +1610,10 @@ function nearDragon() {
   for (const d of dragons) {
     if (d.stage !== GROWN || !d.perched) continue;
     const dist = boxDist(d.obj.col);
-    if (dist < bd) { bd = dist; best = d; }
+    if (dist < bd) {
+      bd = dist;
+      best = d;
+    }
   }
   return best;
 }
@@ -1410,11 +1689,21 @@ function mount(dragon) {
 const PASSENGER_REACH = 80;
 
 function boardPassenger() {
-  const n = npcs.find((n) => n.wantsRide && n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH);
+  const n = npcs.find(
+    (n) => n.wantsRide && n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH,
+  );
   if (!n) return;
   passenger = n;
   dust(n.x, n.y);
-  Object.assign(n, { chatT: 6 + Math.random() * 3, looped: false, jumpT: -1, danceT: 0, fleeT: 0, emote: 'exclaim', emoteT: 1.8 });
+  Object.assign(n, {
+    chatT: 6 + Math.random() * 3,
+    looped: false,
+    jumpT: -1,
+    danceT: 0,
+    fleeT: 0,
+    emote: 'exclaim',
+    emoteT: 1.8,
+  });
   npcSay(n, npcReply(n.look.id, 'takeoff'));
 }
 
@@ -1451,8 +1740,22 @@ let lastRidden = null;
 function takeWing(dragon, x, y, alt, dir) {
   stowPack();
   flight = {
-    x, y, alt, vx: 0, vy: 0, dir, face: dir, flap: 0, mode: 'takeoff', land: null,
-    loop: -1, fireCd: 0, charge: null, diveT: 0, splashed: false, dragon,
+    x,
+    y,
+    alt,
+    vx: 0,
+    vy: 0,
+    dir,
+    face: dir,
+    flap: 0,
+    mode: 'takeoff',
+    land: null,
+    loop: -1,
+    fireCd: 0,
+    charge: null,
+    diveT: 0,
+    splashed: false,
+    dragon,
   };
   PLASMA = DRAGON_SPECIES[dragon.species].breath;
   BREATH = breathOf(dragon.species);
@@ -1463,7 +1766,13 @@ function takeWing(dragon, x, y, alt, dir) {
 
 // Who comes for the player when they fall through the ice: the saddled dragon they last rode, or the one following.
 function rescuer() {
-  const ok = (b) => b && dragons.includes(b) && b.stage === GROWN && b.saddled && !b.hunt && Math.hypot(b.x - player.x, b.y - player.y) < 900;
+  const ok = (b) =>
+    b &&
+    dragons.includes(b) &&
+    b.stage === GROWN &&
+    b.saddled &&
+    !b.hunt &&
+    Math.hypot(b.x - player.x, b.y - player.y) < 900;
   return [lastRidden, follower].find(ok) || null;
 }
 
@@ -1516,7 +1825,12 @@ function landingSpot() {
   const x = Math.round(flight.x);
   const y = Math.round(flight.y);
   if (blocked(x - 23, y - 12, x + 23, y, player)) return null;
-  for (const [dx, dy] of [[0, 14], [-34, 2], [34, 2], [0, -16]]) {
+  for (const [dx, dy] of [
+    [0, 14],
+    [-34, 2],
+    [34, 2],
+    [0, -16],
+  ]) {
     if (canStand(player, x + dx, y + dy)) return { x, y, px: x + dx, py: y + dy };
   }
   return null;
@@ -1612,8 +1926,14 @@ function updateFlight(dt) {
     const maxX = MAP_W * TILE - 20;
     const minY = 80;
     const maxY = MAP_H * TILE - 6;
-    if (f.x < minX || f.x > maxX) { f.x = Math.max(minX, Math.min(maxX, f.x)); f.vx = 0; }
-    if (f.y < minY || f.y > maxY) { f.y = Math.max(minY, Math.min(maxY, f.y)); f.vy = 0; }
+    if (f.x < minX || f.x > maxX) {
+      f.x = Math.max(minX, Math.min(maxX, f.x));
+      f.vx = 0;
+    }
+    if (f.y < minY || f.y > maxY) {
+      f.y = Math.max(minY, Math.min(maxY, f.y));
+      f.vy = 0;
+    }
   }
 
   const speed = Math.hypot(f.vx, f.vy);
@@ -1630,8 +1950,16 @@ function updateFlight(dt) {
 
   if (speed > 170 && Math.random() < dt * 40) {
     particles.push({
-      type: 'wind', layer: 'sky', x: cam.x + Math.random() * viewW, y: cam.y + Math.random() * viewH,
-      dx: f.vx / speed, dy: f.vy / speed, vx: 0, vy: 0, life: 0, max: 0.35,
+      type: 'wind',
+      layer: 'sky',
+      x: cam.x + Math.random() * viewW,
+      y: cam.y + Math.random() * viewH,
+      dx: f.vx / speed,
+      dy: f.vy / speed,
+      vx: 0,
+      vy: 0,
+      life: 0,
+      max: 0.35,
     });
   }
   if (boost && f.mode === 'fly' && f.loop < 0 && speed > 150) wingWind(f, speed, dt);
@@ -1645,8 +1973,15 @@ function glitter(f, speed) {
   const [ux, uy] = speed > 20 ? [f.vx / speed, f.vy / speed] : FACE_VEC[f.face || f.dir];
   const off = (Math.random() - 0.5) * 26;
   particles.push({
-    type: 'mote', layer: 'sky', x: bx - ux * 18 - uy * off, y: by - uy * 14 + ux * off * 0.6,
-    vx: (Math.random() - 0.5) * 6, vy: -4 - Math.random() * 6, c: GLITTER[Math.floor(Math.random() * GLITTER.length)], life: 0, max: 0.8 + Math.random() * 0.6,
+    type: 'mote',
+    layer: 'sky',
+    x: bx - ux * 18 - uy * off,
+    y: by - uy * 14 + ux * off * 0.6,
+    vx: (Math.random() - 0.5) * 6,
+    vy: -4 - Math.random() * 6,
+    c: GLITTER[Math.floor(Math.random() * GLITTER.length)],
+    life: 0,
+    max: 0.8 + Math.random() * 0.6,
   });
 }
 
@@ -1659,15 +1994,31 @@ function wingWind(f, speed, dt) {
   const span = 14 + 16 * Math.abs(uy);
   for (const s of [-1, 1]) {
     particles.push({
-      type: 'gust', layer: 'sky', x: bx - uy * s * span - ux * 10, y: by + ux * s * span - uy * 10 - 4,
-      dx: ux, dy: uy, vx: -uy * s * 14, vy: ux * s * 14, life: 0, max: 0.32 + Math.random() * 0.08,
+      type: 'gust',
+      layer: 'sky',
+      x: bx - uy * s * span - ux * 10,
+      y: by + ux * s * span - uy * 10 - 4,
+      dx: ux,
+      dy: uy,
+      vx: -uy * s * 14,
+      vy: ux * s * 14,
+      life: 0,
+      max: 0.32 + Math.random() * 0.08,
     });
   }
   if (Math.random() < dt * 12) {
     const off = (Math.random() - 0.5) * 20;
     particles.push({
-      type: 'wind', layer: 'sky', x: bx - ux * 34 - uy * off, y: by - uy * 30 + ux * off,
-      dx: ux * 1.6, dy: uy * 1.6, vx: 0, vy: 0, life: 0, max: 0.4,
+      type: 'wind',
+      layer: 'sky',
+      x: bx - ux * 34 - uy * off,
+      y: by - uy * 30 + ux * off,
+      dx: ux * 1.6,
+      dy: uy * 1.6,
+      vx: 0,
+      vy: 0,
+      life: 0,
+      max: 0.4,
     });
   }
 }
@@ -1676,7 +2027,16 @@ function wingWind(f, speed, dt) {
 
 const DIR_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // Mouth as [ground x offset, ground y offset, height above the dragon's altitude].
-const MOUTH = { right: [30, 0, 18], left: [-30, 0, 18], down: [0, 8, 0], up: [0, -10, 22], se: [20, 6, 6], sw: [-20, 6, 6], ne: [18, -6, 19], nw: [-18, -6, 19] };
+const MOUTH = {
+  right: [30, 0, 18],
+  left: [-30, 0, 18],
+  down: [0, 8, 0],
+  up: [0, -10, 22],
+  se: [20, 6, 6],
+  sw: [-20, 6, 6],
+  ne: [18, -6, 19],
+  nw: [-18, -6, 19],
+};
 const FACE_VEC = { ...DIR_VEC, se: [0.71, 0.71], sw: [-0.71, 0.71], ne: [0.71, -0.71], nw: [-0.71, -0.71] };
 // Breath colours of the dragon being ridden.
 let PLASMA = DRAGON_SPECIES.nightFury.breath;
@@ -1687,9 +2047,9 @@ const flightBob = (f) => (f.mode === 'fly' ? Math.sin(time * 3) * 2 : 0);
 
 // A rainbow breather doesn't loop: it swings across the screen in a great round arch, climbing steeply, levelling
 // over the top and swooping down the far side, and leaves a rainbow standing where it went.
-const ARC_SPAN = 300;   // px across the arch, flown sideways whichever way the dragon was heading
-const ARC_RISE = 130;   // px up at the top of it
-const ARC_TIME = 1.7;   // seconds to fly it
+const ARC_SPAN = 300; // px across the arch, flown sideways whichever way the dragon was heading
+const ARC_RISE = 130; // px up at the top of it
+const ARC_TIME = 1.7; // seconds to fly it
 
 // How fast the arching dragon goes across the ground: slow at the feet of the arch, where it's climbing or
 // dropping steeply, and fastest over the top.
@@ -1769,7 +2129,8 @@ function splashDive() {
 // Stunned fish floating close enough under the dragon for a swoop to reach.
 const SCOOP_REACH = 40;
 const floatersNear = (f, r = SCOOP_REACH) => floaters.filter((o) => o.t >= 0 && Math.hypot(o.x - f.x, o.y - f.y) < r);
-const nearestTo = (list, x, y) => list.reduce((a, b) => (Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a));
+const nearestTo = (list, x, y) =>
+  list.reduce((a, b) => (Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a));
 
 // Takes a floating fish into the pack, if there's room for it.
 function takeFloater(o) {
@@ -1784,13 +2145,18 @@ function takeFloater(o) {
 }
 
 // Any item lying on the water (wood, fruit, meat and the like), less what a dragon is making for.
-const floatingDropsNear = (f, r = SCOOP_REACH) => drops.filter((d) => onSea(d) && Math.hypot(d.x - f.x, d.y - f.y) < r
-  && !dragons.some((b) => b.meal === d || b.fetch?.drop === d));
+const floatingDropsNear = (f, r = SCOOP_REACH) =>
+  drops.filter(
+    (d) =>
+      onSea(d) && Math.hypot(d.x - f.x, d.y - f.y) < r && !dragons.some((b) => b.meal === d || b.fetch?.drop === d),
+  );
 // Everything a swoop over the water could scoop up.
 const swoopPickings = (f) => [...floatersNear(f), ...floatingDropsNear(f)];
 const swoopable = (f) => overWater(f) && swoopPickings(f).length > 0;
-const swoopLabel = (f) => (swoopPickings(f).every((o) => floaters.includes(o) || FISH_IDS.includes(o.item))
-  ? 'Swoop down for the fish' : 'Swoop down and scoop it up');
+const swoopLabel = (f) =>
+  swoopPickings(f).every((o) => floaters.includes(o) || FISH_IDS.includes(o.item))
+    ? 'Swoop down for the fish'
+    : 'Swoop down and scoop it up';
 
 // Takes a floating drop into the pack, if there's room for it.
 function takeFloatingDrop(d) {
@@ -1807,12 +2173,12 @@ function takeFloatingDrop(d) {
 function scoopFloating(f) {
   for (const o of floatersNear(f)) {
     if (takeFloater(o) || f.fullSaid) continue;
-    muse('My pack\'s full! No room for more fish.');
+    muse("My pack's full! No room for more fish.");
     f.fullSaid = true;
   }
   for (const d of floatingDropsNear(f)) {
     if (takeFloatingDrop(d) || f.fullSaid) continue;
-    muse('My pack\'s full! No room for that.');
+    muse("My pack's full! No room for that.");
     f.fullSaid = true;
   }
 }
@@ -1831,14 +2197,26 @@ function grabFloater() {
   faceToward(player, o.x - player.x, o.y - player.y);
   strokeSplash(1);
   const fish = floaters.includes(o);
-  if (!(fish ? takeFloater(o) : takeFloatingDrop(o))) muse(`My pack's full! No room for ${fish ? 'more fish' : 'that'}.`);
+  if (!(fish ? takeFloater(o) : takeFloatingDrop(o)))
+    muse(`My pack's full! No room for ${fish ? 'more fish' : 'that'}.`);
 }
 
 function burst(x, y, colors, n, speed) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
     const sp = speed * (0.6 + Math.random() * 0.4);
-    particles.push({ type: 'spark', layer: 'sky', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8, c: colors[i % colors.length], c2: colors[(i + 1) % colors.length], life: 0, max: 0.9 + Math.random() * 0.5 });
+    particles.push({
+      type: 'spark',
+      layer: 'sky',
+      x,
+      y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp * 0.8,
+      c: colors[i % colors.length],
+      c2: colors[(i + 1) % colors.length],
+      life: 0,
+      max: 0.9 + Math.random() * 0.5,
+    });
   }
 }
 
@@ -1852,7 +2230,16 @@ function updateTricks(f, dt) {
       f.arc = null;
     } else {
       const [bx, by] = dragonBody(f);
-      particles.push({ type: 'sparkle', layer: 'sky', x: bx + (Math.random() - 0.5) * 20, y: by + (Math.random() - 0.5) * 10, vx: 0, vy: 0, life: 0, max: 0.5 });
+      particles.push({
+        type: 'sparkle',
+        layer: 'sky',
+        x: bx + (Math.random() - 0.5) * 20,
+        y: by + (Math.random() - 0.5) * 10,
+        vx: 0,
+        vy: 0,
+        life: 0,
+        max: 0.5,
+      });
       trailRainbow(f);
     }
   }
@@ -1863,12 +2250,13 @@ function updateTricks(f, dt) {
 const HATCH_TIME = 6;
 const STORY_LINES = {
   carried: {},
-  warming: { kid: 'It\'s hatching! It\'s hatching!' },
+  warming: { kid: "It's hatching! It's hatching!" },
   hatched: {
     hermit: 'A dragon of your very own. Young dragons grow strong on fish from the open sea.',
     chief: 'A new dragon in our village! This is a great day.',
     kid: 'Your baby dragon is SO cute!',
-    fisher: 'That little dragon keeps eyeing my fish! Take it out in the longship and fish off the side. Whatever you reel in, it\'ll dive right in after.',
+    fisher:
+      "That little dragon keeps eyeing my fish! Take it out in the longship and fish off the side. Whatever you reel in, it'll dive right in after.",
   },
   grown: {
     hermit: 'It has grown into a true dragon. Grown dragons want a roost, and two that roost together may lay an egg.',
@@ -1887,21 +2275,24 @@ const EGG_TRAIL = {
   chief: {
     default: 'A dragon egg?! You must show the chief, {name}. If anyone knows what to do with it, he does.',
     kid: 'Is that a DRAGON EGG?! Show the chief! Show the chief!',
-    mom: 'Is that... a DRAGON egg? Go and show the chief this minute, {name}! He\'ll know what to do.',
-    fisher: 'Forty winters at sea and I\'ve never seen an egg like that. Take it to the chief, {name}.',
-    smith: 'That\'s no hen\'s egg, {lad}. Take it to the chief.',
-    merchant: 'I\'d pay a fortune for that egg! ...But your chief would never forgive me. Show it to him first.',
+    mom: "Is that... a DRAGON egg? Go and show the chief this minute, {name}! He'll know what to do.",
+    fisher: "Forty winters at sea and I've never seen an egg like that. Take it to the chief, {name}.",
+    smith: "That's no hen's egg, {lad}. Take it to the chief.",
+    merchant: "I'd pay a fortune for that egg! ...But your chief would never forgive me. Show it to him first.",
   },
   hermit: {
     default: 'The chief sent you to the old hermit? Sail north-east, {name}. His isle is the one with the lone hut.',
     chief: 'The hermit on the north-east isle, {name}. He knows the ways of dragons better than anyone alive.',
     kid: 'The hermit used to be a real adventurer! He fought a sea serpent! ...Probably.',
-    fisher: 'The old hermit? Sail north-east from the harbour till you see his hut on the shore. Quite the adventurer in his day, they say.',
-    mom: 'All the way out to the hermit\'s isle? Then wrap up warm, and be home before dark!',
+    fisher:
+      'The old hermit? Sail north-east from the harbour till you see his hut on the shore. Quite the adventurer in his day, they say.',
+    mom: "All the way out to the hermit's isle? Then wrap up warm, and be home before dark!",
   },
 };
-const CHIEF_EGG = 'A dragon egg... I never thought I would see one again. When I was young, a great adventurer sailed every sea, and they say he flew with dragons. He is old now, and lives as a hermit on the isle to the north-east. Take the egg to him, {name}. He will know how to wake it.';
-const HERMIT_EGG = 'A dragon egg! So the old stories were true. No hearth is hot enough to wake it. A cave at the foot of the fire mountain climbs to a pool of lava at its heart: throw the egg in. And wear something fireproof, or the heat will drive you back.';
+const CHIEF_EGG =
+  'A dragon egg... I never thought I would see one again. When I was young, a great adventurer sailed every sea, and they say he flew with dragons. He is old now, and lives as a hermit on the isle to the north-east. Take the egg to him, {name}. He will know how to wake it.';
+const HERMIT_EGG =
+  'A dragon egg! So the old stories were true. No hearth is hot enough to wake it. A cave at the foot of the fire mountain climbs to a pool of lava at its heart: throw the egg in. And wear something fireproof, or the heat will drive you back.';
 const eggTrail = () => (eggStage !== 'carried' || stats.hermitEgg ? null : stats.chiefEgg ? 'hermit' : 'chief');
 
 // `asked`: the player brought the egg up, so the answer comes every time.
@@ -1932,7 +2323,9 @@ const grounded = () => !player.flying && !player.swimming;
 
 function nearEgg() {
   if (carrying() || !grounded()) return null;
-  return eggs.find((e) => (e.state === 'wild' || e.state === 'down') && !e.hidden && !e.storm && boxDist(e.col) < 14) || null;
+  return (
+    eggs.find((e) => (e.state === 'wild' || e.state === 'down') && !e.hidden && !e.storm && boxDist(e.col) < 14) || null
+  );
 }
 
 // F with the egg in hand sets it on the ground just in front, clear of the player's own feet.
@@ -1970,7 +2363,15 @@ function pickUpEgg(e) {
 function returnToCaveMouth() {
   const r = indoors;
   fadeTo(() => {
-    Object.assign(player, { x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 2, dir: 'down', fishing: null, chop: null, nock: null, windup: null });
+    Object.assign(player, {
+      x: (r.door + 0.5) * TILE,
+      y: r.doorY * TILE - 2,
+      dir: 'down',
+      fishing: null,
+      chop: null,
+      nock: null,
+      windup: null,
+    });
     bringAlong();
     setTimeout(() => muse('Back at the mouth of the cave. Now to get this egg somewhere hot... the volcano!'), 700);
   });
@@ -1982,7 +2383,9 @@ const BLAZE_PER_LOG = 0.34;
 const BLAZE_FADE = 1 / 160;
 
 function fireNear(x, y) {
-  return objects.find((o) => (o.key === 'bonfire' || o.key === 'campfire') && Math.hypot(o.x - x, o.y - 6 - y) < 46) || null;
+  return (
+    objects.find((o) => (o.key === 'bonfire' || o.key === 'campfire') && Math.hypot(o.x - x, o.y - 6 - y) < 46) || null
+  );
 }
 
 // The log arcs from the player's hands into the flames, landing in `t` seconds.
@@ -1990,7 +2393,17 @@ function tossLog(fire) {
   const vz = 90;
   const z = 10;
   const t = (vz + Math.sqrt(vz * vz + 2 * 320 * z)) / 320;
-  drops.push({ item: 'wood', x: player.x, y: player.y, z, vz, vx: (fire.x - player.x) / t, vy: (fire.y - 5 - player.y) / t, phase: 0, fuel: fire });
+  drops.push({
+    item: 'wood',
+    x: player.x,
+    y: player.y,
+    z,
+    vz,
+    vx: (fire.x - player.x) / t,
+    vy: (fire.y - 5 - player.y) / t,
+    phase: 0,
+    fuel: fire,
+  });
   faceToward(player, fire.x - player.x, fire.y - player.y);
   Sfx.swish();
 }
@@ -1999,7 +2412,15 @@ function stoke(o) {
   o.blaze = Math.min(1, (o.blaze || 0) + BLAZE_PER_LOG);
   Sfx.stoke(earshot(o.x, o.y));
   for (let i = 0; i < 18; i++) {
-    particles.push({ type: 'ember', x: o.x + (Math.random() - 0.5) * 16, y: o.y - 8, vx: (Math.random() - 0.5) * 50, vy: -40 - Math.random() * 50, life: 0, max: 0.6 + Math.random() * 0.8 });
+    particles.push({
+      type: 'ember',
+      x: o.x + (Math.random() - 0.5) * 16,
+      y: o.y - 8,
+      vx: (Math.random() - 0.5) * 50,
+      vy: -40 - Math.random() * 50,
+      life: 0,
+      max: 0.6 + Math.random() * 0.8,
+    });
   }
   particles.push({ type: 'smoke', x: o.x, y: o.y - 24, vx: 4, vy: -16, life: 0, max: 2 });
 }
@@ -2009,14 +2430,26 @@ function drawBlaze(g, x, y, t, o) {
   const k = o.blaze || 0;
   if (k <= 0.02) return;
   const n = 3 + Math.round(k * 2);
-  for (const [c, s] of [['#c8401e', 1], ['#ff8a2a', 0.72], ['#ffd85a', 0.42]]) {
+  for (const [c, s] of [
+    ['#c8401e', 1],
+    ['#ff8a2a', 0.72],
+    ['#ffd85a', 0.42],
+  ]) {
     for (let i = 0; i < n; i++) {
       const u = n === 1 ? 0 : i / (n - 1) - 0.5;
       const h = (10 + 22 * k) * s * (0.75 + 0.25 * Math.sin(t * 11 + i * 2.3 + o.phase)) * (1 - Math.abs(u) * 0.8);
       const w = (3 + 3 * k) * s + 1;
       const bx = Math.round(x + u * (10 + 6 * k));
       const sway = Math.round(Math.sin(t * 7 + i * 1.7) * 2 * k);
-      poly(g, [[bx - w, y - 7], [bx + w, y - 7], [bx + sway, y - 7 - h]], c);
+      poly(
+        g,
+        [
+          [bx - w, y - 7],
+          [bx + w, y - 7],
+          [bx + sway, y - 7 - h],
+        ],
+        c,
+      );
     }
   }
 }
@@ -2044,11 +2477,37 @@ function hatch(e) {
   particles.push({ type: 'flash', layer: 'sky', x, y: y - 10, vx: 0, vy: 0, c: ep.glow, life: 0, max: 0.5 });
   burst(x, y - 10, [ep.base, ep.speck, '#ffe9a8'], 18, 60);
   for (let i = 0; i < 12; i++) {
-    particles.push({ type: 'sparkle', layer: 'sky', x: x + (Math.random() - 0.5) * 30, y: y - 6 - Math.random() * 26, vx: 0, vy: -10, life: 0, max: 0.6 + Math.random() * 0.6 });
+    particles.push({
+      type: 'sparkle',
+      layer: 'sky',
+      x: x + (Math.random() - 0.5) * 30,
+      y: y - 6 - Math.random() * 26,
+      vx: 0,
+      vy: -10,
+      life: 0,
+      max: 0.6 + Math.random() * 0.6,
+    });
   }
   const d = {
-    species: e.species, x, y, alt: 0, dir: 'down', anim: 0, frame: 0, flying: false, stuck: 0, jumpT: 0, jumpDelay: 0,
-    emote: 'heart', emoteT: 1.8, chirpT: 4, stage: 0, swoop: null, catchT: 0, home: { x, y }, wanderT: 3,
+    species: e.species,
+    x,
+    y,
+    alt: 0,
+    dir: 'down',
+    anim: 0,
+    frame: 0,
+    flying: false,
+    stuck: 0,
+    jumpT: 0,
+    jumpDelay: 0,
+    emote: 'heart',
+    emoteT: 1.8,
+    chirpT: 4,
+    stage: 0,
+    swoop: null,
+    catchT: 0,
+    home: { x, y },
+    wanderT: 3,
     name: DRAGON_SPECIES[e.species].defaultName,
   };
   if (e.pool) Object.assign(d, poolHatchSpot(d));
@@ -2112,7 +2571,13 @@ function homeLeader(b, dt) {
     faceToward(b, b.snack.at.x - b.x, 0);
     return { x: b.x, y: b.y, alt: 0, air: false };
   }
-  if (b.nursery && b.snack && b.snack.t === undefined && !b.flying && Math.hypot(b.x - b.snack.to.x, b.y - b.snack.to.y) < 3) {
+  if (
+    b.nursery &&
+    b.snack &&
+    b.snack.t === undefined &&
+    !b.flying &&
+    Math.hypot(b.x - b.snack.to.x, b.y - b.snack.to.y) < 3
+  ) {
     startSnack(b.snack, b);
     return { x: b.x, y: b.y, alt: 0, air: false };
   }
@@ -2251,7 +2716,7 @@ function updateDragonFace(b, dt) {
 function octantFace(vx, vy, face) {
   const a = Math.atan2(vy, vx);
   const i = DRAGON_OCTANTS.indexOf(face);
-  const off = i < 0 ? Infinity : Math.abs(Math.atan2(Math.sin(a - i * Math.PI / 4), Math.cos(a - i * Math.PI / 4)));
+  const off = i < 0 ? Infinity : Math.abs(Math.atan2(Math.sin(a - (i * Math.PI) / 4), Math.cos(a - (i * Math.PI) / 4)));
   return off > Math.PI / 8 + 0.2 ? DRAGON_OCTANTS[(Math.round(a / (Math.PI / 4)) + 8) % 8] : face;
 }
 
@@ -2263,13 +2728,13 @@ const flySet = (d) => (d.saddled ? SPR.flyDragonSaddled : SPR.flyDragon)[d.speci
 // through the views facing the viewer.
 const DRAGON_TURN = 9;
 function dragonView(o, face) {
-  const to = DRAGON_OCTANTS.indexOf(face) * Math.PI / 4;
+  const to = (DRAGON_OCTANTS.indexOf(face) * Math.PI) / 4;
   const dt = Math.max(0, Math.min(0.1, time - (o.turnAt ?? time)));
   o.turnAt = time;
   if (o.turn == null) o.turn = to;
   const d = Math.atan2(Math.sin(to - o.turn), Math.cos(to - o.turn));
   o.turn += Math.sign(d) * Math.min(Math.abs(d), DRAGON_TURN * dt);
-  return DRAGON_RING[(Math.round(o.turn / (Math.PI / 8)) % 16 + 16) % 16];
+  return DRAGON_RING[((Math.round(o.turn / (Math.PI / 8)) % 16) + 16) % 16];
 }
 
 function babyLift(b) {
@@ -2331,10 +2796,20 @@ function drawBaby(b, cx, cy) {
 // ---------- feeding & growing up ----------
 
 const GROWN = DRAGON_SCALES.length;
-const BIG_FISH = new Set(['cod', 'salmon', 'eel', 'anglerfish', 'emberKoi', 'frostPike', 'glacierSturgeon', 'goldenFish']);
+const BIG_FISH = new Set([
+  'cod',
+  'salmon',
+  'eel',
+  'anglerfish',
+  'emberKoi',
+  'frostPike',
+  'glacierSturgeon',
+  'goldenFish',
+]);
 
 // The young follower out at sea, free to take a fish reeled in from the longship.
-const hungryDragon = () => (sail && follower && follower.stage < GROWN && !follower.swoop && follower.catchT <= 0 ? follower : null);
+const hungryDragon = () =>
+  sail && follower && follower.stage < GROWN && !follower.swoop && follower.catchT <= 0 ? follower : null;
 
 // The fish flips off the hook and the dragon dives to snatch it before it hits the water.
 function feedFromLine(b, id, x, y) {
@@ -2357,7 +2832,10 @@ function askToEat(b) {
   let fd = 120;
   for (const d of drops) {
     const dist = Math.hypot(d.x - b.x, d.y - b.y);
-    if (dragonEats(d.item) && d.z <= 0 && !d.floating && sameSpace(d) && dist < fd) { fd = dist; food = d; }
+    if (dragonEats(d.item) && d.z <= 0 && !d.floating && sameSpace(d) && dist < fd) {
+      fd = dist;
+      food = d;
+    }
   }
   if (!food) {
     b.emote = 'question';
@@ -2541,7 +3019,16 @@ function feedBaby(b) {
   const lift = babyLift(b);
   burst(b.x, b.y - lift - 10, ['#ffffff', '#fff27a', DRAGON_SPECIES[b.species].eye], 12, 40);
   for (let i = 0; i < 10; i++) {
-    particles.push({ type: 'sparkle', layer: 'sky', x: b.x + (Math.random() - 0.5) * 34, y: b.y - lift - Math.random() * 30, vx: 0, vy: -12, life: 0, max: 0.5 + Math.random() * 0.6 });
+    particles.push({
+      type: 'sparkle',
+      layer: 'sky',
+      x: b.x + (Math.random() - 0.5) * 34,
+      y: b.y - lift - Math.random() * 30,
+      vx: 0,
+      vy: -12,
+      life: 0,
+      max: 0.5 + Math.random() * 0.6,
+    });
   }
   Sfx.gulp(earshot(b.x, b.y));
   Sfx.grow(b.stage);
@@ -2553,21 +3040,48 @@ function feedBaby(b) {
 // The third fish: it becomes the full-size dragon, which can be ridden whenever it has landed.
 // It sees the player back to land, then stays there until ridden or asked to follow again.
 function growUp(b) {
-  const o = { key: `dragon_${b.species}`, x: Math.round(b.x), y: Math.round(b.y), phase: 0, hidden: true, col: { off: true } };
+  const o = {
+    key: `dragon_${b.species}`,
+    x: Math.round(b.x),
+    y: Math.round(b.y),
+    phase: 0,
+    hidden: true,
+    col: { off: true },
+  };
   placeCollider(o);
   objects.push(o);
   colliders.push(o.col);
   Object.assign(b, { obj: o, flying: true, perched: false, flap: 0, spot: null, emote: 'exclaim', settleOnLand: true });
-  particles.push({ type: 'flash', layer: 'sky', x: b.x, y: b.y - b.alt - 10, vx: 0, vy: 0, c: DRAGON_SPECIES[b.species].eye, life: 0, max: 0.5 });
+  particles.push({
+    type: 'flash',
+    layer: 'sky',
+    x: b.x,
+    y: b.y - b.alt - 10,
+    vx: 0,
+    vy: 0,
+    c: DRAGON_SPECIES[b.species].eye,
+    life: 0,
+    max: 0.5,
+  });
   Sfx.roar();
   setStage('grown');
 }
 
 const dragonFits = (x, y) => !blocked(x - 23, y - 12, x + 23, y, null);
-const BESIDE = [[-46, -2], [46, -2], [0, 34], [-40, 28], [40, 28], [0, -30], [-72, 0], [72, 0]];
+const BESIDE = [
+  [-46, -2],
+  [46, -2],
+  [0, 34],
+  [-40, 28],
+  [40, 28],
+  [0, -30],
+  [-72, 0],
+  [72, 0],
+];
 const AROUND = [[0, 0]];
 for (const r of [40, 80, 120, 160]) {
-  for (let i = 0; i < 8; i++) AROUND.push([Math.round(Math.cos(i * Math.PI / 4) * r), Math.round(Math.sin(i * Math.PI / 4) * r * 0.7)]);
+  for (let i = 0; i < 8; i++)
+    AROUND.push([Math.round(Math.cos((i * Math.PI) / 4) * r), Math.round(Math.sin((i * Math.PI) / 4) * r * 0.7)]);
 }
 
 function perchSpot(cx, cy, offsets) {
@@ -2667,7 +3181,13 @@ function updateGrown(b, dt) {
   }
   if (hop) return;
   const log = fetching && b.fetch.phase === 'go' ? b.fetch.drop : null;
-  const L = log ? { x: log.x, y: log.y, alt: 3 } : b.stayBy ? escortLeader(b) : b === follower ? grownLeader(b) : settleLeader(b);
+  const L = log
+    ? { x: log.x, y: log.y, alt: 3 }
+    : b.stayBy
+      ? escortLeader(b)
+      : b === follower
+        ? grownLeader(b)
+        : settleLeader(b);
   const dx = L.x - b.x;
   const dy = L.y - b.y;
   const k = Math.min(1 - Math.exp(-dt * 2.5), (GROWN_FLY * dt) / (Math.hypot(dx, dy) || 1));
@@ -2682,8 +3202,14 @@ function updateGrown(b, dt) {
   if (L.land && Math.hypot(dx, dy) < 3 && b.alt < 1) {
     // it lands facing the player, or at the roost facing in towards the others
     Object.assign(d, {
-      x: L.x, y: L.y, hidden: false, faceRight: b.roost != null ? ROOST_SLOTS[b.roost][0] < 0 : player.x > L.x,
-      pose: null, lift: 0, walking: false, wag: false,
+      x: L.x,
+      y: L.y,
+      hidden: false,
+      faceRight: b.roost != null ? ROOST_SLOTS[b.roost][0] < 0 : player.x > L.x,
+      pose: null,
+      lift: 0,
+      walking: false,
+      wag: false,
     });
     d.col.off = false;
     placeCollider(d);
@@ -2703,7 +3229,15 @@ function updateGrown(b, dt) {
 // Landed and with nothing to do, a grown dragon stands about, paces near where it landed (or wanders the roost's
 // pen), hops, sits, lies down, or turns to watch the player. A happy one hops and wags its tail more; a glum one
 // mostly sits or lies about with heavy eyes; at night they curl up and sleep. How long each lasts, in seconds:
-const IDLE_TIMES = { stand: [2, 5], pace: [5, 10], hop: [1.4, 2.6], sit: [5, 10], lie: [6, 12], look: [2, 4], nap: [12, 24] };
+const IDLE_TIMES = {
+  stand: [2, 5],
+  pace: [5, 10],
+  hop: [1.4, 2.6],
+  sit: [5, 10],
+  lie: [6, 12],
+  look: [2, 4],
+  nap: [12, 24],
+};
 const IDLE_WEIGHTS = {
   happy: { stand: 2, pace: 3, hop: 3, sit: 1, lie: 0, look: 2 },
   okay: { stand: 3, pace: 3, hop: 1, sit: 2, lie: 1, look: 2 },
@@ -2741,7 +3275,12 @@ function idleGrown(b, dt) {
   w.home ||= { x: o.x, y: o.y };
   const band = moodBand(b);
   const near = !flight && !sail && Math.hypot(player.x - o.x, player.y - o.y) < 70;
-  Object.assign(o, { walking: false, pose: null, lift: 0, eyes: w.kind === 'nap' ? 'shut' : band === 'sad' ? 'sad' : 'open' });
+  Object.assign(o, {
+    walking: false,
+    pose: null,
+    lift: 0,
+    eyes: w.kind === 'nap' ? 'shut' : band === 'sad' ? 'sad' : 'open',
+  });
   o.wag = band === 'happy' && (near || w.kind === 'hop');
   if (w.eatT > 0) {
     // head down to the food
@@ -2773,7 +3312,8 @@ function standsFree(b, x, y) {
 // whole pixels.
 function strollTo(b, to, dt, w, speed = PEN_PACE) {
   const o = b.obj;
-  if (w.fx === undefined || Math.abs(w.fx - o.x) > 1 || Math.abs(w.fy - o.y) > 1) Object.assign(w, { fx: o.x, fy: o.y });
+  if (w.fx === undefined || Math.abs(w.fx - o.x) > 1 || Math.abs(w.fy - o.y) > 1)
+    Object.assign(w, { fx: o.x, fy: o.y });
   const dx = to.x - w.fx;
   const dy = to.y - w.fy;
   const dist = Math.hypot(dx, dy);
@@ -3028,7 +3568,10 @@ function nearestGame(x, y, r) {
   for (const a of prey()) {
     if (!huntable(a) || !alive(a) || !WILD[a.kind].meat) continue;
     const d = Math.hypot(a.x - x, a.y - y);
-    if (d < bd) { bd = d; best = a; }
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
   }
   return best;
 }
@@ -3044,7 +3587,9 @@ function askToHunt(b) {
   if (b.hunt) return;
   if (moodBand(b) === 'sad') {
     b.emote = 'dots';
-    muse(`${b.name} doesn't feel like hunting. ${dragonHungry(b) ? 'It looks hungry.' : 'Maybe it needs a bit of fuss first.'}`);
+    muse(
+      `${b.name} doesn't feel like hunting. ${dragonHungry(b) ? 'It looks hungry.' : 'Maybe it needs a bit of fuss first.'}`,
+    );
     return;
   }
   const a = nearestGame(player.x, player.y, HUNT_RANGE);
@@ -3078,9 +3623,8 @@ function updateHunt(b, dt) {
   const d = Math.hypot(dx, dy) || 1;
   // fire: hold off HOLD px away in the air; swoop: dive straight at it, dropping low for the last stretch
   const HOLD = 70;
-  const [tx, ty, alt, speed] = h.how === 'fire'
-    ? [a.x - (dx / d) * HOLD, a.y - (dy / d) * HOLD, 40, 170]
-    : [a.x, a.y, d < 50 ? 2 : 28, 210];
+  const [tx, ty, alt, speed] =
+    h.how === 'fire' ? [a.x - (dx / d) * HOLD, a.y - (dy / d) * HOLD, 40, 170] : [a.x, a.y, d < 50 ? 2 : 28, 210];
   const mx = tx - b.x;
   const my = ty - b.y;
   const md = Math.hypot(mx, my);
@@ -3114,7 +3658,21 @@ function huntFire(b, a) {
     strikeBolt({ x0, y0, h0: b.alt + mh }, a.x, a.y, DRAGON_SPECIES[b.species].breath, true, 1, true);
     return Sfx.zap(earshot(a.x, a.y));
   }
-  fireballs.push({ x0, y0, h0: b.alt + mh, x1: a.x, y1: a.y, x: x0, y: y0, h: 0, t: 0, dur: 0.45, pal: DRAGON_SPECIES[b.species].breath, el: breathOf(b.species), hunt: true });
+  fireballs.push({
+    x0,
+    y0,
+    h0: b.alt + mh,
+    x1: a.x,
+    y1: a.y,
+    x: x0,
+    y: y0,
+    h: 0,
+    t: 0,
+    dur: 0.45,
+    pal: DRAGON_SPECIES[b.species].breath,
+    el: breathOf(b.species),
+    hunt: true,
+  });
   Sfx.breath(breathOf(b.species));
 }
 
@@ -3188,16 +3746,21 @@ function updateFlock() {
   const n = sheep.filter((s) => !inPen(s)).length;
   if (n === looseCount) return;
   if (!n && !flockDone) finishFlock();
-  else if (!n && near) npcSay(shepherd, 'They\'re all back! Thank you, {name}!');
-  else if (n < looseCount && near && !flockDone) npcSay(shepherd, n === 1 ? 'Nearly there! Just one more.' : `In you go! ${n} more to go.`);
-  else if (n > looseCount && near && flockDone) npcSay(shepherd, 'My sheep! They\'re getting out!');
-  shepherd.line = !n ? null : flockDone ? 'Some of my sheep got out! Shoo them back into the pen, would you?' : FLOCK_ASK;
+  else if (!n && near) npcSay(shepherd, "They're all back! Thank you, {name}!");
+  else if (n < looseCount && near && !flockDone)
+    npcSay(shepherd, n === 1 ? 'Nearly there! Just one more.' : `In you go! ${n} more to go.`);
+  else if (n > looseCount && near && flockDone) npcSay(shepherd, "My sheep! They're getting out!");
+  shepherd.line = !n
+    ? null
+    : flockDone
+      ? 'Some of my sheep got out! Shoo them back into the pen, would you?'
+      : FLOCK_ASK;
   looseCount = n;
 }
 
 function finishFlock() {
   flockDone = true;
-  npcSay(shepherd, 'That\'s all of them! Thank you, {name}. Here, have some of their wool.');
+  npcSay(shepherd, "That's all of them! Thank you, {name}. Here, have some of their wool.");
   faceToward(shepherd, player.x - shepherd.x, player.y - shepherd.y);
   Object.assign(shepherd, { emote: 'heart', emoteT: 1.8 });
   give('wool', 3);
@@ -3252,7 +3815,10 @@ function nearSheep() {
   let bestD = 40;
   for (const s of sheep) {
     const d = Math.hypot(s.x - player.x, s.y - player.y);
-    if (d < bestD) { bestD = d; best = s; }
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
   }
   return best;
 }
@@ -3282,9 +3848,20 @@ function drawSheep(s, cx, cy) {
 
 // The girl's dog is lost in the forest. Carrying him home is how the player gets their first iron.
 const dogOwner = npcs.find((n) => n.look.id === 'girl');
-const DOG_ASK = 'Have you seen my dog Fred? He chased a squirrel into the forest, past the west gate! Please find him and carry him home.';
-const DOG_THANKS = ['Fred hasn\'t left my side since you brought him home!', 'Thank you for finding Fred, {name}!'];
-const dog = { dir: 'left', anim: 0, state: 'lost', asked: false, walking: false, stuck: 0, barkT: 3, emote: null, emoteT: 0 };
+const DOG_ASK =
+  'Have you seen my dog Fred? He chased a squirrel into the forest, past the west gate! Please find him and carry him home.';
+const DOG_THANKS = ["Fred hasn't left my side since you brought him home!", 'Thank you for finding Fred, {name}!'];
+const dog = {
+  dir: 'left',
+  anim: 0,
+  state: 'lost',
+  asked: false,
+  walking: false,
+  stuck: 0,
+  barkT: 3,
+  emote: null,
+  emoteT: 0,
+};
 Object.assign(dog, dogHideout());
 
 // Tucked in behind a pine just outside the woodcutter's clearing, so mostly the barking gives him away.
@@ -3292,7 +3869,9 @@ function dogHideout() {
   const cx = (CLEARING.x + OX) * TILE;
   const cy = (CLEARING.y + OY) * TILE;
   const ring = (o) => Math.hypot(o.x - cx, (o.y - cy) * 1.4);
-  const pines = objects.filter((o) => (o.key === 'pine' || o.key === 'pine2') && ring(o) > 7.5 * TILE && ring(o) < 12 * TILE).sort((a, b) => a.y - b.y);
+  const pines = objects
+    .filter((o) => (o.key === 'pine' || o.key === 'pine2') && ring(o) > 7.5 * TILE && ring(o) < 12 * TILE)
+    .sort((a, b) => a.y - b.y);
   for (const p of pines) {
     for (const dx of [11, -11]) {
       const x = p.x + dx;
@@ -3345,10 +3924,20 @@ function dogTalk(n) {
 function bringDogHome() {
   const n = dogOwner;
   const [vx, vy] = DIR_VEC[player.dir];
-  Object.assign(dog, standSpotNear(dog, player.x + vx * 12, player.y + vy * 10 + 2), { state: 'home', asked: true, walking: false, emote: 'heart', emoteT: 1.8, barkT: 8 });
+  Object.assign(dog, standSpotNear(dog, player.x + vx * 12, player.y + vy * 10 + 2), {
+    state: 'home',
+    asked: true,
+    walking: false,
+    emote: 'heart',
+    emoteT: 1.8,
+    barkT: 8,
+  });
   dust(dog.x, dog.y);
   Sfx.bark(1);
-  npcSay(n, 'Fred! You found him! Thank you, {name}! Here, Papa brought this lump of iron back from the volcano isle. The smith could make you a pickaxe with it!');
+  npcSay(
+    n,
+    'Fred! You found him! Thank you, {name}! Here, Papa brought this lump of iron back from the volcano isle. The smith could make you a pickaxe with it!',
+  );
   Object.assign(n, { emote: 'heart', emoteT: 1.8 });
   faceToward(n, player.x - n.x, player.y - n.y);
   n.lines = [...DOG_THANKS, ...n.lines];
@@ -3422,11 +4011,38 @@ function drawDog(cx, cy) {
 
 const isHorizontal = (dir) => dir === 'left' || dir === 'right';
 // shipObj.facing is 16-way (clockwise from east in 22.5° steps); shipObj.dir stays 4-way for the rider.
-const SHIP_FACINGS = ['right', 'ese', 'se', 'sse', 'down', 'ssw', 'sw', 'wsw', 'left', 'wnw', 'nw', 'nnw', 'up', 'nne', 'ne', 'ene'];
+const SHIP_FACINGS = [
+  'right',
+  'ese',
+  'se',
+  'sse',
+  'down',
+  'ssw',
+  'sw',
+  'wsw',
+  'left',
+  'wnw',
+  'nw',
+  'nnw',
+  'up',
+  'nne',
+  'ne',
+  'ene',
+];
 const FACING_STEP = Math.PI / 8;
 const FACING_DIR = {
-  ene: 'right', ne: 'right', ese: 'right', se: 'right', wnw: 'left', nw: 'left', wsw: 'left', sw: 'left',
-  sse: 'down', ssw: 'down', nne: 'up', nnw: 'up',
+  ene: 'right',
+  ne: 'right',
+  ese: 'right',
+  se: 'right',
+  wnw: 'left',
+  nw: 'left',
+  wsw: 'left',
+  sw: 'left',
+  sse: 'down',
+  ssw: 'down',
+  nne: 'up',
+  nnw: 'up',
 };
 const shipAngle = (f) => SHIP_FACINGS.indexOf(f) * FACING_STEP;
 const onAxis = (f) => isHorizontal(f) || f === 'up' || f === 'down';
@@ -3458,11 +4074,11 @@ function shipBoxes(facing, x, y) {
 
 // Ships come round a point at a time toward heading `a` rather than snapping to it, so going about takes a
 // moment; `free(f)` says whether the hull has room to swing to facing f.
-const SHIP_TURN = 0.075;  // seconds per point of the compass
+const SHIP_TURN = 0.075; // seconds per point of the compass
 function steerShip(o, a, dt, free) {
   const i = SHIP_FACINGS.indexOf(o.facing);
   // points still to turn, -8..8, held a little past each sector's edge so near-boundary courses don't flicker
-  const off = ((a / FACING_STEP - i) % 16 + 24) % 16 - 8;
+  const off = ((((a / FACING_STEP - i) % 16) + 24) % 16) - 8;
   if (Math.abs(off) < 0.8) {
     o.helm = null;
     return;
@@ -3483,7 +4099,11 @@ function shipBlocked(facing, x, y, self = null) {
     if (hulls.some((h) => hullsMeet(h, [x0, y0, x1, y1]))) return true;
     for (let ty = Math.floor(y0 / TILE); ty <= Math.floor(y1 / TILE); ty++) {
       for (let tx = Math.floor(x0 / TILE); tx <= Math.floor(x1 / TILE); tx++) {
-        if (!inBounds(tx, ty) || tileStops(tx, ty, x0, y0, x1 + 1, y1 + 1, (t, rx, ry) => t !== T.WATER || isReef(rx, ry))) return true;
+        if (
+          !inBounds(tx, ty) ||
+          tileStops(tx, ty, x0, y0, x1 + 1, y1 + 1, (t, rx, ry) => t !== T.WATER || isReef(rx, ry))
+        )
+          return true;
       }
     }
   }
@@ -3546,7 +4166,10 @@ function shoreSpot() {
       const y = cy + Math.sin(ang) * ((y1 - y0) / 2 + r);
       if (!canStand(player, x, y)) continue;
       const d = Math.hypot(x - cx, y - cy);
-      if (d < bestD) { bestD = d; best = { x, y }; }
+      if (d < bestD) {
+        bestD = d;
+        best = { x, y };
+      }
     }
   }
   return best;
@@ -3615,11 +4238,23 @@ function updateSail(dt) {
     const r = (Math.random() - 0.5) * 6;
     const a = shipAngle(o.facing);
     const spread = [-Math.sin(a) * r, Math.cos(a) * r];
-    particles.push({ type: 'wake', layer: 'water', x: wx + spread[0], y: wy + spread[1], vx: -s.vx * 0.15, vy: -s.vy * 0.15, life: 0, max: 1.4 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: wx + spread[0],
+      y: wy + spread[1],
+      vx: -s.vx * 0.15,
+      vy: -s.vy * 0.15,
+      life: 0,
+      max: 1.4,
+    });
     const side = Math.random() < 0.5 ? -1 : 1;
     const t = Math.random() * 2 - 1;
-    const [hx, hy] = !onAxis(o.facing) ? [o.x + t * 37 * Math.cos(a), o.y - 14 + t * 21 * Math.sin(a) + side * 6]
-      : isHorizontal(o.facing) ? [o.x + (Math.random() - 0.5) * 70, o.y + 2] : [o.x + side * 15, o.y - Math.random() * 48];
+    const [hx, hy] = !onAxis(o.facing)
+      ? [o.x + t * 37 * Math.cos(a), o.y - 14 + t * 21 * Math.sin(a) + side * 6]
+      : isHorizontal(o.facing)
+        ? [o.x + (Math.random() - 0.5) * 70, o.y + 2]
+        : [o.x + side * 15, o.y - Math.random() * 48];
     particles.push({ type: 'wake', layer: 'water', x: hx, y: hy, vx: 0, vy: 0, life: 0, max: 0.8 });
   }
 
@@ -3649,14 +4284,19 @@ const inRoom = (r, e) => e.x > r.px.x0 && e.x < r.px.x1 && e.y > r.px.y0 && e.y 
 // Whether the player could see or hear `e`: both outdoors, or both in the same room.
 const sameSpace = (e) => (indoors ? inRoom(indoors, e) : e.y < MAP_H * TILE);
 // The grotto has no door: the way out of it is the maelstrom.
-const outsideDoor = (r) => (r.building ? standSpotNear(player, doorX(r.building), r.building.y + 12) : { x: WHIRL.x, y: WHIRL.y });
+const outsideDoor = (r) =>
+  r.building ? standSpotNear(player, doorX(r.building), r.building.y + 12) : { x: WHIRL.x, y: WHIRL.y };
 // Where the player's grown dragon waits: by the door while they are inside.
 const leadSpot = () => (indoors ? outsideDoor(indoors) : player);
 
 // The building whose door the player is standing at, on foot outside.
 function doorAhead() {
   if (indoors || fade || flight || sail || hop || player.swimming || player.jumpT >= 0) return null;
-  return buildings.find((b) => Math.abs(player.x - doorX(b)) <= SPR[b.key].door.w / 2 + 1 && player.y > b.y && player.y < b.y + 10) || null;
+  return (
+    buildings.find(
+      (b) => Math.abs(player.x - doorX(b)) <= SPR[b.key].door.w / 2 + 1 && player.y > b.y && player.y < b.y + 10,
+    ) || null
+  );
 }
 
 function fadeTo(act) {
@@ -3684,7 +4324,8 @@ function bringAlong() {
   if (f && f.stage < GROWN && !f.swoop) {
     Object.assign(f, standSpotNear(f, player.x + 14, player.y - 2), { alt: 0, flying: false, stuck: 0, jumpT: -1 });
   }
-  for (const n of npcs) if (n.followT > 0) Object.assign(n, standSpotNear(n, player.x - 14, player.y - 2), { stuck: 0 });
+  for (const n of npcs)
+    if (n.followT > 0) Object.assign(n, standSpotNear(n, player.x - 14, player.y - 2), { stuck: 0 });
 }
 
 function enterBuilding(b) {
@@ -3706,9 +4347,14 @@ function leaveRoom() {
     player.dir = 'up';
     if (momNagT <= 0) {
       momNagT = 2.5;
-      npcSay(mom, !has('backpack') ? '{name}! Your backpack! You\'ll forget your head one day.'
-        : belt ? 'Wait, {name}! Take your father\'s old tool belt too, it\'s by your bed. Room for four more things!'
-          : '{name}! Your stew! Nobody leaves this house on an empty stomach.');
+      npcSay(
+        mom,
+        !has('backpack')
+          ? "{name}! Your backpack! You'll forget your head one day."
+          : belt
+            ? "Wait, {name}! Take your father's old tool belt too, it's by your bed. Room for four more things!"
+            : '{name}! Your stew! Nobody leaves this house on an empty stomach.',
+      );
       Object.assign(mom, { emote: 'exclaim', emoteT: 1.2 });
       if (has('backpack') && belt) beltNagged = true;
     }
@@ -3742,12 +4388,21 @@ function nearBackpack() {
 function pickUpBackpack() {
   wearBackpack();
   Sfx.pickup();
-  toast('BACKPACK', touchScreen.matches ? 'Tap a tool to take it in hand, and tap it again to use it. The backpack button opens your backpack, the tunic your equipments'
-    : 'Number keys or Tab pick a tool and F uses it, or click a tool to pick it and again to use it. B opens your backpack, E your equipments');
+  toast(
+    'BACKPACK',
+    touchScreen.matches
+      ? 'Tap a tool to take it in hand, and tap it again to use it. The backpack button opens your backpack, the tunic your equipments'
+      : 'Number keys or Tab pick a tool and F uses it, or click a tool to pick it and again to use it. B opens your backpack, E your equipments',
+  );
   faceToward(player, backpack.x - player.x, backpack.y - player.y);
-  npcSay(mom, !has('toolBelt') ? 'That\'s it! And take your father\'s old tool belt too, it\'s right beside it.'
-    : breakfastWaiting() ? 'That\'s it! Now, there\'s stew on the table. Nobody leaves this house on an empty stomach.'
-      : 'That\'s it! Off you go then, and be back for supper.');
+  npcSay(
+    mom,
+    !has('toolBelt')
+      ? "That's it! And take your father's old tool belt too, it's right beside it."
+      : breakfastWaiting()
+        ? "That's it! Now, there's stew on the table. Nobody leaves this house on an empty stomach."
+        : "That's it! Off you go then, and be back for supper.",
+  );
 }
 
 function nearHomeBelt() {
@@ -3760,9 +4415,14 @@ function pickUpBelt() {
   Sfx.pickup();
   toast('TOOL BELT', 'Worn at the waist: room for four more things in your backpack');
   faceToward(player, homeBelt.x - player.x, homeBelt.y - player.y);
-  npcSay(mom, !has('backpack') ? 'Good, the belt. Now your backpack, love, it\'s right there by the bed.'
-    : breakfastWaiting() ? 'Your father\'s old belt! It suits you. Now, there\'s stew on the table. You\'re not going anywhere until you take it.'
-      : 'Your father\'s old belt! It suits you. Off you go, and be back for supper.');
+  npcSay(
+    mom,
+    !has('backpack')
+      ? "Good, the belt. Now your backpack, love, it's right there by the bed."
+      : breakfastWaiting()
+        ? "Your father's old belt! It suits you. Now, there's stew on the table. You're not going anywhere until you take it."
+        : "Your father's old belt! It suits you. Off you go, and be back for supper.",
+  );
   setMomLines();
 }
 
@@ -3777,16 +4437,37 @@ function wearBackpack() {
 // What mom says depends on what's still lying by the bed.
 function setMomLines() {
   const belt = !has('toolBelt') && !homeBelt.hidden;
-  const food = breakfastWaiting() ? 'Your stew\'s on the table, {name}. Eat before you go.' : 'Hungry? Just ask, and I\'ll put the stew on.';
+  const food = breakfastWaiting()
+    ? "Your stew's on the table, {name}. Eat before you go."
+    : "Hungry? Just ask, and I'll put the stew on.";
   if (!has('backpack')) {
     mom.lines = belt
-      ? ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', food]
-      : ['Now your backpack, love. It\'s by your bed.', 'Don\'t forget your backpack when you go out!', food];
-    mom.nightLines = [`Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.`, 'It\'s dark out! Adventures can wait for the morning.', 'There\'s stew keeping warm by the fire.'];
+      ? [
+          "Your backpack and your father's old tool belt are by your bed. Take them both!",
+          "Don't forget your backpack when you go out!",
+          food,
+        ]
+      : ["Now your backpack, love. It's by your bed.", "Don't forget your backpack when you go out!", food];
+    mom.nightLines = [
+      `Your backpack${belt ? ' and tool belt are' : ' is'} by your bed, sweetheart.`,
+      "It's dark out! Adventures can wait for the morning.",
+      "There's stew keeping warm by the fire.",
+    ];
   } else {
-    mom.lines = ['The smith makes a fine axe, I hear. Go and ask him.', 'Be home before dark, {name}!', 'Say hello to the chief for me.', 'Off you go! The island won\'t explore itself.', 'When it gets dark, come home. Your bed\'s made.'];
-    mom.nightLines = ['There you are! It\'s late, {name}. Your bed\'s made.', 'Get some sleep, love. The island will still be there in the morning.', 'There\'s stew keeping warm by the fire.', 'Going out again in the dark? Take a torch, and don\'t be long.'];
-    if (belt) mom.lines.unshift('Your father\'s old tool belt is still by your bed. It holds four more things!');
+    mom.lines = [
+      'The smith makes a fine axe, I hear. Go and ask him.',
+      'Be home before dark, {name}!',
+      'Say hello to the chief for me.',
+      "Off you go! The island won't explore itself.",
+      "When it gets dark, come home. Your bed's made.",
+    ];
+    mom.nightLines = [
+      "There you are! It's late, {name}. Your bed's made.",
+      'Get some sleep, love. The island will still be there in the morning.',
+      "There's stew keeping warm by the fire.",
+      "Going out again in the dark? Take a torch, and don't be long.",
+    ];
+    if (belt) mom.lines.unshift("Your father's old tool belt is still by your bed. It holds four more things!");
     if (breakfastWaiting()) mom.lines.unshift(food);
   }
   mom.lineI = 0;
@@ -3880,7 +4561,9 @@ function roomZoom(r) {
 function zoomTarget() {
   if (!started) return baseZoom;
   if (indoors) return roomZoom(indoors);
-  return sail || (flight && flight.mode !== 'landing' && (flight.alt > 8 || flight.mode === 'dive' || sky.shift)) ? flyZoom : baseZoom;
+  return sail || (flight && flight.mode !== 'landing' && (flight.alt > 8 || flight.mode === 'dive' || sky.shift))
+    ? flyZoom
+    : baseZoom;
 }
 
 function updateZoom(dt) {
@@ -3897,7 +4580,11 @@ function updateCamera(dt, snap) {
   }
   const mw = MAP_W * TILE;
   const mh = MAP_H * TILE;
-  const focusY = flight ? flight.y - (sky.shift ? FLY_ALT : flight.alt) - 12 : sail ? player.y - 30 - (shipObj.lift || 0) * 0.6 : player.y - 10;
+  const focusY = flight
+    ? flight.y - (sky.shift ? FLY_ALT : flight.alt) - 12
+    : sail
+      ? player.y - 30 - (shipObj.lift || 0) * 0.6
+      : player.y - 10;
   let tx = player.x - viewW / 2;
   let ty = focusY - viewH / 2;
   // Indoors the view frames the room, following the player only if it doesn't fit.
@@ -3921,30 +4608,80 @@ const particles = [];
 function dust(x, y) {
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    particles.push({ type: 'dust', x, y: y - 2, vx: Math.cos(a) * 34, vy: Math.sin(a) * 12, life: 0, max: 0.5 + Math.random() * 0.3 });
+    particles.push({
+      type: 'dust',
+      x,
+      y: y - 2,
+      vx: Math.cos(a) * 34,
+      vy: Math.sin(a) * 12,
+      life: 0,
+      max: 0.5 + Math.random() * 0.3,
+    });
   }
 }
 
 function emitParticles(dt) {
   for (const o of objects) {
-    if (o.key !== 'forge' && o.key !== 'bonfire' && o.key !== 'campfire' && o.key !== 'oven' && o.key !== 'vat') continue;
+    if (o.key !== 'forge' && o.key !== 'bonfire' && o.key !== 'campfire' && o.key !== 'oven' && o.key !== 'vat')
+      continue;
     if (o.blaze) o.blaze = Math.max(0, o.blaze - dt * BLAZE_FADE);
     o.emitT = (o.emitT ?? 0) - dt;
     if (o.emitT > 0) continue;
     if (o.key === 'oven') {
       o.emitT = 0.3;
-      particles.push({ type: 'smoke', x: o.x + (Math.random() - 0.5) * 3, y: o.y - 28, vx: 4 + Math.random() * 4, vy: -12 - Math.random() * 5, life: 0, max: 1.8 + Math.random() });
+      particles.push({
+        type: 'smoke',
+        x: o.x + (Math.random() - 0.5) * 3,
+        y: o.y - 28,
+        vx: 4 + Math.random() * 4,
+        vy: -12 - Math.random() * 5,
+        life: 0,
+        max: 1.8 + Math.random(),
+      });
     } else if (o.key === 'vat') {
       o.emitT = 0.9 + Math.random() * 0.6;
-      particles.push({ type: 'stink', x: o.x + (Math.random() - 0.5) * 10, y: o.y - 8, vx: 0, vy: -9, life: 0, max: 1.6 });
+      particles.push({
+        type: 'stink',
+        x: o.x + (Math.random() - 0.5) * 10,
+        y: o.y - 8,
+        vx: 0,
+        vy: -9,
+        life: 0,
+        max: 1.6,
+      });
     } else if (o.key === 'forge') {
       o.emitT = 0.18;
-      particles.push({ type: 'smoke', x: o.x - 28 + (Math.random() - 0.5) * 6, y: o.y - 76, vx: 5 + Math.random() * 6, vy: -14 - Math.random() * 6, life: 0, max: 2.4 + Math.random() });
+      particles.push({
+        type: 'smoke',
+        x: o.x - 28 + (Math.random() - 0.5) * 6,
+        y: o.y - 76,
+        vx: 5 + Math.random() * 6,
+        vy: -14 - Math.random() * 6,
+        life: 0,
+        max: 2.4 + Math.random(),
+      });
     } else {
       const k = o.blaze || 0;
       o.emitT = 0.07 / (1 + k * 2.5);
-      particles.push({ type: 'ember', x: o.x + (Math.random() - 0.5) * (12 + k * 12), y: o.y - 10 - k * 8, vx: (Math.random() - 0.5) * (10 + k * 20), vy: -22 - Math.random() * (18 + k * 30), life: 0, max: 0.8 + Math.random() * (0.7 + k) });
-      if (Math.random() < 0.12 + k * 0.1) particles.push({ type: 'smoke', x: o.x, y: o.y - 22 - k * 16, vx: 3 + Math.random() * 4, vy: -12 - k * 6, life: 0, max: 1.8 + k });
+      particles.push({
+        type: 'ember',
+        x: o.x + (Math.random() - 0.5) * (12 + k * 12),
+        y: o.y - 10 - k * 8,
+        vx: (Math.random() - 0.5) * (10 + k * 20),
+        vy: -22 - Math.random() * (18 + k * 30),
+        life: 0,
+        max: 0.8 + Math.random() * (0.7 + k),
+      });
+      if (Math.random() < 0.12 + k * 0.1)
+        particles.push({
+          type: 'smoke',
+          x: o.x,
+          y: o.y - 22 - k * 16,
+          vx: 3 + Math.random() * 4,
+          vy: -12 - k * 6,
+          life: 0,
+          max: 1.8 + k,
+        });
     }
   }
   for (const e of eggs) {
@@ -3952,7 +4689,15 @@ function emitParticles(dt) {
     if (e.hidden || e.emitT > 0) continue;
     const warm = e.state === 'warming';
     e.emitT = warm ? 0.08 + Math.random() * 0.1 : 0.35 + Math.random() * 0.4;
-    particles.push({ type: 'sparkle', x: e.x + (Math.random() - 0.5) * (warm ? 24 : 18), y: e.y - 4 - Math.random() * 18, vx: 0, vy: -6, life: 0, max: 0.7 });
+    particles.push({
+      type: 'sparkle',
+      x: e.x + (Math.random() - 0.5) * (warm ? 24 : 18),
+      y: e.y - 4 - Math.random() * 18,
+      vx: 0,
+      vy: -6,
+      life: 0,
+      max: 0.7,
+    });
   }
   emitWorld(dt);
 }
@@ -3961,16 +4706,29 @@ function updateParticles(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.life += dt;
-    if (p.life >= p.max) { particles.splice(i, 1); continue; }
+    if (p.life >= p.max) {
+      particles.splice(i, 1);
+      continue;
+    }
     if (p.life < 0) continue;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (p.type === 'smoke' || p.type === 'plume') p.vx += 2 * dt;
     if (p.type === 'ember') p.vx += Math.sin(time * 5 + p.y) * 10 * dt;
-    if (p.type === 'dust' || p.type === 'wake') { p.vx *= Math.exp(-dt * 4); p.vy *= Math.exp(-dt * 4); }
+    if (p.type === 'dust' || p.type === 'wake') {
+      p.vx *= Math.exp(-dt * 4);
+      p.vy *= Math.exp(-dt * 4);
+    }
     if (p.type === 'drop') p.vy += 260 * dt;
-    if (p.type === 'spark') { p.vy += 40 * dt; p.vx *= Math.exp(-dt * 1.8); p.vy *= Math.exp(-dt * 1.8); }
-    if (p.type === 'chip') { p.vy += 260 * dt; p.vx *= Math.exp(-dt * 2); }
+    if (p.type === 'spark') {
+      p.vy += 40 * dt;
+      p.vx *= Math.exp(-dt * 1.8);
+      p.vy *= Math.exp(-dt * 1.8);
+    }
+    if (p.type === 'chip') {
+      p.vy += 260 * dt;
+      p.vx *= Math.exp(-dt * 2);
+    }
     if (p.type === 'leaf') p.vx = Math.sin(time * 4 + p.y * 0.3) * 14;
     if (p.type === 'icon') p.vy *= Math.exp(-dt * 2);
   }
@@ -3994,7 +4752,13 @@ function updateAmbience(dt) {
     }
     seaShare = wet / 48;
   }
-  const air = flight ? Math.min(1, clamp01(flight.alt / FLY_ALT) * (0.35 + 0.65 * Math.min(1, Math.hypot(flight.vx, flight.vy) / 250)) + Math.abs(sky.rush || 0) * 0.8) : 0;
+  const air = flight
+    ? Math.min(
+        1,
+        clamp01(flight.alt / FLY_ALT) * (0.35 + 0.65 * Math.min(1, Math.hypot(flight.vx, flight.vy) / 250)) +
+          Math.abs(sky.rush || 0) * 0.8,
+      )
+    : 0;
   if (indoors) Sfx.ambience(indoors.sea ? 0.6 : 0.04, 0);
   else Sfx.ambience(deep.on ? 0.3 : sail || player.swimming ? 1 : 0.15 + seaShare * 0.85, air);
   Sfx.music(started ? musicArea() : null, indoors || deep.on ? 0.6 : 1);
@@ -4137,7 +4901,11 @@ function drawLights(cx, cy, visible) {
     if (!l) continue;
     const r = o.blaze ? Math.round((l.r * (1 + o.blaze * 0.7)) / 4) * 4 : o.lit ? l.r * 2 : l.r;
     ctx.globalAlpha = Math.min(1, boost * (0.8 + 0.2 * Math.sin(time * 9 + o.phase) * Math.sin(time * 5.7 + o.phase)));
-    ctx.drawImage(glowSprite(r, l.color), Math.round(o.x + l.dx - r - cx), Math.round(o.y + l.dy - (o.blaze || 0) * 10 - r - cy));
+    ctx.drawImage(
+      glowSprite(r, l.color),
+      Math.round(o.x + l.dx - r - cx),
+      Math.round(o.y + l.dy - (o.blaze || 0) * 10 - r - cy),
+    );
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
@@ -4224,7 +4992,14 @@ function drawObject(o, cx, cy) {
     const rider = charSprite(o.rider, o.dir, 0, carry);
     ctx.drawImage(rider, 0, 0, 16, 15, sx + view.seat[0] - 8, sy + view.seat[1] - 15, 16, 15);
     const f = o === shipObj && player.fishing;
-    if (f) drawFishingLine({ dir: o.dir, fishing: f }, sx + view.seat[0], sy + view.seat[1] - 15, Math.round(f.x) - cx, Math.round(f.y) - cy);
+    if (f)
+      drawFishingLine(
+        { dir: o.dir, fishing: f },
+        sx + view.seat[0],
+        sy + view.seat[1] - 15,
+        Math.round(f.x) - cx,
+        Math.round(f.y) - cy,
+      );
   }
   if (s.after) s.after(ctx, o.x - cx, o.y - cy + dy, time, o);
   if (o.fall) drawFallingTree(o, cx, cy);
@@ -4239,7 +5014,12 @@ function drawSwimmer(e, cx, cy) {
   ctx.globalAlpha = alpha;
   const carry = e === player && carrying();
   // The far arm in side views passes behind the head.
-  const arms = e.sprinting ? [[-1, e.stroke % 1], [1, (e.stroke + 0.5) % 1]].filter(([, p]) => p < 0.5) : [];
+  const arms = e.sprinting
+    ? [
+        [-1, e.stroke % 1],
+        [1, (e.stroke + 0.5) % 1],
+      ].filter(([, p]) => p < 0.5)
+    : [];
   const behind = (side) => side > 0 && (e.dir === 'left' || e.dir === 'right');
   for (const [side, p] of arms) if (behind(side)) drawStrokeArm(e, x, y, side, p * 2);
   if (carry) drawHeldEgg(x, y - 14);
@@ -4277,7 +5057,7 @@ function drawBody(e, cx, cy, lift) {
   if (e.downT > 0) return drawFallen(e, cx, cy);
   const x = Math.round(e.x) - cx;
   const top = Math.round(e.y - lift) - 20 - cy;
-  const item = e === player && !(hop?.climb) && carriedOut();
+  const item = e === player && !hop?.climb && carriedOut();
   const carry = e === player && (carrying() || !!item);
   const run = e.running && !hop;
   const climb = e === player && hop?.climb && !carry;
@@ -4352,7 +5132,10 @@ function drawClimbArms(e, x, top) {
     const hy = top + 4 + Math.round(h * 6);
     const ex = sx + side * (1 + Math.round(h * 2));
     const ey = Math.round((sy + hy) / 2 + h);
-    for (const [w, c] of [[3, '#22160f'], [1, sleeve]]) {
+    for (const [w, c] of [
+      [3, '#22160f'],
+      [1, sleeve],
+    ]) {
       line(ctx, sx, sy, ex, ey, c, w);
       line(ctx, ex, ey, hx, hy, c, w);
     }
@@ -4421,7 +5204,11 @@ function drawSky(cx, cy) {
   const P = 1.35;
   const spanX = viewW + 200;
   const spanY = viewH + 120;
-  const list = clouds.map((c) => [c.img, ((((c.x - cx * P) % spanX) + spanX) % spanX) - 100, ((((c.y - cy * P) % spanY) + spanY) % spanY) - 60]);
+  const list = clouds.map((c) => [
+    c.img,
+    ((((c.x - cx * P) % spanX) + spanX) % spanX) - 100,
+    ((((c.y - cy * P) % spanY) + spanY) % spanY) - 60,
+  ]);
   drawDeck(list, 0.5 * a, skyRain());
 }
 
@@ -4508,7 +5295,14 @@ function drawParticles(cx, cy, layer) {
       const x = Math.round(p.x - cx);
       const y = Math.round(p.y - cy);
       px(ctx, x, y, '#ffffff');
-      if (t < 0.5) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(ctx, x + dx, y + dy, '#fff27a');
+      if (t < 0.5)
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          px(ctx, x + dx, y + dy, '#fff27a');
     } else if (p.type === 'flash') {
       ctx.globalAlpha = 1 - t;
       ctx.globalCompositeOperation = 'lighter';
@@ -4520,7 +5314,8 @@ function drawParticles(cx, cy, layer) {
       rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), s, s, t < 0.4 ? '#ffffff' : PAL.foam);
     } else if (p.type === 'stink') {
       ctx.globalAlpha = 0.6 * Math.sin(t * Math.PI);
-      for (let k = 0; k < 4; k++) px(ctx, Math.round(p.x - cx + Math.sin(p.life * 5 + k * 0.9) * 2), Math.round(p.y - cy + k * 2), '#9ab04a');
+      for (let k = 0; k < 4; k++)
+        px(ctx, Math.round(p.x - cx + Math.sin(p.life * 5 + k * 0.9) * 2), Math.round(p.y - cy + k * 2), '#9ab04a');
     } else if (p.type === 'chip') {
       ctx.globalAlpha = 1 - t * t;
       rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), 2, 1, p.c);
@@ -4535,7 +5330,14 @@ function drawParticles(cx, cy, layer) {
       const x = Math.round(p.x - cx);
       const y = Math.round(p.y - cy);
       px(ctx, x, y, '#ffffff');
-      if (t < 0.6) for (const [dx, dy] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) px(ctx, x + dx, y + dy, p.pal[0]);
+      if (t < 0.6)
+        for (const [dx, dy] of [
+          [1, 1],
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+        ])
+          px(ctx, x + dx, y + dy, p.pal[0]);
     } else if (p.type === 'ring') {
       const r = p.r + p.grow * t;
       ctx.globalAlpha = 0.8 * (1 - t);
@@ -4548,7 +5350,14 @@ function drawParticles(cx, cy, layer) {
       const x = Math.round(p.x - cx);
       const y = Math.round(p.y - cy);
       px(ctx, x, y, p.c);
-      if (t > 0.3 && t < 0.5) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(ctx, x + dx, y + dy, p.c);
+      if (t > 0.3 && t < 0.5)
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          px(ctx, x + dx, y + dy, p.c);
     } else if (p.type === 'wind') {
       ctx.globalAlpha = 0.55 * Math.sin(t * Math.PI);
       line(ctx, p.x - cx, p.y - cy, p.x - cx - p.dx * 12, p.y - cy - p.dy * 12, '#ffffff');
@@ -4566,7 +5375,16 @@ function drawParticles(cx, cy, layer) {
 // stand in for their letter keys. Hints that name a key are reworded to match. Prompts for SHIFT, G, R and X go, as
 // the action buttons at the bottom right come and go with them and say the same.
 const touchScreen = matchMedia('(hover: none) and (pointer: coarse)');
-const KEY_BUTTONS = { B: 'backpack', C: 'craft', E: 'equipments', H: 'hints', J: 'journal', L: 'fish log', M: 'map', P: 'sound' };
+const KEY_BUTTONS = {
+  B: 'backpack',
+  C: 'craft',
+  E: 'equipments',
+  H: 'hints',
+  J: 'journal',
+  L: 'fish log',
+  M: 'map',
+  P: 'sound',
+};
 const PROMPT_KEY = /^((?:SPACE|SHIFT|ENTER|[A-Z]|\d+)(?:\s*(?:\+|or)\s*(?:SPACE|SHIFT|ENTER|[A-Z]))*) {2,}(.+)$/;
 const NO_TOUCH_KEY = /SHIFT|^[GRX]$/;
 // `word` capitalised if the `p` of the "Press" it replaces was.
@@ -4590,19 +5408,25 @@ const TOUCH_WORDS = [
 function touchWords(text) {
   if (!touchScreen.matches) return text;
   const worded = TOUCH_WORDS.reduce((t, [re, to]) => t.replace(re, to), text);
-  return worded.split(/(?<=[.!?])\s+/).filter((s) => !/\bshift\b/i.test(s)).join(' ');
+  return worded
+    .split(/(?<=[.!?])\s+/)
+    .filter((s) => !/\bshift\b/i.test(s))
+    .join(' ');
 }
 
 // A prompt is `KEY  action` parts strung together with dots; each loses its key, or goes if it has no stand-in.
 function touchPrompt(text) {
   if (!touchScreen.matches) return text;
-  return text.split(/\s+·\s+/).flatMap((part) => {
-    const m = part.match(PROMPT_KEY);
-    if (m && m[1] === 'SHIFT + SPACE') return [`Hold RUN, then tap, to ${m[2][0].toLowerCase()}${m[2].slice(1)}`];
-    if (m && NO_TOUCH_KEY.test(m[1])) return [];
-    const words = touchWords(m ? m[2] : part);
-    return words ? [words] : [];
-  }).join('   ·   ');
+  return text
+    .split(/\s+·\s+/)
+    .flatMap((part) => {
+      const m = part.match(PROMPT_KEY);
+      if (m && m[1] === 'SHIFT + SPACE') return [`Hold RUN, then tap, to ${m[2][0].toLowerCase()}${m[2].slice(1)}`];
+      if (m && NO_TOUCH_KEY.test(m[1])) return [];
+      const words = touchWords(m ? m[2] : part);
+      return words ? [words] : [];
+    })
+    .join('   ·   ');
 }
 
 if (touchScreen.matches) chatInput.placeholder = 'Tap here to chat';
@@ -4648,7 +5472,9 @@ function drawWorld(cx, cy) {
   drawSeaUnder(cx, cy);
   drawShootingLine(cx, cy);
 
-  const visible = objects.filter((o) => !o.hidden && o.x > cx - 90 && o.x < cx + viewW + 90 && o.y > cy - 10 && o.y < cy + viewH + 120);
+  const visible = objects.filter(
+    (o) => !o.hidden && o.x > cx - 90 && o.x < cx + viewW + 90 && o.y > cy - 10 && o.y < cy + viewH + 120,
+  );
   const walkers = entities.filter((e) => !e.flying && !riding(e));
   for (const o of visible) if (SPR[o.key].flat) drawObject(o, cx, cy);
   for (const o of visible) {
@@ -4675,15 +5501,45 @@ function drawWorld(cx, cy) {
   const flock = sheep.filter((s) => s.x > cx - 20 && s.x < cx + viewW + 20 && s.y > cy - 10 && s.y < cy + viewH + 30);
   for (const s of flock) drawShadow(Math.round(s.x) - cx, Math.round(s.y) - cy, 8, 2);
 
-  const dragonItems = shownDragons.filter((d) => !highDragons.includes(d)).map((d) => ({ y: d.y, draw: () => drawBaby(d, cx, cy) }));
+  const dragonItems = shownDragons
+    .filter((d) => !highDragons.includes(d))
+    .map((d) => ({ y: d.y, draw: () => drawBaby(d, cx, cy) }));
   const sheepItems = flock.map((s) => ({ y: s.y, draw: () => drawSheep(s, cx, cy) }));
-  const dropItems = drops.filter((d) => onScreen(d.x, d.y, cx, cy, 20)).map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
-  const dogItems = dog.state !== 'carried' && !indoors && onScreen(dog.x, dog.y, cx, cy, 20) ? [{ y: dog.y, draw: () => drawDog(cx, cy) }] : [];
-  const henItems = indoors ? [] : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
-  const list = visible.filter((o) => !SPR[o.key].flat).concat(walkers, seaSprites(cx, cy), pirateSprites(cx, cy), dragonItems, sheepItems, dropItems, dogItems, henItems, wildItems(cx, cy), cropItems(cx, cy), stewItems(cx, cy)).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+  const dropItems = drops
+    .filter((d) => onScreen(d.x, d.y, cx, cy, 20))
+    .map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
+  const dogItems =
+    dog.state !== 'carried' && !indoors && onScreen(dog.x, dog.y, cx, cy, 20)
+      ? [{ y: dog.y, draw: () => drawDog(cx, cy) }]
+      : [];
+  const henItems = indoors
+    ? []
+    : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
+  const list = visible
+    .filter((o) => !SPR[o.key].flat)
+    .concat(
+      walkers,
+      seaSprites(cx, cy),
+      pirateSprites(cx, cy),
+      dragonItems,
+      sheepItems,
+      dropItems,
+      dogItems,
+      henItems,
+      wildItems(cx, cy),
+      cropItems(cx, cy),
+      stewItems(cx, cy),
+    )
+    .sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
   for (const it of list) {
     if (it.draw) it.draw();
-    else if (it.isEntity) drawEntity(it, cx, cy, it.jumpT >= 0 ? Math.round(jumpLift(it)) : it.danceT > 0 ? Math.round(Math.abs(Math.sin(time * 10)) * 4) : 0);
+    else if (it.isEntity)
+      drawEntity(
+        it,
+        cx,
+        cy,
+        it.jumpT >= 0 ? Math.round(jumpLift(it)) : it.danceT > 0 ? Math.round(Math.abs(Math.sin(time * 10)) * 4) : 0,
+      );
     else drawObject(it, cx, cy);
   }
   drawFestival(cx, cy);
@@ -4693,7 +5549,9 @@ function drawWorld(cx, cy) {
   drawGrapple(cx, cy);
 
   if (hop) {
-    const lift = hop.climb ? 0 : hop.lift0 + (hop.lift1 - hop.lift0) * hop.t + Math.sin(hop.t * Math.PI) * (hop.arc ?? 16);
+    const lift = hop.climb
+      ? 0
+      : hop.lift0 + (hop.lift1 - hop.lift0) * hop.t + Math.sin(hop.t * Math.PI) * (hop.arc ?? 16);
     player.frame = hop.climb ? climbFeet(climbPhase(hop.t, hop.moves)) : 1;
     drawEntity(player, cx, cy, lift);
   }
@@ -4769,11 +5627,18 @@ function render() {
   drawPirateTalk(cx, cy);
   for (const d of dragons) {
     if (d.emoteT <= 0 || (flight && flight.dragon === d) || aloft() || deep.on) continue;
-    const h = d.stage === GROWN ? (d.perched ? 44 + (d.obj.lift || 0) - DRAGON_POSES[d.obj.pose || 'stand'].sink * 2 : 52) : SPR.babyDragon[d.species][d.stage].top + 4;
+    const h =
+      d.stage === GROWN
+        ? d.perched
+          ? 44 + (d.obj.lift || 0) - DRAGON_POSES[d.obj.pose || 'stand'].sink * 2
+          : 52
+        : SPR.babyDragon[d.species][d.stage].top + 4;
     drawEmote(d, cx, cy, h + babyLift(d));
   }
   for (const s of flock) if (s.emoteT > 0 && !aloft()) drawEmote(s, cx, cy, 24);
-  if (!indoors && !aloft() && !deep.on) for (const a of animals) if (a.emoteT > 0 && alive(a)) drawEmote(a, cx, cy, SPR.wild[a.look][a.dir][0].height + 4 + a.lift);
+  if (!indoors && !aloft() && !deep.on)
+    for (const a of animals)
+      if (a.emoteT > 0 && alive(a)) drawEmote(a, cx, cy, SPR.wild[a.look][a.dir][0].height + 4 + a.lift);
   if (dog.emoteT > 0 && dog.state !== 'carried' && !indoors && !aloft() && !deep.on) drawEmote(dog, cx, cy, 20);
   if (playerSayT > 0) {
     const [hx, hy] = playerHead();
@@ -4788,32 +5653,56 @@ function render() {
   } else if (flight && flight.mode === 'fly' && sky.shift) {
     setPrompt(sky.shift.up ? 'Climbing up through the clouds...' : 'Dropping down through the clouds...');
   } else if (flight && flight.mode === 'fly') {
-    const space = aloft() ? skySpacePrompt()
-      : pirateFlightPrompt() ? pirateFlightPrompt()
-      : wreckBelow() ? 'SPACE  Jump off and dive for the wreck'
-      : swoopable(flight) ? `SPACE  ${swoopLabel(flight)}`
-      : landingSpot() ? 'SPACE  Land' : overWater(flight) ? 'SPACE  Splash dive' : 'Find open ground to land';
+    const space = aloft()
+      ? skySpacePrompt()
+      : pirateFlightPrompt()
+        ? pirateFlightPrompt()
+        : wreckBelow()
+          ? 'SPACE  Jump off and dive for the wreck'
+          : swoopable(flight)
+            ? `SPACE  ${swoopLabel(flight)}`
+            : landingSpot()
+              ? 'SPACE  Land'
+              : overWater(flight)
+                ? 'SPACE  Splash dive'
+                : 'Find open ground to land';
     const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
     const egg = (carried && !overCrater() ? '  ·  Fly over the volcano to drop the egg in' : '') + up;
-    const breath = BREATH === 'lightning'
-      ? (flight.charge == null ? 'F  Beam (hold to charge)' : flight.charge < 1 ? 'Charging...   ·   Let go of F to strike' : 'Full charge! Let go of F for a storm')
-      : flight.charge == null ? 'F  Beam (hold to charge)' : flight.charge < 1 ? 'Charging...   ·   Let go of F to fire' : 'Full charge! Let go of F for a beam';
-    setPrompt(`${overCrater() ? 'SPACE  Drop the egg into the volcano' : space}  ·  ${breath}  ·  R  Loop  ·  SHIFT  Boost${egg}`);
+    const breath =
+      BREATH === 'lightning'
+        ? flight.charge == null
+          ? 'F  Beam (hold to charge)'
+          : flight.charge < 1
+            ? 'Charging...   ·   Let go of F to strike'
+            : 'Full charge! Let go of F for a storm'
+        : flight.charge == null
+          ? 'F  Beam (hold to charge)'
+          : flight.charge < 1
+            ? 'Charging...   ·   Let go of F to fire'
+            : 'Full charge! Let go of F for a beam';
+    setPrompt(
+      `${overCrater() ? 'SPACE  Drop the egg into the volcano' : space}  ·  ${breath}  ·  R  Loop  ·  SHIFT  Boost${egg}`,
+    );
   } else if (player.downT > 0) {
-    setPrompt('Bitten! You can\'t move until the venom wears off...');
+    setPrompt("Bitten! You can't move until the venom wears off...");
   } else if (plunder) {
     setPrompt(plunderPrompt());
   } else if (sail && player.fishing) {
     setPrompt(toolHint());
   } else if (sail) {
-    const shore = [shipSpaceHint(), diveAct() && `U  ${diveAct()[0]}`].filter(Boolean).join('   ·   ') || 'Sail close to land to go ashore';
+    const shore =
+      [shipSpaceHint(), diveAct() && `U  ${diveAct()[0]}`].filter(Boolean).join('   ·   ') ||
+      'Sail close to land to go ashore';
     const rod = toolHint();
-    const fish = !rod && follower && follower.stage < GROWN && has('rod') ? `   ·   Stop the ship and fish to feed ${follower.name}` : '';
+    const fish =
+      !rod && follower && follower.stage < GROWN && has('rod')
+        ? `   ·   Stop the ship and fish to feed ${follower.name}`
+        : '';
     setPrompt(`${shore}   ·   SHIFT  Full sail${bellHint()}${rod ? `   ·   ${rod}` : ''}${fish}`);
   } else if (player.fishing) {
     setPrompt(toolHint());
   } else if (landedChestNear()) {
-    setPrompt('SPACE  Open the pirates\' chest');
+    setPrompt("SPACE  Open the pirates' chest");
   } else if (nearMount() === 'ship' && !treasureFirst()) {
     setPrompt(`SPACE  Board the ship${diveHint()}`);
   } else if (swimAct()) {
@@ -4847,7 +5736,7 @@ function render() {
   } else if (nearCarving()) {
     setPrompt('SPACE  Read the carving');
   } else if (nearLookout()) {
-    setPrompt('SPACE  Read what\'s scratched on the post');
+    setPrompt("SPACE  Read what's scratched on the post");
   } else if (nearSphinx()) {
     setPrompt(sphinxPrompt());
   } else if (nearTreasure()) {
@@ -4859,13 +5748,24 @@ function render() {
   } else if (nearCache()) {
     setPrompt('SPACE  Reach into the cairn');
   } else if (burnTarget()) {
-    setPrompt(primary() === 'torch' ? 'F  Set the brambles alight with your torch'
-      : `${slotKey('torch')}  Ready your torch, then F to set the brambles alight${toolHint() ? `   ·   ${toolHint()}` : ''}`);
+    setPrompt(
+      primary() === 'torch'
+        ? 'F  Set the brambles alight with your torch'
+        : `${slotKey('torch')}  Ready your torch, then F to set the brambles alight${toolHint() ? `   ·   ${toolHint()}` : ''}`,
+    );
   } else if (meltTarget()) {
-    setPrompt(primary() === 'torch' ? 'F  Melt the ice with your torch' : `${slotKey('torch')}  Ready your torch, then F to melt the ice`);
+    setPrompt(
+      primary() === 'torch'
+        ? 'F  Melt the ice with your torch'
+        : `${slotKey('torch')}  Ready your torch, then F to melt the ice`,
+    );
   } else if (iceBlocking()) {
     const ready = primary() === 'torch' ? 'F' : slotKey('torch');
-    setPrompt(has('torch') ? `Solid ice, far too thick to break   ·   ${ready}  ${ready === 'F' ? 'Light your torch to melt it' : 'Ready your torch, then F to light it'}` : 'Solid ice, far too thick to break. A torch might melt it');
+    setPrompt(
+      has('torch')
+        ? `Solid ice, far too thick to break   ·   ${ready}  ${ready === 'F' ? 'Light your torch to melt it' : 'Ready your torch, then F to light it'}`
+        : 'Solid ice, far too thick to break. A torch might melt it',
+    );
   } else if (nearBackpack()) {
     setPrompt('SPACE  Pick up your backpack');
   } else if (nearHomeBelt()) {
@@ -4876,15 +5776,22 @@ function render() {
     setPrompt('SPACE  Sit on the stool');
   } else if (nearBed()) {
     const hut = indoors === ROOMS.hut;
-    setPrompt(sleepy() ? (hut ? 'SPACE  Sleep over at the hermit\'s until morning' : 'SPACE  Sleep until morning')
-      : hut ? 'SPACE  Nap at the hermit\'s until nightfall' : 'SPACE  Nap until nightfall');
+    setPrompt(
+      sleepy()
+        ? hut
+          ? "SPACE  Sleep over at the hermit's until morning"
+          : 'SPACE  Sleep until morning'
+        : hut
+          ? "SPACE  Nap at the hermit's until nightfall"
+          : 'SPACE  Nap until nightfall',
+    );
   } else if (nearTent()) {
     const pack = primary() === 'tent' && tentNear() ? '   ·   F  Pack up the tent' : '';
     setPrompt(`SPACE  ${isNight() ? 'Sleep in the tent until morning' : 'Nap in the tent until nightfall'}${pack}`);
   } else if (inHotSpring()) {
     setPrompt('SPACE  Chill in the hot spring for 2 hours');
   } else if (nearChest()) {
-    setPrompt(nearChest().room === 'hut' ? 'SPACE  Open the hermit\'s chest' : 'SPACE  Open the chest');
+    setPrompt(nearChest().room === 'hut' ? "SPACE  Open the hermit's chest" : 'SPACE  Open the chest');
   } else if (nearWallMap()) {
     setPrompt('SPACE  Take the map');
   } else if (nearGlowcap()) {
@@ -4893,10 +5800,21 @@ function render() {
     setPrompt(ripeHint(ripePlot()));
   } else if (nearDrop()) {
     const pile = pileNear();
-    const { item, drops: ds } = pile.find((p) => p.item === nearDrop().item) || { item: nearDrop().item, drops: [nearDrop()] };
-    const what = ds.length > 1 ? `${ds.length} ${ITEMS[item].plural || ITEMS[item].name.toLowerCase()}` : ITEMS[item].name.toLowerCase();
-    setPrompt(pile.length > 1 ? 'SPACE  Pick from the pile'
-      : bagFull(item) ? 'Your backpack is full. Take something out (B) and drop it (X) first' : `SPACE  Pick up the ${what}`);
+    const { item, drops: ds } = pile.find((p) => p.item === nearDrop().item) || {
+      item: nearDrop().item,
+      drops: [nearDrop()],
+    };
+    const what =
+      ds.length > 1
+        ? `${ds.length} ${ITEMS[item].plural || ITEMS[item].name.toLowerCase()}`
+        : ITEMS[item].name.toLowerCase();
+    setPrompt(
+      pile.length > 1
+        ? 'SPACE  Pick from the pile'
+        : bagFull(item)
+          ? 'Your backpack is full. Take something out (B) and drop it (X) first'
+          : `SPACE  Pick up the ${what}`,
+    );
   } else if (dogFirst()) {
     setPrompt(dog.state === 'lost' ? `SPACE  Pick up ${dogName()}` : 'SPACE  Pet Fred');
   } else if (dog.state === 'carried' && nearNpc() === dogOwner) {
@@ -4913,20 +5831,27 @@ function render() {
     setPrompt('SPACE  Climb up the rock');
   } else if (!nearNpc() && fenceHopSpot()) {
     const tool = toolHint();
-    setPrompt(!fenceHopSpot().log ? 'SPACE  Hop over the fence'
-      : `${player.running ? 'SPACE  Leap the log!' : 'SHIFT + SPACE  Take a run at it and leap'}${tool ? `   ·   ${tool}` : ''}`);
+    setPrompt(
+      !fenceHopSpot().log
+        ? 'SPACE  Hop over the fence'
+        : `${player.running ? 'SPACE  Leap the log!' : 'SHIFT + SPACE  Take a run at it and leap'}${tool ? `   ·   ${tool}` : ''}`,
+    );
   } else if (!nearNpc() && nearSheep()) {
     const tool = toolHint();
-    setPrompt(`${inPen(nearSheep()) ? 'SPACE  Pet the sheep' : 'SPACE  Pet the sheep   ·   Walk at it to shoo it toward the pen'}${tool ? `   ·   ${tool}` : ''}`);
+    setPrompt(
+      `${inPen(nearSheep()) ? 'SPACE  Pet the sheep' : 'SPACE  Pet the sheep   ·   Walk at it to shoo it toward the pen'}${tool ? `   ·   ${tool}` : ''}`,
+    );
   } else if (carriedOut()) {
-    const more = touchScreen.matches ? [] : [packSlots.filter(Boolean).length > 1 && 'TAB  Hold the next thing', 'B  Put it away'];
+    const more = touchScreen.matches
+      ? []
+      : [packSlots.filter(Boolean).length > 1 && 'TAB  Hold the next thing', 'B  Put it away'];
     setPrompt(withPat([toolHint(), ...more].filter(Boolean).join('   ·   ')));
   } else if (toolHint() || takeHint()) {
     setPrompt(withPat([toolHint(), takeHint()].filter(Boolean).join('   ·   ')));
   } else if (player.swimming) {
     setPrompt(swimHint());
   } else if (carried) {
-    setPrompt('Carry the egg up through the fire mountain\'s cave and throw it into the lava   ·   F  Set it down');
+    setPrompt("Carry the egg up through the fire mountain's cave and throw it into the lava   ·   F  Set it down");
   } else if (dog.state === 'carried') {
     setPrompt(`Carry ${dogName()} home${dog.asked ? ' to the girl in the village' : ''}`);
   } else if (eggs.some((e) => e.state === 'warming' && Math.hypot(player.x - e.x, player.y - e.y) < 70)) {
@@ -5060,7 +5985,9 @@ function toggleAutoPick() {
   autoPickBtn.setAttribute('aria-pressed', String(autoPick));
   try {
     localStorage.setItem('hw-autopick', autoPick ? '1' : '0');
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
   toast('AUTO PICK UP', autoPick ? 'On: walk over things to pick them up' : 'Off: press SPACE to pick things up', true);
 }
 
@@ -5089,8 +6016,29 @@ window.addEventListener('pointerdown', () => Sfx.init());
 
 window.addEventListener('keydown', (e) => {
   Sfx.init();
-  if (!started || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || bagOpen || noteOpen || pileOpen || dyePickOpen || (flight && flight.warp) || document.activeElement === chatInput) return;
-  if ((hotbarEl.contains(document.activeElement) || packEl.contains(document.activeElement)) && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
+  if (
+    !started ||
+    naming ||
+    mapOpen ||
+    journalOpen ||
+    fishLogOpen ||
+    dragonLogOpen ||
+    tradeOpen ||
+    chestOpen ||
+    tinkerOpen ||
+    bagOpen ||
+    noteOpen ||
+    pileOpen ||
+    dyePickOpen ||
+    (flight && flight.warp) ||
+    document.activeElement === chatInput
+  )
+    return;
+  if (
+    (hotbarEl.contains(document.activeElement) || packEl.contains(document.activeElement)) &&
+    ['Enter', 'NumpadEnter', 'Space'].includes(e.code)
+  )
+    return;
   if (e.code === 'Enter' || e.code === 'NumpadEnter') {
     e.preventDefault();
     chatInput.focus();
@@ -5201,18 +6149,46 @@ let stickOn = localStorage.getItem('hw-stick') !== '0';
 let actionsShown = '';
 
 // The key a prompt names, as pressed: its code and whether with SHIFT. SHIFT on its own is the RUN button's.
-const ACT_KEYS = { SPACE: ['Space'], 'SPACE or F': ['Space'], F: ['KeyF'], E: ['KeyE'], R: ['KeyR'], T: ['KeyT'], U: ['KeyU'], B: ['KeyB'], 'SHIFT+F': ['KeyF', true], G: ['KeyG'], X: ['KeyX'], ENTER: ['Enter'] };
+const ACT_KEYS = {
+  SPACE: ['Space'],
+  'SPACE or F': ['Space'],
+  F: ['KeyF'],
+  E: ['KeyE'],
+  R: ['KeyR'],
+  T: ['KeyT'],
+  U: ['KeyU'],
+  B: ['KeyB'],
+  'SHIFT+F': ['KeyF', true],
+  G: ['KeyG'],
+  X: ['KeyX'],
+  ENTER: ['Enter'],
+};
 // A button's name is the verb of what it does, and the little word after it, or after "it", if there is one: "Climb
 // up the ladder" is CLIMB UP, "Take it down" TAKE DOWN. These read better by another name.
-const ACT_NAMES = [[/^Ride\b/, 'MOUNT'], [/^Put the saddle\b/, 'SADDLE'], [/^See what\b/, 'SHOP'], [/^Splash dive\b/, 'DIVE'],
-  [/^Open your equipments\b/, 'GEAR'], [/alight\b|^Light your torch\b/, 'BURN'], [/^Pick from\b/, 'PICK UP'], [/^Throw all\b/, 'THROW ALL'],
-  [/^Sleep\b/, 'SLEEP'], [/^Let go\b/, 'LET GO'], [/^Toss a fish\b/, 'FEED'], [/^Prise open\b/, 'OPEN'], [/^Reach into\b/, 'TAKE']];
+const ACT_NAMES = [
+  [/^Ride\b/, 'MOUNT'],
+  [/^Put the saddle\b/, 'SADDLE'],
+  [/^See what\b/, 'SHOP'],
+  [/^Splash dive\b/, 'DIVE'],
+  [/^Open your equipments\b/, 'GEAR'],
+  [/alight\b|^Light your torch\b/, 'BURN'],
+  [/^Pick from\b/, 'PICK UP'],
+  [/^Throw all\b/, 'THROW ALL'],
+  [/^Sleep\b/, 'SLEEP'],
+  [/^Let go\b/, 'LET GO'],
+  [/^Toss a fish\b/, 'FEED'],
+  [/^Prise open\b/, 'OPEN'],
+  [/^Reach into\b/, 'TAKE'],
+];
 const ACT_PARTICLES = new Set(['up', 'down', 'in', 'into', 'out', 'over', 'on', 'off', 'back', 'ashore', 'again']);
 
 function actName(label) {
   const named = ACT_NAMES.find(([re]) => re.test(label));
   if (named) return named[1];
-  const [verb, ...rest] = label.replace(/\(.*?\)|[!.,]/g, '').trim().split(/\s+/);
+  const [verb, ...rest] = label
+    .replace(/\(.*?\)|[!.,]/g, '')
+    .trim()
+    .split(/\s+/);
   const next = rest[0] === 'it' ? rest[1] : rest[0];
   return (ACT_PARTICLES.has(next) ? `${verb} ${next}` : verb).toUpperCase();
 }
@@ -5223,15 +6199,31 @@ function flightActions() {
   const f = flight;
   const free = f.mode === 'fly' && f.loop < 0;
   const act = (code, name, label, on) => ({ code, shift: false, name, label, off: !on });
-  const space = aloft() ? (nearSkyEgg() ? ['SCOOP', 'Scoop up the egg'] : null)
-    : overCrater() ? ['DROP EGG', 'Drop the egg into the volcano']
-    : clutched ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
-    : snatchable() ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
-    : wreckBelow() ? ['JUMP OFF', 'Jump off and dive for the wreck']
-    : swoopable(f) ? ['SWOOP', swoopLabel(f)]
-    : landingSpot() ? ['LAND', 'Land'] : overWater(f) ? ['DIVE', 'Splash dive'] : null;
+  const space = aloft()
+    ? nearSkyEgg()
+      ? ['SCOOP', 'Scoop up the egg']
+      : null
+    : overCrater()
+      ? ['DROP EGG', 'Drop the egg into the volcano']
+      : clutched
+        ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
+        : snatchable()
+          ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
+          : wreckBelow()
+            ? ['JUMP OFF', 'Jump off and dive for the wreck']
+            : swoopable(f)
+              ? ['SWOOP', swoopLabel(f)]
+              : landingSpot()
+                ? ['LAND', 'Land']
+                : overWater(f)
+                  ? ['DIVE', 'Splash dive']
+                  : null;
   return [
-    act('Space', ...(space || (aloft() ? ['SCOOP', 'Nothing to scoop up here'] : ['LAND', 'Find open ground to land'])), free && !!space && !sky.shift),
+    act(
+      'Space',
+      ...(space || (aloft() ? ['SCOOP', 'Nothing to scoop up here'] : ['LAND', 'Find open ground to land'])),
+      free && !!space && !sky.shift,
+    ),
     act('KeyF', 'BEAM', 'Breathe (hold to charge)', canBreathe(f) && (f.fireCd <= 0 || f.charge != null)),
     act('KeyR', ...(BREATH === 'rainbow' ? ['ARC', 'Rainbow arc'] : ['LOOP', 'Loop']), free),
     act('KeyU', aloft() ? 'DOWN' : 'UP', aloft() ? 'Drop below the clouds' : 'Fly up above the clouds', canRise()),
@@ -5362,7 +6354,8 @@ runBtn.addEventListener('pointerdown', (e) => {
   runBtn.setPointerCapture(e.pointerId);
   holdRun(true);
 });
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) runBtn.addEventListener(type, () => holdRun(false));
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  runBtn.addEventListener(type, () => holdRun(false));
 
 // The button opens the chat and closes it again. Pressing it can blur the chat, which closes it before the click
 // lands, so whether it was open is taken on the way down.
@@ -5396,7 +6389,10 @@ chatInput.addEventListener('blur', () => {
 if (window.visualViewport) {
   const vv = window.visualViewport;
   vv.addEventListener('resize', () => {
-    document.documentElement.style.setProperty('--kb', `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+    document.documentElement.style.setProperty(
+      '--kb',
+      `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`,
+    );
   });
 }
 
@@ -5410,7 +6406,11 @@ stickBtn.addEventListener('click', () => {
   localStorage.setItem('hw-stick', stickOn ? '1' : '0');
   renderStickBtn();
   stickBtn.blur();
-  toast('JOYSTICK', stickOn ? 'On: hold anywhere on the world and drag to walk, tap to act' : 'Off: hold a finger where you want to go', true);
+  toast(
+    'JOYSTICK',
+    stickOn ? 'On: hold anywhere on the world and drag to walk, tap to act' : 'Off: hold a finger where you want to go',
+    true,
+  );
 });
 toggleIcon(stickBtn, 'stick');
 toggleIcon(chatBtn, 'chat');
@@ -5585,7 +6585,9 @@ function drawHeroPreviews() {
 try {
   const saved = JSON.parse(localStorage.getItem('hw-hero'));
   if (saved && PLAYER_LOOKS[saved.look]) heroInputs.find((r) => r.value === saved.look).checked = true;
-} catch (e) { /* storage unavailable */ }
+} catch (e) {
+  /* storage unavailable */
+}
 function pickHero() {
   const look = chosenLook();
   player.look = PLAYER_LOOKS[look];
@@ -5620,7 +6622,9 @@ startForm.addEventListener('submit', (e) => {
   player.name = nameInput.value.trim() || DEFAULT_NAMES[look];
   try {
     localStorage.setItem('hw-hero', JSON.stringify({ look }));
-  } catch (err) { /* storage unavailable */ }
+  } catch (err) {
+    /* storage unavailable */
+  }
   clearSave();
   beginGame();
   serveBreakfast();
@@ -5628,7 +6632,7 @@ startForm.addEventListener('submit', (e) => {
   setTimeout(() => {
     npcSay(mom, 'Good morning, {name}! Are you ready for a new adventure today?');
     setTimeout(() => {
-      if (!has('backpack')) npcSay(mom, 'Don\'t forget your backpack when you go out!');
+      if (!has('backpack')) npcSay(mom, "Don't forget your backpack when you go out!");
     }, 4000);
   }, 700);
 });

@@ -91,32 +91,38 @@ function renderInventory(changed) {
   syncPack();
   hotbarEl.hidden = !worn || !hotbar.length;
   if (!worn) return;
-  if (!bagBtn.querySelector('img').src) bagBtn.querySelector('img').replaceWith(iconImg('backpack', hudScale(iconOf('backpack'))));
+  if (!bagBtn.querySelector('img').src)
+    bagBtn.querySelector('img').replaceWith(iconImg('backpack', hudScale(iconOf('backpack'))));
   renderFold();
   const lure = lureControl();
-  hotbarSlots.replaceChildren(...hotbar.map((id, i) => {
-    const li = document.createElement('li');
-    const live = id === hand;
-    li.classList.toggle('primary', live);
-    const key = document.createElement('b');
-    key.textContent = keyOf(i);
-    key.setAttribute('aria-hidden', 'true');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.slot = i;
-    btn.dataset.item = id;
-    btn.append(iconImg(id, hudScale(iconOf(id))));
-    const n = countTag(id);
-    if (n) btn.append(n);
-    if (id === 'torch') btn.append(Object.assign(document.createElement('em'), { className: 'burn' }));
-    btn.title = ITEMS[id].name;
-    btn.setAttribute('aria-label', `${keyOf(i)}, ${itemLabel(id)}${live ? ', in hand' : ''}. Press to ${picking() ? 'take it in hand' : 'use it'}`);
-    btn.setAttribute('aria-pressed', String(live));
-    li.append(key, btn);
-    if (live && id === 'rod' && lure) li.append(lure);
-    if (id === changed || (id === 'bow' && changed === 'arrow')) li.classList.add('bump');
-    return li;
-  }));
+  hotbarSlots.replaceChildren(
+    ...hotbar.map((id, i) => {
+      const li = document.createElement('li');
+      const live = id === hand;
+      li.classList.toggle('primary', live);
+      const key = document.createElement('b');
+      key.textContent = keyOf(i);
+      key.setAttribute('aria-hidden', 'true');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.slot = i;
+      btn.dataset.item = id;
+      btn.append(iconImg(id, hudScale(iconOf(id))));
+      const n = countTag(id);
+      if (n) btn.append(n);
+      if (id === 'torch') btn.append(Object.assign(document.createElement('em'), { className: 'burn' }));
+      btn.title = ITEMS[id].name;
+      btn.setAttribute(
+        'aria-label',
+        `${keyOf(i)}, ${itemLabel(id)}${live ? ', in hand' : ''}. Press to ${picking() ? 'take it in hand' : 'use it'}`,
+      );
+      btn.setAttribute('aria-pressed', String(live));
+      li.append(key, btn);
+      if (live && id === 'rod' && lure) li.append(lure);
+      if (id === changed || (id === 'bow' && changed === 'arrow')) li.classList.add('bump');
+      return li;
+    }),
+  );
   const room = `${held().length}/${packSize()}`;
   bagBtn.querySelector('span').textContent = room;
   bagBtn.setAttribute('aria-label', `Backpack, ${room} full`);
@@ -140,23 +146,28 @@ function renderTray(changed) {
   if (!trayOpen) return;
   packRoom.textContent = `${held().length}/${packSize()}`;
   packSlotsEl.style.setProperty('--cols', packCols());
-  packSlotsEl.replaceChildren(...packSlots.map((id) => {
-    if (!id) return emptySlot();
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.item = id;
-    btn.append(iconImg(id, 2));
-    const n = countTag(id);
-    if (n) btn.append(n);
-    btn.title = ITEMS[id].name;
-    btn.setAttribute('aria-label', `${itemLabel(id)}${id === carriedItem ? `, carrying it. Press F to ${EDIBLE[id] ? 'eat' : 'throw'} one` : ', carry it'}`);
-    btn.setAttribute('aria-pressed', String(id === carriedItem));
-    li.classList.toggle('carried', id === carriedItem);
-    if (id === changed) li.classList.add('bump');
-    li.append(btn);
-    return li;
-  }));
+  packSlotsEl.replaceChildren(
+    ...packSlots.map((id) => {
+      if (!id) return emptySlot();
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.item = id;
+      btn.append(iconImg(id, 2));
+      const n = countTag(id);
+      if (n) btn.append(n);
+      btn.title = ITEMS[id].name;
+      btn.setAttribute(
+        'aria-label',
+        `${itemLabel(id)}${id === carriedItem ? `, carrying it. Press F to ${EDIBLE[id] ? 'eat' : 'throw'} one` : ', carry it'}`,
+      );
+      btn.setAttribute('aria-pressed', String(id === carriedItem));
+      li.classList.toggle('carried', id === carriedItem);
+      if (id === changed) li.classList.add('bump');
+      li.append(btn);
+      return li;
+    }),
+  );
 }
 
 function toggleTray(open = !trayOpen) {
@@ -170,7 +181,8 @@ function toggleTray(open = !trayOpen) {
 // ---------- carrying a thing from the backpack ----------
 
 // Only shown, and only dropped, while the hands are free on solid ground.
-const handsFree = () => !carrying() && !sail && !flight && !player.swimming && !player.chop && !player.fishing && !player.cook;
+const handsFree = () =>
+  !carrying() && !sail && !flight && !player.swimming && !player.chop && !player.fishing && !player.cook;
 const carriedOut = () => (carriedItem && has(carriedItem) && handsFree() ? carriedItem : null);
 
 function carryItem(id) {
@@ -297,12 +309,49 @@ let bagOpen = false;
 let bagPick = null;
 
 const OUTFIT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].outfit);
-const GEAR = ['backpack', 'toolBelt', 'satchel', 'pouch', 'haversack', 'pocketVest', 'kitbag', 'harvestBasket', 'framePack', 'boots', 'divingMask', 'swimFins', 'divingHelmet', 'glowLantern', 'map', 'mapPiece', 'runeNote', 'fishLog', 'arrow', 'featherLure', 'spinner', 'glowLure', 'goldenLure'];
+const GEAR = [
+  'backpack',
+  'toolBelt',
+  'satchel',
+  'pouch',
+  'haversack',
+  'pocketVest',
+  'kitbag',
+  'harvestBasket',
+  'framePack',
+  'boots',
+  'divingMask',
+  'swimFins',
+  'divingHelmet',
+  'glowLantern',
+  'map',
+  'mapPiece',
+  'runeNote',
+  'fishLog',
+  'arrow',
+  'featherLure',
+  'spinner',
+  'glowLure',
+  'goldenLure',
+];
 const tunicId = () => `tunic_${player.look.id}`;
 
 // Opens on `pick` if given, else on the first tool or item.
 function toggleBag(open = !bagOpen, pick = null) {
-  if (open && (!has('backpack') || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen || tinkerOpen || pileOpen)) return;
+  if (
+    open &&
+    (!has('backpack') ||
+      naming ||
+      mapOpen ||
+      journalOpen ||
+      fishLogOpen ||
+      dragonLogOpen ||
+      tradeOpen ||
+      chestOpen ||
+      tinkerOpen ||
+      pileOpen)
+  )
+    return;
   bagOpen = open;
   bagEl.hidden = !open;
   equipBtn.setAttribute('aria-expanded', String(open));
@@ -312,7 +361,7 @@ function toggleBag(open = !bagOpen, pick = null) {
   if (!open) return;
   bagPick = pick;
   renderBag();
-  (pick && cycleTile(pick) || bagCycle()[0] || bagClose).focus();
+  ((pick && cycleTile(pick)) || bagCycle()[0] || bagClose).focus();
 }
 
 // The tools then the backpack's things, which the arrow keys and Tab step through, wrapping round.
@@ -350,7 +399,9 @@ const packSlots = [];
 
 function syncPack() {
   const items = held();
-  packSlots.forEach((id, i) => { if (id && !items.includes(id)) packSlots[i] = null; });
+  packSlots.forEach((id, i) => {
+    if (id && !items.includes(id)) packSlots[i] = null;
+  });
   for (const id of items) {
     if (packSlots.includes(id)) continue;
     const free = packSlots.indexOf(null);
@@ -401,18 +452,21 @@ function renderBag() {
   g.clearRect(0, 0, bagHero.width, bagHero.height);
   g.drawImage(charSprite(player.look, 'down', Math.floor(time * 4) % 4 === 1 ? 1 : 0), 0, 0);
   const worn = outfit || tunicId();
-  bagOutfits.replaceChildren(...[tunicId(), ...OUTFIT_IDS.filter(has)].map((id) => {
-    const li = bagTile(id, id === worn ? ', wearing' : '');
-    li.classList.toggle('worn', id === worn);
-    return li;
-  }));
+  bagOutfits.replaceChildren(
+    ...[tunicId(), ...OUTFIT_IDS.filter(has)].map((id) => {
+      const li = bagTile(id, id === worn ? ', wearing' : '');
+      li.classList.toggle('worn', id === worn);
+      return li;
+    }),
+  );
   bagGear.replaceChildren(...GEAR.filter(has).map((id) => bagTile(id)));
   bagTools.replaceChildren(...hotbar.map((id) => bagTile(id)));
-  if (!hotbar.length) bagTools.append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'None yet' }));
+  if (!hotbar.length)
+    bagTools.append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'None yet' }));
   syncPack();
   bagRoom.textContent = `${held().length}/${packSize()}`;
   bagItems.style.setProperty('--cols', packCols());
-  bagItems.replaceChildren(...packSlots.map((id) => id ? bagTile(id) : emptySlot()));
+  bagItems.replaceChildren(...packSlots.map((id) => (id ? bagTile(id) : emptySlot())));
   renderPick();
 }
 
@@ -443,11 +497,18 @@ function renderPick() {
     if ((outfit || tunicId()) !== id) btn('WEAR', () => wear(id === tunicId() ? null : id));
     else if (outfit === id) btn('TAKE OFF', () => wear(null));
   } else {
-    const where = ITEMS[id].worn ? 'Worn, so it takes no backpack slot.'
-      : ITEMS[id].tool ? `On the hotbar: ${touchScreen.matches ? 'tap it there to take it in hand, and again to use it' : `press ${slotKey(id)} to ready it, F to use it`}. Tools take no backpack slot.` : '';
+    const where = ITEMS[id].worn
+      ? 'Worn, so it takes no backpack slot.'
+      : ITEMS[id].tool
+        ? `On the hotbar: ${touchScreen.matches ? 'tap it there to take it in hand, and again to use it' : `press ${slotKey(id)} to ready it, F to use it`}. Tools take no backpack slot.`
+        : '';
     bagWhat.textContent = `${itemLabel(id)}. ${where}`.trim();
     // what's done out in the world closes the bag first
-    const out = (label, act) => btn(label, () => { toggleBag(false); act(); });
+    const out = (label, act) =>
+      btn(label, () => {
+        toggleBag(false);
+        act();
+      });
     const here = canUseTool() && !player.cook && !player.chop;
     const fire = here && fireNear(player.x, player.y);
     if (EDIBLE[id]) btn('EAT', () => eat(id));
@@ -462,8 +523,10 @@ function renderPick() {
       else bagWhat.textContent += ' Stand by a grown dragon and press SPACE to strap it on.';
     }
     if (id === 'runeNote') btn('READ', () => toggleBag(false) || toggleNote(true));
-    if (LURES[id]) bagWhat.textContent += ` ${LURES[id].note} With the rod in hand, pick the lure beside it on the hotbar${touchScreen.matches ? '' : ' (N)'}; it's used up when you land a fish.`;
-    if (id === 'mapPiece') bagWhat.textContent += ` Each piece marks a dragon egg on your map (${bag.mapPiece}/${EGG_MARKS.length}).`;
+    if (LURES[id])
+      bagWhat.textContent += ` ${LURES[id].note} With the rod in hand, pick the lure beside it on the hotbar${touchScreen.matches ? '' : ' (N)'}; it's used up when you land a fish.`;
+    if (id === 'mapPiece')
+      bagWhat.textContent += ` Each piece marks a dragon egg on your map (${bag.mapPiece}/${EGG_MARKS.length}).`;
     if (inPack(id) && has(id)) btn('DROP', () => dropItem(id), false);
     if (inPack(id) && bag[id] > 1) btn('DROP ALL', () => dropAll(id), false);
   }
@@ -488,7 +551,8 @@ bagClose.addEventListener('click', () => toggleBag(false));
 window.addEventListener('keydown', (e) => {
   if (!bagOpen) return;
   e.stopImmediatePropagation();
-  const step = e.code === 'Tab' ? (e.shiftKey ? -1 : 1) : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
+  const step =
+    e.code === 'Tab' ? (e.shiftKey ? -1 : 1) : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code];
   if (e.code === 'Escape' || e.code === 'KeyE') {
     e.preventDefault();
     toggleBag(false);

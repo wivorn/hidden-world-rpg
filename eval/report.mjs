@@ -1,45 +1,71 @@
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, character => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-})[character]);
+const escapeHtml = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character],
+  );
 
-const time = (ms) => ms == null ? '—' : (ms / 1000).toFixed(2) + ' s';
+const time = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(2) + ' s');
 
 export function renderReport(report) {
   const models = [...report.results].sort((a, b) => {
     if (a.error || b.error) return Number(!!a.error) - Number(!!b.error);
     return b.passed - a.passed || (a.medianWarmMs ?? Infinity) - (b.medianWarmMs ?? Infinity);
   });
-  const leaderboard = models.map((result) => {
-    const model = escapeHtml(result.model);
-    if (result.error) return `<tr><th scope="row">${model}</th><td colspan="4">${escapeHtml(result.error)}</td></tr>`;
-    const percent = Math.round(100 * result.passed / result.total);
-    return `<tr>
+  const leaderboard = models
+    .map((result) => {
+      const model = escapeHtml(result.model);
+      if (result.error) return `<tr><th scope="row">${model}</th><td colspan="4">${escapeHtml(result.error)}</td></tr>`;
+      const percent = Math.round((100 * result.passed) / result.total);
+      return `<tr>
       <th scope="row">${model}${result.model === report.automaticLeader ? '<span class="leader">Score leader</span>' : ''}</th>
       <td><strong>${result.passed}/${result.total}</strong> <span class="percent">${percent}%</span>
         <meter min="0" max="100" value="${percent}" aria-label="Percentage of checks passed"></meter></td>
       <td>${time(result.medianWarmMs)}</td><td>${escapeHtml(result.reasoningEffort)}</td><td>${result.errors}</td>
     </tr>`;
-  }).join('');
-  const details = models.filter(result => !result.error).map(result => `
+    })
+    .join('');
+  const details = models
+    .filter((result) => !result.error)
+    .map(
+      (result) => `
     <section class="model">
       <h3>${escapeHtml(result.model)}</h3>
-      ${result.cases.map(row => {
-        const passed = row.checks && Object.values(row.checks).every(Boolean);
-        return `<details>
+      ${result.cases
+        .map((row) => {
+          const passed = row.checks && Object.values(row.checks).every(Boolean);
+          return `<details>
           <summary><span>${escapeHtml(row.id.replaceAll('-', ' '))} <small>Pass ${row.trial}</small></span>
             <span class="${passed ? 'ok' : 'review'}">${row.error ? 'Error' : passed ? 'Passed' : 'Review'} <small>${time(row.ms)}</small></span>
           </summary>
-          ${row.setup?.map(turn => `<p class="setup"><strong>Setup</strong> ${escapeHtml(turn.message)} → ${escapeHtml(turn.reply)}</p>`).join('') || ''}
+          ${row.setup?.map((turn) => `<p class="setup"><strong>Setup</strong> ${escapeHtml(turn.message)} → ${escapeHtml(turn.reply)}</p>`).join('') || ''}
           <p><strong>Player</strong> ${escapeHtml(row.message)}</p>
-          ${row.error ? `<p>${escapeHtml(row.error)}</p>` : `
+          ${
+            row.error
+              ? `<p>${escapeHtml(row.error)}</p>`
+              : `
             <p class="reply"><strong>Mom</strong> ${escapeHtml(row.reply)}</p>
-            <ul class="checks">${Object.entries(row.checks).map(([check, ok]) =>
-              `<li class="${ok ? 'ok' : 'review'}">${ok ? 'Pass' : 'Review'} · ${escapeHtml(check)}</li>`).join('')}</ul>
-          `}
+            <ul class="checks">${Object.entries(row.checks)
+              .map(
+                ([check, ok]) =>
+                  `<li class="${ok ? 'ok' : 'review'}">${ok ? 'Pass' : 'Review'} · ${escapeHtml(check)}</li>`,
+              )
+              .join('')}</ul>
+          `
+          }
         </details>`;
-      }).join('')}
+        })
+        .join('')}
     </section>
-  `).join('');
+  `,
+    )
+    .join('');
 
   return `<!doctype html>
 <html lang="en">

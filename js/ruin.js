@@ -4,15 +4,50 @@
 
 // Strokes of each stone's rune in a 5×8 box: fehu, uruz, thurisaz, ansuz, raidho, kenaz, gebo, hagalaz, tiwaz.
 const RUNES = [
-  [[0, 0, 0, 7], [0, 2, 3, 0], [0, 5, 3, 3]],
-  [[0, 7, 0, 0], [0, 0, 3, 3], [3, 3, 3, 7]],
-  [[0, 0, 0, 7], [0, 2, 3, 4], [3, 4, 0, 6]],
-  [[0, 0, 0, 7], [0, 0, 3, 2], [0, 3, 3, 5]],
-  [[0, 0, 0, 7], [0, 0, 3, 2], [3, 2, 0, 4], [0, 4, 3, 7]],
-  [[3, 0, 0, 3], [0, 4, 3, 7]],
-  [[0, 0, 4, 7], [4, 0, 0, 7]],
-  [[0, 0, 0, 7], [4, 0, 4, 7], [0, 2, 4, 5]],
-  [[2, 0, 2, 7], [2, 0, 0, 3], [2, 0, 4, 3]],
+  [
+    [0, 0, 0, 7],
+    [0, 2, 3, 0],
+    [0, 5, 3, 3],
+  ],
+  [
+    [0, 7, 0, 0],
+    [0, 0, 3, 3],
+    [3, 3, 3, 7],
+  ],
+  [
+    [0, 0, 0, 7],
+    [0, 2, 3, 4],
+    [3, 4, 0, 6],
+  ],
+  [
+    [0, 0, 0, 7],
+    [0, 0, 3, 2],
+    [0, 3, 3, 5],
+  ],
+  [
+    [0, 0, 0, 7],
+    [0, 0, 3, 2],
+    [3, 2, 0, 4],
+    [0, 4, 3, 7],
+  ],
+  [
+    [3, 0, 0, 3],
+    [0, 4, 3, 7],
+  ],
+  [
+    [0, 0, 4, 7],
+    [4, 0, 0, 7],
+  ],
+  [
+    [0, 0, 0, 7],
+    [4, 0, 4, 7],
+    [0, 2, 4, 5],
+  ],
+  [
+    [2, 0, 2, 7],
+    [2, 0, 0, 3],
+    [2, 0, 4, 3],
+  ],
 ];
 const NOTCHES = ['one notch', 'two notches', 'three notches', 'four notches'];
 const ruin = { step: 0, solved: false };
@@ -84,7 +119,7 @@ function updateRuin() {
   if (ruinEgg.state !== 'wild' || was === ruinEgg.hidden || !nearRuin()) return;
   if (ruinEgg.hidden) {
     Sfx.thunk(0.6);
-    muse('The egg sinks back into the stone as the sky pales. I\'ll come back tonight.');
+    muse("The egg sinks back into the stone as the sky pales. I'll come back tonight.");
   } else riseEgg();
 }
 
@@ -101,7 +136,10 @@ function nearRuinThing(list) {
   let bd = 12;
   for (const o of list) {
     const d = boxDist(o.col);
-    if (d < bd) { bd = d; best = o; }
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
   }
   return best;
 }
@@ -127,13 +165,22 @@ function touchStone(o) {
   if (o.rune !== RUIN_ORDER[ruin.step]) {
     resetStones();
     Sfx.thunk();
-    muse('The stones go dark. That wasn\'t the right order.');
+    muse("The stones go dark. That wasn't the right order.");
     return;
   }
   o.lit = true;
   ruin.step++;
   Sfx.rune(ruin.step);
-  for (let i = 0; i < 8; i++) particles.push({ type: 'sparkle', x: o.x + (Math.random() - 0.5) * 10, y: o.y - 14 - Math.random() * 10, vx: 0, vy: -10, life: 0, max: 0.7 });
+  for (let i = 0; i < 8; i++)
+    particles.push({
+      type: 'sparkle',
+      x: o.x + (Math.random() - 0.5) * 10,
+      y: o.y - 14 - Math.random() * 10,
+      vx: 0,
+      vy: -10,
+      life: 0,
+      max: 0.7,
+    });
   if (ruin.step === RUIN_ORDER.length) solveRuin();
   else muse(ruin.step === 1 ? 'The rune flares bright!' : 'Another one wakes...');
 }
@@ -199,7 +246,9 @@ function drawNote() {
   g.font = `${2 * NOTE_SCALE}px 'Press Start 2P', monospace`;
   g.textAlign = 'center';
   g.fillStyle = '#8a5a3a';
-  RUIN_ORDER.forEach((_, i) => g.fillText(String(i + 1), (2 + i * NOTE_CELL + NOTE_CELL / 2) * NOTE_SCALE, 20 * NOTE_SCALE));
+  RUIN_ORDER.forEach((_, i) =>
+    g.fillText(String(i + 1), (2 + i * NOTE_CELL + NOTE_CELL / 2) * NOTE_SCALE, 20 * NOTE_SCALE),
+  );
   noteRunes.setAttribute('aria-label', `Nine runes in order: ${RUIN_ORDER.map((r) => RUNE_NAMES[r]).join(', ')}`);
 }
 
@@ -221,4 +270,6 @@ noteEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleNote(false);
 });
-noteEl.addEventListener('pointerdown', (e) => { if (e.target === noteEl) toggleNote(false); });
+noteEl.addEventListener('pointerdown', (e) => {
+  if (e.target === noteEl) toggleNote(false);
+});

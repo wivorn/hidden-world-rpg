@@ -6,45 +6,95 @@
 // A season is a week, its three months two, two and three days long.
 const MONTH_DAYS = [2, 2, 3];
 const SEASON_DAYS = MONTH_DAYS.reduce((a, b) => a + b);
-const SUMMER_GRASS = { grass: PAL.grass, grassLight: PAL.grassLight, grassDark: PAL.grassDark, grassTuft: PAL.grassTuft };
+const SUMMER_GRASS = {
+  grass: PAL.grass,
+  grassLight: PAL.grassLight,
+  grassDark: PAL.grassDark,
+  grassTuft: PAL.grassTuft,
+};
 const PETALS = ['#f25c78', '#ffffff', '#f7d046', '#b77cf2', '#ff8a3d'];
 // `leaves` recolours oaks and bushes (`blossom` dots pink on the oaks), `flowers` is how often a patch of grass has them.
 const SEASONS = [
   {
-    name: 'Spring', months: ['Goi', 'Einmanudur', 'Harpa'], feast: 'the Spring Feast', title: 'SPRING FEAST',
+    name: 'Spring',
+    months: ['Goi', 'Einmanudur', 'Harpa'],
+    feast: 'the Spring Feast',
+    title: 'SPRING FEAST',
     hello: 'The thaw is here, and the first flowers are out.',
     grass: { grass: '#62b244', grassLight: '#84ca50', grassDark: '#4b9231', grassTuft: '#b4e46a' },
-    blossom: 0.12, flowers: 0.15, petals: ['#f25c78', '#ffffff', '#ffd0e0', '#f7d046', '#b77cf2'],
-    bunting: ['#f7b6d2', '#fff2b0', '#b8e6f2', '#ffffff', '#c8f0a0'], treat: 'bakedApple', treatName: 'baked apples',
-    lines: ['Happy Spring Feast, {name}! Winter\'s behind us at last.', 'Dance with us! Round and round the fire!', 'Flowers in every doorway. Spring is really here!'],
+    blossom: 0.12,
+    flowers: 0.15,
+    petals: ['#f25c78', '#ffffff', '#ffd0e0', '#f7d046', '#b77cf2'],
+    bunting: ['#f7b6d2', '#fff2b0', '#b8e6f2', '#ffffff', '#c8f0a0'],
+    treat: 'bakedApple',
+    treatName: 'baked apples',
+    lines: [
+      "Happy Spring Feast, {name}! Winter's behind us at last.",
+      'Dance with us! Round and round the fire!',
+      'Flowers in every doorway. Spring is really here!',
+    ],
   },
   {
-    name: 'Summer', months: ['Skerpla', 'Solmanudur', 'Heyannir'], feast: 'Midsummer', title: 'MIDSUMMER',
+    name: 'Summer',
+    months: ['Skerpla', 'Solmanudur', 'Heyannir'],
+    feast: 'Midsummer',
+    title: 'MIDSUMMER',
     hello: 'Long warm days, and the light hardly leaves the sky.',
-    grass: SUMMER_GRASS, flowers: 0.09, petals: PETALS,
-    bunting: ['#e0303a', '#f7d046', '#2f56a3', '#5cae45', '#ffffff'], treat: 'grilledFish', treatName: 'grilled fish',
-    lines: ['Happy Midsummer, {name}! The longest day of the year!', 'Round the pole and round the fire! Come and dance!', 'Midsummer night is hardly a night at all.'],
+    grass: SUMMER_GRASS,
+    flowers: 0.09,
+    petals: PETALS,
+    bunting: ['#e0303a', '#f7d046', '#2f56a3', '#5cae45', '#ffffff'],
+    treat: 'grilledFish',
+    treatName: 'grilled fish',
+    lines: [
+      'Happy Midsummer, {name}! The longest day of the year!',
+      'Round the pole and round the fire! Come and dance!',
+      'Midsummer night is hardly a night at all.',
+    ],
   },
   {
-    name: 'Autumn', months: ['Tvimanudur', 'Haustmanudur', 'Gormanudur'], feast: 'the Harvest Feast', title: 'HARVEST FEAST',
+    name: 'Autumn',
+    months: ['Tvimanudur', 'Haustmanudur', 'Gormanudur'],
+    feast: 'the Harvest Feast',
+    title: 'HARVEST FEAST',
     hello: 'The leaves are turning gold and the nights are drawing in.',
     grass: { grass: '#8a9f3c', grassLight: '#a7b24a', grassDark: '#6c832e', grassTuft: '#d0b44c' },
     leaves: [
       { '#1e4a20': '#6a2a14', '#3d8a37': '#c8641e', '#5cae45': '#e89a34', '#2b6529': '#9a3f1c', '#7cc456': '#f2c45a' },
       { '#1e4a20': '#6e4212', '#3d8a37': '#d89a24', '#5cae45': '#f0c040', '#2b6529': '#a8661a', '#7cc456': '#f8de7a' },
     ],
-    flowers: 0.035, petals: ['#ff8a3d', '#f7d046', '#c0582a'],
-    bunting: ['#c8641e', '#f0c040', '#9a3f1c', '#e8d8b0', '#6c832e'], treat: 'roast', treatName: 'slices of roast',
-    lines: ['Happy Harvest Feast, {name}! The barns are full to the rafters.', 'Pumpkins, apples, roast boar... I\'ll be full for a week!', 'Dance off that third helping, that\'s what I say!'],
+    flowers: 0.035,
+    petals: ['#ff8a3d', '#f7d046', '#c0582a'],
+    bunting: ['#c8641e', '#f0c040', '#9a3f1c', '#e8d8b0', '#6c832e'],
+    treat: 'roast',
+    treatName: 'slices of roast',
+    lines: [
+      'Happy Harvest Feast, {name}! The barns are full to the rafters.',
+      "Pumpkins, apples, roast boar... I'll be full for a week!",
+      "Dance off that third helping, that's what I say!",
+    ],
   },
   {
-    name: 'Winter', months: ['Ylir', 'Morsugur', 'Thorri'], feast: 'Yule', title: 'YULE',
+    name: 'Winter',
+    months: ['Ylir', 'Morsugur', 'Thorri'],
+    feast: 'Yule',
+    title: 'YULE',
     hello: 'Frost on the grass and snow on the wind.',
     grass: { grass: '#a9bcae', grassLight: '#c6d6cc', grassDark: '#8aa294', grassTuft: '#eef4f6' },
-    leaves: [{ '#1e4a20': '#2f3529', '#3d8a37': '#56624a', '#5cae45': '#6b7860', '#2b6529': '#434c3a', '#7cc456': '#7d8a70' }],
-    flowers: 0, petals: PETALS, snow: true,
-    bunting: ['#b3292d', '#2b6529', '#ffffff', '#e8b54a', '#b3292d'], treat: 'roast', treatName: 'slices of roast',
-    lines: ['Happy Yule, {name}! Come and warm your hands by the fire.', 'Yule\'s the longest night. We keep the fire going till the sun comes back.', 'Mind the snowman! The kid built it all by himself.'],
+    leaves: [
+      { '#1e4a20': '#2f3529', '#3d8a37': '#56624a', '#5cae45': '#6b7860', '#2b6529': '#434c3a', '#7cc456': '#7d8a70' },
+    ],
+    flowers: 0,
+    petals: PETALS,
+    snow: true,
+    bunting: ['#b3292d', '#2b6529', '#ffffff', '#e8b54a', '#b3292d'],
+    treat: 'roast',
+    treatName: 'slices of roast',
+    lines: [
+      'Happy Yule, {name}! Come and warm your hands by the fire.',
+      "Yule's the longest night. We keep the fire going till the sun comes back.",
+      'Mind the snowman! The kid built it all by himself.',
+    ],
   },
 ];
 const MONTHS = SEASONS.flatMap((s) => s.months);
@@ -56,7 +106,14 @@ function dateOf(d = dayCount) {
   let day = i % SEASON_DAYS;
   let k = 0;
   while (day >= MONTH_DAYS[k]) day -= MONTH_DAYS[k++];
-  return { day: day + 1, m: s * 3 + k, month: MONTHS[s * 3 + k], s, season: SEASONS[s], year: Math.floor(i / YEAR_DAYS) + 1 };
+  return {
+    day: day + 1,
+    m: s * 3 + k,
+    month: MONTHS[s * 3 + k],
+    s,
+    season: SEASONS[s],
+    year: Math.floor(i / YEAR_DAYS) + 1,
+  };
 }
 const seasonNow = () => SEASONS[dateOf().s];
 const wintry = () => !!seasonNow().snow;
@@ -79,7 +136,8 @@ function updateCalendar(dt) {
 
 function newDay(was, now) {
   if (now.s !== was.s) toast(now.season.name.toUpperCase(), now.season.hello);
-  else if (now.m !== was.m) toast('NEW MONTH', `${now.month}, month ${now.m % 3 + 1} of ${now.season.name.toLowerCase()}`);
+  else if (now.m !== was.m)
+    toast('NEW MONTH', `${now.month}, month ${(now.m % 3) + 1} of ${now.season.name.toLowerCase()}`);
   if (festivalDay()) toast(now.season.title, `${cap(now.season.feast)} today, in the village square!`);
 }
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -99,13 +157,26 @@ const flowerColors = () => (seasonShown < 0 ? PETALS : SEASONS[seasonShown].peta
 // Leafy things that turn with the seasons, and the ones that get a coat of snow in winter.
 const BLOSSOMS = new Set(['oak', 'appleTree', 'pearTree', 'cherryTree', 'plumTree', 'peachTree']);
 const TURNS = new Set([...BLOSSOMS, 'bushPink', 'bushYellow', 'bushCut']);
-const SNOWS = new Set([...TURNS, 'pine', 'pine2', 'orangeTree', 'lemonTree', 'house', 'houseB', 'houseC', 'houseD', 'hall', 'torMound']);
+const SNOWS = new Set([
+  ...TURNS,
+  'pine',
+  'pine2',
+  'orangeTree',
+  'lemonTree',
+  'house',
+  'houseB',
+  'houseC',
+  'houseD',
+  'hall',
+  'torMound',
+]);
 const turnedImgs = new Map();
 
 function seasonalImg(img, o, key = o.key) {
   const S = SEASONS[seasonShown];
   if (!S) return img;
-  if (TURNS.has(key) && (S.leaves || (S.blossom && BLOSSOMS.has(key)))) img = turnedImg(img, seasonShown, leafVariant(S, o));
+  if (TURNS.has(key) && (S.leaves || (S.blossom && BLOSSOMS.has(key))))
+    img = turnedImg(img, seasonShown, leafVariant(S, o));
   return S.snow && SNOWS.has(key) ? snowyImg(img) : img;
 }
 
@@ -137,7 +208,8 @@ function turnedImg(img, s, v) {
     const rgb = `${d.data[i]},${d.data[i + 1]},${d.data[i + 2]}`;
     let to = swap.get(rgb);
     const p = i / 4;
-    if (S.blossom && leafy.has(rgb) && hash(p % img.width, Math.floor(p / img.width), 977) < S.blossom) to = hexRgb(hash(p, 3, 978) < 0.6 ? '#f8bcd4' : '#ffffff');
+    if (S.blossom && leafy.has(rgb) && hash(p % img.width, Math.floor(p / img.width), 977) < S.blossom)
+      to = hexRgb(hash(p, 3, 978) < 0.6 ? '#f8bcd4' : '#ffffff');
     if (to) [d.data[i], d.data[i + 1], d.data[i + 2]] = to;
   }
   g.putImageData(d, 0, 0);
@@ -161,7 +233,12 @@ const festivalOn = () => festivalDay() && clock >= FEST_FROM && clock < FEST_TO;
 const fest = { on: false, props: null, a: 0, twirlT: TWIRL_EVERY, shown: -1 };
 const sq = (x, y) => ({ x: (x + OX) * TILE, y: (y + OY) * TILE });
 // the bunting runs from banner top to banner top, across the north of the square
-const BUNTING = [['bannerRed', 66.4, 61.6], ['bannerBlue', 75.5, 56.7], ['bannerBlue', 81.5, 56.7], ['bannerRed', 90.6, 61.6]];
+const BUNTING = [
+  ['bannerRed', 66.4, 61.6],
+  ['bannerBlue', 75.5, 56.7],
+  ['bannerBlue', 81.5, 56.7],
+  ['bannerRed', 90.6, 61.6],
+];
 
 function updateFestival(dt) {
   const day = festivalDay() ? dateOf().s : -1;
@@ -183,28 +260,51 @@ function openFestival() {
   setWeather('clear');
   weather.left = (FEST_TO - clock) * DAY_LENGTH;
   const chief = npcs.find((n) => n.look.id === 'chief');
-  if (sameSpace(chief) && Math.hypot(player.x - chief.x, player.y - chief.y) < 300) npcSay(chief, `Gather round, everyone! ${cap(S.feast)} has begun!`);
+  if (sameSpace(chief) && Math.hypot(player.x - chief.x, player.y - chief.y) < 300)
+    npcSay(chief, `Gather round, everyone! ${cap(S.feast)} has begun!`);
 }
 
 // The props for each season's feast: a centrepiece south of the fire, a pair flanking it, and a laden table.
 const FEST_PROPS = [
-  [['maypole', 78.5, 66.6], ['flowerTub', 72.6, 59.8], ['flowerTub', 84.4, 59.8], ['longTable', 86.8, 63.2]],
-  [['midsummerPole', 78.5, 66.6], ['flowerTub', 72.6, 59.8], ['flowerTub', 84.4, 59.8], ['longTable', 86.8, 63.2]],
-  [['harvestStack', 78.5, 66.6], ['pumpkins', 72.6, 59.8], ['pumpkins', 84.4, 59.8], ['longTable', 86.8, 63.2]],
-  [['yuleTree', 78.5, 66.6], ['snowman', 72.6, 59.8], ['pumpkins', 84.4, 59.8], ['longTable', 86.8, 63.2]],
+  [
+    ['maypole', 78.5, 66.6],
+    ['flowerTub', 72.6, 59.8],
+    ['flowerTub', 84.4, 59.8],
+    ['longTable', 86.8, 63.2],
+  ],
+  [
+    ['midsummerPole', 78.5, 66.6],
+    ['flowerTub', 72.6, 59.8],
+    ['flowerTub', 84.4, 59.8],
+    ['longTable', 86.8, 63.2],
+  ],
+  [
+    ['harvestStack', 78.5, 66.6],
+    ['pumpkins', 72.6, 59.8],
+    ['pumpkins', 84.4, 59.8],
+    ['longTable', 86.8, 63.2],
+  ],
+  [
+    ['yuleTree', 78.5, 66.6],
+    ['snowman', 72.6, 59.8],
+    ['pumpkins', 84.4, 59.8],
+    ['longTable', 86.8, 63.2],
+  ],
 ];
 
 function showProps(s) {
   fest.shown = s;
   if (!fest.props) {
     buildFestSprites();
-    fest.props = FEST_PROPS.map((set) => set.map(([key, x, y]) => {
-      const o = { key, ...sq(x, y), phase: 0, hidden: true, col: { off: true } };
-      placeCollider(o);
-      objects.push(o);
-      colliders.push(o.col);
-      return o;
-    }));
+    fest.props = FEST_PROPS.map((set) =>
+      set.map(([key, x, y]) => {
+        const o = { key, ...sq(x, y), phase: 0, hidden: true, col: { off: true } };
+        placeCollider(o);
+        objects.push(o);
+        colliders.push(o.col);
+        return o;
+      }),
+    );
   }
   fest.props.forEach((set, i) => {
     const show = i === s;
@@ -281,7 +381,11 @@ function festivalLines(n) {
   if (!festivalOn() || !FEST_FOLK.has(n.look.id)) return null;
   const S = seasonNow();
   if (n.look.id !== 'chief') return S.lines;
-  return [() => feastTreat(S), `Welcome, one and all, to ${S.feast}! Eat, drink and dance!`, 'Old friends and new, round the same fire. That\'s what a feast is for.'];
+  return [
+    () => feastTreat(S),
+    `Welcome, one and all, to ${S.feast}! Eat, drink and dance!`,
+    "Old friends and new, round the same fire. That's what a feast is for.",
+  ];
 }
 
 function feastTreat(S) {
@@ -338,7 +442,15 @@ function drawFestival(cx, cy) {
       return;
     }
     const sway = Math.round(Math.sin(time * 2 + k) * 0.6);
-    poly(ctx, [[x - 3, y], [x + 3, y], [x + sway, y + 6]], S.bunting[k % S.bunting.length]);
+    poly(
+      ctx,
+      [
+        [x - 3, y],
+        [x + 3, y],
+        [x + sway, y + 6],
+      ],
+      S.bunting[k % S.bunting.length],
+    );
   });
 }
 
@@ -365,10 +477,16 @@ function buildFestSprites() {
       rect(g, 21, 6, 3, 57, POLE);
       rect(g, 21, 6, 1, 57, PAL.wood);
       ellipse(g, 22.5, 8, 6, 2.5, PAL.leaf);
-      for (const [x, c] of [[18, '#f25c9a'], [22, '#ffffff'], [26, '#f7d046']]) px(g, x, 7, c);
+      for (const [x, c] of [
+        [18, '#f25c9a'],
+        [22, '#ffffff'],
+        [26, '#f7d046'],
+      ])
+        px(g, x, 7, c);
       rect(g, 21, 3, 3, 3, PAL.gold);
     }),
-    foot: { w: 4, h: 3 }, shadow: { rx: 5, ry: 2 },
+    foot: { w: 4, h: 3 },
+    shadow: { rx: 5, ry: 2 },
   });
   def('midsummerPole', {
     img: sprite(34, 64, (g) => {
@@ -380,12 +498,19 @@ function buildFestSprites() {
         line(g, x, 19, x, 22, POLE);
         ellipse(g, x, 27, 4.5, 4.5, PAL.leaf);
         g.clearRect(x - 2, 25, 4, 4);
-        for (const [dx, dy, c] of [[-4, 0, '#f25c9a'], [4, 0, '#f7d046'], [0, 4, '#ffffff'], [0, -4, '#5d88d2']]) px(g, x + dx, 27 + dy, c);
+        for (const [dx, dy, c] of [
+          [-4, 0, '#f25c9a'],
+          [4, 0, '#f7d046'],
+          [0, 4, '#ffffff'],
+          [0, -4, '#5d88d2'],
+        ])
+          px(g, x + dx, 27 + dy, c);
       }
       ellipse(g, 17.5, 4, 4, 2, PAL.leaf);
       px(g, 17, 2, '#f7d046');
     }),
-    foot: { w: 4, h: 3 }, shadow: { rx: 8, ry: 2 },
+    foot: { w: 4, h: 3 },
+    shadow: { rx: 8, ry: 2 },
   });
   def('harvestStack', {
     img: sprite(44, 32, (g) => {
@@ -402,13 +527,18 @@ function buildFestSprites() {
       bale(22, 14);
       for (let i = 0; i < 9; i++) line(g, 21 + (i - 4) * 0.4, 13, 18 + i * 0.75, 3, i % 2 ? PAL.hayLight : PAL.hay);
       rect(g, 19, 9, 6, 1, PAL.woodDark);
-      for (const [x, y, r] of [[5, 28, 4], [38, 28, 5], [33, 13, 3.5]]) {
+      for (const [x, y, r] of [
+        [5, 28, 4],
+        [38, 28, 5],
+        [33, 13, 3.5],
+      ]) {
         ellipse(g, x, y, r, r * 0.8, '#e07a1e');
         rect(g, x - 0.5, y - r * 0.8, 1, r * 1.6, '#b85a12');
         px(g, x, y - r * 0.8 - 1, PAL.leafDark);
       }
     }),
-    foot: { w: 38, h: 8 }, shadow: { rx: 20, ry: 3 },
+    foot: { w: 38, h: 8 },
+    shadow: { rx: 20, ry: 3 },
   });
   def('yuleTree', {
     img: (() => {
@@ -421,31 +551,50 @@ function buildFestSprites() {
         rect(g, x, y, 1, 2, '#f4ead8');
         px(g, x, y - 1, '#ffd24a');
       }
-      for (let i = 0; i < 6; i++) px(g, 10 + hash(i, 2, 56) * 12, 18 + hash(i, 3, 56) * 22, i % 2 ? '#e0303a' : '#e8b54a');
-      poly(g, [[16, 0], [17.5, 3], [16, 6], [14.5, 3]], '#ffd24a');
+      for (let i = 0; i < 6; i++)
+        px(g, 10 + hash(i, 2, 56) * 12, 18 + hash(i, 3, 56) * 22, i % 2 ? '#e0303a' : '#e8b54a');
+      poly(
+        g,
+        [
+          [16, 0],
+          [17.5, 3],
+          [16, 6],
+          [14.5, 3],
+        ],
+        '#ffd24a',
+      );
       return c;
     })(),
-    foot: { w: 8, h: 5 }, shadow: { rx: 10, ry: 3 }, light: { dx: 0, dy: -24, r: 30, color: '#ffc060' },
+    foot: { w: 8, h: 5 },
+    shadow: { rx: 10, ry: 3 },
+    light: { dx: 0, dy: -24, r: 30, color: '#ffc060' },
   });
   def('flowerTub', {
     img: sprite(16, 16, (g) => {
       ellipse(g, 8, 7, 6, 3, PAL.leaf);
-      for (let i = 0; i < 7; i++) px(g, 3 + hash(i, 1, 61) * 10, 4 + hash(i, 2, 61) * 5, ['#f25c78', '#f7d046', '#ffffff', '#b77cf2'][i % 4]);
+      for (let i = 0; i < 7; i++)
+        px(g, 3 + hash(i, 1, 61) * 10, 4 + hash(i, 2, 61) * 5, ['#f25c78', '#f7d046', '#ffffff', '#b77cf2'][i % 4]);
       rect(g, 3, 9, 10, 6, PAL.wood);
       rect(g, 3, 9, 10, 1, PAL.woodLight);
       for (const y of [11, 13]) rect(g, 3, y, 10, 1, PAL.woodDark);
     }),
-    foot: { w: 10, h: 4 }, shadow: { rx: 6, ry: 2 },
+    foot: { w: 10, h: 4 },
+    shadow: { rx: 6, ry: 2 },
   });
   def('pumpkins', {
     img: sprite(20, 12, (g) => {
-      for (const [x, y, r] of [[5, 7, 4], [14, 7, 4.5], [9.5, 4, 3]]) {
+      for (const [x, y, r] of [
+        [5, 7, 4],
+        [14, 7, 4.5],
+        [9.5, 4, 3],
+      ]) {
         ellipse(g, x, y, r, r * 0.8, '#e07a1e');
         rect(g, x - 0.5, y - r * 0.8, 1, r * 1.6, '#b85a12');
         px(g, x, y - r * 0.8 - 1, PAL.leafDark);
       }
     }),
-    foot: { w: 16, h: 4 }, shadow: { rx: 9, ry: 2 },
+    foot: { w: 16, h: 4 },
+    shadow: { rx: 9, ry: 2 },
   });
   def('snowman', {
     img: sprite(16, 24, (g) => {
@@ -462,6 +611,7 @@ function buildFestSprites() {
       line(g, 3, 10, 0, 7, PAL.woodDark);
       line(g, 13, 10, 15, 6, PAL.woodDark);
     }),
-    foot: { w: 8, h: 4 }, shadow: { rx: 6, ry: 2 },
+    foot: { w: 8, h: 4 },
+    shadow: { rx: 6, ry: 2 },
   });
 }

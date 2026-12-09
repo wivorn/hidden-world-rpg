@@ -9,9 +9,17 @@ test('the art looks as it did', async ({ game, page }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto('/?gallery');
   await page.waitForSelector('#gallery .group');
-  const sheets = await game.run(() => galleryGroups().map((g) => ({ section: g.section, name: g.name, png: gallerySheet(g.items).toDataURL('image/png') })));
+  const sheets = await game.run(() =>
+    galleryGroups().map((g) => ({
+      section: g.section,
+      name: g.name,
+      png: gallerySheet(g.items).toDataURL('image/png'),
+    })),
+  );
   expect(sheets.length).toBeGreaterThan(100);
   for (const { section, name, png } of sheets) {
-    expect.soft(Buffer.from(png.split(',')[1], 'base64'), `${section}/${name}`).toMatchSnapshot([section, `${name}.png`]);
+    expect
+      .soft(Buffer.from(png.split(',')[1], 'base64'), `${section}/${name}`)
+      .toMatchSnapshot([section, `${name}.png`]);
   }
 });

@@ -12,12 +12,37 @@ function buildSeaArt() {
   const body = '#5f7fa6';
   const back = '#46658c';
   const dolphin = sprite(18, 10, (g) => {
-    poly(g, [[7, 4], [9, 0], [11, 4]], back);
-    poly(g, [[3, 5], [0, 2], [2, 5], [0, 9]], back);
+    poly(
+      g,
+      [
+        [7, 4],
+        [9, 0],
+        [11, 4],
+      ],
+      back,
+    );
+    poly(
+      g,
+      [
+        [3, 5],
+        [0, 2],
+        [2, 5],
+        [0, 9],
+      ],
+      back,
+    );
     ellipse(g, 9, 5, 6, 2.5, body);
     ellipse(g, 9, 4, 4, 1, back);
     ellipse(g, 10, 6, 4, 1, '#cfdceb');
-    poly(g, [[14, 4], [17, 5], [14, 6]], body);
+    poly(
+      g,
+      [
+        [14, 4],
+        [17, 5],
+        [14, 6],
+      ],
+      body,
+    );
     px(g, 13, 4, '#10141c');
   });
   const whale = '#34475f';
@@ -25,35 +50,95 @@ function buildSeaArt() {
     ellipse(g, 21, 10, 19, 5, whale);
     ellipse(g, 20, 8, 15, 3, '#465d7d');
     ellipse(g, 17, 7, 8, 1, '#6680a3');
-    poly(g, [[12, 6], [15, 2], [17, 6]], whale);
-    for (const [x, y] of [[27, 8], [29, 9], [24, 10], [9, 10]]) px(g, x, y, '#c9d3dc');
+    poly(
+      g,
+      [
+        [12, 6],
+        [15, 2],
+        [17, 6],
+      ],
+      whale,
+    );
+    for (const [x, y] of [
+      [27, 8],
+      [29, 9],
+      [24, 10],
+      [9, 10],
+    ])
+      px(g, x, y, '#c9d3dc');
     rect(g, 33, 6, 2, 1, '#1d2838');
   });
   const fluke = sprite(28, 14, (g) => {
     rect(g, 12, 6, 4, 8, whale);
-    poly(g, [[14, 8], [1, 0], [3, 5], [12, 10]], whale);
-    poly(g, [[14, 8], [27, 0], [25, 5], [16, 10]], whale);
+    poly(
+      g,
+      [
+        [14, 8],
+        [1, 0],
+        [3, 5],
+        [12, 10],
+      ],
+      whale,
+    );
+    poly(
+      g,
+      [
+        [14, 8],
+        [27, 0],
+        [25, 5],
+        [16, 10],
+      ],
+      whale,
+    );
     line(g, 2, 1, 12, 7, '#506a8c');
     line(g, 26, 1, 16, 7, '#506a8c');
   });
   Object.assign(SEA_ART, { dolphin, dolphinL: mirror(dolphin), hump, humpL: mirror(hump), fluke });
 
   // flippers sweep forward then back
-  const turtle = [0, 1].map((f) => sprite(18, 13, (g) => {
-    const skin = '#c2cc86';
-    const fx = f ? -4 : 1;
-    poly(g, [[7, 4], [10 + fx, 0], [13 + fx, 0], [11, 4]], skin);
-    poly(g, [[7, 9], [10 + fx, 13], [13 + fx, 13], [11, 9]], skin);
-    rect(g, 2, 3 + f, 3, 1, skin);
-    rect(g, 2, 9 - f, 3, 1, skin);
-    px(g, 1, 6, skin);
-    ellipse(g, 14, 6, 2, 1.5, skin);
-    px(g, 15, 5, '#10141c');
-    ellipse(g, 7, 6, 5, 3.4, '#3e5530');
-    ellipse(g, 7, 6, 4, 2.4, '#6b8a45');
-    for (const [x, y] of [[5, 5], [9, 5], [7, 4], [5, 7], [9, 7], [7, 6]]) px(g, x, y, '#94ad5e');
-    rect(g, 4, 9, 7, 1, '#2f4226');
-  }));
+  const turtle = [0, 1].map((f) =>
+    sprite(18, 13, (g) => {
+      const skin = '#c2cc86';
+      const fx = f ? -4 : 1;
+      poly(
+        g,
+        [
+          [7, 4],
+          [10 + fx, 0],
+          [13 + fx, 0],
+          [11, 4],
+        ],
+        skin,
+      );
+      poly(
+        g,
+        [
+          [7, 9],
+          [10 + fx, 13],
+          [13 + fx, 13],
+          [11, 9],
+        ],
+        skin,
+      );
+      rect(g, 2, 3 + f, 3, 1, skin);
+      rect(g, 2, 9 - f, 3, 1, skin);
+      px(g, 1, 6, skin);
+      ellipse(g, 14, 6, 2, 1.5, skin);
+      px(g, 15, 5, '#10141c');
+      ellipse(g, 7, 6, 5, 3.4, '#3e5530');
+      ellipse(g, 7, 6, 4, 2.4, '#6b8a45');
+      for (const [x, y] of [
+        [5, 5],
+        [9, 5],
+        [7, 4],
+        [5, 7],
+        [9, 7],
+        [7, 6],
+      ])
+        px(g, x, y, '#94ad5e');
+      rect(g, 4, 9, 7, 1, '#2f4226');
+    }),
+  );
   const seal = sprite(9, 7, (g) => {
     ellipse(g, 4, 4, 3.5, 3, '#77706a');
     ellipse(g, 4, 3, 2.5, 1.5, '#8d8680');
@@ -66,32 +151,102 @@ function buildSeaArt() {
   const gull = [
     ['k.........k', '.w.......w.', '..ww...ww..', '....wgw....'],
     ['.ww.....ww.', 'k..ww.ww..k', '.....g.....'],
-  ].map((rows) => sprite(11, 4, (g) => rows.forEach((r, y) => [...r].forEach((c, x) => c !== '.' && px(g, x, y, ink[c]))), false));
+  ].map((rows) =>
+    sprite(11, 4, (g) => rows.forEach((r, y) => [...r].forEach((c, x) => c !== '.' && px(g, x, y, ink[c]))), false),
+  );
   Object.assign(SEA_ART, { turtle, turtleL: turtle.map(mirror), seal, sealL: mirror(seal), gull });
 
   // sea lions: lying on the shore with the head down or raised, and a head at the surface while swimming
   const fur = '#5e4230';
-  const lion = [0, 1].map((up) => sprite(22, 16, (g) => {
-    const flip = '#3a281c';
-    poly(g, [[0, 15], [1, 12], [4, 13], [3, 15]], flip);
-    if (up) {
-      poly(g, [[2, 14], [5, 11], [10, 9], [13, 6], [16, 5], [18, 9], [18, 14]], fur);
-      poly(g, [[6, 13], [11, 11], [15, 9], [17, 13]], '#7a5a40');
-      poly(g, [[13, 7], [15, 2], [18, 1], [18, 7]], fur);
-      ellipse(g, 17, 2.5, 3, 2.2, fur);
-      rect(g, 19, 2, 3, 2, '#8c6c4c');
-      px(g, 21, 2, '#10141c');
-      px(g, 17, 1, '#10141c');
-    } else {
-      poly(g, [[2, 14], [6, 11], [12, 10], [16, 10], [18, 14]], fur);
-      poly(g, [[6, 13], [12, 12], [17, 13]], '#7a5a40');
-      ellipse(g, 18, 11.5, 3, 2.2, fur);
-      rect(g, 20, 11, 2, 2, '#8c6c4c');
-      px(g, 21, 11, '#10141c');
-      px(g, 18, 10, '#10141c');
-    }
-    poly(g, [[12, 12], [14, 15], [17, 15], [15, 11]], flip);
-  }));
+  const lion = [0, 1].map((up) =>
+    sprite(22, 16, (g) => {
+      const flip = '#3a281c';
+      poly(
+        g,
+        [
+          [0, 15],
+          [1, 12],
+          [4, 13],
+          [3, 15],
+        ],
+        flip,
+      );
+      if (up) {
+        poly(
+          g,
+          [
+            [2, 14],
+            [5, 11],
+            [10, 9],
+            [13, 6],
+            [16, 5],
+            [18, 9],
+            [18, 14],
+          ],
+          fur,
+        );
+        poly(
+          g,
+          [
+            [6, 13],
+            [11, 11],
+            [15, 9],
+            [17, 13],
+          ],
+          '#7a5a40',
+        );
+        poly(
+          g,
+          [
+            [13, 7],
+            [15, 2],
+            [18, 1],
+            [18, 7],
+          ],
+          fur,
+        );
+        ellipse(g, 17, 2.5, 3, 2.2, fur);
+        rect(g, 19, 2, 3, 2, '#8c6c4c');
+        px(g, 21, 2, '#10141c');
+        px(g, 17, 1, '#10141c');
+      } else {
+        poly(
+          g,
+          [
+            [2, 14],
+            [6, 11],
+            [12, 10],
+            [16, 10],
+            [18, 14],
+          ],
+          fur,
+        );
+        poly(
+          g,
+          [
+            [6, 13],
+            [12, 12],
+            [17, 13],
+          ],
+          '#7a5a40',
+        );
+        ellipse(g, 18, 11.5, 3, 2.2, fur);
+        rect(g, 20, 11, 2, 2, '#8c6c4c');
+        px(g, 21, 11, '#10141c');
+        px(g, 18, 10, '#10141c');
+      }
+      poly(
+        g,
+        [
+          [12, 12],
+          [14, 15],
+          [17, 15],
+          [15, 11],
+        ],
+        flip,
+      );
+    }),
+  );
   const lionHead = sprite(10, 8, (g) => {
     ellipse(g, 4, 5, 3.5, 3, fur);
     ellipse(g, 4, 4, 2.5, 1.5, '#7a5a40');
@@ -102,7 +257,19 @@ function buildSeaArt() {
   Object.assign(SEA_ART, { lion, lionL: lion.map(mirror), lionHead, lionHeadL: mirror(lionHead) });
 }
 
-const seaLife = { pods: [], whales: [], schools: [], turtles: [], jellies: [], seals: [], gulls: [], mantas: [], orcas: [], lions: [], sharks: [] };
+const seaLife = {
+  pods: [],
+  whales: [],
+  schools: [],
+  turtles: [],
+  jellies: [],
+  seals: [],
+  gulls: [],
+  mantas: [],
+  orcas: [],
+  lions: [],
+  sharks: [],
+};
 
 function depthAt(x, y) {
   const tx = Math.floor(x / TILE);
@@ -116,63 +283,122 @@ function depthAt(x, y) {
 // Sea lions lounge on the shore instead, so they're set out by `seaLionColony`.
 const SEA_KINDS = {
   pods: {
-    name: 'Dolphins', n: 14, depth: [6, 255], apart: 300,
+    name: 'Dolphins',
+    n: 14,
+    depth: [6, 255],
+    apart: 300,
     make: (p, rng) => {
       const members = Array.from({ length: 2 + Math.floor(rng() * 2) }, (_, j) => ({
-        ox: (j - 1) * 14 + rng() * 6, oy: (rng() - 0.5) * 18, phase: rng() * 3, up: false,
+        ox: (j - 1) * 14 + rng() * 6,
+        oy: (rng() - 0.5) * 18,
+        phase: rng() * 3,
+        up: false,
       }));
       return { ...p, heading: rng() * Math.PI * 2, vx: 0, vy: 0, face: 1, side: rng() < 0.5 ? -1 : 1, members };
     },
   },
   whales: {
-    name: 'Whale', n: 8, depth: [9, 255], apart: 500,
+    name: 'Whale',
+    n: 8,
+    depth: [9, 255],
+    apart: 500,
     make: (p, rng) => ({ ...p, heading: rng() * Math.PI * 2, face: 1, t: rng() * 16, sang: false, spouts: 0 }),
   },
   schools: {
-    name: 'Fish school', n: 170, depth: [1, 3], apart: 70,
+    name: 'Fish school',
+    n: 170,
+    depth: [1, 3],
+    apart: 70,
     make: (p, rng) => {
-      const fish = Array.from({ length: 4 + Math.floor(rng() * 3) }, () => ({ a: rng() * 6.28, r: 3 + rng() * 7, s: 0.8 + rng() * 1.2 }));
+      const fish = Array.from({ length: 4 + Math.floor(rng() * 3) }, () => ({
+        a: rng() * 6.28,
+        r: 3 + rng() * 7,
+        s: 0.8 + rng() * 1.2,
+      }));
       return { ...p, hx: p.x, hy: p.y, vx: 0, vy: 0, fleeT: 0, jumpT: 3 + rng() * 10, jump: null, fish };
     },
   },
   turtles: {
-    name: 'Sea turtle', n: 28, depth: [3, 30], apart: 220,
+    name: 'Sea turtle',
+    n: 28,
+    depth: [3, 30],
+    apart: 220,
     make: (p, rng) => ({ ...p, heading: rng() * Math.PI * 2, face: 1, phase: rng() * 14, diveT: 0, wakeT: 0 }),
   },
   jellies: {
-    name: 'Jellyfish', n: 40, depth: [4, 255], apart: 260,
+    name: 'Jellyfish',
+    n: 40,
+    depth: [4, 255],
+    apart: 260,
     make: (p, rng) => {
-      const members = Array.from({ length: 3 + Math.floor(rng() * 4) }, () => ({ ox: (rng() - 0.5) * 56, oy: (rng() - 0.5) * 34, phase: rng() * 6.28, r: 2 + Math.floor(rng() * 2) }));
-      return { ...p, heading: rng() * Math.PI * 2, tint: ['#f4a6c8', '#a8c6f4', '#c9b0f0'][Math.floor(rng() * 3)], members };
+      const members = Array.from({ length: 3 + Math.floor(rng() * 4) }, () => ({
+        ox: (rng() - 0.5) * 56,
+        oy: (rng() - 0.5) * 34,
+        phase: rng() * 6.28,
+        r: 2 + Math.floor(rng() * 2),
+      }));
+      return {
+        ...p,
+        heading: rng() * Math.PI * 2,
+        tint: ['#f4a6c8', '#a8c6f4', '#c9b0f0'][Math.floor(rng() * 3)],
+        members,
+      };
     },
   },
   seals: {
-    name: 'Seal', n: 60, depth: [1, 2], apart: 140,
+    name: 'Seal',
+    n: 60,
+    depth: [1, 2],
+    apart: 140,
     make: (p, rng) => ({ ...p, hx: p.x, hy: p.y, tx: p.x, ty: p.y, t: rng() * 4, up: true, phase: rng() * 6 }),
   },
   gulls: {
-    name: 'Gulls', n: 20, depth: [2, 10], apart: 420,
+    name: 'Gulls',
+    n: 20,
+    depth: [2, 10],
+    apart: 420,
     make: (p, rng) => {
-      const birds = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({ r: 16 + rng() * 26, a: rng() * 6.28, s: 0.45 + rng() * 0.35, alt: 34 + rng() * 22, flap: rng() * 6 }));
+      const birds = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({
+        r: 16 + rng() * 26,
+        a: rng() * 6.28,
+        s: 0.45 + rng() * 0.35,
+        alt: 34 + rng() * 22,
+        flap: rng() * 6,
+      }));
       return { ...p, birds };
     },
   },
   mantas: {
-    name: 'Manta ray', n: 12, depth: [6, 255], apart: 500,
+    name: 'Manta ray',
+    n: 12,
+    depth: [6, 255],
+    apart: 500,
     make: (p, rng) => ({ ...p, heading: rng() * Math.PI * 2, phase: rng() * 6 }),
   },
   orcas: {
-    name: 'Orcas', n: 7, depth: [10, 255], apart: 600,
+    name: 'Orcas',
+    n: 7,
+    depth: [10, 255],
+    apart: 600,
     make: (p, rng, n = 1 + Math.floor(rng() * 6)) => {
-      const members = Array.from({ length: n }, (_, j) => ({ ox: ((j - (n - 1) / 2) * 20 + rng() * 8) * ORCA_SEA_K, oy: (rng() - 0.5) * (n > 3 ? 34 : 22) * ORCA_SEA_K, phase: rng() * 6 }));
+      const members = Array.from({ length: n }, (_, j) => ({
+        ox: ((j - (n - 1) / 2) * 20 + rng() * 8) * ORCA_SEA_K,
+        oy: (rng() - 0.5) * (n > 3 ? 34 : 22) * ORCA_SEA_K,
+        phase: rng() * 6,
+      }));
       // seeded apart from `rng`, so as not to shift where everything after the orcas is placed
-      members.forEach((m, j) => { m.look = orcaLook(Math.floor(p.x) * 31 + Math.floor(p.y) * 17 + j * 7919, orcaRole(j, n)); });
+      members.forEach((m, j) => {
+        m.look = orcaLook(Math.floor(p.x) * 31 + Math.floor(p.y) * 17 + j * 7919, orcaRole(j, n));
+      });
       return { ...p, heading: rng() * Math.PI * 2, face: 1, members, breachT: 6 + rng() * 14, breach: null };
     },
   },
   lions: { name: 'Sea lions', shore: true },
   sharks: {
-    name: 'Shark', n: 10, depth: [5, 255], apart: 450,
+    name: 'Shark',
+    n: 10,
+    depth: [5, 255],
+    apart: 450,
     make: (p, rng) => ({ ...p, heading: rng() * Math.PI * 2, face: 1, phase: rng() * 6, restT: 0, rush: false }),
   },
 };
@@ -218,10 +444,21 @@ function initSea() {
 function seaLionShore(tx, ty) {
   const t = tileAt(tx, ty);
   if (t !== T.SAND && t !== T.ROCK) return null;
-  for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+  for (const [dx, dy] of [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ]) {
     const wx = tx + dx * 2;
     const wy = ty + dy * 2;
-    if (inBounds(wx, wy) && tileAt(tx + dx, ty + dy) === T.WATER && depthAt((wx + 0.5) * TILE, (wy + 0.5) * TILE) >= 1 && !inland[(ty + dy) * MAP_W + tx + dx]) return [dx, dy];
+    if (
+      inBounds(wx, wy) &&
+      tileAt(tx + dx, ty + dy) === T.WATER &&
+      depthAt((wx + 0.5) * TILE, (wy + 0.5) * TILE) >= 1 &&
+      !inland[(ty + dy) * MAP_W + tx + dx]
+    )
+      return [dx, dy];
   }
   return null;
 }
@@ -238,9 +475,22 @@ function seaLionColony(tx, ty, rng) {
     const ly = (my + 0.7) * TILE;
     if (solidAt(lx - 8, ly - 4, lx + 8, ly)) continue;
     members.push({
-      tx: mx, ty: my, lx, ly, x: lx, y: ly, wx: lx + dir[0] * 26, wy: ly + dir[1] * 26,
-      kind: 'sealion', hp: WILD.sealion.hp, hurtT: 0,
-      state: 'lounge', t: rng() * 6, face: dir[0] ? dir[0] : rng() < 0.5 ? 1 : -1, phase: rng() * 9, barkT: 3 + rng() * 10,
+      tx: mx,
+      ty: my,
+      lx,
+      ly,
+      x: lx,
+      y: ly,
+      wx: lx + dir[0] * 26,
+      wy: ly + dir[1] * 26,
+      kind: 'sealion',
+      hp: WILD.sealion.hp,
+      hurtT: 0,
+      state: 'lounge',
+      t: rng() * 6,
+      face: dir[0] ? dir[0] : rng() < 0.5 ? 1 : -1,
+      phase: rng() * 9,
+      barkT: 3 + rng() * 10,
     });
   }
   return members.length >= 2 ? { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, members } : null;
@@ -252,7 +502,8 @@ function placeSeaLions(rng) {
   for (let i = 0; i < 40000 && seaLife.lions.length < 16; i++) {
     const tx = Math.floor(rng() * MAP_W);
     const ty = Math.floor(rng() * MAP_H);
-    if (!seaLionShore(tx, ty) || Math.hypot((tx + 0.5) * TILE - harbour.x, (ty + 0.5) * TILE - harbour.y) < 30 * TILE) continue;
+    if (!seaLionShore(tx, ty) || Math.hypot((tx + 0.5) * TILE - harbour.x, (ty + 0.5) * TILE - harbour.y) < 30 * TILE)
+      continue;
     if (seaLife.lions.some((c) => Math.hypot(c.x - (tx + 0.5) * TILE, c.y - (ty + 0.5) * TILE) < 260)) continue;
     const colony = seaLionColony(tx, ty, rng);
     if (colony) seaLife.lions.push(colony);
@@ -263,10 +514,27 @@ function seaSplash(x, y, size = 1) {
   const n = Math.round(6 * size);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    particles.push({ type: 'wake', layer: 'water', x, y, vx: Math.cos(a) * 14 * size, vy: Math.sin(a) * 5 * size, life: 0, max: 0.6 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x,
+      y,
+      vx: Math.cos(a) * 14 * size,
+      vy: Math.sin(a) * 5 * size,
+      life: 0,
+      max: 0.6,
+    });
   }
   for (let i = 0; i < n; i++) {
-    particles.push({ type: 'drop', x: x + (Math.random() - 0.5) * 6, y, vx: (Math.random() - 0.5) * 30 * size, vy: -30 - Math.random() * 40 * size, life: 0, max: 0.45 });
+    particles.push({
+      type: 'drop',
+      x: x + (Math.random() - 0.5) * 6,
+      y,
+      vx: (Math.random() - 0.5) * 30 * size,
+      vy: -30 - Math.random() * 40 * size,
+      life: 0,
+      max: 0.45,
+    });
   }
 }
 
@@ -295,7 +563,10 @@ function updatePod(p, dt) {
     let dvx = (tx - p.x) * 1.4;
     let dvy = (ty - p.y) * 1.4;
     const m = Math.hypot(dvx, dvy);
-    if (m > max) { dvx *= max / m; dvy *= max / m; }
+    if (m > max) {
+      dvx *= max / m;
+      dvy *= max / m;
+    }
     p.vx += (dvx - p.vx) * k;
     p.vy += (dvy - p.vy) * k;
     const nx = p.x + p.vx * dt;
@@ -333,7 +604,10 @@ function updateWhale(w, dt) {
   swimAlong(w, 11, 7, dt);
   if (Math.abs(w.x - ox) > 0.01) w.face = w.x > ox ? 1 : -1;
   const near = earshot(w.x, w.y);
-  if (w.t < 1) { w.sang = false; w.spouts = 0; }
+  if (w.t < 1) {
+    w.sang = false;
+    w.spouts = 0;
+  }
   if (w.t > 4 && !w.sang) {
     w.sang = true;
     if (near > 0.05 && Math.random() < 0.6) Sfx.whale(near);
@@ -344,7 +618,16 @@ function updateWhale(w, dt) {
     if (near > 0) {
       const hx = w.x + w.face * 12;
       for (let i = 0; i < 44; i++) {
-        particles.push({ type: 'drop', big: i % 2 === 0, x: hx + (Math.random() - 0.5) * 4, y: w.y - 9, vx: (Math.random() - 0.5) * 30, vy: -95 - Math.random() * 45, life: 0, max: 0.85 + Math.random() * 0.3 });
+        particles.push({
+          type: 'drop',
+          big: i % 2 === 0,
+          x: hx + (Math.random() - 0.5) * 4,
+          y: w.y - 9,
+          vx: (Math.random() - 0.5) * 30,
+          vy: -95 - Math.random() * 45,
+          life: 0,
+          max: 0.85 + Math.random() * 0.3,
+        });
       }
       Sfx.spout(near);
     }
@@ -368,7 +651,15 @@ function stunSchool(s, cooked = false) {
     const x = s.x + (Math.random() - 0.5) * 28;
     const y = s.y + (Math.random() - 0.5) * 14;
     const id = pickFish({ x, y });
-    floaters.push({ x, y, id: cooked ? COOKS[id] || id : id, cooked, t: -i * 0.15, phase: Math.random() * 6, face: Math.random() < 0.5 ? 1 : -1 });
+    floaters.push({
+      x,
+      y,
+      id: cooked ? COOKS[id] || id : id,
+      cooked,
+      t: -i * 0.15,
+      phase: Math.random() * 6,
+      face: Math.random() < 0.5 ? 1 : -1,
+    });
   }
   Object.assign(s, { spare: s.fish, fish: [], backT: SCHOOL_BACK, jump: null });
   seaSplash(s.x, s.y, 0.5);
@@ -379,7 +670,16 @@ function updateFloaters(dt) {
     const f = floaters[i];
     f.t += dt;
     if (f.t >= FLOAT_LIFE) floaters.splice(i, 1);
-    else if (f.cooked && f.t > 0 && Math.random() < dt * 1.5) particles.push({ type: 'steam', x: f.x, y: f.y - 3, vx: (Math.random() - 0.5) * 4, vy: -10 - Math.random() * 6, life: 0, max: 1 });
+    else if (f.cooked && f.t > 0 && Math.random() < dt * 1.5)
+      particles.push({
+        type: 'steam',
+        x: f.x,
+        y: f.y - 3,
+        vx: (Math.random() - 0.5) * 4,
+        vy: -10 - Math.random() * 6,
+        life: 0,
+        max: 1,
+      });
   }
 }
 
@@ -407,7 +707,7 @@ function drawFloaters(cx, cy) {
 
 function updateSchool(s, dt) {
   if (!s.fish.length && s.backT > 0 && (s.backT -= dt) <= 0) s.fish = s.spare;
-  const threat = (player.swimming && !flight) ? [player.x, player.y] : shipMoving() ? [shipObj.x, shipObj.y - 6] : null;
+  const threat = player.swimming && !flight ? [player.x, player.y] : shipMoving() ? [shipObj.x, shipObj.y - 6] : null;
   if (threat && s.fleeT <= 0 && Math.hypot(threat[0] - s.x, threat[1] - s.y) < (sail ? 60 : 36)) {
     const a = Math.atan2(s.y - threat[1], s.x - threat[0]);
     s.vx = Math.cos(a) * 90;
@@ -422,8 +722,10 @@ function updateSchool(s, dt) {
   }
   const nx = s.x + s.vx * dt;
   const ny = s.y + s.vy * dt;
-  if (depthAt(nx, s.y) >= 1) s.x = nx; else s.vx *= -0.5;
-  if (depthAt(s.x, ny) >= 1) s.y = ny; else s.vy *= -0.5;
+  if (depthAt(nx, s.y) >= 1) s.x = nx;
+  else s.vx *= -0.5;
+  if (depthAt(s.x, ny) >= 1) s.y = ny;
+  else s.vy *= -0.5;
 
   if (s.jump) {
     s.jump.t += dt;
@@ -596,7 +898,17 @@ function updateShark(s, dt) {
   const dx = player.x - s.x;
   const dy = player.y - s.y;
   const d = Math.hypot(dx, dy);
-  s.rush = !s.shove && player.swimming && !pal.surf && !deep.on && !indoors && !sail && !flight && !(s.restT > 0) && d < SHARK_SCENT && depthAt(player.x, player.y) >= 2;
+  s.rush =
+    !s.shove &&
+    player.swimming &&
+    !pal.surf &&
+    !deep.on &&
+    !indoors &&
+    !sail &&
+    !flight &&
+    !(s.restT > 0) &&
+    d < SHARK_SCENT &&
+    depthAt(player.x, player.y) >= 2;
   const ox = s.x;
   if (s.shove) {
     shoveShark(s, dt);
@@ -626,12 +938,23 @@ function sharkBite(s) {
   Sfx.splash(1);
   Sfx.thunk(0.8);
   stats.sharked = (stats.sharked || 0) + 1;
-  muse(['A shark! Back to the shallows, quick!', 'That shark nearly had me! I\'m all out of breath...', 'Sharks again! Better keep to the shallows.'][Math.min(2, stats.sharked - 1)]);
+  muse(
+    [
+      'A shark! Back to the shallows, quick!',
+      "That shark nearly had me! I'm all out of breath...",
+      'Sharks again! Better keep to the shallows.',
+    ][Math.min(2, stats.sharked - 1)],
+  );
 }
 
 // Rammed side on, heading (ux, uy): it's sent skidding that way, and swims off the same way once it's got over it.
 function ramShark(s, ux, uy) {
-  Object.assign(s, { rush: false, restT: SHARK_RAMMED, heading: Math.atan2(uy, ux), shove: { vx: ux * SHARK_SHOVE, vy: uy * SHARK_SHOVE } });
+  Object.assign(s, {
+    rush: false,
+    restT: SHARK_RAMMED,
+    heading: Math.atan2(uy, ux),
+    shove: { vx: ux * SHARK_SHOVE, vy: uy * SHARK_SHOVE },
+  });
 }
 
 function shoveShark(s, dt) {
@@ -643,14 +966,17 @@ function shoveShark(s, dt) {
   const k = Math.exp(-dt * 2.5);
   v.vx *= k;
   v.vy *= k;
-  if (Math.random() < dt * 20) particles.push({ type: 'wake', layer: 'water', x: s.x, y: s.y, vx: 0, vy: 0, life: 0, max: 0.8 });
+  if (Math.random() < dt * 20)
+    particles.push({ type: 'wake', layer: 'water', x: s.x, y: s.y, vx: 0, vy: 0, life: 0, max: 0.8 });
   if (Math.hypot(v.vx, v.vy) < SHARK_CRUISE) s.shove = null;
 }
 
 // A sea lion lounges and barks on the shore, flops into the sea when someone comes close,
 // swims about a while and hauls itself back out once they've gone. One brought down on land is gone till it respawns.
 const lionAlive = (s) => s.state !== 'down' && s.state !== 'gone';
-const lionStartled = (s) => (!flight && !player.swimming && !sail && Math.hypot(player.x - s.lx, player.y - s.ly) < 52) || shipNear(s.lx, s.ly, 70);
+const lionStartled = (s) =>
+  (!flight && !player.swimming && !sail && Math.hypot(player.x - s.lx, player.y - s.ly) < 52) ||
+  shipNear(s.lx, s.ly, 70);
 
 function updateLion(s, scared, dt) {
   s.t += dt;
@@ -730,11 +1056,24 @@ function updateWaves(dt) {
   waveT -= dt * (1 + wind * 2.5);
   while (waveT <= 0) {
     waveT += 0.15 + Math.random() * 0.2;
-    if (waves.length >= (viewW * viewH / 12000) * (1 + wind * 2)) break;
+    if (waves.length >= ((viewW * viewH) / 12000) * (1 + wind * 2)) break;
     const x = cam.x + Math.random() * viewW;
     const y = cam.y + Math.random() * viewH;
-    if (depthAt(x, y) < 2 || depthAt(x + 14, y) < 2 || overHull(x, y) || isMurk(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
-    waves.push({ x, y, t: 0, max: 2.4 + Math.random() * 1.8, len: 7 + Math.floor(Math.random() * (8 + wind * 8)), cap: Math.random() < 0.35 + wind * 0.4 });
+    if (
+      depthAt(x, y) < 2 ||
+      depthAt(x + 14, y) < 2 ||
+      overHull(x, y) ||
+      isMurk(Math.floor(x / TILE), Math.floor(y / TILE))
+    )
+      continue;
+    waves.push({
+      x,
+      y,
+      t: 0,
+      max: 2.4 + Math.random() * 1.8,
+      len: 7 + Math.floor(Math.random() * (8 + wind * 8)),
+      cap: Math.random() < 0.35 + wind * 0.4,
+    });
   }
 }
 
@@ -791,7 +1130,14 @@ function drawSeaUnder(cx, cy) {
     ctx.globalAlpha = 0.3;
     for (const m of p.members) {
       if (m.up || busy(p, m)) continue;
-      ellipse(ctx, Math.round(p.x + m.ox - cx), Math.round(p.y + m.oy - cy), 12 * ORCA_SEA_K * m.look.size, 3 * ORCA_SEA_K, '#16304f');
+      ellipse(
+        ctx,
+        Math.round(p.x + m.ox - cx),
+        Math.round(p.y + m.oy - cy),
+        12 * ORCA_SEA_K * m.look.size,
+        3 * ORCA_SEA_K,
+        '#16304f',
+      );
     }
   }
   drawPalUnder(cx, cy);
@@ -822,7 +1168,18 @@ function drawManta(m, cx, cy) {
   const s = Math.sin(m.heading);
   const flap = Math.sin(time * 1.8 + m.phase) * 2.5;
   const at = ([fx, fy]) => [Math.round(m.x - cx + fx * c - fy * s), Math.round(m.y - cy + (fx * s + fy * c) * 0.7)];
-  poly(ctx, [[9, 0], [flap - 1, -13], [-5, -2], [-7, 0], [-5, 2], [flap - 1, 13]].map(at), '#16304f');
+  poly(
+    ctx,
+    [
+      [9, 0],
+      [flap - 1, -13],
+      [-5, -2],
+      [-7, 0],
+      [-5, 2],
+      [flap - 1, 13],
+    ].map(at),
+    '#16304f',
+  );
   const [ax, ay] = at([-6, 0]);
   const [bx, by] = at([-18, Math.sin(time * 2 + m.phase) * 2]);
   line(ctx, ax, ay, bx, by, '#16304f');
@@ -832,11 +1189,50 @@ function drawSharkShadow(s, cx, cy) {
   const c = Math.cos(s.heading);
   const n = Math.sin(s.heading);
   const sway = Math.sin(time * (s.rush ? 10 : 4) + s.phase) * 2;
-  const at = ([fx, fy]) => [Math.round(s.x - cx + (fx * c - fy * n) * SHARK_K), Math.round(s.y - cy + (fx * n + fy * c) * 0.7 * SHARK_K)];
-  poly(ctx, [[12, 0], [7, -3], [-6, -2], [-11, 0], [-6, 2], [7, 3]].map(at), '#16304f');
-  poly(ctx, [[4, -2], [-1, -8], [-1, -2]].map(at), '#16304f');
-  poly(ctx, [[4, 2], [-1, 8], [-1, 2]].map(at), '#16304f');
-  poly(ctx, [[-10, 0], [-16, sway - 4], [-14, sway * 0.5], [-16, sway + 4]].map(at), '#16304f');
+  const at = ([fx, fy]) => [
+    Math.round(s.x - cx + (fx * c - fy * n) * SHARK_K),
+    Math.round(s.y - cy + (fx * n + fy * c) * 0.7 * SHARK_K),
+  ];
+  poly(
+    ctx,
+    [
+      [12, 0],
+      [7, -3],
+      [-6, -2],
+      [-11, 0],
+      [-6, 2],
+      [7, 3],
+    ].map(at),
+    '#16304f',
+  );
+  poly(
+    ctx,
+    [
+      [4, -2],
+      [-1, -8],
+      [-1, -2],
+    ].map(at),
+    '#16304f',
+  );
+  poly(
+    ctx,
+    [
+      [4, 2],
+      [-1, 8],
+      [-1, 2],
+    ].map(at),
+    '#16304f',
+  );
+  poly(
+    ctx,
+    [
+      [-10, 0],
+      [-16, sway - 4],
+      [-14, sway * 0.5],
+      [-16, sway + 4],
+    ].map(at),
+    '#16304f',
+  );
 }
 
 function drawJellies(j, cx, cy) {
@@ -963,7 +1359,13 @@ function seaSprites(cx, cy) {
     const u = j.t / 0.5;
     const x = Math.round(j.x + j.dir * u * 10 - cx);
     const y = Math.round(j.y - Math.sin(u * Math.PI) * 8 - cy);
-    out.push({ y: j.y, draw: () => { rect(ctx, x - 1, y, 3, 1, '#dbe7f2'); px(ctx, x - j.dir * 2, y, '#9fb3c8'); } });
+    out.push({
+      y: j.y,
+      draw: () => {
+        rect(ctx, x - 1, y, 3, 1, '#dbe7f2');
+        px(ctx, x - j.dir * 2, y, '#9fb3c8');
+      },
+    });
   }
   for (const t of seaLife.turtles) {
     if (turtleUp(t) && onScreen(t.x, t.y, cx, cy)) out.push({ y: t.y, draw: () => drawTurtle(t, cx, cy) });
@@ -1006,12 +1408,30 @@ function drawSharkFin(s, cx, cy) {
     }
   }
   ctx.globalAlpha = 1;
-  poly(ctx, [[x + 4 * f, y], [x - f, y - h], [x - 2 * f, y - h + 1], [x - 2 * f, y - 3 * SHARK_K], [x - 4 * f, y]], '#4a5462');
+  poly(
+    ctx,
+    [
+      [x + 4 * f, y],
+      [x - f, y - h],
+      [x - 2 * f, y - h + 1],
+      [x - 2 * f, y - 3 * SHARK_K],
+      [x - 4 * f, y],
+    ],
+    '#4a5462',
+  );
   line(ctx, Math.round(x + 3 * f), y - 1, Math.round(x - f), y - h + 1, '#8a97a8');
   if (Math.sin(time * 2.2 + s.phase) < 0.4) return;
   const tx = Math.round(s.x - Math.cos(s.heading) * 14 * SHARK_K - cx);
   const ty = Math.round(s.y - Math.sin(s.heading) * 10 * SHARK_K - cy);
-  poly(ctx, [[tx + f, ty], [tx - f, ty - 4 * SHARK_K], [tx - f, ty]], '#4a5462');
+  poly(
+    ctx,
+    [
+      [tx + f, ty],
+      [tx - f, ty - 4 * SHARK_K],
+      [tx - f, ty],
+    ],
+    '#4a5462',
+  );
   ctx.globalAlpha = 0.6;
   rect(ctx, Math.round(tx - 2 * SHARK_K), ty, Math.round(4 * SHARK_K), 1, PAL.foam);
   ctx.globalAlpha = 1;

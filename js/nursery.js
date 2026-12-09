@@ -43,8 +43,12 @@ function showNursery() {
 
 const nurseryTreesLeft = () => nurseryTrees.filter((o) => o.key === o.tree).length;
 const hatchedBred = () => roost.built && dragons.some((d) => roost.bred.some((b) => b.id === d.species));
-const nurseryCentre = () => ({ x: nurseryObj.x, y: nurseryObj.y + ((NURSERY_PEN.top + NURSERY_PEN.bottom) / 2) * TILE });
-const nearNursery = (x, y, r = NURSERY_NEAR) => nursery.built && Math.hypot(x - nurseryCentre().x, y - nurseryCentre().y) < r;
+const nurseryCentre = () => ({
+  x: nurseryObj.x,
+  y: nurseryObj.y + ((NURSERY_PEN.top + NURSERY_PEN.bottom) / 2) * TILE,
+});
+const nearNursery = (x, y, r = NURSERY_NEAR) =>
+  nursery.built && Math.hypot(x - nurseryCentre().x, y - nurseryCentre().y) < r;
 
 // A free spot somewhere inside the fence for baby `b` to stand on.
 function nurserySpot(b) {
@@ -67,8 +71,10 @@ function nurserySite() {
 function nurseryPrompt() {
   const left = nurseryTreesLeft();
   const wood = bag.wood || 0;
-  const text = left ? `Fell the trees between the stakes: ${left} still standing`
-    : wood < NURSERY_WOOD ? `Cleared! Bring ${NURSERY_WOOD} wood to build the nursery (you have ${wood})`
+  const text = left
+    ? `Fell the trees between the stakes: ${left} still standing`
+    : wood < NURSERY_WOOD
+      ? `Cleared! Bring ${NURSERY_WOOD} wood to build the nursery (you have ${wood})`
       : 'SPACE  Build the dragon nursery';
   const tool = toolHint();
   return tool ? `${text}   ·   ${tool}` : text;
@@ -139,9 +145,10 @@ function tellSaddles(n = npcs.find((k) => k.look.id === 'hermit')) {
   if (!sameSpace(n) || Math.hypot(n.x - player.x, n.y - player.y) > 140 || npcs.some((k) => k.talkT > 0)) return false;
   nursery.saddlesTold = true;
   const left = hermitStore.saddle || 0;
-  const more = left ? `I've got more saddles in the chest in my hut, ${left === 1 ? 'one left' : `${left} of them`}. Help yourself, for any other dragon of yours.`
-    : 'You\'ve found the saddles in my chest already, I see.';
-  npcSay(n, `${nursery.first ? `${nursery.first}'s` : 'Your hatchling\'s'} full grown, and I've saddled it! ${more}`);
+  const more = left
+    ? `I've got more saddles in the chest in my hut, ${left === 1 ? 'one left' : `${left} of them`}. Help yourself, for any other dragon of yours.`
+    : "You've found the saddles in my chest already, I see.";
+  npcSay(n, `${nursery.first ? `${nursery.first}'s` : "Your hatchling's"} full grown, and I've saddled it! ${more}`);
   return true;
 }
 
@@ -168,7 +175,10 @@ function nurseryTalk(n) {
     nursery.asked = true;
     showNursery();
     n.nurseryTold = 0;
-    npcSay(n, `A kind nobody's ever seen, born of your own roost! Hatchlings want minding while you're off adventuring. I've put stakes in west of my hut. Clear the trees between them, bring ${NURSERY_WOOD} wood and build a nursery. Leave the little ones there and they'll grow by themselves.`);
+    npcSay(
+      n,
+      `A kind nobody's ever seen, born of your own roost! Hatchlings want minding while you're off adventuring. I've put stakes in west of my hut. Clear the trees between them, bring ${NURSERY_WOOD} wood and build a nursery. Leave the little ones there and they'll grow by themselves.`,
+    );
     return true;
   }
   if ((n.nurseryTold = (n.nurseryTold || 0) + 1) % 2 === 0) return false;
@@ -181,14 +191,17 @@ function nurseryLine() {
   if (!nursery.built) {
     const left = nurseryTreesLeft();
     if (left) return `The trees between my stakes, west of the hut. ${left === 1 ? 'Just one' : left} still standing.`;
-    return (bag.wood || 0) < NURSERY_WOOD ? `The ground's clear. Now ${NURSERY_WOOD} wood, and you can build the nursery.` : 'You\'ve the wood. Stand between the stakes and build it!';
+    return (bag.wood || 0) < NURSERY_WOOD
+      ? `The ground's clear. Now ${NURSERY_WOOD} wood, and you can build the nursery.`
+      : "You've the wood. Stand between the stakes and build it!";
   }
   const kid = dragons.find((d) => d.nursery);
   if (kid) {
     const days = Math.max(1, Math.ceil(NURSERY_DAYS - (kid.grow || 0)));
     return `${kid.name} is coming along nicely. ${days === 1 ? 'Another day' : `${days} more days`} and it'll be a size bigger.`;
   }
-  if (dragons.some((d) => d.stage < GROWN)) return `Leave a hatchling in the nursery and it grows a size every ${NURSERY_DAYS} days, no fishing needed. I'll have a saddle on it when it's grown.`;
+  if (dragons.some((d) => d.stage < GROWN))
+    return `Leave a hatchling in the nursery and it grows a size every ${NURSERY_DAYS} days, no fishing needed. I'll have a saddle on it when it's grown.`;
   return null;
 }
 
@@ -196,14 +209,25 @@ function nurseryLine() {
 
 function saveNursery() {
   return {
-    asked: nursery.asked, built: nursery.built, raised: nursery.raised, first: nursery.first, saddlesTold: nursery.saddlesTold,
+    asked: nursery.asked,
+    built: nursery.built,
+    raised: nursery.raised,
+    first: nursery.first,
+    saddlesTold: nursery.saddlesTold,
     felled: nurseryTrees.map((o, i) => (o.key !== o.tree ? i : -1)).filter((i) => i >= 0),
   };
 }
 
 function restoreNursery(s) {
   if (!s) return;
-  Object.assign(nursery, { asked: s.asked, built: s.built, raised: s.raised || 0, lastDay: null, first: s.first || null, saddlesTold: !!s.saddlesTold });
+  Object.assign(nursery, {
+    asked: s.asked,
+    built: s.built,
+    raised: s.raised || 0,
+    lastDay: null,
+    first: s.first || null,
+    saddlesTold: !!s.saddlesTold,
+  });
   for (const i of s.felled || []) {
     const o = nurseryTrees[i];
     if (!o) continue;

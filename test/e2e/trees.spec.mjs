@@ -5,7 +5,9 @@ test('chopping a pine with the axe fells it and drops wood', async ({ game, page
   await game.at('leftHome');
   await game.run(() => {
     dev.give('axe');
-    const tree = hittables.find((o) => o.key === 'pine' && o.y < MAP_H * TILE && Math.hypot(o.x - PLAZA.x * TILE, o.y - PLAZA.y * TILE) < 900);
+    const tree = hittables.find(
+      (o) => o.key === 'pine' && o.y < MAP_H * TILE && Math.hypot(o.x - PLAZA.x * TILE, o.y - PLAZA.y * TILE) < 900,
+    );
     window.testTree = tree;
     Object.assign(player, standSpotNear(player, tree.x, tree.y + 6));
     updateCamera(0, true);
@@ -17,5 +19,7 @@ test('chopping a pine with the axe fells it and drops wood', async ({ game, page
     await page.waitForTimeout(600);
   }
   expect(await game.run(() => testTree.key)).not.toBe('pine');
-  await expect.poll(() => game.run(() => drops.filter((d) => d.item === 'wood').length), { timeout: 5000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => game.run(() => drops.filter((d) => d.item === 'wood').length), { timeout: 5000 })
+    .toBeGreaterThan(0);
 });

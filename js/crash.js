@@ -23,7 +23,10 @@ function crashGame(error, how = 'caught') {
     console.error(error);
     window.Sentry?.captureException?.(error);
   }
-  window.trackEvent?.('exception', { description: String(error?.message || error || 'load failed').slice(0, 100), fatal: true });
+  window.trackEvent?.('exception', {
+    description: String(error?.message || error || 'load failed').slice(0, 100),
+    fatal: true,
+  });
   // the game's sounds would otherwise go on looping over the stopped screen
   if (typeof Sfx !== 'undefined') Sfx.halt();
   const screen = document.getElementById('crash');
@@ -46,12 +49,17 @@ document.addEventListener('focusin', (e) => {
 });
 
 // Capturing, so it also hears a <script> that fails to load, which doesn't bubble.
-window.addEventListener('error', (e) => {
-  const el = e.target;
-  if (el instanceof HTMLScriptElement) {
-    // only the game's own scripts; analytics or Sentry being blocked doesn't matter
-    if (/\/js\/[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module') crashGame(new Error('Failed to load ' + el.src), 'load');
-    return;
-  }
-  if (!gameRunning) crashGame(e.error || e.message, 'uncaught');
-}, true);
+window.addEventListener(
+  'error',
+  (e) => {
+    const el = e.target;
+    if (el instanceof HTMLScriptElement) {
+      // only the game's own scripts; analytics or Sentry being blocked doesn't matter
+      if (/\/js\/[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
+        crashGame(new Error('Failed to load ' + el.src), 'load');
+      return;
+    }
+    if (!gameRunning) crashGame(e.error || e.message, 'uncaught');
+  },
+  true,
+);

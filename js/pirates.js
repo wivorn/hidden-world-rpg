@@ -9,7 +9,7 @@
 const PIRATE_N = 4;
 const PIRATE_MAX = 6;
 const PIRATE_RETURN = 3;
-const HARBOUR_MID = [(HARBOUR_BOX[0] + HARBOUR_BOX[2]) / 2 * TILE, (HARBOUR_BOX[1] + HARBOUR_BOX[3]) / 2 * TILE];
+const HARBOUR_MID = [((HARBOUR_BOX[0] + HARBOUR_BOX[2]) / 2) * TILE, ((HARBOUR_BOX[1] + HARBOUR_BOX[3]) / 2) * TILE];
 // far enough out to be open sea, near enough that a diver in a helmet can reach a wreck
 const PIRATE_DEPTH = [10, 22];
 const PIRATE_APART = 1400;
@@ -60,9 +60,33 @@ const SWIM_BACK = 32;
 const PIRATE_LOOT = ['gold', 'ruby', 'emerald', 'goblet', 'pearl'];
 
 const PIRATE_LOOKS = [
-  { id: 'pirate1', hair: '#2a1a10', hairStyle: 'short', beard: '#2a1a10', tunic: '#a8322a', pants: '#2a2630', kerchief: '#1e1c22' },
-  { id: 'pirate2', hair: '#6a4020', hairStyle: 'long', tunic: '#2e2c34', pants: '#5a3a22', kerchief: '#c8402e', collar: '#d8d2c4' },
-  { id: 'pirate3', hair: '#a8a094', hairStyle: 'bald', beard: '#a8a094', tunic: '#5a4a6e', pants: '#2a2630', collar: '#c9ae84' },
+  {
+    id: 'pirate1',
+    hair: '#2a1a10',
+    hairStyle: 'short',
+    beard: '#2a1a10',
+    tunic: '#a8322a',
+    pants: '#2a2630',
+    kerchief: '#1e1c22',
+  },
+  {
+    id: 'pirate2',
+    hair: '#6a4020',
+    hairStyle: 'long',
+    tunic: '#2e2c34',
+    pants: '#5a3a22',
+    kerchief: '#c8402e',
+    collar: '#d8d2c4',
+  },
+  {
+    id: 'pirate3',
+    hair: '#a8a094',
+    hairStyle: 'bald',
+    beard: '#a8a094',
+    tunic: '#5a4a6e',
+    pants: '#2a2630',
+    collar: '#c9ae84',
+  },
   { id: 'pirate4', hair: '#c46a2a', hairStyle: 'braids', tunic: '#3a5a4a', pants: '#2a2630', kerchief: '#e8c860' },
 ];
 
@@ -70,24 +94,57 @@ const PIRATE_LOOKS = [
 const CREW_SPOTS = { 2: [-20, 10], 3: [-30, -8, 14] };
 const CHEST_SPOT = 32;
 const KEEL = {
-  right: [1, 0], left: [1, 0], down: [0, 0.45], up: [0, 0.45], ne: [0.8, -0.45], sw: [0.8, -0.45], nw: [0.8, 0.45], se: [0.8, 0.45],
-  ene: [0.92, -0.22], wsw: [0.92, -0.22], ese: [0.92, 0.22], wnw: [0.92, 0.22], nne: [0.42, -0.42], ssw: [0.42, -0.42], sse: [0.42, 0.42], nnw: [0.42, 0.42],
+  right: [1, 0],
+  left: [1, 0],
+  down: [0, 0.45],
+  up: [0, 0.45],
+  ne: [0.8, -0.45],
+  sw: [0.8, -0.45],
+  nw: [0.8, 0.45],
+  se: [0.8, 0.45],
+  ene: [0.92, -0.22],
+  wsw: [0.92, -0.22],
+  ese: [0.92, 0.22],
+  wnw: [0.92, 0.22],
+  nne: [0.42, -0.42],
+  ssw: [0.42, -0.42],
+  sse: [0.42, 0.42],
+  nnw: [0.42, 0.42],
 };
 
 // What a crew shouts as their ship burns or floods on deck, and once they've swum clear of her.
 const PIRATE_SAYS = {
   fire: [
-    'Arrr! She\'s alight!', 'Shiver me timbers, she\'s burnin\'!', 'Fetch the buckets, ye bilge rats!', 'Save the rum! SAVE THE RUM!',
-    'Blow me down, a fire-breathin\' beastie!', 'Avast! Douse it, ye scallywags!', 'Me beard\'s smokin\'!', 'Hot! Hot! Hot as a cannon\'s belly!',
-    'Who left the lantern by the powder kegs?!', 'Me parrot! Somebody grab me parrot!',
+    "Arrr! She's alight!",
+    "Shiver me timbers, she's burnin'!",
+    'Fetch the buckets, ye bilge rats!',
+    'Save the rum! SAVE THE RUM!',
+    "Blow me down, a fire-breathin' beastie!",
+    'Avast! Douse it, ye scallywags!',
+    "Me beard's smokin'!",
+    "Hot! Hot! Hot as a cannon's belly!",
+    'Who left the lantern by the powder kegs?!',
+    'Me parrot! Somebody grab me parrot!',
   ],
   flood: [
-    'We be takin\' on water!', 'Bail, ye dogs, BAIL!', 'Plug the holes with yer hats!', 'Me boots be full o\' sea!',
-    'Who brought a sponge?!', 'She\'s springin\' leaks, cap\'n!', 'Arrr, me rum\'s gone all salty!', 'Fetch a bigger bucket!',
+    "We be takin' on water!",
+    'Bail, ye dogs, BAIL!',
+    'Plug the holes with yer hats!',
+    "Me boots be full o' sea!",
+    'Who brought a sponge?!',
+    "She's springin' leaks, cap'n!",
+    "Arrr, me rum's gone all salty!",
+    'Fetch a bigger bucket!',
   ],
   swim: [
-    'Me ship! Me beautiful ship!', 'Curse ye, landlubber!', 'Glub... arrr... glub!', 'Ye\'ll walk the plank fer this!',
-    'Which way be land, mateys?', 'I be needin\' a new hat...', 'Down to Davy Jones\' locker she goes...', 'Thar be sharks in these waters, aye?',
+    'Me ship! Me beautiful ship!',
+    'Curse ye, landlubber!',
+    'Glub... arrr... glub!',
+    "Ye'll walk the plank fer this!",
+    'Which way be land, mateys?',
+    "I be needin' a new hat...",
+    "Down to Davy Jones' locker she goes...",
+    'Thar be sharks in these waters, aye?',
   ],
 };
 const PIRATE_VOICE = 165;
@@ -115,11 +172,21 @@ let plunder = null;
 let clutched = null;
 // pirates (on deck or in the water) with a bubble up, and where each kind of line got to
 const pirateTalk = [];
-const sayNext = Object.fromEntries(Object.entries(PIRATE_SAYS).map(([k, v]) => [k, Math.floor(Math.random() * v.length)]));
+const sayNext = Object.fromEntries(
+  Object.entries(PIRATE_SAYS).map(([k, v]) => [k, Math.floor(Math.random() * v.length)]),
+);
 let pirateSayT = 0;
 
 function newCrew(p) {
-  return Array.from({ length: p.size }, (_, k) => ({ look: PIRATE_LOOKS[(p.i + k) % PIRATE_LOOKS.length], dir: 'down', down: false, fallT: 0, cd: 1 + k * 0.9, emote: null, emoteT: 0 }));
+  return Array.from({ length: p.size }, (_, k) => ({
+    look: PIRATE_LOOKS[(p.i + k) % PIRATE_LOOKS.length],
+    dir: 'down',
+    down: false,
+    fallT: 0,
+    cd: 1 + k * 0.9,
+    emote: null,
+    emoteT: 0,
+  }));
 }
 
 const pirateLoot = (wreck) => ({
@@ -129,8 +196,25 @@ const pirateLoot = (wreck) => ({
 
 function launchPirate(p) {
   Object.assign(p, {
-    x: p.home.x, y: p.home.y, vx: 0, vy: 0, facing: 'left', dir: 'left', state: 'sail', heading: Math.random() * Math.PI * 2, turnT: 0,
-    sinkT: 0, iceT: 0, flood: 0, hits: 0, floodRate: 0, spotted: false, lift: 0, rider: null, fire: null, cut: null,
+    x: p.home.x,
+    y: p.home.y,
+    vx: 0,
+    vy: 0,
+    facing: 'left',
+    dir: 'left',
+    state: 'sail',
+    heading: Math.random() * Math.PI * 2,
+    turnT: 0,
+    sinkT: 0,
+    iceT: 0,
+    flood: 0,
+    hits: 0,
+    floodRate: 0,
+    spotted: false,
+    lift: 0,
+    rider: null,
+    fire: null,
+    cut: null,
     chest: { opened: false, loot: pirateLoot(false) },
   });
   p.crew = newCrew(p);
@@ -154,7 +238,8 @@ function pirateWaters(rng, apart) {
   const x = (2 + rng() * (MAP_W - 4)) * TILE;
   const y = (6 + rng() * (MAP_H - 8)) * TILE;
   const d = seaDepth(x, y);
-  if (d < PIRATE_DEPTH[0] || d > PIRATE_DEPTH[1] || Math.hypot(x - HARBOUR_MID[0], y - HARBOUR_MID[1]) < 1500) return null;
+  if (d < PIRATE_DEPTH[0] || d > PIRATE_DEPTH[1] || Math.hypot(x - HARBOUR_MID[0], y - HARBOUR_MID[1]) < 1500)
+    return null;
   if (pirates.some((p) => Math.hypot(p.home.x - x, p.home.y - y) < apart) || shipBlocked('left', x, y)) return null;
   return { x, y };
 }
@@ -187,7 +272,8 @@ function answerCalls() {
   }
 }
 
-const afloat = (p) => p.state === 'sail' || p.state === 'beaten' || p.state === 'looted' || p.state === 'burning' || p.state === 'flooding';
+const afloat = (p) =>
+  p.state === 'sail' || p.state === 'beaten' || p.state === 'looted' || p.state === 'burning' || p.state === 'flooding';
 // Off the deck: `gone` over the side for good, `taken` by a dragon and swimming back.
 const onDeck = (c) => !c.gone && !c.taken;
 const standing = (p) => p.crew.filter((c) => onDeck(c) && !c.down);
@@ -197,7 +283,8 @@ function onHull(p, x, y, m = 0) {
 }
 
 // The hulls of the other pirate ships, for shipBlocked.
-const pirateHulls = (self) => pirates.filter((p) => p !== self && afloat(p)).flatMap((p) => shipBoxes(p.facing, p.x, p.y));
+const pirateHulls = (self) =>
+  pirates.filter((p) => p !== self && afloat(p)).flatMap((p) => shipBoxes(p.facing, p.x, p.y));
 
 function hullGap(a, b) {
   let best = Infinity;
@@ -232,7 +319,8 @@ function pirateTarget() {
     const d = deckPos();
     return { x: d.x, y: shipObj.y, h: d.lift + 8, vx: sail.vx, vy: sail.vy, ship: true };
   }
-  if (flight && flight.mode === 'fly' && !aloft()) return { x: flight.x, y: flight.y, h: flight.alt + 14, vx: flight.vx, vy: flight.vy };
+  if (flight && flight.mode === 'fly' && !aloft())
+    return { x: flight.x, y: flight.y, h: flight.alt + 14, vx: flight.vx, vy: flight.vy };
   return null;
 }
 
@@ -257,12 +345,18 @@ function updatePirates(dt) {
       continue;
     }
     const spent = p.state !== 'sail' || p.chest.opened;
-    if (spent && plunder !== p && dayCount >= p.day + PIRATE_RETURN && Math.hypot(p.home.x - player.x, p.home.y - player.y) > 900) relaunch(p);
+    if (
+      spent &&
+      plunder !== p &&
+      dayCount >= p.day + PIRATE_RETURN &&
+      Math.hypot(p.home.x - player.x, p.home.y - player.y) > 900
+    )
+      relaunch(p);
     if (p.state === 'sunk') continue;
     if (p.flood > 0 && (p.flood -= dt * FLOOD_BAIL) <= 0) p.flood = p.hits = 0;
     const iced = p.iceT > 0;
     if (iced && (p.iceT -= dt) <= 0) thawPirate(p);
-    else if (!iced && !hop) rouse(p, 'They\'re back on their feet!', 'They\'re back on their feet! Back to my own ship!');
+    else if (!iced && !hop) rouse(p, "They're back on their feet!", "They're back on their feet! Back to my own ship!");
     for (const c of p.crew) {
       if (c.down) {
         c.fallT = Math.min(1, c.fallT + dt * 3);
@@ -376,7 +470,11 @@ function spotPlayer(p) {
   p.spotted = true;
   Sfx.horn(0.6 * earshot(p.x, p.y));
   for (const c of standing(p)) Object.assign(c, { emote: 'exclaim', emoteT: 1.8 });
-  pirateMuse(stats.pirateSeen++ ? 'Black sails! Pirates, and they\'ve seen me.' : 'Black sails... pirates! And they\'re reaching for their bows!');
+  pirateMuse(
+    stats.pirateSeen++
+      ? "Black sails! Pirates, and they've seen me."
+      : "Black sails... pirates! And they're reaching for their bows!",
+  );
 }
 
 function pirateMuse(text) {
@@ -397,7 +495,20 @@ function crewShoot(p, dt, tgt) {
     const a = Math.random() * Math.PI * 2;
     const tx = tgt.x + tgt.vx * life * 0.8 + Math.cos(a) * miss;
     const ty = tgt.y + tgt.vy * life * 0.8 + Math.sin(a) * miss * 0.7;
-    pirateArrows.push({ x0: s.x, y0: s.y, h0: s.h, x: s.x, y: s.y, h: s.h, tx, ty, th: tgt.h, t: 0, life, lob: 8 + d * 0.08 });
+    pirateArrows.push({
+      x0: s.x,
+      y0: s.y,
+      h0: s.h,
+      x: s.x,
+      y: s.y,
+      h: s.h,
+      tx,
+      ty,
+      th: tgt.h,
+      t: 0,
+      life,
+      lob: 8 + d * 0.08,
+    });
     Sfx.swish(0.4 * earshot(s.x, s.y));
   });
 }
@@ -415,9 +526,24 @@ function updatePirateArrows(dt) {
     const tgt = pirateTarget();
     if (tgt && Math.abs(tgt.h - a.th) < 24 && Math.hypot(tgt.x - a.x, tgt.y - a.y) < PIRATE_HIT) {
       arrowStruck(tgt, a);
-    } else if (tgt?.ship && shipBoxes(shipObj.facing, shipObj.x, shipObj.y).some(([x0, y0, x1, y1]) => a.x > x0 && a.x < x1 && a.y > y0 && a.y < y1)) {
+    } else if (
+      tgt?.ship &&
+      shipBoxes(shipObj.facing, shipObj.x, shipObj.y).some(
+        ([x0, y0, x1, y1]) => a.x > x0 && a.x < x1 && a.y > y0 && a.y < y1,
+      )
+    ) {
       Sfx.thunk(0.5 * earshot(a.x, a.y));
-      for (let j = 0; j < 4; j++) particles.push({ type: 'chip', x: a.x, y: a.y - a.h, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 20, c: PAL.woodLight, life: 0, max: 0.35 });
+      for (let j = 0; j < 4; j++)
+        particles.push({
+          type: 'chip',
+          x: a.x,
+          y: a.y - a.h,
+          vx: (Math.random() - 0.5) * 40,
+          vy: -20 - Math.random() * 20,
+          c: PAL.woodLight,
+          life: 0,
+          max: 0.35,
+        });
     } else if (wetAt(a.x, a.y)) {
       seaSplash(a.x, a.y, 0.25);
     }
@@ -429,7 +555,7 @@ function arrowStruck(tgt, a) {
   Sfx.thunk();
   burst(tgt.x, tgt.y - tgt.h, ['#fff8e7', '#e2423a'], 6, 40);
   const pack = held();
-  if (!pack.length) return pirateMuse('Ow! Lucky there\'s nothing in my pack to lose.');
+  if (!pack.length) return pirateMuse("Ow! Lucky there's nothing in my pack to lose.");
   const id = pack[Math.floor(Math.random() * pack.length)];
   bag[id]--;
   renderInventory();
@@ -511,7 +637,7 @@ function knockPirate(p) {
   const k = earshot(p.x, p.y);
   Sfx.thunk(k);
   Sfx.grunt(0.8 * k);
-  beatenNow(p, 'That\'s the last of them! Quick, alongside and board her before they come round.');
+  beatenNow(p, "That's the last of them! Quick, alongside and board her before they come round.");
 }
 
 // A sonic blast bowls the whole crew over at once.
@@ -535,9 +661,17 @@ function lullPirates(p) {
 
 // Back on his feet and spoiling for a fight.
 function wakePirate(p, c) {
-  Object.assign(c, { down: false, asleep: false, fallT: 0, downT: 0, emote: 'angry', emoteT: 2, cd: 1.5 + Math.random() });
+  Object.assign(c, {
+    down: false,
+    asleep: false,
+    fallT: 0,
+    downT: 0,
+    emote: 'angry',
+    emoteT: 2,
+    cd: 1.5 + Math.random(),
+  });
   Sfx.grunt(0.7 * earshot(p.x, p.y));
-  rouse(p, 'They\'re getting back up!', 'They\'re waking up! Back to my own ship!');
+  rouse(p, "They're getting back up!", "They're waking up! Back to my own ship!");
 }
 
 // One pirate up and free is enough to take the ship back, and anyone aboard her has to jump for it.
@@ -561,7 +695,7 @@ function freezePirate(p) {
     for (const c of p.crew) hush(c);
     if (p.state === 'sail' && earshot(p.x, p.y) > 0.3) {
       pirateSayT = 0;
-      pirateMuse('Frozen solid, ship and all! Now\'s my chance to board her.');
+      pirateMuse("Frozen solid, ship and all! Now's my chance to board her.");
     }
   }
   Object.assign(p, { iceT: PIRATE_ICE, vx: 0, vy: 0 });
@@ -572,11 +706,20 @@ function thawPirate(p) {
   p.iceT = 0;
   const [x0, y0, x1, y1] = shipBox(p.facing, p.x, p.y);
   for (let i = 0; i < 24; i++) {
-    particles.push({ type: 'chip', x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) - 6, vx: (Math.random() - 0.5) * 70, vy: -30 - Math.random() * 40, c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3], life: 0, max: 0.5 });
+    particles.push({
+      type: 'chip',
+      x: x0 + Math.random() * (x1 - x0),
+      y: y0 + Math.random() * (y1 - y0) - 6,
+      vx: (Math.random() - 0.5) * 70,
+      vy: -30 - Math.random() * 40,
+      c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3],
+      life: 0,
+      max: 0.5,
+    });
   }
   Sfx.smash(0.6 * earshot(p.x, p.y));
   for (const c of standing(p)) Object.assign(c, { emote: 'angry', emoteT: 2, cd: 1 + Math.random() });
-  rouse(p, 'The ice is cracking... they\'re breaking free!', 'The ice is breaking! Back to my own ship!');
+  rouse(p, "The ice is cracking... they're breaking free!", 'The ice is breaking! Back to my own ship!');
 }
 
 // ---------- water ----------
@@ -601,7 +744,7 @@ function startFlood(p, time) {
   const k = earshot(p.x, p.y);
   Sfx.splash(k);
   pirateSayT = 0;
-  if (k > 0.2) pirateMuse('She\'s filling up with water! Look at them bail... it won\'t be enough.');
+  if (k > 0.2) pirateMuse("She's filling up with water! Look at them bail... it won't be enough.");
 }
 
 function floodStep(p, dt) {
@@ -614,7 +757,15 @@ function floodStep(p, dt) {
     const s = crewSpot(p, k);
     const side = Math.random() < 0.5 ? -1 : 1;
     for (let i = 0; i < 5; i++) {
-      particles.push({ type: 'drop', x: s.x, y: s.y - s.h - 10 - (p.lift || 0), vx: side * (20 + Math.random() * 25), vy: -40 - Math.random() * 30, life: 0, max: 0.5 });
+      particles.push({
+        type: 'drop',
+        x: s.x,
+        y: s.y - s.h - 10 - (p.lift || 0),
+        vx: side * (20 + Math.random() * 25),
+        vy: -40 - Math.random() * 30,
+        life: 0,
+        max: 0.5,
+      });
     }
   });
   if (Math.random() < dt * 3) seaSplash(p.x + (Math.random() - 0.5) * 60, p.y, 0.3);
@@ -666,7 +817,12 @@ function deckFirePoints(img) {
   for (let row = 0, y = 3; y < img.height; row++, y += 6) {
     for (let x = 3 + (row % 2) * 3; x < img.width; x += 7) {
       if (data[(y * img.width + x) * 4 + 3] < 128) continue;
-      pts.push({ x: x + ((x * 31 + y * 17) % 5) - 2, y: y + ((x * 7 + y * 13) % 3) - 1, seed: (x * 7.3 + y * 3.1) % 6.28, size: 0.45 + ((x * 13 + y * 7) % 10) / 18 });
+      pts.push({
+        x: x + ((x * 31 + y * 17) % 5) - 2,
+        y: y + ((x * 7 + y * 13) % 3) - 1,
+        seed: (x * 7.3 + y * 3.1) % 6.28,
+        size: 0.45 + ((x * 13 + y * 7) % 10) / 18,
+      });
     }
   }
   deckFireCache.set(img, pts);
@@ -685,7 +841,7 @@ function setAlight(p) {
   const k = earshot(p.x, p.y);
   Sfx.stoke(k);
   pirateSayT = 0;
-  if (k > 0.2) pirateMuse('She\'s caught! Look at it spread... they\'ll be over the side in a moment.');
+  if (k > 0.2) pirateMuse("She's caught! Look at it spread... they'll be over the side in a moment.");
 }
 
 function ignitePirate(p, wx, wy, delay) {
@@ -725,11 +881,27 @@ function burnStep(p, dt) {
     const q = () => lit[Math.floor(Math.random() * lit.length)];
     if (Math.random() < dt * (8 + lit.length * 0.3)) {
       const e = q();
-      particles.push({ type: 'ember', x: x0 + e.x, y: y0 + e.y - 3, vx: (Math.random() - 0.5) * 16, vy: -20 - Math.random() * 25, life: 0, max: 0.7 + Math.random() * 0.6 });
+      particles.push({
+        type: 'ember',
+        x: x0 + e.x,
+        y: y0 + e.y - 3,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -20 - Math.random() * 25,
+        life: 0,
+        max: 0.7 + Math.random() * 0.6,
+      });
     }
     if (Math.random() < dt * (2 + lit.length * 0.05)) {
       const s = q();
-      particles.push({ type: 'smoke', x: x0 + s.x, y: y0 + s.y - 6, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 8, life: 0, max: 2 + Math.random() });
+      particles.push({
+        type: 'smoke',
+        x: x0 + s.x,
+        y: y0 + s.y - 6,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -12 - Math.random() * 8,
+        life: 0,
+        max: 2 + Math.random(),
+      });
     }
     if (Math.random() < dt * 1.2) Sfx.stoke(0.35 * earshot(p.x, p.y));
   }
@@ -746,7 +918,15 @@ function burnStep(p, dt) {
 
 function wreckOf(p) {
   let w = pirateWrecks.find((q) => q.ship === p.i && !q.settled);
-  if (!w) pirateWrecks.push((w = { x: p.x, y: p.y, ship: p.i, chest: { x: p.x + 8, y: p.y + 4, opened: p.chest.opened, pirate: true, loot: pirateLoot(true) } }));
+  if (!w)
+    pirateWrecks.push(
+      (w = {
+        x: p.x,
+        y: p.y,
+        ship: p.i,
+        chest: { x: p.x + 8, y: p.y + 4, opened: p.chest.opened, pirate: true, loot: pirateLoot(true) },
+      }),
+    );
   return w;
 }
 
@@ -759,8 +939,23 @@ function abandon(p, c, i, delay) {
   c.gone = true;
   hush(c);
   castaways.push({
-    look: c.look, ship: p, mode: 'jump', emote: 'exclaim', emoteT: 1.8, dir: Math.cos(a) > 0 ? 'right' : 'left', frame: 0,
-    fx: s.x, fy: s.y, h0: s.h, x: s.x, y: s.y, h: s.h, tx, ty, t: -delay, a,
+    look: c.look,
+    ship: p,
+    mode: 'jump',
+    emote: 'exclaim',
+    emoteT: 1.8,
+    dir: Math.cos(a) > 0 ? 'right' : 'left',
+    frame: 0,
+    fx: s.x,
+    fy: s.y,
+    h0: s.h,
+    x: s.x,
+    y: s.y,
+    h: s.h,
+    tx,
+    ty,
+    t: -delay,
+    a,
   });
   Sfx.grunt(0.6 * earshot(p.x, p.y));
 }
@@ -777,7 +972,17 @@ function cutPirate(p, x, y) {
     const [sx, sy] = [p.x + p.cut.x, p.y - h];
     particles.push({ type: 'flash', layer: 'sky', x: sx, y: sy, vx: 0, vy: 0, c: PLASMA[1], life: 0, max: 0.25 });
     for (let i = 0; i < 2; i++) {
-      particles.push({ type: 'plasma', layer: 'sky', x: sx, y: sy, vx: (Math.random() - 0.5) * 60, vy: -10 - Math.random() * 30, pal: PLASMA, life: 0, max: 0.4 + Math.random() * 0.3 });
+      particles.push({
+        type: 'plasma',
+        layer: 'sky',
+        x: sx,
+        y: sy,
+        vx: (Math.random() - 0.5) * 60,
+        vy: -10 - Math.random() * 30,
+        pal: PLASMA,
+        life: 0,
+        max: 0.4 + Math.random() * 0.3,
+      });
     }
   }
   seaSplash(p.x + p.cut.x, p.y, 1);
@@ -802,21 +1007,39 @@ function sinkPirate(p) {
 }
 
 const SUNK_SAYS = {
-  burning: 'Burnt to the waterline, and down she goes. There\'ll be treasure on the seabed now.',
-  flooding: 'Full to the brim, and under she goes! There\'ll be treasure on the seabed now.',
-  cut: 'Sliced clean in two! Both halves going down... there\'ll be treasure on the seabed now.',
-  sail: 'She\'s going down! Look at them swim for it. There\'ll be treasure on the seabed now.',
+  burning: "Burnt to the waterline, and down she goes. There'll be treasure on the seabed now.",
+  flooding: "Full to the brim, and under she goes! There'll be treasure on the seabed now.",
+  cut: "Sliced clean in two! Both halves going down... there'll be treasure on the seabed now.",
+  sail: "She's going down! Look at them swim for it. There'll be treasure on the seabed now.",
 };
 
 function sinkStep(p, dt) {
   p.sinkT += dt;
   if (p.fire) {
     p.fire.t += dt;
-    if (Math.random() < dt * 10) particles.push({ type: 'smoke', x: p.x + (Math.random() - 0.5) * 60, y: p.y - 4, vx: 0, vy: -16, life: 0, max: 1.6 });
+    if (Math.random() < dt * 10)
+      particles.push({
+        type: 'smoke',
+        x: p.x + (Math.random() - 0.5) * 60,
+        y: p.y - 4,
+        vx: 0,
+        vy: -16,
+        life: 0,
+        max: 1.6,
+      });
   }
   if (Math.random() < dt * 14) {
     const [x0, y0, x1, y1] = shipBox(p.facing, p.x, p.y);
-    particles.push({ type: 'wake', layer: 'water', x: x0 + Math.random() * (x1 - x0), y: y1 - Math.random() * (y1 - y0), vx: 0, vy: 0, life: 0, max: 1 });
+    particles.push({
+      type: 'wake',
+      layer: 'water',
+      x: x0 + Math.random() * (x1 - x0),
+      y: y1 - Math.random() * (y1 - y0),
+      vx: 0,
+      vy: 0,
+      life: 0,
+      max: 1,
+    });
   }
   if (Math.random() < dt * 4) seaSplash(p.x + (Math.random() - 0.5) * 60, p.y, 0.3);
   if (p.sinkT < PIRATE_SINK_TIME) return;
@@ -871,7 +1094,8 @@ function updateCastaways(dt) {
 
 // He holds his tongue till he's swum out from under the flames and the splashing, so his bubble doesn't hide them:
 // far enough off her, the sea foreshortened, or once she's gone under.
-const clearOfWreck = (c) => !c.ship || c.ship.state === 'sunk' || Math.hypot(c.x - c.ship.x, (c.y - c.ship.y) * 1.6) > CLEAR_OF_WRECK;
+const clearOfWreck = (c) =>
+  !c.ship || c.ship.state === 'sunk' || Math.hypot(c.x - c.ship.x, (c.y - c.ship.y) * 1.6) > CLEAR_OF_WRECK;
 
 function splashDown(c, mode) {
   Object.assign(c, { h: 0, mode, t: 0.5 });
@@ -925,14 +1149,16 @@ function snatchable() {
   return best;
 }
 
-const overOpenSea = () => wetAt(flight.x, flight.y) && !pirates.some((p) => afloat(p) && onHull(p, flight.x, flight.y, 6));
+const overOpenSea = () =>
+  wetAt(flight.x, flight.y) && !pirates.some((p) => afloat(p) && onHull(p, flight.x, flight.y, 6));
 const overDryLand = () => !wetAt(flight.x, flight.y) && !blocked(flight.x - 6, flight.y - 4, flight.x + 6, flight.y);
 const dropSpot = () => (clutched.loot ? overDryLand() : overOpenSea());
 
 // SPACE on a dragon: swoop on a pirate or a chest, or let go of what's in its claws.
 function pirateFlightAct() {
   if (clutched) {
-    if (!dropSpot()) muse(clutched.loot ? 'Not in the sea! Somewhere on dry land.' : 'Not here. Out over the open sea!');
+    if (!dropSpot())
+      muse(clutched.loot ? 'Not in the sea! Somewhere on dry land.' : 'Not here. Out over the open sea!');
     else if (clutched.loot) dropChest();
     else dropPirate();
     return true;
@@ -955,7 +1181,9 @@ function pirateFlightPrompt() {
 function wreckBelow() {
   const f = flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched || passenger || carrying()) return null;
-  return pirateWrecks.find((w) => w.settled && !w.chest.opened && Math.hypot(w.x - f.x, w.y - 6 - f.y) < WRECK_REACH) || null;
+  return (
+    pirateWrecks.find((w) => w.settled && !w.chest.opened && Math.hypot(w.x - f.x, w.y - 6 - f.y) < WRECK_REACH) || null
+  );
 }
 
 // At the bottom of the swoop: the dragon's claws close on him, or the chest, if it's still there to take.
@@ -981,7 +1209,7 @@ function grabPirate(f) {
   Sfx.grunt(k);
   Sfx.swish(k);
   for (const c of standing(s.p)) Object.assign(c, { emote: 'exclaim', emoteT: 1.8 });
-  muse('Got one! He\'s kicking like an eel. Now where to drop him...');
+  muse("Got one! He's kicking like an eel. Now where to drop him...");
 }
 
 // Off the dragon with something still in its claws: a pirate scrambles back aboard, a chest is set down beside
@@ -993,7 +1221,8 @@ function letGo() {
     c.taken = false;
     return;
   }
-  if (!wetAt(player.x, player.y)) return landedChests.push({ x: player.x + 12, y: player.y, h: 0, vz: 0, loot, opened: false });
+  if (!wetAt(player.x, player.y))
+    return landedChests.push({ x: player.x + 12, y: player.y, h: 0, vz: 0, loot, opened: false });
   Object.assign(p.chest, { opened: false, taken: false });
   if (p.state === 'looted') p.state = standing(p).length ? 'sail' : 'beaten';
 }
@@ -1001,16 +1230,28 @@ function letGo() {
 function dropPirate() {
   const { p, c } = clutched;
   clutched = null;
-  castaways.push({ look: c.look, mode: 'fall', crew: c, ship: p, dir: 'down', frame: 0, x: flight.x, y: flight.y, h: flight.alt - 10, vz: 0, t: 0 });
+  castaways.push({
+    look: c.look,
+    mode: 'fall',
+    crew: c,
+    ship: p,
+    dir: 'down',
+    frame: 0,
+    x: flight.x,
+    y: flight.y,
+    h: flight.alt - 10,
+    vz: 0,
+    t: 0,
+  });
   Sfx.whoosh();
-  muse('Splash! He\'ll have a long swim back.');
+  muse("Splash! He'll have a long swim back.");
 }
 
 function dropChest() {
   landedChests.push({ x: flight.x, y: flight.y, h: flight.alt - 10, vz: 0, loot: clutched.loot, opened: false });
   clutched = null;
   Sfx.whoosh();
-  muse('Bombs away! I\'ll land and see what\'s inside.');
+  muse("Bombs away! I'll land and see what's inside.");
 }
 
 // ---------- chests dropped on land ----------
@@ -1051,7 +1292,7 @@ function openLandedChest(c) {
   Sfx.coin();
   Sfx.reward();
   toast('PIRATE PLUNDER', `${coinWords(coins)} and a ${items.map(itemName).join(' and a ')}`);
-  muse('Snatched from under their noses! They\'ll wake up to an empty deck.');
+  muse("Snatched from under their noses! They'll wake up to an empty deck.");
 }
 
 function drawLandedChest(c, cx, cy) {
@@ -1120,7 +1361,7 @@ function openPirateChest(p) {
   Sfx.coin();
   Sfx.reward();
   toast('PIRATE PLUNDER', `${coinWords(coins)} and a ${items.map(itemName).join(' and a ')}`);
-  muse('The pirates\' plunder! They won\'t be needing it where they\'re lying.');
+  muse("The pirates' plunder! They won't be needing it where they're lying.");
 }
 
 function plunderAct() {
@@ -1128,7 +1369,7 @@ function plunderAct() {
   else leavePirate();
 }
 
-const plunderPrompt = () => (plunder.chest.opened ? 'SPACE  Hop back to your ship' : 'SPACE  Open the pirates\' chest');
+const plunderPrompt = () => (plunder.chest.opened ? 'SPACE  Hop back to your ship' : "SPACE  Open the pirates' chest");
 
 // ---------- drawing ----------
 
@@ -1143,7 +1384,8 @@ function pirateSprites(cx, cy) {
     if (c.t >= 0 && onScreen(c.x, c.y, cx, cy, 20)) out.push({ y: c.y, draw: () => drawCastaway(c, cx, cy) });
   }
   for (const w of pirateWrecks) {
-    if (w.settled && !w.chest.opened && onScreen(w.x, w.y, cx, cy, 40)) out.push({ y: w.y - 30, draw: () => drawFlotsam(w, cx, cy) });
+    if (w.settled && !w.chest.opened && onScreen(w.x, w.y, cx, cy, 40))
+      out.push({ y: w.y - 30, draw: () => drawFlotsam(w, cx, cy) });
   }
   for (const c of landedChests) {
     if (onScreen(c.x, c.y, cx, cy, 30)) out.push({ y: c.y, draw: () => drawLandedChest(c, cx, cy) });
@@ -1208,7 +1450,17 @@ function drawHull(p, cx, cy, sinking, u) {
     const chest = deckSpot(p, CHEST_SPOT);
     const img = p.chest.opened ? SPR.chestOpen.img : SPR.chest.img;
     const top = img.height - 4;
-    ctx.drawImage(img, 0, 0, img.width, top, Math.round(chest.x - img.width / 2) - cx, Math.round(chest.y - chest.h) - cy + dy - top, img.width, top);
+    ctx.drawImage(
+      img,
+      0,
+      0,
+      img.width,
+      top,
+      Math.round(chest.x - img.width / 2) - cx,
+      Math.round(chest.y - chest.h) - cy + dy - top,
+      img.width,
+      top,
+    );
   }
   p.crew.forEach((c, k) => {
     if (!onDeck(c)) return;
@@ -1229,7 +1481,7 @@ function drawHull(p, cx, cy, sinking, u) {
     const stir = left < 2 ? Math.sin(time * 18) * 0.08 : 0;
     ctx.save();
     ctx.translate(x, y - 2);
-    ctx.rotate((k % 2 ? 1 : -1) * (c.fallT * Math.min(1, left / PIRATE_RISE) * Math.PI / 2 + stir));
+    ctx.rotate((k % 2 ? 1 : -1) * ((c.fallT * Math.min(1, left / PIRATE_RISE) * Math.PI) / 2 + stir));
     ctx.drawImage(man, 0, 0, 16, 15, -8, -15, 16, 15);
     ctx.restore();
     if (iced) drawIceBlock(x + (k % 2 ? 6 : -6), y, 18, 9, p.iceT);
@@ -1261,7 +1513,8 @@ function tintImg(img, key, fill, speck) {
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = fill;
   g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < c.width * c.height / 30; i++) px(g, Math.floor(hash(i, c.width, 640) * c.width), Math.floor(hash(i, c.height, 641) * c.height), speck);
+  for (let i = 0; i < (c.width * c.height) / 30; i++)
+    px(g, Math.floor(hash(i, c.width, 640) * c.width), Math.floor(hash(i, c.height, 641) * c.height), speck);
   byImg.set(img, c);
   return c;
 }
@@ -1359,7 +1612,8 @@ function drawCastaway(c, cx, cy) {
     drawSwimmer(c, cx, cy);
   }
   ctx.globalAlpha = 1;
-  if (c.emoteT > 0) drawEmote({ x: c.x, y: c.y - c.h, emote: c.emote, emoteT: c.emoteT }, cx, cy, c.mode === 'swim' ? 20 : 31);
+  if (c.emoteT > 0)
+    drawEmote({ x: c.x, y: c.y - c.h, emote: c.emote, emoteT: c.emoteT }, cx, cy, c.mode === 'swim' ? 20 : 31);
 }
 
 // Kicking and wriggling, or swinging heavily, held under the dragon's belly.
@@ -1455,12 +1709,26 @@ function savePirates() {
   const doomed = (p) => p.state === 'sinking' || p.state === 'burning' || p.state === 'flooding';
   return {
     ships: pirates.map((p) => ({
-      x: Math.round(p.x), y: Math.round(p.y), home: [Math.round(p.home.x), Math.round(p.home.y)], size: p.size,
-      facing: p.facing, state: doomed(p) ? 'sunk' : p === held ? 'beaten' : p.state, day: p.day,
-      down: doomed(p) ? [] : p.crew.map((c) => c.down), taken: p !== held && !!p.chest.taken,
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      home: [Math.round(p.home.x), Math.round(p.home.y)],
+      size: p.size,
+      facing: p.facing,
+      state: doomed(p) ? 'sunk' : p === held ? 'beaten' : p.state,
+      day: p.day,
+      down: doomed(p) ? [] : p.crew.map((c) => c.down),
+      taken: p !== held && !!p.chest.taken,
     })),
-    wrecks: pirateWrecks.map((w) => ({ x: Math.round(w.x), y: Math.round(w.y), ship: w.ship, opened: w.chest.opened, loot: w.chest.loot })),
-    chests: landedChests.filter((c) => !c.opened).map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), loot: c.loot })),
+    wrecks: pirateWrecks.map((w) => ({
+      x: Math.round(w.x),
+      y: Math.round(w.y),
+      ship: w.ship,
+      opened: w.chest.opened,
+      loot: w.chest.loot,
+    })),
+    chests: landedChests
+      .filter((c) => !c.opened)
+      .map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), loot: c.loot })),
     calls: [...pirateCalls],
   };
 }
@@ -1472,10 +1740,19 @@ function restorePirates(s) {
     if (!pirates[i] && q.home) addPirate({ x: q.home[0], y: q.home[1] }, q.size);
     const p = pirates[i];
     if (!p) return;
-    Object.assign(p, { x: q.x, y: q.y, facing: q.facing, dir: FACING_DIR[q.facing] || q.facing, state: q.state, day: q.day });
+    Object.assign(p, {
+      x: q.x,
+      y: q.y,
+      facing: q.facing,
+      dir: FACING_DIR[q.facing] || q.facing,
+      state: q.state,
+      day: q.day,
+    });
     if (q.state === 'sunk') p.crew = [];
     Object.assign(p, { fire: null, iceT: 0, flood: 0, hits: 0 });
-    (q.down || []).forEach((d, k) => p.crew[k] && Object.assign(p.crew[k], { down: d, fallT: d ? 1 : 0, taken: false, gone: false }));
+    (q.down || []).forEach(
+      (d, k) => p.crew[k] && Object.assign(p.crew[k], { down: d, fallT: d ? 1 : 0, taken: false, gone: false }),
+    );
     p.chest.opened = q.state === 'looted';
     p.chest.taken = !!q.taken;
   });
@@ -1483,5 +1760,12 @@ function restorePirates(s) {
   landedChests.splice(0, landedChests.length, ...(s.chests || []).map((c) => ({ ...c, h: 0, vz: 0, opened: false })));
   pirateCalls.splice(0, pirateCalls.length, ...(s.calls || []));
   pirateWrecks.length = 0;
-  for (const w of s.wrecks || []) pirateWrecks.push({ x: w.x, y: w.y, ship: w.ship, settled: true, chest: { x: w.x + 8, y: w.y + 4, opened: w.opened, pirate: true, loot: w.loot } });
+  for (const w of s.wrecks || [])
+    pirateWrecks.push({
+      x: w.x,
+      y: w.y,
+      ship: w.ship,
+      settled: true,
+      chest: { x: w.x + 8, y: w.y + 4, opened: w.opened, pirate: true, loot: w.loot },
+    });
 }

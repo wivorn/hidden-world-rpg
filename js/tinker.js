@@ -6,50 +6,80 @@
 // what a villager says when asked.
 const TINKER = [
   {
-    item: 'plank', count: 2, needs: { wood: 1 }, keep: ['axe'], words: /\b(planks?|boards?)\b/, teacher: 'smith',
-    miss: 'A whole log. If I split it with something sharp, I\'d have boards.',
+    item: 'plank',
+    count: 2,
+    needs: { wood: 1 },
+    keep: ['axe'],
+    words: /\b(planks?|boards?)\b/,
+    teacher: 'smith',
+    miss: "A whole log. If I split it with something sharp, I'd have boards.",
     teach: 'Planks? Carry an axe and split a log with it. Two boards from every log.',
   },
   {
-    item: 'rope', needs: { string: 3 }, words: /\bropes?\b/, teacher: 'weaver',
+    item: 'rope',
+    needs: { string: 3 },
+    words: /\bropes?\b/,
+    teacher: 'weaver',
     miss: 'One strand snaps like nothing. Twist a few more in?',
     teach: 'Rope is only string, twisted thick. Three lengths of it will do.',
   },
   {
-    item: 'torch', needs: { wood: 1, wool: 1 }, words: /\btorch(es)?\b/, teacher: 'smith',
+    item: 'torch',
+    needs: { wood: 1, wool: 1 },
+    words: /\btorch(es)?\b/,
+    teacher: 'smith',
     miss: 'Something to burn, wrapped round a stick...',
     teach: 'A torch is a stick of wood with wool wound round the end. You could make one yourself, you know.',
   },
   {
-    item: 'campfire', needs: { wood: 2, stone: 2 }, words: /\b(camp ?fires?|fire ?pits?)\b/, teacher: 'guard',
+    item: 'campfire',
+    needs: { wood: 2, stone: 2 },
+    words: /\b(camp ?fires?|fire ?pits?)\b/,
+    teacher: 'guard',
     miss: 'Logs inside a ring of stones... a pair of each ought to do it.',
     teach: 'A campfire? Two logs and two stones to ring them. Build it wherever you like and cook on it.',
   },
   {
-    item: 'ladder', needs: { plank: 2, rope: 1 }, words: /\bladders?\b/, teacher: 'smith',
+    item: 'ladder',
+    needs: { plank: 2, rope: 1 },
+    words: /\bladders?\b/,
+    teacher: 'smith',
     miss: 'Two good rails. Now something strong to lash the rungs on with.',
-    teach: 'Two planks for rails and a rope to lash the rungs. It\'ll reach up a low cliff, or lie over a stream.',
+    teach: "Two planks for rails and a rope to lash the rungs. It'll reach up a low cliff, or lie over a stream.",
   },
   {
-    item: 'bridge', needs: { plank: 3, rope: 1 }, words: /\bbridges?\b/, teacher: 'fisher',
+    item: 'bridge',
+    needs: { plank: 3, rope: 1 },
+    words: /\bbridges?\b/,
+    teacher: 'fisher',
     miss: 'Enough boards for a walkway, but nothing to tie them together.',
     teach: 'Three planks roped together make a bridge. Lay it over a stream or a narrow channel.',
   },
   {
-    item: 'grapple', needs: { rope: 1, iron: 1 }, fire: true, words: /\b(grappl\w*|hooks?)\b/, teacher: 'smith',
+    item: 'grapple',
+    needs: { rope: 1, iron: 1 },
+    fire: true,
+    words: /\b(grappl\w*|hooks?)\b/,
+    teacher: 'smith',
     miss: 'A rope with nothing on the end. Something heavy I could bend into a hook?',
     cold: 'If I heated this iron I could bend it into a hook. I need to be by a fire.',
-    teach: 'A grappling hook? Heat a lump of iron in a fire, bend it to a hook and knot a rope on. Throw it up a cliff and climb, or hook a tree or a wall and haul yourself over.',
+    teach:
+      'A grappling hook? Heat a lump of iron in a fire, bend it to a hook and knot a rope on. Throw it up a cliff and climb, or hook a tree or a wall and haul yourself over.',
   },
 ];
 const TINKER_SLOTS = 4;
 // What the player thinks when one thing is tried in place of what the mix really wants.
 const STAND_INS = {
   string: ['rope', 'String is too thin to hold. It wants something thicker.'],
-  wood: ['plank', 'A round log won\'t lie flat. Boards would do better.'],
-  stone: ['iron', 'Stone won\'t bend. It wants something that will.'],
+  wood: ['plank', "A round log won't lie flat. Boards would do better."],
+  stone: ['iron', "Stone won't bend. It wants something that will."],
 };
-const SHRUGS = ['Nothing useful comes of that.', 'Hmm. Those don\'t go together.', 'No... not like that.', 'That just makes a mess.'];
+const SHRUGS = [
+  'Nothing useful comes of that.',
+  "Hmm. Those don't go together.",
+  'No... not like that.',
+  'That just makes a mess.',
+];
 
 const tinker = { known: new Set(), told: false, tried: [] };
 const tinkerEl = document.getElementById('tinker');
@@ -64,12 +94,19 @@ const tinkerClose = document.getElementById('tinker-close');
 const tinkerBtn = document.getElementById('tinker-btn');
 let tinkerOpen = false;
 
-const heatNear = () => !!fireNear(player.x, player.y) || objects.some((o) => o.key === 'forge' && Math.hypot(o.x - player.x, o.y - player.y) < 70);
+const heatNear = () =>
+  !!fireNear(player.x, player.y) ||
+  objects.some((o) => o.key === 'forge' && Math.hypot(o.x - player.x, o.y - player.y) < 70);
 // Any colour of string counts as string.
-const countOf = (list) => list.map((id) => (isString(id) ? 'string' : id)).reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {});
+const countOf = (list) =>
+  list.map((id) => (isString(id) ? 'string' : id)).reduce((m, id) => ((m[id] = (m[id] || 0) + 1), m), {});
 const wants = (r) => r.needs;
-const recipeText = (r) => Object.entries(wants(r)).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${n > 1 && ITEMS[id].plural ? ITEMS[id].plural : itemName(id)}`).join(' + ')
-  + (r.keep ? `, with ${r.keep.map((id) => `an ${itemName(id)}`).join(' and ')}` : '') + (r.fire ? ', by a fire' : '');
+const recipeText = (r) =>
+  Object.entries(wants(r))
+    .map(([id, n]) => `${n > 1 ? `${n} ` : ''}${n > 1 && ITEMS[id].plural ? ITEMS[id].plural : itemName(id)}`)
+    .join(' + ') +
+  (r.keep ? `, with ${r.keep.map((id) => `an ${itemName(id)}`).join(' and ')}` : '') +
+  (r.fire ? ', by a fire' : '');
 
 // How far `tried` is from `r`: what's missing and what's extra, counted one by one.
 function gap(tried, r) {
@@ -87,10 +124,15 @@ function gap(tried, r) {
 // The recipe `tried` makes, or else what the player makes of the attempt.
 function judge(list) {
   const tried = countOf(list);
-  const exact = TINKER.find((r) => { const g = gap(tried, r); return !g.missing && !g.extra; });
+  const exact = TINKER.find((r) => {
+    const g = gap(tried, r);
+    return !g.missing && !g.extra;
+  });
   if (exact && exact.keep && !exact.keep.every(has)) return { say: exact.miss };
   if (exact) return exact.fire && !heatNear() ? { say: exact.cold } : { r: exact };
-  const close = TINKER.map((r) => ({ r, ...gap(tried, r) })).filter((g) => !g.extra && g.missing).sort((a, b) => a.missing - b.missing)[0];
+  const close = TINKER.map((r) => ({ r, ...gap(tried, r) }))
+    .filter((g) => !g.extra && g.missing)
+    .sort((a, b) => a.missing - b.missing)[0];
   if (close) return { say: close.r.miss };
   for (const [id, [real, say]] of Object.entries(STAND_INS)) {
     if (!tried[id]) continue;
@@ -98,9 +140,10 @@ function judge(list) {
     delete swapped[id];
     if (TINKER.some((r) => !gap(swapped, r).extra)) return { say };
   }
-  if (TINKER.some((r) => !gap(tried, r).missing)) return { say: 'Close! But there\'s something in here it doesn\'t need.' };
-  if (list.length === 1) return { say: 'On its own it\'s just what it is. Try it with something else.' };
-  if (list.every((id) => EDIBLE[id] || COOKS[id])) return { say: 'That\'s not a recipe, that\'s a strange lunch.' };
+  if (TINKER.some((r) => !gap(tried, r).missing))
+    return { say: "Close! But there's something in here it doesn't need." };
+  if (list.length === 1) return { say: "On its own it's just what it is. Try it with something else." };
+  if (list.every((id) => EDIBLE[id] || COOKS[id])) return { say: "That's not a recipe, that's a strange lunch." };
   return { say: SHRUGS[Math.floor(Math.random() * SHRUGS.length)] };
 }
 
@@ -148,57 +191,99 @@ function inHandRow(id) {
   const li = document.createElement('li');
   li.className = 'in-hand';
   const what = Object.assign(document.createElement('span'), { className: 'what', textContent: ITEMS[id].name });
-  what.append(Object.assign(document.createElement('small'), { textContent: 'A tool. Carry it and it does its part, it doesn\'t go in.' }));
-  li.append(icon(id), what, Object.assign(document.createElement('span'), { className: 'tag', textContent: 'IN HAND' }));
+  what.append(
+    Object.assign(document.createElement('small'), {
+      textContent: "A tool. Carry it and it does its part, it doesn't go in.",
+    }),
+  );
+  li.append(
+    icon(id),
+    what,
+    Object.assign(document.createElement('span'), { className: 'tag', textContent: 'IN HAND' }),
+  );
   return li;
 }
 
 function renderTinker() {
   const focused = document.activeElement?.dataset?.key;
-  tinkerSlotsEl.replaceChildren(...Array.from({ length: TINKER_SLOTS }, (_, i) => {
-    const id = tinker.tried[i];
-    const li = document.createElement('li');
-    if (!id) {
-      li.className = 'empty';
-      li.setAttribute('aria-label', `Slot ${i + 1}, empty`);
+  tinkerSlotsEl.replaceChildren(
+    ...Array.from({ length: TINKER_SLOTS }, (_, i) => {
+      const id = tinker.tried[i];
+      const li = document.createElement('li');
+      if (!id) {
+        li.className = 'empty';
+        li.setAttribute('aria-label', `Slot ${i + 1}, empty`);
+        return li;
+      }
+      const b = tradeButton('', `Take the ${itemName(id)} back out`, `slot-${i}`, true, () => {
+        tinker.tried.splice(i, 1);
+        Sfx.drop();
+        renderTinker();
+      });
+      b.append(icon(id));
+      li.append(b);
       return li;
-    }
-    const b = tradeButton('', `Take the ${itemName(id)} back out`, `slot-${i}`, true, () => {
-      tinker.tried.splice(i, 1);
-      Sfx.drop();
-      renderTinker();
-    });
-    b.append(icon(id));
-    li.append(b);
-    return li;
-  }));
+    }),
+  );
   const mine = tinkerable();
   const tools = inHand();
   const full = tinker.tried.length >= TINKER_SLOTS;
-  tinkerBag.replaceChildren(...(mine.length || tools.length ? [...mine.map((id) => {
-    const li = document.createElement('li');
-    const n = spare(id);
-    li.append(icon(id), Object.assign(document.createElement('span'), { className: 'what', textContent: ITEMS[id].stack ? `${ITEMS[id].name} ×${n}` : ITEMS[id].name }));
-    li.append(tradeButton('ADD', `Add the ${itemName(id)}`, `add-${id}`, n > 0 && !full, () => {
-      tinker.tried.push(id);
-      Sfx.drop();
-      renderTinker();
-    }));
-    return li;
-  }), ...tools.map(inHandRow)] : [noneRow('Nothing in your pack to craft with.')]));
+  tinkerBag.replaceChildren(
+    ...(mine.length || tools.length
+      ? [
+          ...mine.map((id) => {
+            const li = document.createElement('li');
+            const n = spare(id);
+            li.append(
+              icon(id),
+              Object.assign(document.createElement('span'), {
+                className: 'what',
+                textContent: ITEMS[id].stack ? `${ITEMS[id].name} ×${n}` : ITEMS[id].name,
+              }),
+            );
+            li.append(
+              tradeButton('ADD', `Add the ${itemName(id)}`, `add-${id}`, n > 0 && !full, () => {
+                tinker.tried.push(id);
+                Sfx.drop();
+                renderTinker();
+              }),
+            );
+            return li;
+          }),
+          ...tools.map(inHandRow),
+        ]
+      : [noneRow('Nothing in your pack to craft with.')]),
+  );
   const found = TINKER.filter((r) => tinker.known.has(r.item));
   tinkerKnownTitle.textContent = `DISCOVERIES ${found.length}/${TINKER.length}`;
-  tinkerKnown.replaceChildren(...(found.length ? found.map((r) => {
-    const li = document.createElement('li');
-    const what = Object.assign(document.createElement('span'), { className: 'what', textContent: ITEMS[r.item].name });
-    what.append(Object.assign(document.createElement('small'), { textContent: recipeText(r) }));
-    const can = Object.entries(wants(r)).every(([id, k]) => haveOf(id) >= k);
-    li.append(icon(r.item), what, tradeButton('MAKE', `Make ${r.count ? r.count : 'a'} ${r.count ? ITEMS[r.item].plural : itemName(r.item)}`, `make-${r.item}`, can, () => {
-      tinker.tried = Object.entries(wants(r)).flatMap(([id, k]) => Array(k).fill(id));
-      tinkerWith(tinker.tried);
-    }));
-    return li;
-  }) : [noneRow('Nothing yet. Put things together and see!')]));
+  tinkerKnown.replaceChildren(
+    ...(found.length
+      ? found.map((r) => {
+          const li = document.createElement('li');
+          const what = Object.assign(document.createElement('span'), {
+            className: 'what',
+            textContent: ITEMS[r.item].name,
+          });
+          what.append(Object.assign(document.createElement('small'), { textContent: recipeText(r) }));
+          const can = Object.entries(wants(r)).every(([id, k]) => haveOf(id) >= k);
+          li.append(
+            icon(r.item),
+            what,
+            tradeButton(
+              'MAKE',
+              `Make ${r.count ? r.count : 'a'} ${r.count ? ITEMS[r.item].plural : itemName(r.item)}`,
+              `make-${r.item}`,
+              can,
+              () => {
+                tinker.tried = Object.entries(wants(r)).flatMap(([id, k]) => Array(k).fill(id));
+                tinkerWith(tinker.tried);
+              },
+            ),
+          );
+          return li;
+        })
+      : [noneRow('Nothing yet. Put things together and see!')]),
+  );
   tinkerTry.disabled = !tinker.tried.length;
   tinkerClear.disabled = !tinker.tried.length;
   const again = focused && tinkerEl.querySelector(`[data-key="${focused}"]:not(:disabled)`);
@@ -211,7 +296,8 @@ const craftOpen = () => has('backpack') && (stats.craftTold > 0 || tinker.told |
 const canTinker = () => started && craftOpen() && !flight && !sail && !hop && !naming && !fade;
 
 function toggleTinker(open = !tinkerOpen) {
-  if (open && (!canTinker() || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen)) return;
+  if (open && (!canTinker() || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen))
+    return;
   tinkerOpen = open;
   tinkerEl.hidden = !open;
   tinkerBtn.setAttribute('aria-expanded', String(open));
@@ -219,7 +305,7 @@ function toggleTinker(open = !tinkerOpen) {
   Sfx.drop();
   if (open) {
     tinker.tried = tinker.tried.filter((id) => spare(id) >= 0);
-    tinkerSay.textContent = heatNear() ? 'The fire\'s warm. Good for working metal.' : 'What goes with what?';
+    tinkerSay.textContent = heatNear() ? "The fire's warm. Good for working metal." : 'What goes with what?';
     renderTinker();
   } else {
     tinkerBtn.focus({ preventScroll: true });
@@ -243,7 +329,9 @@ tinkerEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleTinker(false);
 });
-tinkerEl.addEventListener('pointerdown', (e) => { if (e.target === tinkerEl) toggleTinker(false); });
+tinkerEl.addEventListener('pointerdown', (e) => {
+  if (e.target === tinkerEl) toggleTinker(false);
+});
 
 // Asked how to make something, the villager who'd know best answers; anyone else points the way to them.
 function teachHears(text, near) {
@@ -257,7 +345,12 @@ function teachHears(text, near) {
   faceToward(n, player.x - n.x, player.y - n.y);
   return true;
 }
-const TEACHER_NAMES = { smith: 'smith at the forge', weaver: 'weaver', guard: 'guard at the gate', fisher: 'fisherman at the docks' };
+const TEACHER_NAMES = {
+  smith: 'smith at the forge',
+  weaver: 'weaver',
+  guard: 'guard at the gate',
+  fisher: 'fisherman at the docks',
+};
 
 function initTinker() {
   toggleIcon(tinkerBtn, 'tinker');

@@ -17,7 +17,16 @@ function toggleTorch() {
   if (flame.out) {
     flame.out = false;
     Sfx.hiss(0.5);
-    for (let i = 0; i < 4; i++) particles.push({ type: 'smoke', x: player.x + 4, y: player.y - 20, vx: (Math.random() - 0.5) * 6, vy: -12, life: 0, max: 1 });
+    for (let i = 0; i < 4; i++)
+      particles.push({
+        type: 'smoke',
+        x: player.x + 4,
+        y: player.y - 20,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -12,
+        life: 0,
+        max: 1,
+      });
     return;
   }
   if (flame.left <= 0) {
@@ -27,7 +36,15 @@ function toggleTorch() {
   flame.out = true;
   Sfx.stoke(0.6);
   for (let i = 0; i < 8; i++) {
-    particles.push({ type: 'ember', x: player.x + (Math.random() - 0.5) * 6, y: player.y - 22, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 30, life: 0, max: 0.5 + Math.random() * 0.4 });
+    particles.push({
+      type: 'ember',
+      x: player.x + (Math.random() - 0.5) * 6,
+      y: player.y - 22,
+      vx: (Math.random() - 0.5) * 30,
+      vy: -20 - Math.random() * 30,
+      life: 0,
+      max: 0.5 + Math.random() * 0.4,
+    });
   }
 }
 
@@ -56,17 +73,40 @@ function updateTorch(dt) {
   if (player.swimming) {
     loseTorch();
     Sfx.sizzle();
-    for (let i = 0; i < 8; i++) particles.push({ type: 'steam', x: player.x + (Math.random() - 0.5) * 8, y: player.y - 8, vx: (Math.random() - 0.5) * 10, vy: -16 - Math.random() * 10, life: 0, max: 1.2 });
-    muse(has('torch') ? 'Pssst! My torch fizzled out in the water. Just as well I brought another.' : 'Pssst! My torch fizzled out in the water. That\'s that one gone.');
+    for (let i = 0; i < 8; i++)
+      particles.push({
+        type: 'steam',
+        x: player.x + (Math.random() - 0.5) * 8,
+        y: player.y - 8,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -16 - Math.random() * 10,
+        life: 0,
+        max: 1.2,
+      });
+    muse(
+      has('torch')
+        ? 'Pssst! My torch fizzled out in the water. Just as well I brought another.'
+        : "Pssst! My torch fizzled out in the water. That's that one gone.",
+    );
     return;
   }
   if (Math.random() < dt * 3 && !flight && !sail) {
-    particles.push({ type: 'ember', x: player.x + (player.dir === 'left' ? -5 : 5), y: player.y - 24, vx: (Math.random() - 0.5) * 8, vy: -18 - Math.random() * 12, life: 0, max: 0.6 });
+    particles.push({
+      type: 'ember',
+      x: player.x + (player.dir === 'left' ? -5 : 5),
+      y: player.y - 24,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -18 - Math.random() * 12,
+      life: 0,
+      max: 0.6,
+    });
   }
   if ((flame.left -= dt) > 0) return;
   loseTorch();
   Sfx.hiss(0.6);
-  muse(has('torch') ? 'My torch has burnt down to a stub. I\'ve another in my pack.' : 'My torch has burnt down to a stub.');
+  muse(
+    has('torch') ? "My torch has burnt down to a stub. I've another in my pack." : 'My torch has burnt down to a stub.',
+  );
 }
 
 function initCave() {
@@ -79,14 +119,17 @@ function nearGlowcap() {
   let bd = 20;
   for (const o of glowcaps) {
     const d = Math.hypot(o.x - player.x, o.y - player.y);
-    if (o.key === 'glowcaps' && d < bd) { bd = d; best = o; }
+    if (o.key === 'glowcaps' && d < bd) {
+      bd = d;
+      best = o;
+    }
   }
   return best;
 }
 
 function pickGlowcap(o) {
   if (bagFull('mushroom')) {
-    muse('My pack\'s full.');
+    muse("My pack's full.");
     return;
   }
   Object.assign(o, { key: 'glowcapsPicked', regrowT: GLOWCAP_REGROW });
@@ -94,7 +137,16 @@ function pickGlowcap(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   popIcon('mushroom', o.x, o.y - 14);
   Sfx.pickup();
-  for (let i = 0; i < 6; i++) particles.push({ type: 'sparkle', x: o.x + (Math.random() - 0.5) * 12, y: o.y - 4 - Math.random() * 8, vx: 0, vy: -8, life: 0, max: 0.6 });
+  for (let i = 0; i < 6; i++)
+    particles.push({
+      type: 'sparkle',
+      x: o.x + (Math.random() - 0.5) * 12,
+      y: o.y - 4 - Math.random() * 8,
+      vx: 0,
+      vy: -8,
+      life: 0,
+      max: 0.6,
+    });
 }
 
 function updateCave(dt) {
@@ -109,12 +161,18 @@ function updateCave(dt) {
   if (cave && !wasInCave && !fade) {
     if (indoors.sand) {
       stats.sandCave++;
-      muse('Gold glinting in the firelight... it\'s a treasure cave!');
+      muse("Gold glinting in the firelight... it's a treasure cave!");
     } else if (indoors.fire) {
       muse('Phew, the heat! Steps cut in the rock, climbing up inside the mountain.');
     } else if (!indoors.sea) {
       stats.caves++;
-      muse(torchLit() ? 'Brr... My torch lights the way.' : has('torch') ? 'It\'s pitch dark in here... I should light my torch.' : 'It\'s pitch dark in here... I need a torch.');
+      muse(
+        torchLit()
+          ? 'Brr... My torch lights the way.'
+          : has('torch')
+            ? "It's pitch dark in here... I should light my torch."
+            : "It's pitch dark in here... I need a torch.",
+      );
     }
   }
   wasInCave = cave && !fade;
@@ -139,8 +197,7 @@ function playerLights(x, y) {
   if (torchLit()) {
     const flicker = Math.round(Math.sin(time * 11) * Math.sin(time * 7.3) * 2) * 4;
     out.push({ x, y: y - 4, r: (cave ? 112 : 88) + flicker, k: 1, glow: 48 + flicker });
-  }
-  else if (cave) out.push({ x, y, r: 30, k: 0.5 });
+  } else if (cave) out.push({ x, y, r: 30, k: 0.5 });
   if (player.glowT > 0) out.push({ x, y, r: 64, k: 0.9 * Math.min(1, player.glowT / 5), glow: 16, color: '#5affd8' });
   if (cave && indoors.sea) out.push(...grottoLights());
   else if (cave) out.push({ x: (indoors.door + 0.5) * TILE, y: indoors.doorY * TILE + 8, r: 72, k: 1 });

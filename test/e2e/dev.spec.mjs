@@ -2,36 +2,68 @@ import { test, expect } from './game.mjs';
 
 test('each story point in the dev console starts a game there', async ({ game }) => {
   await game.at('newGame');
-  expect(await game.run(() => ({ place: dev.state().place, stew: stats.breakfastStew }))).toEqual({ place: 'room:home', stew: 1 });
+  expect(await game.run(() => ({ place: dev.state().place, stew: stats.breakfastStew }))).toEqual({
+    place: 'room:home',
+    stew: 1,
+  });
 
   await game.at('leftHome');
-  expect(await game.run(() => ({ place: dev.state().place, backpack: has('backpack'), belt: has('toolBelt'), stew: bag.stew })))
-    .toEqual({ place: 'outdoors', backpack: true, belt: true, stew: 1 });
+  expect(
+    await game.run(() => ({
+      place: dev.state().place,
+      backpack: has('backpack'),
+      belt: has('toolBelt'),
+      stew: bag.stew,
+    })),
+  ).toEqual({ place: 'outdoors', backpack: true, belt: true, stew: 1 });
 
   await game.at('firstDragon');
-  expect(await game.run(() => ({ follower: follower?.species, naming: !!naming, near: Math.hypot(follower.x - player.x, follower.y - player.y) < 40 })))
-    .toEqual({ follower: 'nightFury', naming: false, near: true });
+  expect(
+    await game.run(() => ({
+      follower: follower?.species,
+      naming: !!naming,
+      near: Math.hypot(follower.x - player.x, follower.y - player.y) < 40,
+    })),
+  ).toEqual({ follower: 'nightFury', naming: false, near: true });
 });
 
 test('the dev console commands', async ({ game }) => {
   await game.at('leftHome');
-  expect(await game.run(() => {
-    dev.give('wood', 3);
-    dev.time(21);
-    const night = isNight();
-    const day = dayCount;
-    dev.nextDay();
-    dev.tp('room:home');
-    const inside = indoors === ROOMS.home;
-    dev.tp('home');
-    dev.flag('momAxe', 1);
-    return { wood: bag.wood, night, nextDay: dayCount === day + 1, stew: stats.stewOnTable, inside, outside: !indoors, momAxe: stats.momAxe };
-  })).toEqual({ wood: 3, night: true, nextDay: true, stew: 1, inside: true, outside: true, momAxe: 1 });
+  expect(
+    await game.run(() => {
+      dev.give('wood', 3);
+      dev.time(21);
+      const night = isNight();
+      const day = dayCount;
+      dev.nextDay();
+      dev.tp('room:home');
+      const inside = indoors === ROOMS.home;
+      dev.tp('home');
+      dev.flag('momAxe', 1);
+      return {
+        wood: bag.wood,
+        night,
+        nextDay: dayCount === day + 1,
+        stew: stats.stewOnTable,
+        inside,
+        outside: !indoors,
+        momAxe: stats.momAxe,
+      };
+    }),
+  ).toEqual({ wood: 3, night: true, nextDay: true, stew: 1, inside: true, outside: true, momAxe: 1 });
 });
 
 test('a mistyped name in the dev console says what there is', async ({ game }) => {
   await game.at('newGame');
-  const error = (code) => game.run((c) => { try { eval(c); return null; } catch (e) { return e.message; } }, code);
+  const error = (code) =>
+    game.run((c) => {
+      try {
+        eval(c);
+        return null;
+      } catch (e) {
+        return e.message;
+      }
+    }, code);
   expect(await error(`dev.give('axee')`)).toContain('axe');
   expect(await error(`dev.tp('nowhere')`)).toContain('forge');
   expect(await error(`dev.skip('dragon')`)).toContain('firstDragon');

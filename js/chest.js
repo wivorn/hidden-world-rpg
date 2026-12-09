@@ -13,7 +13,7 @@ const CHEST_PAGE = 12;
 // page being looked at.
 const CHESTS = [
   { room: 'home', store: chestStore, title: 'STORAGE CHEST', slots: [], page: 0 },
-  { room: 'hut', store: hermitStore, title: 'THE HERMIT\'S CHEST', slots: [], page: 0 },
+  { room: 'hut', store: hermitStore, title: "THE HERMIT'S CHEST", slots: [], page: 0 },
 ];
 const chestEl = document.getElementById('chest');
 const chestTitle = document.getElementById('chest-title');
@@ -31,7 +31,8 @@ let chestOpen = false;
 let chestAt = CHESTS[0];
 let chestSayT = null;
 
-const chestObjOf = (c) => (c.obj ||= objects.find((o) => (o.key === 'chest' || o.key === 'chestOpen') && inRoom(ROOMS[c.room], o)));
+const chestObjOf = (c) =>
+  (c.obj ||= objects.find((o) => (o.key === 'chest' || o.key === 'chestOpen') && inRoom(ROOMS[c.room], o)));
 
 // Within this many pixels of the chest's footprint, from any side; right up against it, the gap is about 5.
 const CHEST_REACH = 12;
@@ -51,7 +52,9 @@ const chestPages = (c = chestAt) => Math.ceil(c.slots.length / CHEST_PAGE);
 // kinds of thing than slots gets extra pages rather than losing any.
 function syncChest(c = chestAt) {
   const kept = chestKept(c);
-  c.slots.forEach((id, i) => { if (id && !kept.includes(id)) c.slots[i] = null; });
+  c.slots.forEach((id, i) => {
+    if (id && !kept.includes(id)) c.slots[i] = null;
+  });
   for (const id of kept) {
     if (c.slots.includes(id)) continue;
     const free = c.slots.indexOf(null);
@@ -92,17 +95,24 @@ function renderChest() {
   syncChest();
   chestBagRoom.textContent = `${held().length}/${packSize()}`;
   chestBag.style.setProperty('--cols', packCols());
-  chestBag.replaceChildren(...packSlots.map((id) => (id
-    ? chestSlot(id, bag[id], 'Put them all in the chest', (btn) => storeItem(id, btn))
-    : emptySlot())));
+  chestBag.replaceChildren(
+    ...packSlots.map((id) =>
+      id ? chestSlot(id, bag[id], 'Put them all in the chest', (btn) => storeItem(id, btn)) : emptySlot(),
+    ),
+  );
   const c = chestAt;
   const start = c.page * CHEST_PAGE;
   chestRoom.textContent = `${chestKept().length}/${c.slots.length}`;
-  chestList.replaceChildren(...c.slots.slice(start, start + CHEST_PAGE).map((id) => (id
-    ? chestSlot(id, c.store[id], 'Take them all out', (btn) => takeItem(id, btn))
-    : emptySlot())));
+  chestList.replaceChildren(
+    ...c.slots
+      .slice(start, start + CHEST_PAGE)
+      .map((id) => (id ? chestSlot(id, c.store[id], 'Take them all out', (btn) => takeItem(id, btn)) : emptySlot())),
+  );
   // just the numbers on screen; a screen reader hears "Page" too
-  chestPageEl.replaceChildren(Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Page ' }), `${c.page + 1}/${chestPages()}`);
+  chestPageEl.replaceChildren(
+    Object.assign(document.createElement('span'), { className: 'sr', textContent: 'Page ' }),
+    `${c.page + 1}/${chestPages()}`,
+  );
   chestPrev.disabled = c.page === 0;
   chestNext.disabled = c.page >= chestPages() - 1;
 }
@@ -111,15 +121,26 @@ function renderChest() {
 function chestMuse(text) {
   chestSay.textContent = text;
   clearTimeout(chestSayT);
-  chestSayT = setTimeout(() => { chestSay.textContent = ''; }, 2000);
+  chestSayT = setTimeout(() => {
+    chestSay.textContent = '';
+  }, 2000);
 }
 
 // After a move, the focus stays on the same slot of the same grid if there's still something there, or else the next
 // thing along, so the keyboard can keep moving things.
 function refocus(grid, i) {
   const slots = [...grid.children];
-  const here = slots.slice(i).find((li) => li.querySelector('button')) || slots.slice(0, i).reverse().find((li) => li.querySelector('button'));
-  (here?.querySelector('button') || chestEl.querySelector('#chest-bag button, #chest-store button') || chestClose).focus();
+  const here =
+    slots.slice(i).find((li) => li.querySelector('button')) ||
+    slots
+      .slice(0, i)
+      .reverse()
+      .find((li) => li.querySelector('button'));
+  (
+    here?.querySelector('button') ||
+    chestEl.querySelector('#chest-bag button, #chest-store button') ||
+    chestClose
+  ).focus();
 }
 
 function storeItem(id, btn) {
@@ -183,7 +204,8 @@ const saveChestSlots = () => CHESTS.map((c) => [...c.slots]);
 function restoreChestSlots(s) {
   if (!Array.isArray(s)) return;
   s.forEach((slots, i) => {
-    if (CHESTS[i] && Array.isArray(slots)) CHESTS[i].slots = slots.map((id) => (typeof id === 'string' && ITEMS[id] ? id : null));
+    if (CHESTS[i] && Array.isArray(slots))
+      CHESTS[i].slots = slots.map((id) => (typeof id === 'string' && ITEMS[id] ? id : null));
   });
 }
 
@@ -202,4 +224,6 @@ chestEl.addEventListener('keydown', (e) => {
   e.stopPropagation();
   toggleChest(false);
 });
-chestEl.addEventListener('pointerdown', (e) => { if (e.target === chestEl) toggleChest(false); });
+chestEl.addEventListener('pointerdown', (e) => {
+  if (e.target === chestEl) toggleChest(false);
+});

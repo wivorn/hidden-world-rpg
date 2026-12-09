@@ -63,7 +63,8 @@ function spend(needs, dye) {
 // The string colour named in what the player said, as in "with blue string" or "stitched in red".
 function dyeIn(text) {
   const words = text.toLowerCase();
-  const near = /\b(\w+) (?:string|thread|twine|stitch\w*)\b|\b(?:string|thread|twine|stitch\w*|sewn) (?:in |with |of )?(\w+)/g;
+  const near =
+    /\b(\w+) (?:string|thread|twine|stitch\w*)\b|\b(?:string|thread|twine|stitch\w*|sewn) (?:in |with |of )?(\w+)/g;
   for (const m of words.matchAll(near)) {
     const said = m[1] || m[2];
     const id = STRINGS.find((s) => new RegExp(`^(${DYES[s].words})$`).test(said));
@@ -110,20 +111,22 @@ function askDye(n) {
   dyeFor = n;
   dyePickOpen = true;
   keys.clear();
-  dyePickList.replaceChildren(...STRINGS.map((id, i) => {
-    const li = document.createElement('li');
-    const b = Object.assign(document.createElement('button'), { type: 'button' });
-    b.dataset.dye = id;
-    const key = Object.assign(document.createElement('b'), { textContent: i + 1 });
-    key.setAttribute('aria-hidden', 'true');
-    const text = document.createElement('span');
-    text.append(Object.assign(document.createElement('strong'), { textContent: DYES[id].name }));
-    if (bag[id]) text.append(Object.assign(document.createElement('small'), { textContent: `You have ${bag[id]}` }));
-    b.append(key, iconImg(id, 2), text);
-    b.setAttribute('aria-label', `${DYES[id].name} string`);
-    li.append(b);
-    return li;
-  }));
+  dyePickList.replaceChildren(
+    ...STRINGS.map((id, i) => {
+      const li = document.createElement('li');
+      const b = Object.assign(document.createElement('button'), { type: 'button' });
+      b.dataset.dye = id;
+      const key = Object.assign(document.createElement('b'), { textContent: i + 1 });
+      key.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.append(Object.assign(document.createElement('strong'), { textContent: DYES[id].name }));
+      if (bag[id]) text.append(Object.assign(document.createElement('small'), { textContent: `You have ${bag[id]}` }));
+      b.append(key, iconImg(id, 2), text);
+      b.setAttribute('aria-label', `${DYES[id].name} string`);
+      li.append(b);
+      return li;
+    }),
+  );
   dyePickEl.hidden = false;
   Sfx.drop();
   (dyePickList.querySelector(`[data-dye="${dyes.last}"]`) || dyePickList.querySelector('button')).focus();
@@ -146,9 +149,12 @@ function spinIn(id) {
   give(id, k);
   const colour = id === 'string' ? '' : `${DYES[id].name.toLowerCase()} `;
   const lengths = k === 1 ? `One length of ${colour}string` : `${k} lengths of ${colour}string`;
-  npcSay(n, id === 'string'
-    ? `Ooh, lovely wool! A twist here, a twist there... ${lengths} for you. Just right for ${k === 1 ? 'a bowstring' : 'bowstrings'}!`
-    : `Into the ${DYES[id].name.toLowerCase()} pot it goes! A dip, a dry, a twist... ${lengths} for you. Sew with it and the stitches come out ${DYES[id].name.toLowerCase()}!`);
+  npcSay(
+    n,
+    id === 'string'
+      ? `Ooh, lovely wool! A twist here, a twist there... ${lengths} for you. Just right for ${k === 1 ? 'a bowstring' : 'bowstrings'}!`
+      : `Into the ${DYES[id].name.toLowerCase()} pot it goes! A dip, a dry, a twist... ${lengths} for you. Sew with it and the stitches come out ${DYES[id].name.toLowerCase()}!`,
+  );
   faceToward(n, player.x - n.x, player.y - n.y);
   popIcon(id, player.x, player.y - 30);
   Sfx.reward();
@@ -158,7 +164,9 @@ dyePickList.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) spinIn(b.dataset.dye);
 });
-dyePickEl.addEventListener('pointerdown', (e) => { if (e.target === dyePickEl) closeDyePick(); });
+dyePickEl.addEventListener('pointerdown', (e) => {
+  if (e.target === dyePickEl) closeDyePick();
+});
 // Registered before the game's own keys, so while the pots are open they never reach it.
 window.addEventListener('keydown', (e) => {
   if (!dyePickOpen) return;

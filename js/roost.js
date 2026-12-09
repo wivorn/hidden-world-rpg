@@ -9,7 +9,10 @@ const ROOST_WOOD = 12;
 const ROOST_DAYS = 3;
 const ROOST_NEAR = 130;
 // The two perches in front of the roost and the nest between them, from its ground point.
-const ROOST_SLOTS = [[-50, 34], [50, 34]];
+const ROOST_SLOTS = [
+  [-50, 34],
+  [50, 34],
+];
 const ROOST_NEST = [0, 30];
 // The fence's lines from the roost's ground point, in tiles, and how fast dragons amble about inside it.
 const ROOST_PEN = { x: 6.2, top: -2.6, bottom: 5.6 };
@@ -72,8 +75,10 @@ function roostSite() {
 function roostPrompt() {
   const left = treesLeft();
   const wood = bag.wood || 0;
-  const text = left ? `Fell the trees between the stakes: ${left} still standing`
-    : wood < ROOST_WOOD ? `Cleared! Bring ${ROOST_WOOD} wood to build the roost (you have ${wood})`
+  const text = left
+    ? `Fell the trees between the stakes: ${left} still standing`
+    : wood < ROOST_WOOD
+      ? `Cleared! Bring ${ROOST_WOOD} wood to build the roost (you have ${wood})`
       : 'SPACE  Build the dragon roost';
   const tool = toolHint();
   return tool ? `${text}   ·   ${tool}` : text;
@@ -152,8 +157,12 @@ function penFits(b, x, y) {
 // A free spot somewhere in the pen, near (x, y) if `near` is given.
 function penSpot(b, near = null) {
   for (let i = 0; i < 24; i++) {
-    const x = Math.round(near ? near.x + (Math.random() - 0.5) * 140 : roostObj.x + (Math.random() - 0.5) * 2 * (ROOST_PEN.x * TILE - 26));
-    const y = Math.round(near ? near.y + (Math.random() - 0.5) * 80 : roostObj.y + 16 + Math.random() * (ROOST_PEN.bottom * TILE - 22));
+    const x = Math.round(
+      near ? near.x + (Math.random() - 0.5) * 140 : roostObj.x + (Math.random() - 0.5) * 2 * (ROOST_PEN.x * TILE - 26),
+    );
+    const y = Math.round(
+      near ? near.y + (Math.random() - 0.5) * 80 : roostObj.y + 16 + Math.random() * (ROOST_PEN.bottom * TILE - 22),
+    );
     if (penFits(b, x, y)) return { x, y };
   }
   return null;
@@ -169,7 +178,8 @@ function roostLanding(b) {
 function roam(b, dt) {
   const d = b.obj;
   const w = (b.roam ||= { wait: 1 + Math.random() * 3, fx: d.x, fy: d.y, to: null });
-  if (Math.abs(w.fx - d.x) > 1 || Math.abs(w.fy - d.y) > 1) Object.assign(w, { fx: d.x, fy: d.y, to: null, snack: null });
+  if (Math.abs(w.fx - d.x) > 1 || Math.abs(w.fy - d.y) > 1)
+    Object.assign(w, { fx: d.x, fy: d.y, to: null, snack: null });
   if (!w.to) {
     d.walking = false;
     if (w.snack && tickSnack(w.snack, d.x, dt)) {
@@ -206,8 +216,10 @@ function roam(b, dt) {
 }
 
 // The grown dragons on the roost's perches and standing inside the fence, in perch order.
-const roosting = () => dragons.filter((d) => d.stage === GROWN && d.roost != null && d.perched && inRoostPen(d.obj.x, d.obj.y))
-  .sort((a, b) => a.roost - b.roost);
+const roosting = () =>
+  dragons
+    .filter((d) => d.stage === GROWN && d.roost != null && d.perched && inRoostPen(d.obj.x, d.obj.y))
+    .sort((a, b) => a.roost - b.roost);
 const gameDays = () => dayCount + clock;
 const nestFull = () => eggs.some((e) => e.roostEgg && e.state === 'wild');
 
@@ -244,8 +256,17 @@ function layEgg(d1, d2) {
 
 function placeRoostEgg(id) {
   const o = {
-    key: `egg_${id}`, x: roostObj.x + ROOST_NEST[0], y: roostObj.y + ROOST_NEST[1], phase: 0, species: id, roostEgg: true,
-    state: 'wild', crack: 0, hatchT: 0, hidden: false, col: { off: false },
+    key: `egg_${id}`,
+    x: roostObj.x + ROOST_NEST[0],
+    y: roostObj.y + ROOST_NEST[1],
+    phase: 0,
+    species: id,
+    roostEgg: true,
+    state: 'wild',
+    crack: 0,
+    hatchT: 0,
+    hidden: false,
+    col: { off: false },
   };
   placeCollider(o);
   objects.push(o);
@@ -264,7 +285,8 @@ const SNACK_TIME = { eat: 2.4, drink: 3.2 };
 const GROWN_REACH = { reach: 38, sip: 42, sipY: 8 };
 const BABY_REACH = { reach: 20, sip: 26, sipY: -6 };
 const PLATE_KINDS = ['fish', 'fish', 'cod', 'cod', 'trout', 'trout', 'eel', 'cavefish'];
-const plateFish = () => (Math.random() < 0.05 ? 'goldenFish' : PLATE_KINDS[Math.floor(Math.random() * PLATE_KINDS.length)]);
+const plateFish = () =>
+  Math.random() < 0.05 ? 'goldenFish' : PLATE_KINDS[Math.floor(Math.random() * PLATE_KINDS.length)];
 
 // Somewhere for a dragon to stand with its head at a plate with fish on it, or at the pool's edge: `reach` across
 // from a plate's middle, `sip` across and `sipY` down from the pool's. Null when nothing in `pen` is free to get at.
@@ -332,7 +354,11 @@ function updatePens(dt) {
   }
 }
 
-const PLATE_SPOTS = [[-6, -6], [5, -5], [-1, -8]];
+const PLATE_SPOTS = [
+  [-6, -6],
+  [5, -5],
+  [-1, -8],
+];
 function drawPlateFish(g, x, y, o) {
   o.fish.forEach((id, i) => {
     const img = SPR.icon[id];
@@ -372,9 +398,47 @@ const DRAGON_LOOKS = {
   marks: [undefined, 'stripes', 'spots', 'bubbles', 'swirls'],
   tips: [false, true],
 };
-const BRED_FIRST = ['Storm', 'Ember', 'Frost', 'Moss', 'Dusk', 'Sun', 'Tide', 'Ash', 'Thorn', 'Gale', 'Shadow', 'Cinder', 'Mist', 'Rune', 'Copper', 'Amber', 'Fern', 'Hail', 'Glimmer', 'Bramble'];
+const BRED_FIRST = [
+  'Storm',
+  'Ember',
+  'Frost',
+  'Moss',
+  'Dusk',
+  'Sun',
+  'Tide',
+  'Ash',
+  'Thorn',
+  'Gale',
+  'Shadow',
+  'Cinder',
+  'Mist',
+  'Rune',
+  'Copper',
+  'Amber',
+  'Fern',
+  'Hail',
+  'Glimmer',
+  'Bramble',
+];
 const BRED_LAST = ['wing', 'fang', 'tail', 'claw', 'scale', 'horn', 'spark', 'back', 'snout', 'whip', 'flare', 'crest'];
-const BRED_PETS = ['Pip', 'Skye', 'Nyx', 'Sprout', 'Flint', 'Juniper', 'Wisp', 'Pebble', 'Saga', 'Bolt', 'Tansy', 'Rook', 'Ziggy', 'Freya', 'Moth', 'Brisk'];
+const BRED_PETS = [
+  'Pip',
+  'Skye',
+  'Nyx',
+  'Sprout',
+  'Flint',
+  'Juniper',
+  'Wisp',
+  'Pebble',
+  'Saga',
+  'Bolt',
+  'Tansy',
+  'Rook',
+  'Ziggy',
+  'Freya',
+  'Moth',
+  'Brisk',
+];
 
 const lookOf = (p) => Object.fromEntries(Object.keys(DRAGON_LOOKS).map((k) => [k, p.look?.[k] ?? DRAGON_LOOKS[k][0]]));
 // Two kinds look alike if they share a look and roughly a colour: the same hue, or both grey, at about the same lightness.
@@ -402,8 +466,28 @@ function hsl(h, s, l) {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  const [r, g, b] =
+    h < 60
+      ? [c, x, 0]
+      : h < 120
+        ? [x, c, 0]
+        : h < 180
+          ? [0, c, x]
+          : h < 240
+            ? [0, x, c]
+            : h < 300
+              ? [x, 0, c]
+              : [c, 0, x];
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) =>
+        Math.round((v + m) * 255)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }
 
 // Colours mix in OKLab, where halfway between two colours looks halfway: black and white make a mid grey.
@@ -428,10 +512,17 @@ function fromLab([L, A, B]) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
-  return '#' + rgb.map((v) => {
-    v = Math.max(0, Math.min(1, v));
-    return Math.round((v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, '0');
-  }).join('');
+  return (
+    '#' +
+    rgb
+      .map((v) => {
+        v = Math.max(0, Math.min(1, v));
+        return Math.round((v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055) * 255)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
 }
 
 // `t` of the way from colour `a` to `b`, nudged by `shift` (in OKLab's lightness and two colour axes).
@@ -477,18 +568,39 @@ function breedSpecies(d1, d2, seed) {
   const pets = new Set([...dragons.map((d) => d.name), ...Object.values(DRAGON_SPECIES).map((p) => p.defaultName)]);
   const defaultName = BRED_PETS.find((n, i) => !pets.has(n) && r() < 0.5 + i / BRED_PETS.length) || pickOf(BRED_PETS);
   return {
-    name, defaultName, parents: [p1.name, p2.name], parentIds: [d1.species, d2.species], parentNames: [d1.name, d2.name], genes,
+    name,
+    defaultName,
+    parents: [p1.name, p2.name],
+    parentIds: [d1.species, d2.species],
+    parentNames: [d1.name, d2.name],
+    genes,
     ...(Object.keys(body.shape).length ? { shape: body.shape } : {}),
-    body: mixColour(p1.body, p2.body, t, shift), dark: part('dark'), light: part('light'), wing: part('wing'), eye: part('eye'),
-    fin: part('fin'), glint: part('glint'), spot: part('spot', (p) => p.light), horn: part('horn', () => '#ece0c4'),
+    body: mixColour(p1.body, p2.body, t, shift),
+    dark: part('dark'),
+    light: part('light'),
+    wing: part('wing'),
+    eye: part('eye'),
+    fin: part('fin'),
+    glint: part('glint'),
+    spot: part('spot', (p) => p.light),
+    horn: part('horn', () => '#ece0c4'),
     ...(belly ? { belly } : {}),
     ...(ridge ? { ridge } : {}),
     look: body.look,
     egg: {
-      base: egg('base'), light: egg('light'), speck: egg('speck'), speckDark: egg('speckDark'), shine: egg('shine'), gloss: egg('gloss'),
+      base: egg('base'),
+      light: egg('light'),
+      speck: egg('speck'),
+      speckDark: egg('speckDark'),
+      shine: egg('shine'),
+      gloss: egg('gloss'),
       glow: hsl(breathH, 0.8, 0.7),
     },
-    breath: [hsl(breathH, bs, bl), hsl(breathH, bs, Math.max(0.9, bl + 0.15)), hsl(breathH, Math.max(0.1, bs - 0.1), bl - 0.18)],
+    breath: [
+      hsl(breathH, bs, bl),
+      hsl(breathH, bs, Math.max(0.9, bl + 0.15)),
+      hsl(breathH, Math.max(0.1, bs - 0.1), bl - 0.18),
+    ],
     ...bredTastes(d1.species, d2.species, r),
   };
 }
@@ -508,7 +620,10 @@ function roostTalk(n) {
     roost.asked = true;
     showRoost();
     n.roostTold = 0;
-    npcSay(n, `A grown dragon, {name}! It needs a roost of its own, and it's not sleeping in my hut. I've put stakes in east of here. Fell the pines between them, bring ${ROOST_WOOD} wood and build one there.`);
+    npcSay(
+      n,
+      `A grown dragon, {name}! It needs a roost of its own, and it's not sleeping in my hut. I've put stakes in east of here. Fell the pines between them, bring ${ROOST_WOOD} wood and build one there.`,
+    );
     return true;
   }
   if ((n.roostTold = (n.roostTold || 0) + 1) % 2 === 0) return false;
@@ -528,11 +643,15 @@ function roostLine() {
   if (!roost.built) {
     const left = treesLeft();
     if (left) return `The pines between my stakes, east of here. ${left === 1 ? 'Just one' : left} still standing.`;
-    return (bag.wood || 0) < ROOST_WOOD ? `The ground's clear. Now ${ROOST_WOOD} wood, and you can build the roost.` : 'You\'ve the wood. Stand between the stakes and build it!';
+    return (bag.wood || 0) < ROOST_WOOD
+      ? `The ground's clear. Now ${ROOST_WOOD} wood, and you can build the roost.`
+      : "You've the wood. Stand between the stakes and build it!";
   }
   const here = roosting().length;
-  if (eggs.some((e) => e.roostEgg && e.state === 'wild')) return 'An egg in the roost! Nothing like it ever hatched before. Take it up the fire mountain to warm.';
-  if (here < 2) return 'A dragon on its own just sleeps. Leave two at the roost and tell them to stay. The egg takes after them both.';
+  if (eggs.some((e) => e.roostEgg && e.state === 'wild'))
+    return 'An egg in the roost! Nothing like it ever hatched before. Take it up the fire mountain to warm.';
+  if (here < 2)
+    return 'A dragon on its own just sleeps. Leave two at the roost and tell them to stay. The egg takes after them both.';
   return `Dragons roosting together. Give them ${ROOST_DAYS} days, and there'll be an egg in the nest.`;
 }
 
@@ -540,7 +659,10 @@ function roostLine() {
 
 function saveRoost() {
   return {
-    asked: roost.asked, built: roost.built, bred: roost.bred, days: +roost.days.toFixed(3),
+    asked: roost.asked,
+    built: roost.built,
+    bred: roost.bred,
+    days: +roost.days.toFixed(3),
     felled: siteTrees.map((o, i) => (o.key !== o.tree ? i : -1)).filter((i) => i >= 0),
   };
 }

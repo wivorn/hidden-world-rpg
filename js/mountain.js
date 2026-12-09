@@ -15,15 +15,19 @@ const CLIMB_REACH = FACE + 1;
 const PASS_FLIGHTS = [63, 69, 62, 70, 64];
 // Ledges run deeper here, `extra` rows over `r` columns either side of village column `x`: room to stop and look.
 const FLATS = [
-  { k: 1, x: 92, r: 10, extra: 3 }, { k: 1, x: 40, r: 6, extra: 2 },
-  { k: 2, x: 52, r: 8, extra: 3 }, { k: 2, x: 104, r: 9, extra: 3 },
+  { k: 1, x: 92, r: 10, extra: 3 },
+  { k: 1, x: 40, r: 6, extra: 2 },
+  { k: 2, x: 52, r: 8, extra: 3 },
+  { k: 2, x: 104, r: 9, extra: 3 },
   { k: 3, x: 84, r: 10, extra: 3 },
 ];
 // The pass's way up onto each tier: its left column, the face's top row and the tier it climbs to.
 const flights = [];
 
-const ledgeDepth = (k, x) => 3 + Math.floor(vnoise(x, k * 17, 9, 300 + k) * (k < 3 ? 3 : 2))
-  + FLATS.reduce((n, f) => n + (f.k === k && Math.abs(x - OX - f.x) <= f.r ? f.extra : 0), 0);
+const ledgeDepth = (k, x) =>
+  3 +
+  Math.floor(vnoise(x, k * 17, 9, 300 + k) * (k < 3 ? 3 : 2)) +
+  FLATS.reduce((n, f) => n + (f.k === k && Math.abs(x - OX - f.x) <= f.r ? f.extra : 0), 0);
 
 function ledgeGround(k, x, y) {
   const n = vnoise(x, y, 3.5, 320 + k);
@@ -38,7 +42,11 @@ function ledgeGround(k, x, y) {
 function terraceMountain() {
   const feet = new Map();
   for (let x = OX - 3; x < OX + 142; x++) {
-    for (let y = OY + 46; y >= 0; y--) if (tileAt(x, y) === T.MOUNT) { feet.set(x, y); break; }
+    for (let y = OY + 46; y >= 0; y--)
+      if (tileAt(x, y) === T.MOUNT) {
+        feet.set(x, y);
+        break;
+      }
   }
   const cols = [...feet.keys()];
   const runs = (k, fn) => {
@@ -77,7 +85,13 @@ function terraceMountain() {
     for (let x = OX - 4; x < OX + 143; x++) {
       const k = tierAt(x, y);
       if (!k || !ground(x, y)) continue;
-      if ([[0, 1], [0, -1]].some(([dx, dy]) => ground(x + dx, y + dy) && tierAt(x + dx, y + dy) < k)) walls.push(y * MAP_W + x);
+      if (
+        [
+          [0, 1],
+          [0, -1],
+        ].some(([dx, dy]) => ground(x + dx, y + dy) && tierAt(x + dx, y + dy) < k)
+      )
+        walls.push(y * MAP_W + x);
     }
   }
   for (const i of walls) map[i] = T.CLIFF;
@@ -96,7 +110,16 @@ function terraceMountain() {
   if (tarn) {
     inBlob(tarn.x - OX + 0.5, tarn.y - OY + 0.5, 3.6, 1.6, 23, 0.4, (x, y) => {
       const [ax, ay] = [x + OX, y + OY];
-      if (high(ax, ay) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => high(ax + dx, ay + dy))) setTile(ax, ay, T.ICE);
+      if (
+        high(ax, ay) &&
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].every(([dx, dy]) => high(ax + dx, ay + dy))
+      )
+        setTile(ax, ay, T.ICE);
     });
   }
 
@@ -126,7 +149,8 @@ function terraceMountain() {
 
   // nothing grows on the pass's way up, or right at the head or foot of it
   for (const f of flights) {
-    for (let y = f.y - 2; y <= f.y + FACE + 1; y++) for (let x = f.x - 1; x <= f.x + 2; x++) if (inBounds(x, y) && y < MAP_H) occ[y * MAP_W + x] = 1;
+    for (let y = f.y - 2; y <= f.y + FACE + 1; y++)
+      for (let x = f.x - 1; x <= f.x + 2; x++) if (inBounds(x, y) && y < MAP_H) occ[y * MAP_W + x] = 1;
   }
 }
 
@@ -151,8 +175,11 @@ function reachable([sx, sy]) {
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
     const x = i % MAP_W;
-    const steps = [i - MAP_W, i + MAP_W].filter((j) => tier[j] === tier[i])
-      .concat([x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1].filter((j) => j >= 0 && Math.abs(tier[j] - tier[i]) <= 1));
+    const steps = [i - MAP_W, i + MAP_W]
+      .filter((j) => tier[j] === tier[i])
+      .concat(
+        [x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1].filter((j) => j >= 0 && Math.abs(tier[j] - tier[i]) <= 1),
+      );
     for (const j of [...steps, overFace(i, -1), overFace(i, 1)]) {
       if (j < 0 || j >= MAP_W * MAP_H || seen[j] || !isLand(map[j])) continue;
       seen[j] = 1;
@@ -165,7 +192,12 @@ function reachable([sx, sy]) {
 // Whether a box lies across ground of two tiers, half off the end of a ledge: nobody walks across there. A tile split
 // between two tiers counts as each where the box reaches into it.
 function acrossTiers(x0, y0, x1, y1) {
-  const [tx0, ty0, tx1, ty1] = [Math.floor(x0 / TILE), Math.floor(y0 / TILE), Math.floor((x1 - 0.001) / TILE), Math.floor((y1 - 0.001) / TILE)];
+  const [tx0, ty0, tx1, ty1] = [
+    Math.floor(x0 / TILE),
+    Math.floor(y0 / TILE),
+    Math.floor((x1 - 0.001) / TILE),
+    Math.floor((y1 - 0.001) / TILE),
+  ];
   let k = -1;
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
@@ -185,20 +217,38 @@ function acrossTiers(x0, y0, x1, y1) {
 
 // Cairns at the head of the pass's climbs, snow pines and boulders along the ledges, and ice on the heights.
 function placeMountain() {
-  const pass = PASS_FLIGHTS.map((px, k) => flights.find((f) => f.k === k + 1 && Math.abs(f.x - OX - px) < 12)).filter(Boolean);
+  const pass = PASS_FLIGHTS.map((px, k) => flights.find((f) => f.k === k + 1 && Math.abs(f.x - OX - px) < 12)).filter(
+    Boolean,
+  );
   for (const f of pass) {
     const side = tileAt(f.x - 2, f.y - 1) === T.CLIFF ? 3.4 : -1.4;
     plant('cairn', f.x + side, f.y - 0.6);
   }
   const top = pass[pass.length - 1];
-  if (top) for (const [dx, dy] of [[-4, -3], [5, -4], [7, -2]]) plant('iceCrystal', top.x + dx, top.y + dy);
-  woods(OX, OY - 4, OX + 140, OY + 30, 2.6, 1345, 0.5, (r, x, y) => {
-    const k = tierAt(Math.floor(x), Math.floor(y - 0.01));
-    if (r < 0.12) return k >= 3 ? 'boulderSnow' : 'boulder';
-    if (r < 0.18) return 'stone';
-    if (r < 0.24 && k >= 4) return 'iceCrystal';
-    return k === 1 && r > 0.8 ? 'pine2' : 'snowPine';
-  }, (x, y) => tierAt(Math.floor(x + OX), Math.floor(y + OY - 0.01)) > 0);
+  if (top)
+    for (const [dx, dy] of [
+      [-4, -3],
+      [5, -4],
+      [7, -2],
+    ])
+      plant('iceCrystal', top.x + dx, top.y + dy);
+  woods(
+    OX,
+    OY - 4,
+    OX + 140,
+    OY + 30,
+    2.6,
+    1345,
+    0.5,
+    (r, x, y) => {
+      const k = tierAt(Math.floor(x), Math.floor(y - 0.01));
+      if (r < 0.12) return k >= 3 ? 'boulderSnow' : 'boulder';
+      if (r < 0.18) return 'stone';
+      if (r < 0.24 && k >= 4) return 'iceCrystal';
+      return k === 1 && r > 0.8 ? 'pine2' : 'snowPine';
+    },
+    (x, y) => tierAt(Math.floor(x + OX), Math.floor(y + OY - 0.01)) > 0,
+  );
 }
 
 // SPACE at the brink of any low ledge outdoors, facing down it: a hop to the ground at its foot. Or at the end of a
@@ -245,7 +295,14 @@ function sideClimb(s) {
 }
 
 function climbFace(c) {
-  climbTo(c.top, c.k, c.side && (() => { player.dir = c.side; }));
+  climbTo(
+    c.top,
+    c.k,
+    c.side &&
+      (() => {
+        player.dir = c.side;
+      }),
+  );
   Sfx.thunk(0.4);
 }
 
@@ -328,7 +385,8 @@ function faceTile(g, x, y, X, Y) {
       const at = wx - j;
       const h = hash(b, k, 343);
       const tone = h < 0.3 ? p.lit : h < 0.8 ? p.mid : p.low;
-      const [c, len] = at === 0 ? [p.deep, 1] : at === 1 ? [shade(tone, 0.14), 1] : at < w - 2 ? [tone, w - 2 - at] : [p.low, w - at];
+      const [c, len] =
+        at === 0 ? [p.deep, 1] : at === 1 ? [shade(tone, 0.14), 1] : at < w - 2 ? [tone, w - 2 - at] : [p.low, w - at];
       rect(g, X + i, wy, Math.min(len, 16 - i), 1, c);
       i += Math.min(len, 16 - i);
     }
@@ -349,7 +407,8 @@ function faceTile(g, x, y, X, Y) {
   // sky catches the face near its brink; its foot is in shade
   for (let rr = 0; rr < 16; rr++) {
     const f = (r * 16 + rr) / (n * 16);
-    g.fillStyle = f < 0.35 ? `rgba(255,255,255,${((0.35 - f) * 0.3).toFixed(3)})` : `rgba(0,0,0,${((f - 0.35) * 0.3).toFixed(3)})`;
+    g.fillStyle =
+      f < 0.35 ? `rgba(255,255,255,${((0.35 - f) * 0.3).toFixed(3)})` : `rgba(0,0,0,${((f - 0.35) * 0.3).toFixed(3)})`;
     g.fillRect(X, Y + rr, 16, 1);
   }
   const up = tileAt(x, y - 1);
@@ -376,7 +435,10 @@ function faceTile(g, x, y, X, Y) {
     const [base, hi, lo] = lipColors(below, tierAt(x, y + 1));
     for (let i = 0; i < 16; i++) {
       const wx = X + i;
-      const h = Math.max(1, 3 + Math.round(Math.sin(wx * 0.55 + hash(Math.floor(wx / 9), k, 352) * 6) * 1.5 + hash(wx, Y, 353) * 1.5));
+      const h = Math.max(
+        1,
+        3 + Math.round(Math.sin(wx * 0.55 + hash(Math.floor(wx / 9), k, 352) * 6) * 1.5 + hash(wx, Y, 353) * 1.5),
+      );
       px(g, wx, Y + 15 - h, shade(p.low, -0.2));
       rect(g, wx, Y + 16 - h, 1, h, base);
       px(g, wx, Y + 16 - h, hi);
@@ -447,7 +509,10 @@ function ledgeTile(g, x, y, X, Y) {
       px(g, tx + 1, ty - 1, '#b8b060');
       px(g, tx, ty, '#8a8a40');
     }
-    if (k >= 2) for (let i = 0; i < 4; i++) if (hash(x, y, 363 + i) < 0.6) px(g, X + Math.floor(hash(x, y, 370 + i) * 16), Y + Math.floor(hash(x, y, 375 + i) * 16), PAL.snowLight);
+    if (k >= 2)
+      for (let i = 0; i < 4; i++)
+        if (hash(x, y, 363 + i) < 0.6)
+          px(g, X + Math.floor(hash(x, y, 370 + i) * 16), Y + Math.floor(hash(x, y, 375 + i) * 16), PAL.snowLight);
     blendGrass(g, x, y, X, Y);
     blendInto(g, x, y, X, Y, T.SNOW, PAL.snow);
   } else {
@@ -461,7 +526,8 @@ function ledgeTile(g, x, y, X, Y) {
           px(g, X + j, wy - 1, PAL.snowLight);
         }
       }
-      if (hash(x, y, 384) < 0.5) px(g, X + Math.floor(hash(x, y, 385) * 16), Y + Math.floor(hash(x, y, 386) * 16), '#ffffff');
+      if (hash(x, y, 384) < 0.5)
+        px(g, X + Math.floor(hash(x, y, 385) * 16), Y + Math.floor(hash(x, y, 386) * 16), '#ffffff');
     } else if (hash(x, y, 840) < 0.35) {
       const sx = X + 2 + Math.floor(hash(x, y, 841) * 9);
       const sy = Y + 3 + Math.floor(hash(x, y, 842) * 11);

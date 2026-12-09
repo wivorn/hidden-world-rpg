@@ -22,26 +22,106 @@ const RIGHT = ['Correct.', 'Correct again. You are cleverer than you look.'];
 
 // Once the way is open the sphinx will set more riddles, a gold coin for each one answered; each is only asked once.
 const BONUS_RIDDLES = [
-  { ask: 'The more of me you take, the more you leave behind. What am I?', answer: /\b(foot ?steps?|foot ?prints?|steps?|tracks?)\b/i, hint: 'Look behind you as you walk across the sand.' },
-  { ask: 'I have a head and a tail, but no body. What am I?', answer: /\b(coins?|penn(y|ies))\b/i, hint: 'Answer rightly and I shall give you one.' },
-  { ask: 'I am always hungry and must be fed. The finger I touch soon turns red. What am I?', answer: /\b(fire|flames?|blaze|embers?)\b/i, hint: 'Your dragon breathes me.' },
-  { ask: 'I have an eye, but I cannot see. What am I?', answer: /\b(needles?|storms?|hurricanes?|potato(es)?)\b/i, hint: 'The seamstress pushes her thread through mine.' },
-  { ask: 'The more of me there is, the less you see. What am I?', answer: /\b(dark(ness)?|night|fog|mist|shadows?)\b/i, hint: 'I fall each evening when the sun goes down.' },
-  { ask: 'I run but never walk. I have a mouth but never talk, a bed but never sleep. What am I?', answer: /\b(rivers?|streams?|brooks?|creeks?)\b/i, hint: 'I flow down from the hills to the sea.' },
-  { ask: 'I fly without wings and cry without eyes. Wherever I go, the light fades. What am I?', answer: /\b(clouds?|storm ?clouds?|rain ?clouds?)\b/i, hint: 'Look up when the rain comes.' },
-  { ask: 'What gets wetter the more it dries?', answer: /\b(towels?|cloths?|rags?)\b/i, hint: 'You reach for me after a swim.' },
-  { ask: 'I have many teeth, yet I cannot bite. What am I?', answer: /\b(combs?|saws?|rakes?|zips?|zippers?|gears?|cogs?)\b/i, hint: 'Run me through your hair.' },
-  { ask: 'I am lighter than a feather, yet the strongest man cannot hold me for long. What am I?', answer: /\b(breath(e|s)?|air)\b/i, hint: 'Try holding me under the water.' },
-  { ask: 'My roots are hidden and I am taller than the trees. Up and up I go, and yet I never grow. What am I?', answer: /\b(mountains?|mount|peaks?|hills?)\b/i, hint: 'The goats climb me, and snow sits on my top.' },
-  { ask: 'What comes once in a minute, twice in a moment, and never in a thousand years?', answer: /^\W*(the\s+)?(letter\s+)?m\W*$|\bletter m\b|\bthe m\b/i, hint: 'Do not count the years. Spell the words.' },
-  { ask: 'It belongs to you, yet others use it far more than you do. What is it?', answer: /\bnames?\b/i, hint: 'Your mother calls you by it.' },
-  { ask: 'What can you catch, but never throw?', answer: /\b(a )?(cold|chill|cough|sneeze|flu|fever)\b/i, hint: 'Swim in the frozen sea too long and you will catch me.' },
-  { ask: 'What goes up and up, and never comes down?', answer: /\b(age|years?|birthdays?)\b/i, hint: 'Every winter you live adds to it.' },
-  { ask: 'I am tall when I am young and short when I am old. What am I?', answer: /\b(candles?|tapers?)\b/i, hint: 'I light the longhouse and melt away as I do.' },
-  { ask: 'I speak without a mouth and hear without ears. I have no body, but I come alive in the hills. What am I?', answer: /\bechoe?s?\b/i, hint: 'Shout into a cave and I shall answer back.' },
-  { ask: 'I have a ring, but no finger. Strike me and I sing. What am I?', answer: /\bbells?\b/i, hint: 'I hang in a tower and call the village together.' },
-  { ask: 'I am so fragile that saying my name breaks me. What am I?', answer: /\b(silence|silent|quiet|hush)\b/i, hint: 'Hush... listen. Now speak, and I am gone.' },
-  { ask: 'I have bark, but I never bite. I have rings, but no fingers. What am I?', answer: /\b(trees?|oaks?|pines?|birch(es)?)\b/i, hint: 'Swing your axe at me for wood.' },
+  {
+    ask: 'The more of me you take, the more you leave behind. What am I?',
+    answer: /\b(foot ?steps?|foot ?prints?|steps?|tracks?)\b/i,
+    hint: 'Look behind you as you walk across the sand.',
+  },
+  {
+    ask: 'I have a head and a tail, but no body. What am I?',
+    answer: /\b(coins?|penn(y|ies))\b/i,
+    hint: 'Answer rightly and I shall give you one.',
+  },
+  {
+    ask: 'I am always hungry and must be fed. The finger I touch soon turns red. What am I?',
+    answer: /\b(fire|flames?|blaze|embers?)\b/i,
+    hint: 'Your dragon breathes me.',
+  },
+  {
+    ask: 'I have an eye, but I cannot see. What am I?',
+    answer: /\b(needles?|storms?|hurricanes?|potato(es)?)\b/i,
+    hint: 'The seamstress pushes her thread through mine.',
+  },
+  {
+    ask: 'The more of me there is, the less you see. What am I?',
+    answer: /\b(dark(ness)?|night|fog|mist|shadows?)\b/i,
+    hint: 'I fall each evening when the sun goes down.',
+  },
+  {
+    ask: 'I run but never walk. I have a mouth but never talk, a bed but never sleep. What am I?',
+    answer: /\b(rivers?|streams?|brooks?|creeks?)\b/i,
+    hint: 'I flow down from the hills to the sea.',
+  },
+  {
+    ask: 'I fly without wings and cry without eyes. Wherever I go, the light fades. What am I?',
+    answer: /\b(clouds?|storm ?clouds?|rain ?clouds?)\b/i,
+    hint: 'Look up when the rain comes.',
+  },
+  {
+    ask: 'What gets wetter the more it dries?',
+    answer: /\b(towels?|cloths?|rags?)\b/i,
+    hint: 'You reach for me after a swim.',
+  },
+  {
+    ask: 'I have many teeth, yet I cannot bite. What am I?',
+    answer: /\b(combs?|saws?|rakes?|zips?|zippers?|gears?|cogs?)\b/i,
+    hint: 'Run me through your hair.',
+  },
+  {
+    ask: 'I am lighter than a feather, yet the strongest man cannot hold me for long. What am I?',
+    answer: /\b(breath(e|s)?|air)\b/i,
+    hint: 'Try holding me under the water.',
+  },
+  {
+    ask: 'My roots are hidden and I am taller than the trees. Up and up I go, and yet I never grow. What am I?',
+    answer: /\b(mountains?|mount|peaks?|hills?)\b/i,
+    hint: 'The goats climb me, and snow sits on my top.',
+  },
+  {
+    ask: 'What comes once in a minute, twice in a moment, and never in a thousand years?',
+    answer: /^\W*(the\s+)?(letter\s+)?m\W*$|\bletter m\b|\bthe m\b/i,
+    hint: 'Do not count the years. Spell the words.',
+  },
+  {
+    ask: 'It belongs to you, yet others use it far more than you do. What is it?',
+    answer: /\bnames?\b/i,
+    hint: 'Your mother calls you by it.',
+  },
+  {
+    ask: 'What can you catch, but never throw?',
+    answer: /\b(a )?(cold|chill|cough|sneeze|flu|fever)\b/i,
+    hint: 'Swim in the frozen sea too long and you will catch me.',
+  },
+  {
+    ask: 'What goes up and up, and never comes down?',
+    answer: /\b(age|years?|birthdays?)\b/i,
+    hint: 'Every winter you live adds to it.',
+  },
+  {
+    ask: 'I am tall when I am young and short when I am old. What am I?',
+    answer: /\b(candles?|tapers?)\b/i,
+    hint: 'I light the longhouse and melt away as I do.',
+  },
+  {
+    ask: 'I speak without a mouth and hear without ears. I have no body, but I come alive in the hills. What am I?',
+    answer: /\bechoe?s?\b/i,
+    hint: 'Shout into a cave and I shall answer back.',
+  },
+  {
+    ask: 'I have a ring, but no finger. Strike me and I sing. What am I?',
+    answer: /\bbells?\b/i,
+    hint: 'I hang in a tower and call the village together.',
+  },
+  {
+    ask: 'I am so fragile that saying my name breaks me. What am I?',
+    answer: /\b(silence|silent|quiet|hush)\b/i,
+    hint: 'Hush... listen. Now speak, and I am gone.',
+  },
+  {
+    ask: 'I have bark, but I never bite. I have rings, but no fingers. What am I?',
+    answer: /\b(trees?|oaks?|pines?|birch(es)?)\b/i,
+    hint: 'Swing your axe at me for wood.',
+  },
 ];
 const RIDDLE_GOLD = 100;
 
@@ -83,7 +163,16 @@ const HOARD = {
       const n = o.loot.length;
       o.loot.forEach((id, i) => spawnDrop(id, o.x + (i - (n - 1) / 2) * 10, o.y + 6, (i - (n - 1) / 2) * 26, 8, 70));
       dropSkerryPaper(o, 90);
-      for (let i = 0; i < 10; i++) particles.push({ type: 'sparkle', x: o.x + (Math.random() - 0.5) * 16, y: o.y - 8 - Math.random() * 10, vx: 0, vy: -12, life: 0, max: 0.8 });
+      for (let i = 0; i < 10; i++)
+        particles.push({
+          type: 'sparkle',
+          x: o.x + (Math.random() - 0.5) * 16,
+          y: o.y - 8 - Math.random() * 10,
+          vx: 0,
+          vy: -12,
+          life: 0,
+          max: 0.8,
+        });
     },
   },
 };
@@ -143,14 +232,20 @@ function speakToSphinx() {
       sphinxSay('I have no riddles left, wise one. You have answered every one. Go, and spend my gold well.');
       return;
     }
-    sphinxSay(sphinx.bonus.length ? 'Another riddle? Very well. A gold coin if you answer rightly.' : 'You hunger for more? Then answer my riddles, and I shall pay you a gold coin for each.');
+    sphinxSay(
+      sphinx.bonus.length
+        ? 'Another riddle? Very well. A gold coin if you answer rightly.'
+        : 'You hunger for more? Then answer my riddles, and I shall pay you a gold coin for each.',
+    );
     later(3.5, askRiddle);
     return;
   }
   sphinxQueue = [];
   if (!sphinx.met) {
     sphinx.met = true;
-    sphinxSay('HALT, traveller. None may pass into my cave unless they answer my three riddles. Speak your answers aloud.');
+    sphinxSay(
+      'HALT, traveller. None may pass into my cave unless they answer my three riddles. Speak your answers aloud.',
+    );
     later(5, askRiddle);
     return;
   }
@@ -227,7 +322,11 @@ function rewardRiddle() {
     Sfx.coin();
     pay(RIDDLE_GOLD);
     popIcon('goldCoin', player.x, player.y - 30);
-    sphinxSay(left ? 'Correct! A gold coin for your wit. Ask, if you dare another.' : 'Correct! That was my very last riddle. Take your gold, wise one. None have answered them all before you.');
+    sphinxSay(
+      left
+        ? 'Correct! A gold coin for your wit. Ask, if you dare another.'
+        : 'Correct! That was my very last riddle. Take your gold, wise one. None have answered them all before you.',
+    );
   });
   return true;
 }
@@ -256,7 +355,16 @@ function updateDunes(dt) {
     sphinxMove.t = Math.min(1, sphinxMove.t + dt / 2.2);
     const u = sphinxMove.t;
     placeSphinx(u * u * (3 - 2 * u));
-    if (Math.random() < 0.5) particles.push({ type: 'dust', x: sphinxObj.x + (Math.random() - 0.5) * 50, y: sphinxObj.y - 2, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 10, life: 0, max: 0.6 });
+    if (Math.random() < 0.5)
+      particles.push({
+        type: 'dust',
+        x: sphinxObj.x + (Math.random() - 0.5) * 50,
+        y: sphinxObj.y - 2,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -10 - Math.random() * 10,
+        life: 0,
+        max: 0.6,
+      });
     if (u >= 1) {
       sphinxMove = null;
       muse('It moved! The way into the cave is open.');
@@ -278,7 +386,10 @@ function nearTreasure() {
   for (const o of hoard) {
     if (o.taken || !sameSpace(o)) continue;
     const d = o.col ? boxDist(o.col) : Math.hypot(o.x - player.x, o.y - player.y);
-    if (d < bd) { bd = d; best = o; }
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
   }
   return best;
 }

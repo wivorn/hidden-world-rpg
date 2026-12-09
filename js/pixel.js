@@ -81,7 +81,10 @@ function poly(g, pts, color) {
 
 function line(g, x0, y0, x1, y1, color, t = 1) {
   g.fillStyle = color;
-  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  x0 = Math.round(x0);
+  y0 = Math.round(y0);
+  x1 = Math.round(x1);
+  y1 = Math.round(y1);
   const dx = Math.abs(x1 - x0);
   const dy = -Math.abs(y1 - y0);
   const sx = x0 < x1 ? 1 : -1;
@@ -92,8 +95,14 @@ function line(g, x0, y0, x1, y1, color, t = 1) {
     g.fillRect(x0 - o, y0 - o, t, t);
     if (x0 === x1 && y0 === y1) break;
     const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; x0 += sx; }
-    if (e2 <= dx) { err += dx; y0 += sy; }
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
   }
 }
 
@@ -105,7 +114,12 @@ function scaledPen(s) {
     rect: (g, x, y, w, h, c) => rect(g, S(x), S(y), S(x + w) - S(x), S(y + h) - S(y), c),
     px: (g, x, y, c) => rect(g, S(x), S(y), Math.max(1, S(1)), Math.max(1, S(1)), c),
     ellipse: (g, cx, cy, rx, ry, c) => ellipse(g, cx * s, cy * s, rx * s, ry * s, c),
-    poly: (g, pts, c) => poly(g, pts.map(([x, y]) => [x * s, y * s]), c),
+    poly: (g, pts, c) =>
+      poly(
+        g,
+        pts.map(([x, y]) => [x * s, y * s]),
+        c,
+      ),
     line: (g, x0, y0, x1, y1, c, t = 1) => line(g, x0 * s, y0 * s, x1 * s, y1 * s, c, Math.max(1, S(t))),
   };
 }
@@ -136,8 +150,16 @@ function outline(canvas, color = '#22160f') {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (solid[i]) continue;
-      if ((x > 0 && solid[i - 1]) || (x < w - 1 && solid[i + 1]) || (y > 0 && solid[i - w]) || (y < h - 1 && solid[i + w])) {
-        d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 255;
+      if (
+        (x > 0 && solid[i - 1]) ||
+        (x < w - 1 && solid[i + 1]) ||
+        (y > 0 && solid[i - w]) ||
+        (y < h - 1 && solid[i + w])
+      ) {
+        d[i * 4] = r;
+        d[i * 4 + 1] = gg;
+        d[i * 4 + 2] = b;
+        d[i * 4 + 3] = 255;
       }
     }
   }

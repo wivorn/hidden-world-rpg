@@ -6,7 +6,9 @@ test('an error during a frame stops the game on the crash screen, without saving
   await game.run(() => {
     saveGame();
     window.lastSave = localStorage.getItem('hw-save');
-    updateStew = () => { throw new Error('test crash'); };
+    updateStew = () => {
+      throw new Error('test crash');
+    };
   });
 
   await expect(page.locator('#crash')).toBeVisible();
@@ -40,7 +42,9 @@ test('a game script that fails to load says to check the connection', async ({ g
 
 test('a game script that throws as it loads stops on the crash screen', async ({ page, errors }) => {
   errors.expect(/./);
-  await page.route('**/js/stew.js', (route) => route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("boom while loading")' }));
+  await page.route('**/js/stew.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("boom while loading")' }),
+  );
   await page.goto('/');
   await expect(page.locator('#crash')).toBeVisible();
   await expect(page.locator('#crash-detail')).toContainText('boom while loading');

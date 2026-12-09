@@ -4,8 +4,32 @@ const MAP_H = 480;
 const OX = 172;
 const OY = 124;
 const T = {
-  WATER: 0, GRASS: 1, PATH: 2, WOOD: 3, DIRT: 4, CLIFF: 5, STAIRS: 6, FALL: 7, HAY: 8, SAND: 9, FLOOR: 10, WALL: 11, VOID: 12, DOOR: 13,
-  ROCK: 14, SNOW: 15, MOUNT: 16, SPRING: 17, ASH: 18, LAVA: 19, ICE: 20, FIELD: 21, JUNGLE: 22, CAVE: 23, HOLE: 24, MUD: 25,
+  WATER: 0,
+  GRASS: 1,
+  PATH: 2,
+  WOOD: 3,
+  DIRT: 4,
+  CLIFF: 5,
+  STAIRS: 6,
+  FALL: 7,
+  HAY: 8,
+  SAND: 9,
+  FLOOR: 10,
+  WALL: 11,
+  VOID: 12,
+  DOOR: 13,
+  ROCK: 14,
+  SNOW: 15,
+  MOUNT: 16,
+  SPRING: 17,
+  ASH: 18,
+  LAVA: 19,
+  ICE: 20,
+  FIELD: 21,
+  JUNGLE: 22,
+  CAVE: 23,
+  HOLE: 24,
+  MUD: 25,
 };
 // Building interiors live in a strip of rows below the outdoor map; the ice cave is the tallest.
 const ROOM_Y = MAP_H + 2;
@@ -21,10 +45,36 @@ const elev = new Uint8Array(MAP_W * MAP_H);
 
 const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
 const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
-const setTile = (x, y, t) => { if (inBounds(x, y)) map[y * MAP_W + x] = t; };
-const WALKABLE = new Set([T.GRASS, T.PATH, T.DIRT, T.HAY, T.STAIRS, T.SAND, T.ROCK, T.SNOW, T.ASH, T.ICE, T.FIELD, T.JUNGLE, T.CAVE, T.MUD]);
+const setTile = (x, y, t) => {
+  if (inBounds(x, y)) map[y * MAP_W + x] = t;
+};
+const WALKABLE = new Set([
+  T.GRASS,
+  T.PATH,
+  T.DIRT,
+  T.HAY,
+  T.STAIRS,
+  T.SAND,
+  T.ROCK,
+  T.SNOW,
+  T.ASH,
+  T.ICE,
+  T.FIELD,
+  T.JUNGLE,
+  T.CAVE,
+  T.MUD,
+]);
 const isLand = (t) => WALKABLE.has(t);
-const isSolidTile = (t) => t === T.WATER || t === T.CLIFF || t === T.FALL || t === T.WALL || t === T.VOID || t === T.MOUNT || t === T.LAVA || t === T.SPRING || t === T.HOLE;
+const isSolidTile = (t) =>
+  t === T.WATER ||
+  t === T.CLIFF ||
+  t === T.FALL ||
+  t === T.WALL ||
+  t === T.VOID ||
+  t === T.MOUNT ||
+  t === T.LAVA ||
+  t === T.SPRING ||
+  t === T.HOLE;
 const isWet = (t) => t === T.WATER || t === T.SPRING;
 // An ice-fishing hole takes a line but is too small to swim or dive into, so it isn't wet.
 const isFishable = (t) => isWet(t) || t === T.HOLE;
@@ -76,7 +126,12 @@ const boardwalk = (x0, y0, x1, y1, ns) => boardwalkA(x0 + OX, y0 + OY, x1 + OX, 
 function bridge(x0, y0, x1, y1) {
   let a = x1;
   let b = x0;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (lt(x, y) === T.WATER) { a = Math.min(a, x); b = Math.max(b, x); }
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      if (lt(x, y) === T.WATER) {
+        a = Math.min(a, x);
+        b = Math.max(b, x);
+      }
   for (let y = y0; y <= y1; y++) {
     for (let x = a - 1; x <= b + 1; x++) {
       ls(x, y, T.WOOD);
@@ -136,11 +191,61 @@ const ISLANDS = [
   { id: 'hawk', x: 60, y: 180, rx: 24, ry: 16, ground: T.GRASS, beach: 0, seed: 17 },
   // little islets scattered across the open sea, each with a chest of something to find: four hold a piece of a
   // map that marks where a dragon egg lies (`mark`, a place on the world map), and one the sailor's rune note
-  { id: 'isletNorth', x: 160, y: 38, rx: 7, ry: 5, ground: T.SNOW, beach: 2, seed: 18, islet: { trees: 'snowPine', loot: ['iron', 'iron', 'emerald'], mark: 'cave' } },
-  { id: 'isletEast', x: 346, y: 150, rx: 7, ry: 5, ground: T.GRASS, beach: 2, seed: 19, islet: { trees: 'pine2', loot: ['ruby', 'gold', 'goblet'], mark: 'ruin' } },
-  { id: 'isletWest', x: 140, y: 246, rx: 6, ry: 5, ground: T.GRASS, beach: 2, seed: 20, islet: { trees: 'oak', loot: ['gold', 'gold', 'emerald'], note: true } },
-  { id: 'isletSouth', x: 340, y: 322, rx: 7, ry: 5, ground: T.SAND, beach: 0, seed: 21, islet: { trees: 'palm', loot: ['ruby', 'emerald', 'goblet'], mark: 'speck' } },
-  { id: 'isletFar', x: 446, y: 172, rx: 6, ry: 5, ground: T.JUNGLE, beach: 2, seed: 22, islet: { trees: 'palm', loot: ['crown', 'gold'], mark: 'jungle' } },
+  {
+    id: 'isletNorth',
+    x: 160,
+    y: 38,
+    rx: 7,
+    ry: 5,
+    ground: T.SNOW,
+    beach: 2,
+    seed: 18,
+    islet: { trees: 'snowPine', loot: ['iron', 'iron', 'emerald'], mark: 'cave' },
+  },
+  {
+    id: 'isletEast',
+    x: 346,
+    y: 150,
+    rx: 7,
+    ry: 5,
+    ground: T.GRASS,
+    beach: 2,
+    seed: 19,
+    islet: { trees: 'pine2', loot: ['ruby', 'gold', 'goblet'], mark: 'ruin' },
+  },
+  {
+    id: 'isletWest',
+    x: 140,
+    y: 246,
+    rx: 6,
+    ry: 5,
+    ground: T.GRASS,
+    beach: 2,
+    seed: 20,
+    islet: { trees: 'oak', loot: ['gold', 'gold', 'emerald'], note: true },
+  },
+  {
+    id: 'isletSouth',
+    x: 340,
+    y: 322,
+    rx: 7,
+    ry: 5,
+    ground: T.SAND,
+    beach: 0,
+    seed: 21,
+    islet: { trees: 'palm', loot: ['ruby', 'emerald', 'goblet'], mark: 'speck' },
+  },
+  {
+    id: 'isletFar',
+    x: 446,
+    y: 172,
+    rx: 6,
+    ry: 5,
+    ground: T.JUNGLE,
+    beach: 2,
+    seed: 22,
+    islet: { trees: 'palm', loot: ['crown', 'gold'], mark: 'jungle' },
+  },
   { id: 'tor', x: 560, y: 128, rx: 22, ry: 15, ground: T.GRASS, beach: 0, seed: 23 },
 ];
 const isle = (id) => ISLANDS.find((i) => i.id === id);
@@ -148,7 +253,8 @@ const isle = (id) => ISLANDS.find((i) => i.id === id);
 // The barrow on top of Stormcrown Tor, in tiles; the skrill's egg lies on its crown. `sockets` are the six stone
 // sockets for lightning rods at the corners of a hexagon round it, east first and going clockwise.
 const TOR_AT = {
-  x: isle('tor').x + 1, y: isle('tor').y - 1,
+  x: isle('tor').x + 1,
+  y: isle('tor').y - 1,
   sockets: [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i * Math.PI) / 3) * 3.6, Math.sin((i * Math.PI) / 3) * 2.4 + 0.2]),
 };
 
@@ -210,8 +316,13 @@ const isMurk = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && murk[ty * MAP_W + t
 const VOLCANO = { x: 250, y: 53 };
 
 // village landmarks, in village tiles
-const mtnEdge = (x) => 30.5 + 2.2 * Math.sin(x * 0.13 + 1) + (vnoise(x, 0, 6, 21) - 0.5) * 5 - Math.max(0, 38 - x) * 1.7;
-const SPRINGS = [[105.5, 36.6, 2.8, 2], [112.2, 35.2, 3.6, 2.5], [118.2, 38.4, 2.5, 1.7]];
+const mtnEdge = (x) =>
+  30.5 + 2.2 * Math.sin(x * 0.13 + 1) + (vnoise(x, 0, 6, 21) - 0.5) * 5 - Math.max(0, 38 - x) * 1.7;
+const SPRINGS = [
+  [105.5, 36.6, 2.8, 2],
+  [112.2, 35.2, 3.6, 2.5],
+  [118.2, 38.4, 2.5, 1.7],
+];
 const CLEARING = { x: 20, y: 57, rx: 6.5, ry: 4.5 };
 const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
 
@@ -219,7 +330,10 @@ function computeSeaDist() {
   const q = [];
   for (let i = 0; i < map.length; i++) {
     if (map[i] === T.WATER || map[i] === T.WOOD || i >= MAP_W * MAP_H) seaDist[i] = 255;
-    else { seaDist[i] = 0; q.push(i); }
+    else {
+      seaDist[i] = 0;
+      q.push(i);
+    }
   }
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
@@ -229,7 +343,10 @@ function computeSeaDist() {
       for (let dx = -1; dx <= 1; dx++) {
         if (!inBounds(x + dx, y + dy)) continue;
         const j = i + dy * MAP_W + dx;
-        if (seaDist[j] > seaDist[i] + 1) { seaDist[j] = seaDist[i] + 1; q.push(j); }
+        if (seaDist[j] > seaDist[i] + 1) {
+          seaDist[j] = seaDist[i] + 1;
+          q.push(j);
+        }
       }
     }
   }
@@ -246,7 +363,12 @@ function markMurk() {
   };
   for (let i = 0; i < MAP_W * MAP_H; i++) {
     const x = i % MAP_W;
-    if (map[i] === T.WATER && inland[i] && [i - MAP_W, i + MAP_W, x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1].some((j) => map[j] === T.MUD)) spread(i);
+    if (
+      map[i] === T.WATER &&
+      inland[i] &&
+      [i - MAP_W, i + MAP_W, x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1].some((j) => map[j] === T.MUD)
+    )
+      spread(i);
   }
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
@@ -284,7 +406,10 @@ function computeElev() {
   for (let i = 0; i < MAP_W * MAP_H; i++) {
     if (elev[i] === 255) continue;
     if (map[i] === T.MOUNT) elev[i] = 254;
-    else { elev[i] = 0; q.push(i); }
+    else {
+      elev[i] = 0;
+      q.push(i);
+    }
   }
   for (let h = 0; h < q.length; h++) {
     const i = q[h];
@@ -327,7 +452,10 @@ function generateMap() {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const t = copy[i + dy * MAP_W + dx];
-          if ((dx || dy) && t !== T.WATER) { n++; land = t; }
+          if ((dx || dy) && t !== T.WATER) {
+            n++;
+            land = t;
+          }
         }
       }
       if (copy[i] !== T.WATER && n < 3) map[i] = T.WATER;
@@ -344,7 +472,9 @@ function generateMap() {
       for (let x = isl.x - isl.rx - 3; x <= isl.x + isl.rx + 3; x++) {
         if (tileAt(x, y) !== isl.ground) continue;
         let wet = r === 1 && tileAt(x, y - 1) === T.WATER;
-        if (r === 2) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (tileAt(x + dx, y + dy) === T.WATER) wet = true;
+        if (r === 2)
+          for (let dy = -r; dy <= r; dy++)
+            for (let dx = -r; dx <= r; dx++) if (tileAt(x + dx, y + dy) === T.WATER) wet = true;
         if (wet) marks.push([x, y]);
       }
     }
@@ -357,7 +487,10 @@ function generateMap() {
   markMurk();
 
   // cliff faces below every south-facing shore
-  const shore = Uint8Array.from(map, (t) => t === T.GRASS || t === T.SNOW || t === T.ASH || t === T.ROCK || t === T.MOUNT || t === T.JUNGLE);
+  const shore = Uint8Array.from(
+    map,
+    (t) => t === T.GRASS || t === T.SNOW || t === T.ASH || t === T.ROCK || t === T.MOUNT || t === T.JUNGLE,
+  );
   for (let y = 1; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
       const i = y * MAP_W + x;
@@ -373,7 +506,11 @@ function generateMap() {
   computeElev();
   for (let i = 0; i < MAP_W * MAP_H; i++) {
     if (map[i] === T.SPRING) springTiles.push(i);
-    if (map[i] === T.LAVA && (map[i - 1] === T.WATER || map[i + 1] === T.WATER || map[i + MAP_W] === T.WATER || map[i + MAP_W] === T.CLIFF)) lavaShore.push(i);
+    if (
+      map[i] === T.LAVA &&
+      (map[i - 1] === T.WATER || map[i + 1] === T.WATER || map[i + MAP_W] === T.WATER || map[i + MAP_W] === T.CLIFF)
+    )
+      lavaShore.push(i);
   }
 }
 
@@ -396,13 +533,36 @@ function villageTerrain() {
   }
   for (let y = 18; y < 43; y++) for (let x = 53; x <= 55; x++) if (lt(x, y) !== T.MOUNT) wetL(x, y);
   inBlob(53.5, 48.3, 4.2, 2.9, 25, 0.4, wetL);
-  alongLine([[52, 48.5], [45, 51], [39, 55.5], [34, 61], [29, 68], [23, 76], [17, 83], [11, 90], [4, 98]], 1.8, wetL);
-  inBlob(111, 36.5, 12, 6, 27, 0.5, (x, y) => { if (lt(x, y) === T.GRASS) ls(x, y, T.ROCK); });
-  for (const [cx, cy, rx, ry] of SPRINGS) inBlob(cx, cy, rx, ry, 28, 0.8, (x, y) => { if (lt(x, y) === T.ROCK) ls(x, y, T.SPRING); });
+  alongLine(
+    [
+      [52, 48.5],
+      [45, 51],
+      [39, 55.5],
+      [34, 61],
+      [29, 68],
+      [23, 76],
+      [17, 83],
+      [11, 90],
+      [4, 98],
+    ],
+    1.8,
+    wetL,
+  );
+  inBlob(111, 36.5, 12, 6, 27, 0.5, (x, y) => {
+    if (lt(x, y) === T.GRASS) ls(x, y, T.ROCK);
+  });
+  for (const [cx, cy, rx, ry] of SPRINGS)
+    inBlob(cx, cy, rx, ry, 28, 0.8, (x, y) => {
+      if (lt(x, y) === T.ROCK) ls(x, y, T.SPRING);
+    });
   inBlob(BAY.x, BAY.y, BAY.rx, BAY.ry, 26, 0.3, (x, y) => ls(x, y, T.WATER));
   for (let y = Math.floor(BAY.y - BAY.ry - 3); y <= BAY.y + BAY.ry + 3; y++) {
     for (let x = Math.floor(BAY.x - BAY.rx - 3); x <= BAY.x + BAY.rx + 3; x++) {
-      if (lt(x, y) === T.GRASS && ((x + 0.5 - BAY.x) / (BAY.rx + 2.5)) ** 2 + ((y + 0.5 - BAY.y) / (BAY.ry + 2.5)) ** 2 < 1) ls(x, y, T.SAND);
+      if (
+        lt(x, y) === T.GRASS &&
+        ((x + 0.5 - BAY.x) / (BAY.rx + 2.5)) ** 2 + ((y + 0.5 - BAY.y) / (BAY.ry + 2.5)) ** 2 < 1
+      )
+        ls(x, y, T.SAND);
     }
   }
 }
@@ -410,7 +570,10 @@ function villageTerrain() {
 function villageGround() {
   const G = [T.GRASS];
   const GR = [T.GRASS, T.ROCK];
-  const trail = (pts, t = T.DIRT) => alongLine(pts, 1.1, (x, y) => { if (GR.includes(lt(x, y))) ls(x, y, t); });
+  const trail = (pts, t = T.DIRT) =>
+    alongLine(pts, 1.1, (x, y) => {
+      if (GR.includes(lt(x, y))) ls(x, y, t);
+    });
 
   // the shelf under the mountains, with the great hall at its head
   fill(46, 43, 136, 44, T.CLIFF, GR);
@@ -418,10 +581,32 @@ function villageGround() {
   fill(106, 43, 107, 44, T.STAIRS);
   fill(53, 43, 55, 44, T.FALL);
   fill(71, 41, 85, 42, T.PATH, GR);
-  trail([[70.5, 41.5], [66.5, 38.5], [64, 35], [63.8, 31]]);
-  trail([[63.5, 37], [57, 37], [47, 38], [40.5, 41], [34, 46.5], [28, 51.5], [22.5, 55.5]]);
-  trail([[86, 41.5], [96, 40.5], [103, 40.5], [106.5, 42.5]]);
-  trail([[106.5, 45], [107, 52], [106.5, 58.5]]);
+  trail([
+    [70.5, 41.5],
+    [66.5, 38.5],
+    [64, 35],
+    [63.8, 31],
+  ]);
+  trail([
+    [63.5, 37],
+    [57, 37],
+    [47, 38],
+    [40.5, 41],
+    [34, 46.5],
+    [28, 51.5],
+    [22.5, 55.5],
+  ]);
+  trail([
+    [86, 41.5],
+    [96, 40.5],
+    [103, 40.5],
+    [106.5, 42.5],
+  ]);
+  trail([
+    [106.5, 45],
+    [107, 52],
+    [106.5, 58.5],
+  ]);
   boardwalk(53, 36, 55, 38, false);
 
   // the main road from the hall down to the square, and on south to the gate and the harbour
@@ -435,8 +620,14 @@ function villageGround() {
   fill(52, 59, 67, 61, T.PATH, G);
   fill(38, 59, 51, 61, T.DIRT, G);
   bridge(30, 59, 40, 61);
-  trail([[30.5, 60], [26, 58.5], [22, 57]]);
-  inBlob(CLEARING.x, CLEARING.y + 0.5, 3.2, 2, 29, 0.6, (x, y) => { if (lt(x, y) === T.GRASS) ls(x, y, T.DIRT); });
+  trail([
+    [30.5, 60],
+    [26, 58.5],
+    [22, 57],
+  ]);
+  inBlob(CLEARING.x, CLEARING.y + 0.5, 3.2, 2, 29, 0.6, (x, y) => {
+    if (lt(x, y) === T.GRASS) ls(x, y, T.DIRT);
+  });
   fill(54, 58, 63, 58, T.DIRT, G);
   fill(90, 59, 106, 61, T.PATH, G);
   fill(107, 59, 116, 60, T.DIRT, G);
@@ -444,7 +635,13 @@ function villageGround() {
   fill(56, 86, 90, 87, T.PATH, G);
   fill(94, 74, 100, 79, T.DIRT, G);
   fill(112, 52, 119, 55, T.HAY, G);
-  for (const [x, y] of [[108, 65], [117, 65], [108, 73], [117, 73]]) fill(x, y, x + 6, y + 5, T.FIELD, G);
+  for (const [x, y] of [
+    [108, 65],
+    [117, 65],
+    [108, 73],
+    [117, 73],
+  ])
+    fill(x, y, x + 6, y + 5, T.FIELD, G);
   fill(115, 61, 116, 78, T.DIRT, G);
   boardwalk(79, 97, 80, 105, true);
 }
@@ -452,7 +649,9 @@ function villageGround() {
 function islandTerrain() {
   const h = isle('hermit');
   fillA(h.x + 3, h.y + 1, h.x + 6, h.y + 3, T.FIELD, [T.GRASS]);
-  inBlob(h.x - 2, h.y + 1.5, 3.5, 1.6, 30, 0.5, (x, y) => { if (tileAt(x, y) === T.GRASS) setTile(x, y, T.DIRT); });
+  inBlob(h.x - 2, h.y + 1.5, 3.5, 1.6, 30, 0.5, (x, y) => {
+    if (tileAt(x, y) === T.GRASS) setTile(x, y, T.DIRT);
+  });
 
   // old paving round the ring of standing stones, and its avenue to the north beach
   const r = isle('ruin');
@@ -465,15 +664,21 @@ function islandTerrain() {
 
   // an oasis among the dunes: a spring-fed pool in a ring of grass
   const d = isle('speck');
-  inBlob(d.x + 11, d.y + 5, 5, 3.4, 40, 0.5, (x, y) => { if (tileAt(x, y) === T.SAND) setTile(x, y, T.GRASS); });
+  inBlob(d.x + 11, d.y + 5, 5, 3.4, 40, 0.5, (x, y) => {
+    if (tileAt(x, y) === T.SAND) setTile(x, y, T.GRASS);
+  });
   inBlob(d.x + 11, d.y + 5, 2.8, 1.7, 41, 0.4, wetA);
 
   hawkTerrain();
   swampTerrain();
 
   const f = isle('frozen');
-  inBlob(f.x + 3, f.y - 1, 6, 3.5, 36, 0.5, (x, y) => { if (tileAt(x, y) === T.SNOW) setTile(x, y, T.ICE); });
-  inBlob(f.x - 8, f.y + 6, 2.5, 1.5, 37, 0.5, (x, y) => { if (tileAt(x, y) === T.SNOW) setTile(x, y, T.ICE); });
+  inBlob(f.x + 3, f.y - 1, 6, 3.5, 36, 0.5, (x, y) => {
+    if (tileAt(x, y) === T.SNOW) setTile(x, y, T.ICE);
+  });
+  inBlob(f.x - 8, f.y + 6, 2.5, 1.5, 37, 0.5, (x, y) => {
+    if (tileAt(x, y) === T.SNOW) setTile(x, y, T.ICE);
+  });
 
   // the cone stands on solid black rock matching its sprite's outline
   const H = 95 / TILE;
@@ -486,9 +691,29 @@ function islandTerrain() {
       elev[y * MAP_W + x] = 255;
     }
   }
-  const lava = (x, y) => { if (tileAt(x, y) === T.ASH) setTile(x, y, T.LAVA); };
-  alongLine([[VOLCANO.x + 0.7, VOLCANO.y], [VOLCANO.x - 0.3, VOLCANO.y + 4], [VOLCANO.x + 1.2, VOLCANO.y + 8], [VOLCANO.x + 0.2, VOLCANO.y + 12], [VOLCANO.x + 1.2, VOLCANO.y + 18]], 0.9, lava);
-  alongLine([[VOLCANO.x + 1.5, VOLCANO.y], [VOLCANO.x + 4, VOLCANO.y + 3], [VOLCANO.x + 6.5, VOLCANO.y + 5.5]], 0.8, lava);
+  const lava = (x, y) => {
+    if (tileAt(x, y) === T.ASH) setTile(x, y, T.LAVA);
+  };
+  alongLine(
+    [
+      [VOLCANO.x + 0.7, VOLCANO.y],
+      [VOLCANO.x - 0.3, VOLCANO.y + 4],
+      [VOLCANO.x + 1.2, VOLCANO.y + 8],
+      [VOLCANO.x + 0.2, VOLCANO.y + 12],
+      [VOLCANO.x + 1.2, VOLCANO.y + 18],
+    ],
+    0.9,
+    lava,
+  );
+  alongLine(
+    [
+      [VOLCANO.x + 1.5, VOLCANO.y],
+      [VOLCANO.x + 4, VOLCANO.y + 3],
+      [VOLCANO.x + 6.5, VOLCANO.y + 5.5],
+    ],
+    0.8,
+    lava,
+  );
   inBlob(VOLCANO.x + 7, VOLCANO.y + 6, 1.8, 1.2, 38, 0.4, lava);
 
   // Stormcrown Tor: bare rock breaking through the heath, but for the ground round the barrow at the top
@@ -507,14 +732,20 @@ function swampTerrain() {
   const s = isle('swamp');
   const reach = (x, y) => Math.hypot((x + 0.5 - s.x) / s.rx, (y + 0.5 - s.y) / s.ry);
   const ashore = (x, y) => {
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (tileAt(x + dx, y + dy) === T.WATER && !inland[(y + dy) * MAP_W + x + dx]) return false;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++)
+        if (tileAt(x + dx, y + dy) === T.WATER && !inland[(y + dy) * MAP_W + x + dx]) return false;
     return true;
   };
   // nothing below the jungle maze's south wall but plain mud, so its walls stand whole on dry ground
   const j = isle('jungle');
   const { cols, rows, pitch } = JUNGLE_MAZE;
-  const clear = (x, y) => y > Math.round(j.y - (rows * pitch) / 2) + rows * pitch + 1 || x > Math.round(j.x - (cols * pitch) / 2) + cols * pitch + 1;
-  const pool = (x, y) => { if (tileAt(x, y) === T.MUD && ashore(x, y) && clear(x, y)) wetA(x, y); };
+  const clear = (x, y) =>
+    y > Math.round(j.y - (rows * pitch) / 2) + rows * pitch + 1 ||
+    x > Math.round(j.x - (cols * pitch) / 2) + cols * pitch + 1;
+  const pool = (x, y) => {
+    if (tileAt(x, y) === T.MUD && ashore(x, y) && clear(x, y)) wetA(x, y);
+  };
   inBlob(s.x + 1, s.y + 0.5, 6, 3.2, 2401, 0.5, pool);
   for (let y = s.y - s.ry - 3; y <= s.y + s.ry + 3; y++) {
     for (let x = s.x - s.rx - 3; x <= s.x + s.rx + 3; x++) {
@@ -531,7 +762,17 @@ function hawkTerrain() {
   const y0 = k.y - k.ry - 3;
   const y1 = k.y + k.ry + 3;
   const land = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && tileAt(x, y) !== T.WATER;
-  const coast = (x, y) => [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => !land(x + a, y + b));
+  const coast = (x, y) =>
+    [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ].some(([a, b]) => !land(x + a, y + b));
   const inside = (v, [a, b], o) => v >= o + a && v <= o + b;
   const plan = [];
   for (let y = y0; y <= y1; y++) {
@@ -572,116 +813,325 @@ function hawkTerrain() {
 // back wall at a floor column. The doorway is the bottom-middle tile.
 const ROOMS = {
   home: {
-    name: 'your house', w: 10, h: 6,
-    wall: [['window', 1.5], ['shelf', 7.5], ['shield', 9.4]],
+    name: 'your house',
+    w: 10,
+    h: 6,
+    wall: [
+      ['window', 1.5],
+      ['shelf', 7.5],
+      ['shield', 9.4],
+    ],
     rugs: [[2.5, 3, 4, 2.4, '#a8432f']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4.5, 0.2], ['backpack', 2.4, 1.6], ['toolBelt', 3.4, 1.7], ['bareTable', 7, 3.9], ['stool', 5.6, 3.7], ['stool', 8.4, 3.7], ['chest', 9.2, 1], ['barrel', 0.6, 5.7]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 4.5, 0.2],
+      ['backpack', 2.4, 1.6],
+      ['toolBelt', 3.4, 1.7],
+      ['bareTable', 7, 3.9],
+      ['stool', 5.6, 3.7],
+      ['stool', 8.4, 3.7],
+      ['chest', 9.2, 1],
+      ['barrel', 0.6, 5.7],
+    ],
   },
   // the gardener's, behind her seed shop
   cottage: {
-    name: 'the gardener\'s cottage', w: 8, h: 5,
-    wall: [['window', 2], ['shelf', 6]],
+    name: "the gardener's cottage",
+    w: 8,
+    h: 5,
+    wall: [
+      ['window', 2],
+      ['shelf', 6],
+    ],
     rugs: [[3, 2.6, 3, 2, '#5a8a32']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['planter', 6.4, 1.4], ['table', 6, 3.6], ['stool', 4.7, 3.4]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 4, 0.2],
+      ['planter', 6.4, 1.4],
+      ['table', 6, 3.6],
+      ['stool', 4.7, 3.4],
+    ],
   },
   hall: {
-    name: 'the great hall', w: 16, h: 9,
-    wall: [['shield', 1.5], ['tapestry', 4], ['shield', 6], ['tapestry', 13], ['shield', 15.5]],
+    name: 'the great hall',
+    w: 16,
+    h: 9,
+    wall: [
+      ['shield', 1.5],
+      ['tapestry', 4],
+      ['shield', 6],
+      ['tapestry', 13],
+      ['shield', 15.5],
+    ],
     rugs: [[6.5, 2, 4, 6.5, '#8a1d21']],
     furniture: [
       ['wallMap', 11, 0],
-      ['throne', 8.5, 1.3], ['bonfire', 8.5, 5.6], ['torch', 0.6, 0.9], ['torch', 16.4, 0.9],
-      ['bench', 3, 3.2], ['longTable', 3, 4.9], ['bench', 3, 6.2], ['bench', 13.5, 3.2], ['longTable', 13.5, 4.9], ['bench', 13.5, 6.2],
+      ['throne', 8.5, 1.3],
+      ['bonfire', 8.5, 5.6],
+      ['torch', 0.6, 0.9],
+      ['torch', 16.4, 0.9],
+      ['bench', 3, 3.2],
+      ['longTable', 3, 4.9],
+      ['bench', 3, 6.2],
+      ['bench', 13.5, 3.2],
+      ['longTable', 13.5, 4.9],
+      ['bench', 13.5, 6.2],
     ],
   },
   smithy: {
-    name: 'the forge', w: 8, h: 5,
-    wall: [['rack', 1.5], ['window', 4], ['rack', 6.5]],
+    name: 'the forge',
+    w: 8,
+    h: 5,
+    wall: [
+      ['rack', 1.5],
+      ['window', 4],
+      ['rack', 6.5],
+    ],
     rugs: [],
-    furniture: [['bed', 7, 2.1], ['hearth', 4, 0.2], ['anvil', 4, 2.8], ['vat', 2.4, 4.5], ['table', 1.5, 1.6], ['barrel', 0.6, 4.6]],
+    furniture: [
+      ['bed', 7, 2.1],
+      ['hearth', 4, 0.2],
+      ['anvil', 4, 2.8],
+      ['vat', 2.4, 4.5],
+      ['table', 1.5, 1.6],
+      ['barrel', 0.6, 4.6],
+    ],
   },
   hut: {
-    name: 'the hermit\'s hut', w: 6, h: 4,
-    wall: [['shelf', 1.2], ['window', 5]],
+    name: "the hermit's hut",
+    w: 6,
+    h: 4,
+    wall: [
+      ['shelf', 1.2],
+      ['window', 5],
+    ],
     rugs: [[2.2, 2.4, 2.5, 1.5, '#6a6a3a']],
-    furniture: [['bed', 0.9, 2.1], ['hearth', 3.5, 0.2], ['stool', 4.7, 2.7], ['chest', 5.4, 1]],
+    furniture: [
+      ['bed', 0.9, 2.1],
+      ['hearth', 3.5, 0.2],
+      ['stool', 4.7, 2.7],
+      ['chest', 5.4, 1],
+    ],
   },
   // Carved out of rock by carveCave rather than walled; its spots are in tiles from the top-left.
   cave: { name: 'the ice cave', cave: true, w: 70, h: 64, wall: [], rugs: [], furniture: [] },
   sandCave: { name: 'the sand cave', cave: true, sand: true, w: 44, h: 34, wall: [], rugs: [], furniture: [] },
   // laid out after the caves so rooms already in old saves keep their place
   weaverHouse: {
-    name: 'the weaver\'s house', w: 8, h: 5,
-    wall: [['window', 2], ['shelf', 6]],
+    name: "the weaver's house",
+    w: 8,
+    h: 5,
+    wall: [
+      ['window', 2],
+      ['shelf', 6],
+    ],
     rugs: [[2.2, 2.4, 3, 2, '#3d7d78']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['loom', 6.5, 1.9], ['yarnBasket', 7.3, 4.5], ['yarnBasket', 6.2, 4.7], ['stool', 3.6, 3.4]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 4, 0.2],
+      ['loom', 6.5, 1.9],
+      ['yarnBasket', 7.3, 4.5],
+      ['yarnBasket', 6.2, 4.7],
+      ['stool', 3.6, 3.4],
+    ],
   },
   seamstressHouse: {
-    name: 'the seamstress\'s house', w: 8, h: 5,
-    wall: [['shelf', 2], ['window', 5.5]],
+    name: "the seamstress's house",
+    w: 8,
+    h: 5,
+    wall: [
+      ['shelf', 2],
+      ['window', 5.5],
+    ],
     rugs: [[2.6, 2.4, 3, 2, '#b04a6e']],
-    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['dressForm', 0.8, 1.7], ['dressForm', 2, 1.7], ['table', 5, 3.9], ['stool', 3.6, 3.7]],
+    furniture: [
+      ['bed', 7, 2.1],
+      ['hearth', 3.5, 0.2],
+      ['dressForm', 0.8, 1.7],
+      ['dressForm', 2, 1.7],
+      ['table', 5, 3.9],
+      ['stool', 3.6, 3.7],
+    ],
   },
   tannery: {
-    name: 'the tannery', w: 8, h: 5,
-    wall: [['rack', 1.5], ['window', 5]],
+    name: 'the tannery',
+    w: 8,
+    h: 5,
+    wall: [
+      ['rack', 1.5],
+      ['window', 5],
+    ],
     rugs: [],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['hideFrame', 6.6, 2], ['vat', 7.2, 4.5], ['barrel', 0.6, 4.6], ['stool', 3.6, 3.2]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 4, 0.2],
+      ['hideFrame', 6.6, 2],
+      ['vat', 7.2, 4.5],
+      ['barrel', 0.6, 4.6],
+      ['stool', 3.6, 3.2],
+    ],
   },
   bakery: {
-    name: 'the bakery', w: 9, h: 5,
-    wall: [['shelf', 3], ['window', 6.5]],
+    name: 'the bakery',
+    w: 9,
+    h: 5,
+    wall: [
+      ['shelf', 3],
+      ['window', 6.5],
+    ],
     rugs: [[3.2, 2.6, 3, 1.8, '#c98a3c']],
-    furniture: [['oven', 1.4, 1.5], ['table', 4.7, 3.4], ['stool', 3.3, 3.2], ['stool', 6.1, 3.2], ['bed', 8, 2.1], ['barrel', 0.6, 4.6]],
+    furniture: [
+      ['oven', 1.4, 1.5],
+      ['table', 4.7, 3.4],
+      ['stool', 3.3, 3.2],
+      ['stool', 6.1, 3.2],
+      ['bed', 8, 2.1],
+      ['barrel', 0.6, 4.6],
+    ],
   },
   workshop: {
-    name: 'the carpenter\'s workshop', w: 9, h: 5,
-    wall: [['rack', 1.5], ['window', 4.5], ['shelf', 7.4]],
+    name: "the carpenter's workshop",
+    w: 9,
+    h: 5,
+    wall: [
+      ['rack', 1.5],
+      ['window', 4.5],
+      ['shelf', 7.4],
+    ],
     rugs: [],
-    furniture: [['workbench', 4.5, 2.2], ['logPile', 1.4, 1.4], ['stool', 4.5, 3.6], ['bed', 8, 2.1], ['barrel', 0.6, 4.6]],
+    furniture: [
+      ['workbench', 4.5, 2.2],
+      ['logPile', 1.4, 1.4],
+      ['stool', 4.5, 3.6],
+      ['bed', 8, 2.1],
+      ['barrel', 0.6, 4.6],
+    ],
   },
   shepherdHouse: {
-    name: 'the shepherd\'s house', w: 8, h: 5,
-    wall: [['window', 2], ['shelf', 6]],
+    name: "the shepherd's house",
+    w: 8,
+    h: 5,
+    wall: [
+      ['window', 2],
+      ['shelf', 6],
+    ],
     rugs: [[2.5, 2.6, 3, 2, '#8f3b2e']],
-    furniture: [['bed', 1, 2.1], ['hearth', 4, 0.2], ['table', 6, 3.1], ['stool', 4.7, 2.9], ['yarnBasket', 7.3, 4.6]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 4, 0.2],
+      ['table', 6, 3.1],
+      ['stool', 4.7, 2.9],
+      ['yarnBasket', 7.3, 4.6],
+    ],
   },
   archerHouse: {
-    name: 'the archer\'s house', w: 8, h: 5,
-    wall: [['rack', 1.5], ['window', 4], ['shield', 6.8]],
+    name: "the archer's house",
+    w: 8,
+    h: 5,
+    wall: [
+      ['rack', 1.5],
+      ['window', 4],
+      ['shield', 6.8],
+    ],
     rugs: [[2.4, 2.6, 3, 2, '#55703c']],
-    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['table', 2, 3.6], ['stool', 3.4, 3.4], ['barrel', 0.6, 4.6], ['barrel', 7.4, 4.6]],
+    furniture: [
+      ['bed', 7, 2.1],
+      ['hearth', 3.5, 0.2],
+      ['table', 2, 3.6],
+      ['stool', 3.4, 3.4],
+      ['barrel', 0.6, 4.6],
+      ['barrel', 7.4, 4.6],
+    ],
   },
   guardHouse: {
-    name: 'the guard\'s house', w: 9, h: 5,
-    wall: [['shield', 1.2], ['window', 3], ['shield', 7.5]],
+    name: "the guard's house",
+    w: 9,
+    h: 5,
+    wall: [
+      ['shield', 1.2],
+      ['window', 3],
+      ['shield', 7.5],
+    ],
     rugs: [[3, 2.6, 3, 2, '#6b4a2e']],
-    furniture: [['bed', 1, 2.1], ['bed', 2.6, 2.1], ['hearth', 5, 0.2], ['table', 7, 3.4], ['stool', 5.6, 3.2], ['barrel', 8.4, 4.6]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['bed', 2.6, 2.1],
+      ['hearth', 5, 0.2],
+      ['table', 7, 3.4],
+      ['stool', 5.6, 3.2],
+      ['barrel', 8.4, 4.6],
+    ],
   },
   fisherHouse: {
-    name: 'the fisherman\'s house', w: 8, h: 5,
-    wall: [['window', 2], ['shelf', 6]],
+    name: "the fisherman's house",
+    w: 8,
+    h: 5,
+    wall: [
+      ['window', 2],
+      ['shelf', 6],
+    ],
     rugs: [[2.5, 2.6, 3, 2, '#3b5c6c']],
-    furniture: [['bed', 7, 2.1], ['hearth', 3.5, 0.2], ['table', 1.8, 3.3], ['stool', 3.2, 3.1], ['barrel', 0.6, 4.6], ['barrel', 1.6, 4.8]],
+    furniture: [
+      ['bed', 7, 2.1],
+      ['hearth', 3.5, 0.2],
+      ['table', 1.8, 3.3],
+      ['stool', 3.2, 3.1],
+      ['barrel', 0.6, 4.6],
+      ['barrel', 1.6, 4.8],
+    ],
   },
   chiefHouse: {
-    name: 'the chief\'s house', w: 10, h: 6,
-    wall: [['shield', 1.5], ['tapestry', 5], ['shield', 8.5]],
+    name: "the chief's house",
+    w: 10,
+    h: 6,
+    wall: [
+      ['shield', 1.5],
+      ['tapestry', 5],
+      ['shield', 8.5],
+    ],
     rugs: [[3.5, 2.6, 4, 2.4, '#7a4f2e']],
-    furniture: [['bed', 1, 2.1], ['hearth', 5, 0.2], ['table', 7.5, 3.6], ['stool', 6.1, 3.4], ['stool', 8.9, 3.4], ['barrel', 0.6, 5.7], ['barrel', 9.4, 5.7]],
+    furniture: [
+      ['bed', 1, 2.1],
+      ['hearth', 5, 0.2],
+      ['table', 7.5, 3.6],
+      ['stool', 6.1, 3.4],
+      ['stool', 8.9, 3.4],
+      ['barrel', 0.6, 5.7],
+      ['barrel', 9.4, 5.7],
+    ],
   },
   woodcutterHut: {
-    name: 'the woodcutter\'s hut', w: 7, h: 4,
-    wall: [['window', 1.5], ['rack', 5.2]],
+    name: "the woodcutter's hut",
+    w: 7,
+    h: 4,
+    wall: [
+      ['window', 1.5],
+      ['rack', 5.2],
+    ],
     rugs: [[2, 2.2, 2.5, 1.5, '#6a6a3a']],
-    furniture: [['bed', 0.9, 2.1], ['hearth', 3.5, 0.2], ['logPile', 5.6, 1.6], ['stool', 4.8, 3]],
+    furniture: [
+      ['bed', 0.9, 2.1],
+      ['hearth', 3.5, 0.2],
+      ['logPile', 5.6, 1.6],
+      ['stool', 4.8, 3],
+    ],
   },
   fireCave: { name: 'the fire cave', cave: true, fire: true, w: 34, h: 46, wall: [], rugs: [], furniture: [] },
   fishShack: {
-    name: 'the fisherman\'s shack', w: 6, h: 4,
-    wall: [['window', 1.5], ['rack', 4.5]],
+    name: "the fisherman's shack",
+    w: 6,
+    h: 4,
+    wall: [
+      ['window', 1.5],
+      ['rack', 4.5],
+    ],
     rugs: [[2.2, 2.2, 2.4, 1.5, '#3b5c6c']],
-    furniture: [['bed', 0.9, 2.1], ['barrel', 5.4, 3.7], ['barrel', 4.5, 3.9], ['stool', 3.4, 2.6]],
+    furniture: [
+      ['bed', 0.9, 2.1],
+      ['barrel', 5.4, 3.7],
+      ['barrel', 4.5, 3.9],
+      ['stool', 3.4, 2.6],
+    ],
   },
   // reached only by being swallowed by the maelstrom, and left only on the jet (see whirlpool.js)
   grotto: { name: 'the drowned grotto', cave: true, sea: true, w: 76, h: 62, wall: [], rugs: [], furniture: [] },
@@ -698,19 +1148,59 @@ const mazeY = (r) => MAZE.y0 + r * MAZE.pitch;
 // on the islet in the `egg` basin, and the jet that throws the ship back up to the sea rises in the `jet` basin.
 const GROTTO = {
   basins: {
-    arrive: [38, 52, 9, 5.5], left: [18, 36, 6, 4.5], leftTop: [18, 14, 6, 4.5], egg: [38, 10, 10, 6.5],
-    jet: [38, 32, 5.5, 4.5], right: [58, 36, 6, 4.5], rightTop: [58, 14, 6, 4.5],
+    arrive: [38, 52, 9, 5.5],
+    left: [18, 36, 6, 4.5],
+    leftTop: [18, 14, 6, 4.5],
+    egg: [38, 10, 10, 6.5],
+    jet: [38, 32, 5.5, 4.5],
+    right: [58, 36, 6, 4.5],
+    rightTop: [58, 14, 6, 4.5],
   },
   channels: [
-    [[31, 48], [22, 43], [18, 40]],
-    [[18, 32], [18, 18]],
-    [[24, 13], [29, 11]],
-    [[13, 11], [5, 17], [5, 49], [13, 57.5], [29, 56.5]],
-    [[38, 17], [38, 27]],
-    [[33, 33], [24, 35]],
-    [[45, 48], [54, 43], [58, 40]],
-    [[58, 32], [58, 18]],
-    [[63, 11], [71, 17], [71, 49], [63, 57.5], [47, 56.5]],
+    [
+      [31, 48],
+      [22, 43],
+      [18, 40],
+    ],
+    [
+      [18, 32],
+      [18, 18],
+    ],
+    [
+      [24, 13],
+      [29, 11],
+    ],
+    [
+      [13, 11],
+      [5, 17],
+      [5, 49],
+      [13, 57.5],
+      [29, 56.5],
+    ],
+    [
+      [38, 17],
+      [38, 27],
+    ],
+    [
+      [33, 33],
+      [24, 35],
+    ],
+    [
+      [45, 48],
+      [54, 43],
+      [58, 40],
+    ],
+    [
+      [58, 32],
+      [58, 18],
+    ],
+    [
+      [63, 11],
+      [71, 17],
+      [71, 49],
+      [63, 57.5],
+      [47, 56.5],
+    ],
   ],
   width: 3.6,
   islet: [38, 9.6, 3.8, 2.5],
@@ -748,7 +1238,9 @@ const grottoSpot = (x, y) => [ROOMS.grotto.rx + x, ROOMS.grotto.ry + y];
 
 // Basins and channels flooded, and a sandy islet in the egg's basin.
 function carveGrotto(r) {
-  const at = (t) => (x, y) => { if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, t); };
+  const at = (t) => (x, y) => {
+    if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, t);
+  };
   Object.values(GROTTO.basins).forEach(([x, y, rx, ry], i) => inBlob(x, y, rx, ry, 4701 + i, 0.2, at(T.WATER)));
   for (const pts of GROTTO.channels) alongLine(pts, GROTTO.width, at(T.WATER));
   inBlob(...GROTTO.islet, 4720, 0.15, at(T.CAVE));
@@ -759,35 +1251,93 @@ function carveGrotto(r) {
 const FIRE_POOL = { x: 17.5, y: 8.5, rx: 4, ry: 2.2 };
 function carveFireCave(r) {
   const inside = (x, y) => x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1;
-  const floor = (x, y) => { if (inside(x, y)) setTile(r.rx + x, r.ry + y, T.CAVE); };
+  const floor = (x, y) => {
+    if (inside(x, y)) setTile(r.rx + x, r.ry + y, T.CAVE);
+  };
   const mid = r.door - r.rx + 0.5;
-  const turns = [[mid, r.h - 1], [mid, 40], [6, 40], [6, 32], [28, 32], [28, 24], [8, 24], [8, 16], [mid, 12]];
+  const turns = [
+    [mid, r.h - 1],
+    [mid, 40],
+    [6, 40],
+    [6, 32],
+    [28, 32],
+    [28, 24],
+    [8, 24],
+    [8, 16],
+    [mid, 12],
+  ];
   alongLine(turns, 1.6, floor);
   inBlob(mid, 10, 11, 6.5, 4601, 0.25, floor);
   r.steps = new Set();
-  for (const [x, y0, y1] of [[6, 33, 39], [28, 25, 31], [8, 17, 23]]) {
-    for (let y = y0; y <= y1; y++) for (let dx = -1; dx <= 1; dx++) r.steps.add((r.ry + y) * MAP_W + r.rx + Math.floor(x + dx));
+  for (const [x, y0, y1] of [
+    [6, 33, 39],
+    [28, 25, 31],
+    [8, 17, 23],
+  ]) {
+    for (let y = y0; y <= y1; y++)
+      for (let dx = -1; dx <= 1; dx++) r.steps.add((r.ry + y) * MAP_W + r.rx + Math.floor(x + dx));
   }
-  const seep = (x, y) => { if (inside(x, y) && tileAt(r.rx + x, r.ry + y) === T.WALL) setTile(r.rx + x, r.ry + y, T.LAVA); };
-  for (const [x, y, rx, ry] of [[12, 42.6, 1.6, 0.9], [3.4, 36, 0.9, 1.6], [17, 34.6, 1.8, 0.9], [30.6, 28, 0.9, 1.6], [18, 21.4, 1.8, 0.9], [5.4, 20, 0.9, 1.4]]) {
+  const seep = (x, y) => {
+    if (inside(x, y) && tileAt(r.rx + x, r.ry + y) === T.WALL) setTile(r.rx + x, r.ry + y, T.LAVA);
+  };
+  for (const [x, y, rx, ry] of [
+    [12, 42.6, 1.6, 0.9],
+    [3.4, 36, 0.9, 1.6],
+    [17, 34.6, 1.8, 0.9],
+    [30.6, 28, 0.9, 1.6],
+    [18, 21.4, 1.8, 0.9],
+    [5.4, 20, 0.9, 1.4],
+  ]) {
     inBlob(x, y, rx, ry, 4602 + x, 0.2, seep);
   }
-  inBlob(FIRE_POOL.x, FIRE_POOL.y, FIRE_POOL.rx, FIRE_POOL.ry, 4610, 0.15, (x, y) => { if (inside(x, y)) setTile(r.rx + x, r.ry + y, T.LAVA); });
+  inBlob(FIRE_POOL.x, FIRE_POOL.y, FIRE_POOL.rx, FIRE_POOL.ry, 4610, 0.15, (x, y) => {
+    if (inside(x, y)) setTile(r.rx + x, r.ry + y, T.LAVA);
+  });
   setTile(r.door, r.doorY, T.DOOR);
 }
 
 // The sand cave behind the sphinx: a pillared hall, a vault off each back corner and the sanctum at the far end.
 function carveSandCave(r) {
-  const floor = (x, y) => { if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, T.CAVE); };
+  const floor = (x, y) => {
+    if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, T.CAVE);
+  };
   const mid = r.door - r.rx + 0.5;
-  alongLine([[mid, r.h - 1], [mid, r.h - 9]], 1.6, floor);
+  alongLine(
+    [
+      [mid, r.h - 1],
+      [mid, r.h - 9],
+    ],
+    1.6,
+    floor,
+  );
   inBlob(mid, 18, 15, 7.5, 4501, 0.25, floor);
   inBlob(6, 9, 4, 3, 4502, 0.3, floor);
-  alongLine([[10, 15], [6.5, 10]], 1.3, floor);
+  alongLine(
+    [
+      [10, 15],
+      [6.5, 10],
+    ],
+    1.3,
+    floor,
+  );
   inBlob(39, 9, 4, 3, 4503, 0.3, floor);
-  alongLine([[35, 15], [38.5, 10]], 1.3, floor);
+  alongLine(
+    [
+      [35, 15],
+      [38.5, 10],
+    ],
+    1.3,
+    floor,
+  );
   inBlob(mid, 5, 6, 3, 4504, 0.25, floor);
-  alongLine([[mid, 11], [mid, 6]], 1.4, floor);
+  alongLine(
+    [
+      [mid, 11],
+      [mid, 6],
+    ],
+    1.4,
+    floor,
+  );
   setTile(r.door, r.doorY, T.DOOR);
 }
 
@@ -796,13 +1346,20 @@ function carveSandCave(r) {
 // one-tile crack climbs to the egg's chamber, which no other tunnel comes near. Where things go is kept in
 // `r.spots`, in tiles from the cave's top-left, for placeIslands.
 function carveCave(r) {
-  const at = (x, y, t) => { if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, t); };
+  const at = (x, y, t) => {
+    if (x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1) setTile(r.rx + x, r.ry + y, t);
+  };
   const floor = (x, y) => at(x, y, T.CAVE);
   const { cols, rows, entry, seed } = MAZE;
   const rng = mulberry32(seed);
   const id = (c, w) => w * cols + c;
   const cells = Array.from({ length: cols * rows }, (_, i) => ({ c: i % cols, w: Math.floor(i / cols), links: [] }));
-  const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const STEPS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
 
   // depth-first from the mouth, picking a random unvisited neighbour each step
   const start = cells[id(entry, rows - 1)];
@@ -833,11 +1390,26 @@ function carveCave(r) {
       const bend = (rng() - 0.5) * 1.6;
       const mx = (cx(cell) + cx(n)) / 2 + (n.w !== cell.w ? bend : 0);
       const my = (cy(cell) + cy(n)) / 2 + (n.c !== cell.c ? bend : 0);
-      alongLine([[cx(cell), cy(cell)], [mx, my], [cx(n), cy(n)]], 1.2 + rng() * 0.3, floor);
+      alongLine(
+        [
+          [cx(cell), cy(cell)],
+          [mx, my],
+          [cx(n), cy(n)],
+        ],
+        1.2 + rng() * 0.3,
+        floor,
+      );
     }
   }
   const mouthX = mazeX(entry);
-  alongLine([[mouthX, r.h - 1], [mouthX, cy(start)]], 1.5, floor);
+  alongLine(
+    [
+      [mouthX, r.h - 1],
+      [mouthX, cy(start)],
+    ],
+    1.5,
+    floor,
+  );
   inBlob(mouthX, r.h - 3.5, 2.6, 1.8, seed - 1, 0.3, floor);
   setTile(r.door, r.doorY, T.DOOR);
 
@@ -845,7 +1417,11 @@ function carveCave(r) {
   const dist = new Map([[start, 0]]);
   for (const q = [start]; q.length;) {
     const cell = q.shift();
-    for (const n of cell.links) if (!dist.has(n)) { dist.set(n, dist.get(cell) + 1); q.push(n); }
+    for (const n of cell.links)
+      if (!dist.has(n)) {
+        dist.set(n, dist.get(cell) + 1);
+        q.push(n);
+      }
   }
   const farthest = (list) => list.reduce((a, b) => (dist.get(b) > dist.get(a) ? b : a));
   const ends = cells.filter((cell) => cell.links.length === 1 && cell !== start);
@@ -860,7 +1436,16 @@ function carveCave(r) {
   const eggEnd = farthest(top.length ? top : cells.filter((cell) => cell.w === 0));
   const ex = Math.max(7, Math.min(r.w - 8, cx(eggEnd) + (eggEnd.c < cols / 2 ? 3 : -3)));
   const side = Math.sign(ex - cx(eggEnd));
-  alongLine([[cx(eggEnd), cy(eggEnd) - 1], [cx(eggEnd), 11.5], [cx(eggEnd) + side, 10], [ex, 7.5]], 1, floor);
+  alongLine(
+    [
+      [cx(eggEnd), cy(eggEnd) - 1],
+      [cx(eggEnd), 11.5],
+      [cx(eggEnd) + side, 10],
+      [ex, 7.5],
+    ],
+    1,
+    floor,
+  );
   inBlob(ex, 5.5, 4.5, 2.6, seed + 999, 0.4, floor);
 
   const taken = new Set([eggEnd, start, ...eggEnd.links]);
@@ -878,10 +1463,16 @@ function carveCave(r) {
   const goldEnds = [1, 2, 3, 4].map(() => pick(ends.filter((cell) => cell.c >= cols / 2))).filter(Boolean);
   const crystalEnds = [1, 2].map(() => pick(ends)).filter(Boolean);
   const rest = cells.filter((cell) => !taken.has(cell));
-  const shuffled = rest.map((cell) => [rng(), cell]).sort((a, b) => a[0] - b[0]).map(([, cell]) => cell);
+  const shuffled = rest
+    .map((cell) => [rng(), cell])
+    .sort((a, b) => a[0] - b[0])
+    .map(([, cell]) => cell);
   r.spots = {
     egg: [ex, 6.2],
-    eggCrystals: [[ex - 3, 5], [ex + 3.2, 6.6]],
+    eggCrystals: [
+      [ex - 3, 5],
+      [ex + 3.2, 6.6],
+    ],
     glowcaps: [...shuffled.slice(0, 14).map((cell) => nook(cell)), [cx(pool) - (poolAt[0] - cx(pool)), cy(pool) + 0.8]],
     gold: goldEnds.map((cell) => nook(cell, 1.3)),
     crystals: crystalEnds.map((cell) => nook(cell, 1.2)),
@@ -927,7 +1518,13 @@ function drawWallItem(g, kind, cx, top) {
     rect(g, cx - 13, top + 17, 26, 2, PAL.woodLight);
     rect(g, cx - 13, top + 19, 26, 1, PAL.woodDeep);
     for (const x of [cx - 10, cx + 9]) rect(g, x, top + 20, 2, 4, PAL.woodDeep);
-    const jars = [['#c8553a', 3, 4], ['#d8c8a0', 3, 3], ['#4f7a8c', 2, 5], ['#b8874f', 3, 4], ['#8a8f5a', 2, 3]];
+    const jars = [
+      ['#c8553a', 3, 4],
+      ['#d8c8a0', 3, 3],
+      ['#4f7a8c', 2, 5],
+      ['#b8874f', 3, 4],
+      ['#8a8f5a', 2, 3],
+    ];
     jars.forEach(([c, rx, h], i) => {
       const x = cx - 10 + i * 5;
       rect(g, x - rx + 1, top + 17 - h, rx * 2 - 1, h, c);
@@ -944,7 +1541,11 @@ function drawWallItem(g, kind, cx, top) {
     for (let i = 0; i < 4; i++) rect(g, cx - 7 + i * 4, top + 25, 2, 2, PAL.gold);
   } else if (kind === 'rack') {
     rect(g, cx - 12, top + 8, 24, 2, PAL.woodDark);
-    for (const [x, metal] of [[-8, true], [-2, false], [5, true]]) {
+    for (const [x, metal] of [
+      [-8, true],
+      [-2, false],
+      [5, true],
+    ]) {
       rect(g, cx + x, top + 10, 2, 14, PAL.woodLight);
       if (metal) rect(g, cx + x - 2, top + 10, 5, 4, '#8b8b94');
       else rect(g, cx + x - 2, top + 10, 6, 3, '#56565e');
@@ -964,7 +1565,8 @@ function drawRoom(g, r) {
     const c = row % 3 === 0 ? '#a87444' : row % 3 === 1 ? '#9b6a3c' : '#8f6035';
     rect(g, X + TILE, y, r.w * TILE, 4, c);
     rect(g, X + TILE, y + 3, r.w * TILE, 1, '#6f4524');
-    for (let x = X + TILE + ((row * 11) % 24); x < X + W - TILE; x += 24 + (row % 2) * 8) rect(g, x, y, 1, 3, '#6f4524');
+    for (let x = X + TILE + ((row * 11) % 24); x < X + W - TILE; x += 24 + (row % 2) * 8)
+      rect(g, x, y, 1, 3, '#6f4524');
   }
   for (const [x, y, w, h, c] of r.rugs) {
     const rx = X + TILE + x * TILE;
@@ -1020,7 +1622,8 @@ function caveTile(g, x, y) {
     }
   } else if (t === T.WATER) {
     rect(g, X, Y, 16, 16, '#0f2a36');
-    if (hash(x, y, 64) < 0.6) rect(g, X + 2 + Math.floor(hash(x, y, 65) * 9), Y + 3 + Math.floor(hash(x, y, 66) * 10), 5, 1, '#2a5a6a');
+    if (hash(x, y, 64) < 0.6)
+      rect(g, X + 2 + Math.floor(hash(x, y, 65) * 9), Y + 3 + Math.floor(hash(x, y, 66) * 10), 5, 1, '#2a5a6a');
     if (!caveOpen(tileAt(x, y - 1))) rect(g, X, Y, 16, 2, '#3a4456');
   } else if (t === T.DOOR) {
     rect(g, X, Y, 16, 16, '#9fb8c8');
@@ -1038,7 +1641,16 @@ function caveTile(g, x, y) {
     if (hash(x, y, 76) < 0.4) rect(g, X + 3 + Math.floor(hash(x, y, 77) * 9), Y + 8, 3, 2, '#4e5a70');
   } else {
     let edge = false;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+    ])
+      if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
     rect(g, X, Y, 16, 16, edge ? '#141822' : '#06080c');
   }
 }
@@ -1050,7 +1662,15 @@ function sandCaveTile(g, x, y) {
   const t = tileAt(x, y);
   if (t === T.CAVE) {
     speckle(g, x, y, X, Y, '#b08850', '#c49a5e', '#94703e', 12);
-    if (hash(x, y, 81) < 0.25) rect(g, X + Math.floor(hash(x, y, 82) * 10), Y + 2 + Math.floor(hash(x, y, 83) * 12), 4 + Math.floor(hash(x, y, 84) * 4), 1, '#8a6436');
+    if (hash(x, y, 81) < 0.25)
+      rect(
+        g,
+        X + Math.floor(hash(x, y, 82) * 10),
+        Y + 2 + Math.floor(hash(x, y, 83) * 12),
+        4 + Math.floor(hash(x, y, 84) * 4),
+        1,
+        '#8a6436',
+      );
     if (!caveOpen(tileAt(x, y - 1))) {
       g.fillStyle = 'rgba(30,14,0,0.4)';
       g.fillRect(X, Y, 16, 4);
@@ -1068,14 +1688,35 @@ function sandCaveTile(g, x, y) {
       const gx = X + 5;
       const gy = Y + 6;
       const c = '#5e3a1a';
-      if (sign === 0) { rect(g, gx + 2, gy, 2, 2, c); rect(g, gx + 2, gy + 3, 2, 4, c); rect(g, gx, gy + 3, 6, 1, c); }
-      else if (sign === 1) { rect(g, gx, gy + 2, 6, 2, c); px(g, gx + 3, gy + 3, '#e8c070'); rect(g, gx + 1, gy + 5, 1, 2, c); }
-      else if (sign === 2) { line(g, gx, gy + 6, gx + 3, gy, c); line(g, gx + 3, gy, gx + 6, gy + 6, c); }
-      else { rect(g, gx, gy + 1, 1, 6, c); rect(g, gx + 2, gy + 3, 1, 4, c); rect(g, gx + 4, gy, 1, 7, c); }
+      if (sign === 0) {
+        rect(g, gx + 2, gy, 2, 2, c);
+        rect(g, gx + 2, gy + 3, 2, 4, c);
+        rect(g, gx, gy + 3, 6, 1, c);
+      } else if (sign === 1) {
+        rect(g, gx, gy + 2, 6, 2, c);
+        px(g, gx + 3, gy + 3, '#e8c070');
+        rect(g, gx + 1, gy + 5, 1, 2, c);
+      } else if (sign === 2) {
+        line(g, gx, gy + 6, gx + 3, gy, c);
+        line(g, gx + 3, gy, gx + 6, gy + 6, c);
+      } else {
+        rect(g, gx, gy + 1, 1, 6, c);
+        rect(g, gx + 2, gy + 3, 1, 4, c);
+        rect(g, gx + 4, gy, 1, 7, c);
+      }
     }
   } else {
     let edge = false;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+    ])
+      if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
     rect(g, X, Y, 16, 16, edge ? '#2a1808' : '#0c0602');
   }
 }
@@ -1089,8 +1730,10 @@ function grottoTile(g, x, y) {
   const t = tileAt(x, y);
   if (t === T.WATER) {
     rect(g, X, Y, 16, 16, '#0d3444');
-    if (hash(x, y, 101) < 0.5) rect(g, X + 1 + Math.floor(hash(x, y, 102) * 10), Y + 2 + Math.floor(hash(x, y, 103) * 12), 4, 1, '#1c5466');
-    if (hash(x, y, 104) < 0.15) px(g, X + Math.floor(hash(x, y, 105) * 15), Y + Math.floor(hash(x, y, 106) * 15), '#4fb8c8');
+    if (hash(x, y, 101) < 0.5)
+      rect(g, X + 1 + Math.floor(hash(x, y, 102) * 10), Y + 2 + Math.floor(hash(x, y, 103) * 12), 4, 1, '#1c5466');
+    if (hash(x, y, 104) < 0.15)
+      px(g, X + Math.floor(hash(x, y, 105) * 15), Y + Math.floor(hash(x, y, 106) * 15), '#4fb8c8');
     if (!caveOpen(tileAt(x, y - 1))) rect(g, X, Y, 16, 2, '#1a3038');
   } else if (t === T.CAVE) {
     speckle(g, x, y, X, Y, '#b8ae88', '#cfc49c', '#9a9070', 12);
@@ -1119,9 +1762,24 @@ function grottoTile(g, x, y) {
     }
   } else {
     let edge = false;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+    ])
+      if (caveOpen(tileAt(x + dx, y + dy))) edge = true;
     rect(g, X, Y, 16, 16, edge ? '#0c1c20' : '#03080a');
-    if (edge && hash(x, y, 117) < 0.3) px(g, X + Math.floor(hash(x, y, 118) * 15), Y + Math.floor(hash(x, y, 119) * 15), GROTTO_CORAL[Math.floor(hash(x, y, 120) * 4)]);
+    if (edge && hash(x, y, 117) < 0.3)
+      px(
+        g,
+        X + Math.floor(hash(x, y, 118) * 15),
+        Y + Math.floor(hash(x, y, 119) * 15),
+        GROTTO_CORAL[Math.floor(hash(x, y, 120) * 4)],
+      );
   }
 }
 
@@ -1153,10 +1811,20 @@ function fireCaveTile(g, x, y) {
     rect(g, X, Y, 16, 16, '#4e3a34');
     rect(g, X, Y, 16, 4, '#160c0a');
     rect(g, X, Y + 13, 16, 3, '#33231f');
-    if (hash(x, y, 94) < 0.45) line(g, X + 3 + Math.floor(hash(x, y, 95) * 8), Y + 5, X + 5 + Math.floor(hash(x, y, 96) * 8), Y + 11, '#8a2a0e');
+    if (hash(x, y, 94) < 0.45)
+      line(g, X + 3 + Math.floor(hash(x, y, 95) * 8), Y + 5, X + 5 + Math.floor(hash(x, y, 96) * 8), Y + 11, '#8a2a0e');
   } else {
     let edge = false;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (fireOpen(tileAt(x + dx, y + dy))) edge = true;
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [-1, 1],
+      [1, 1],
+      [-1, -1],
+      [1, -1],
+    ])
+      if (fireOpen(tileAt(x + dx, y + dy))) edge = true;
     rect(g, X, Y, 16, 16, edge ? '#1e1210' : '#080404');
   }
 }
@@ -1191,13 +1859,24 @@ function duneTile(g, x, y, X, Y) {
       run++;
     }
   }
-  for (let i = 0; i < 6; i++) px(g, X + Math.floor(hash(x, y, 400 + i) * 16), Y + Math.floor(hash(x, y, 500 + i) * 16), hash(x, y, 600 + i) < 0.5 ? PAL.sandLight : PAL.sandDark);
+  for (let i = 0; i < 6; i++)
+    px(
+      g,
+      X + Math.floor(hash(x, y, 400 + i) * 16),
+      Y + Math.floor(hash(x, y, 500 + i) * 16),
+      hash(x, y, 600 + i) < 0.5 ? PAL.sandLight : PAL.sandDark,
+    );
 }
 
 const SCREE = ['#8f897f', '#aaa499', '#716b63'];
 
 function blendInto(g, x, y, X, Y, t, c) {
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+  for (const [dx, dy] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ]) {
     if (tileAt(x + dx, y + dy) !== t) continue;
     for (let i = 0; i < 16; i++) {
       const d = hash(x * 16 + i, y * 16 + dx * 3 + dy * 5, 14) < 0.5 ? 1 : 2;
@@ -1211,7 +1890,12 @@ const blendGrass = (g, x, y, X, Y) => blendInto(g, x, y, X, Y, T.GRASS, PAL.gras
 function speckle(g, x, y, X, Y, base, light, dark, n = 14) {
   rect(g, X, Y, 16, 16, base);
   for (let i = 0; i < n; i++) {
-    px(g, X + Math.floor(hash(x, y, 400 + i) * 16), Y + Math.floor(hash(x, y, 500 + i) * 16), hash(x, y, 600 + i) < 0.5 ? light : dark);
+    px(
+      g,
+      X + Math.floor(hash(x, y, 400 + i) * 16),
+      Y + Math.floor(hash(x, y, 500 + i) * 16),
+      hash(x, y, 600 + i) < 0.5 ? light : dark,
+    );
   }
 }
 
@@ -1224,8 +1908,14 @@ function rim(g, x, y, X, Y) {
   };
   const n = tileAt(x, y - 1);
   if (n === T.WATER || n === T.FALL) rect(g, X, Y, 16, 1, PAL.rockDark);
-  if (edge(-1)) { rect(g, X, Y, 2, 16, PAL.rock); rect(g, X, Y, 1, 16, PAL.rockDark); }
-  if (edge(1)) { rect(g, X + 14, Y, 2, 16, PAL.rock); rect(g, X + 15, Y, 1, 16, PAL.rockDark); }
+  if (edge(-1)) {
+    rect(g, X, Y, 2, 16, PAL.rock);
+    rect(g, X, Y, 1, 16, PAL.rockDark);
+  }
+  if (edge(1)) {
+    rect(g, X + 14, Y, 2, 16, PAL.rock);
+    rect(g, X + 15, Y, 1, 16, PAL.rockDark);
+  }
   if ((n === T.CLIFF && !tierAt(x, y - 1)) || n === T.MOUNT) {
     g.fillStyle = 'rgba(0,0,0,0.18)';
     g.fillRect(X, Y, 16, 4);
@@ -1252,8 +1942,14 @@ function grassTile(g, x, y, X, Y) {
     rect(g, X, Y, 16, 1, PAL.rockDark);
     rect(g, X, Y + 1, 16, 1, PAL.grassDark);
   }
-  if (edge(-1)) { rect(g, X, Y, 2, 16, PAL.rock); rect(g, X, Y, 1, 16, PAL.rockDark); }
-  if (edge(1)) { rect(g, X + 14, Y, 2, 16, PAL.rock); rect(g, X + 15, Y, 1, 16, PAL.rockDark); }
+  if (edge(-1)) {
+    rect(g, X, Y, 2, 16, PAL.rock);
+    rect(g, X, Y, 1, 16, PAL.rockDark);
+  }
+  if (edge(1)) {
+    rect(g, X + 14, Y, 2, 16, PAL.rock);
+    rect(g, X + 15, Y, 1, 16, PAL.rockDark);
+  }
   if ((n === T.CLIFF && !tierAt(x, y - 1)) || n === T.MOUNT) {
     g.fillStyle = 'rgba(0,0,0,0.18)';
     g.fillRect(X, Y, 16, 4);
@@ -1283,8 +1979,12 @@ function cobbleTile(g, x, y, X, Y) {
 }
 
 const SHORE_FILL = {
-  [T.GRASS]: () => PAL.grass, [T.SAND]: () => PAL.sand, [T.JUNGLE]: () => PAL.jungle,
-  [T.SNOW]: () => PAL.snow, [T.ASH]: () => PAL.ash, [T.ROCK]: () => SCREE[0],
+  [T.GRASS]: () => PAL.grass,
+  [T.SAND]: () => PAL.sand,
+  [T.JUNGLE]: () => PAL.jungle,
+  [T.SNOW]: () => PAL.snow,
+  [T.ASH]: () => PAL.ash,
+  [T.ROCK]: () => SCREE[0],
 };
 
 function waterTile(g, x, y, X, Y) {
@@ -1296,17 +1996,27 @@ function waterTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, near ? PAL.water : deep ? PAL.ocean : PAL.waterDeep);
   if (d === 6 || d === 7) {
     g.fillStyle = d === 6 ? PAL.ocean : PAL.waterDeep;
-    for (let yy = 0; yy < 16; yy++) for (let xx = (yy + d) % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 16) < 0.5) g.fillRect(X + xx, Y + yy, 1, 1);
+    for (let yy = 0; yy < 16; yy++)
+      for (let xx = (yy + d) % 2; xx < 16; xx += 2)
+        if (hash(X + xx, Y + yy, 16) < 0.5) g.fillRect(X + xx, Y + yy, 1, 1);
   }
   for (let i = 0; i < 3; i++) {
     if (hash(x, y, 50 + i) < 0.5) {
-      rect(g, X + Math.floor(hash(x, y, 60 + i) * 12), Y + Math.floor(hash(x, y, 70 + i) * 15), 3 + (i === 0 ? 1 : 0), 1, near ? '#55a2ea' : deep ? '#2a66bb' : '#3a84d8');
+      rect(
+        g,
+        X + Math.floor(hash(x, y, 60 + i) * 12),
+        Y + Math.floor(hash(x, y, 70 + i) * 15),
+        3 + (i === 0 ? 1 : 0),
+        1,
+        near ? '#55a2ea' : deep ? '#2a66bb' : '#3a84d8',
+      );
     }
   }
   if (isReef(x, y)) {
     rect(g, X, Y, 16, 16, '#3f8fb0');
     g.fillStyle = '#5aa8b8';
-    for (let yy = 0; yy < 16; yy++) for (let xx = yy % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 17) < 0.35) g.fillRect(X + xx, Y + yy, 1, 1);
+    for (let yy = 0; yy < 16; yy++)
+      for (let xx = yy % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 17) < 0.35) g.fillRect(X + xx, Y + yy, 1, 1);
   }
   const n = tileAt(x, y - 1);
   if (!open(n)) {
@@ -1316,7 +2026,12 @@ function waterTile(g, x, y, X, Y) {
   if (!open(tileAt(x - 1, y))) rect(g, X, Y, 1, 16, '#a9d7f7');
   if (!open(tileAt(x + 1, y))) rect(g, X + 15, Y, 1, 16, '#a9d7f7');
   if (!open(tileAt(x, y + 1))) rect(g, X, Y + 15, 16, 1, '#a9d7f7');
-  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
     const a = SHORE_FILL[tileAt(x + sx, y)];
     if (!a || a !== SHORE_FILL[tileAt(x, y + sy)]) continue;
     const c = a();
@@ -1338,11 +2053,19 @@ function waterTile(g, x, y, X, Y) {
 function murkTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, PAL.murk);
   g.fillStyle = PAL.murkDark;
-  for (let yy = 0; yy < 16; yy++) for (let xx = yy % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 2420) < 0.3) g.fillRect(X + xx, Y + yy, 1, 1);
+  for (let yy = 0; yy < 16; yy++)
+    for (let xx = yy % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 2420) < 0.3) g.fillRect(X + xx, Y + yy, 1, 1);
   for (let i = 0; i < 6; i++) {
-    if (hash(x, y, 2421 + i) < 0.55) px(g, X + Math.floor(hash(x, y, 2430 + i) * 16), Y + Math.floor(hash(x, y, 2440 + i) * 16), i % 2 ? '#7fa040' : '#9cbc52');
+    if (hash(x, y, 2421 + i) < 0.55)
+      px(
+        g,
+        X + Math.floor(hash(x, y, 2430 + i) * 16),
+        Y + Math.floor(hash(x, y, 2440 + i) * 16),
+        i % 2 ? '#7fa040' : '#9cbc52',
+      );
   }
-  if (hash(x, y, 2450) < 0.45) rect(g, X + 2 + Math.floor(hash(x, y, 2451) * 10), Y + 3 + Math.floor(hash(x, y, 2452) * 11), 3, 1, PAL.murkLight);
+  if (hash(x, y, 2450) < 0.45)
+    rect(g, X + 2 + Math.floor(hash(x, y, 2451) * 10), Y + 3 + Math.floor(hash(x, y, 2452) * 11), 3, 1, PAL.murkLight);
   if (tileAt(x, y - 1) !== T.WATER) rect(g, X, Y, 16, 1, '#2a2418');
 }
 
@@ -1375,7 +2098,9 @@ const LIPS = {
 function cliffTile(g, x, y, X, Y) {
   const up = tileAt(x, y - 1);
   const dark = up === T.ASH || tileAt(x, y - 2) === T.ASH;
-  const [light, mid, low, deep] = dark ? ['#6a6163', PAL.ash, PAL.ashDark, PAL.basalt] : [PAL.rockLight, PAL.rock, PAL.rockDark, PAL.rockDeep];
+  const [light, mid, low, deep] = dark
+    ? ['#6a6163', PAL.ash, PAL.ashDark, PAL.basalt]
+    : [PAL.rockLight, PAL.rock, PAL.rockDark, PAL.rockDeep];
   rect(g, X, Y, 16, 16, deep);
   for (let r = 0; r < 4; r++) {
     const yy = Y + r * 4;
@@ -1500,7 +2225,9 @@ function holeTile(g, x, y, X, Y) {
 function mountTile(g, x, y, X, Y) {
   const e = elev[y * MAP_W + x];
   const dark = e === 255;
-  const [lit, mid, shd, deep] = dark ? ['#6a6163', PAL.ash, PAL.ashDark, PAL.basalt] : [PAL.rockLight, PAL.rock, PAL.rockDark, PAL.rockDeep];
+  const [lit, mid, shd, deep] = dark
+    ? ['#6a6163', PAL.ash, PAL.ashDark, PAL.basalt]
+    : [PAL.rockLight, PAL.rock, PAL.rockDark, PAL.rockDeep];
   rect(g, X, Y, 16, 16, mid);
   for (let k = 0; k < 7; k++) {
     const fx = X + Math.floor(hash(x, y, 900 + k) * 13);
@@ -1534,7 +2261,8 @@ function mountTile(g, x, y, X, Y) {
 
 // Warm pools get deeper away from their rims, shading off smoothly across tiles.
 const springDeep = (x, y) => {
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tileAt(x + dx, y + dy) !== T.SPRING) return false;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) if (tileAt(x + dx, y + dy) !== T.SPRING) return false;
   return true;
 };
 
@@ -1543,7 +2271,12 @@ function springTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, deep ? shade(PAL.spring, -0.14) : PAL.spring);
   if (deep) {
     g.fillStyle = PAL.spring;
-    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+    for (const [dx, dy] of [
+      [0, -1],
+      [0, 1],
+      [-1, 0],
+      [1, 0],
+    ]) {
       if (springDeep(x + dx, y + dy)) continue;
       for (let i = 0; i < 16; i++) {
         const d = 2 + Math.floor(hash(x * 16 + i, y * 16 + dx * 3 + dy * 5, 26) * 4);
@@ -1553,18 +2286,40 @@ function springTile(g, x, y, X, Y) {
     }
   }
   for (let i = 0; i < 3; i++) {
-    if (hash(x, y, 860 + i) < 0.55) rect(g, X + 1 + Math.floor(hash(x, y, 863 + i) * 11), Y + 2 + Math.floor(hash(x, y, 866 + i) * 12), 3, 1, PAL.springLight);
+    if (hash(x, y, 860 + i) < 0.55)
+      rect(
+        g,
+        X + 1 + Math.floor(hash(x, y, 863 + i) * 11),
+        Y + 2 + Math.floor(hash(x, y, 866 + i) * 12),
+        3,
+        1,
+        PAL.springLight,
+      );
   }
   const lip = '#cfc6b6';
-  if (tileAt(x, y - 1) !== T.SPRING) { g.fillStyle = 'rgba(20,60,60,0.35)'; g.fillRect(X, Y, 16, 3); rect(g, X, Y, 16, 1, '#e2dacb'); }
-  if (tileAt(x - 1, y) !== T.SPRING) { rect(g, X, Y, 2, 16, lip); rect(g, X + 2, Y, 1, 16, PAL.springDeep); }
-  if (tileAt(x + 1, y) !== T.SPRING) { rect(g, X + 14, Y, 2, 16, lip); rect(g, X + 13, Y, 1, 16, PAL.springDeep); }
-  if (tileAt(x, y + 1) !== T.SPRING) { rect(g, X, Y + 14, 16, 2, '#b8ae9c'); rect(g, X, Y + 13, 16, 1, PAL.springLight); }
+  if (tileAt(x, y - 1) !== T.SPRING) {
+    g.fillStyle = 'rgba(20,60,60,0.35)';
+    g.fillRect(X, Y, 16, 3);
+    rect(g, X, Y, 16, 1, '#e2dacb');
+  }
+  if (tileAt(x - 1, y) !== T.SPRING) {
+    rect(g, X, Y, 2, 16, lip);
+    rect(g, X + 2, Y, 1, 16, PAL.springDeep);
+  }
+  if (tileAt(x + 1, y) !== T.SPRING) {
+    rect(g, X + 14, Y, 2, 16, lip);
+    rect(g, X + 13, Y, 1, 16, PAL.springDeep);
+  }
+  if (tileAt(x, y + 1) !== T.SPRING) {
+    rect(g, X, Y + 14, 16, 2, '#b8ae9c');
+    rect(g, X, Y + 13, 16, 1, PAL.springLight);
+  }
 }
 
 function ashTile(g, x, y, X, Y) {
   speckle(g, x, y, X, Y, PAL.ash, PAL.ashLight, PAL.ashDark, 16);
-  if (hash(x, y, 870) < 0.07) px(g, X + 3 + Math.floor(hash(x, y, 871) * 10), Y + 3 + Math.floor(hash(x, y, 872) * 10), PAL.lava);
+  if (hash(x, y, 870) < 0.07)
+    px(g, X + 3 + Math.floor(hash(x, y, 871) * 10), Y + 3 + Math.floor(hash(x, y, 872) * 10), PAL.lava);
   if (hash(x, y, 873) < 0.25) {
     const sx = X + 2 + Math.floor(hash(x, y, 874) * 8);
     const sy = Y + 3 + Math.floor(hash(x, y, 875) * 9);
@@ -1577,11 +2332,29 @@ function ashTile(g, x, y, X, Y) {
 function lavaTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, PAL.lavaDark);
   for (let i = 0; i < 4; i++) {
-    ellipse(g, X + 3 + Math.floor(hash(x, y, 880 + i) * 10), Y + 3 + Math.floor(hash(x, y, 884 + i) * 10), 3, 2, PAL.lava);
+    ellipse(
+      g,
+      X + 3 + Math.floor(hash(x, y, 880 + i) * 10),
+      Y + 3 + Math.floor(hash(x, y, 884 + i) * 10),
+      3,
+      2,
+      PAL.lava,
+    );
   }
-  for (let i = 0; i < 2; i++) rect(g, X + 2 + Math.floor(hash(x, y, 888 + i) * 10), Y + 2 + Math.floor(hash(x, y, 890 + i) * 12), 3, 1, PAL.lavaLight);
+  for (let i = 0; i < 2; i++)
+    rect(
+      g,
+      X + 2 + Math.floor(hash(x, y, 888 + i) * 10),
+      Y + 2 + Math.floor(hash(x, y, 890 + i) * 12),
+      3,
+      1,
+      PAL.lavaLight,
+    );
   const crust = (dx, dy) => tileAt(x + dx, y + dy) !== T.LAVA;
-  if (crust(0, -1)) { rect(g, X, Y, 16, 2, PAL.basalt); rect(g, X, Y + 2, 16, 1, PAL.lavaDark); }
+  if (crust(0, -1)) {
+    rect(g, X, Y, 16, 2, PAL.basalt);
+    rect(g, X, Y + 2, 16, 1, PAL.lavaDark);
+  }
   if (crust(0, 1)) rect(g, X, Y + 14, 16, 2, PAL.basalt);
   if (crust(-1, 0)) rect(g, X, Y, 2, 16, PAL.basalt);
   if (crust(1, 0)) rect(g, X + 14, Y, 2, 16, PAL.basalt);
@@ -1599,7 +2372,13 @@ function jungleTile(g, x, y, X, Y) {
   if (hash(x, y, 896) < 0.06) {
     const fx = X + 4 + Math.floor(hash(x, y, 897) * 8);
     const fy = Y + 4 + Math.floor(hash(x, y, 898) * 8);
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) px(g, fx + dx, fy + dy, '#ff6a8a');
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ])
+      px(g, fx + dx, fy + dy, '#ff6a8a');
     px(g, fx, fy, '#ffe680');
   }
   rim(g, x, y, X, Y);
@@ -1623,7 +2402,13 @@ function fieldTile(g, x, y, X, Y) {
 
 function decorTile(g, x, y, X, Y) {
   if (tileAt(x, y) !== T.GRASS) return;
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (tileAt(x + dx, y + dy) !== T.GRASS) return;
+  for (const [dx, dy] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ])
+    if (tileAt(x + dx, y + dy) !== T.GRASS) return;
   if (hash(x, y, 700) < flowerOdds()) {
     const colors = flowerColors();
     const col = colors[Math.floor(hash(x, y, 701) * colors.length)];
@@ -1654,10 +2439,29 @@ function decorTile(g, x, y, X, Y) {
 // take the other's corner; the higher kind wins there, so the run makes one straight slant. Planks, stairs,
 // waterfalls and garden patches keep their square edges.
 const SPLIT_RANK = {
-  [T.WATER]: 1, [T.SPRING]: 2, [T.LAVA]: 3, [T.CLIFF]: 4, [T.MOUNT]: 5, [T.ICE]: 6, [T.SNOW]: 7, [T.ASH]: 8, [T.ROCK]: 9,
-  [T.SAND]: 10, [T.HAY]: 11, [T.PATH]: 12, [T.DIRT]: 13, [T.JUNGLE]: 14, [T.GRASS]: 15, [T.MUD]: 16,
+  [T.WATER]: 1,
+  [T.SPRING]: 2,
+  [T.LAVA]: 3,
+  [T.CLIFF]: 4,
+  [T.MOUNT]: 5,
+  [T.ICE]: 6,
+  [T.SNOW]: 7,
+  [T.ASH]: 8,
+  [T.ROCK]: 9,
+  [T.SAND]: 10,
+  [T.HAY]: 11,
+  [T.PATH]: 12,
+  [T.DIRT]: 13,
+  [T.JUNGLE]: 14,
+  [T.GRASS]: 15,
+  [T.MUD]: 16,
 };
-const SPLIT_CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+const SPLIT_CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
 // ground that draws a rocky lip where it meets water
 const RIMMED = new Set([T.GRASS, T.ROCK, T.SNOW, T.ASH, T.JUNGLE]);
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
@@ -1754,7 +2558,9 @@ function seamOf(t, x, y, o, ox, oy, north) {
   if (t === T.SPRING) return north ? ['#b8ae9c', '#b8ae9c', PAL.springLight] : ['#e2dacb', '#cfc6b6', PAL.springDeep];
   if (t === T.MOUNT) {
     const dark = elev[y * MAP_W + x] === 255;
-    return north ? [dark ? PAL.basalt : PAL.rockDeep, dark ? PAL.ashDark : PAL.rockDark] : [dark ? '#6a6163' : PAL.rockLight];
+    return north
+      ? [dark ? PAL.basalt : PAL.rockDeep, dark ? PAL.ashDark : PAL.rockDark]
+      : [dark ? '#6a6163' : PAL.rockLight];
   }
   if (t === T.CLIFF) {
     if (north || !isLand(o)) return [k ? rockOf(k).deep : o === T.ASH ? PAL.basalt : PAL.rockDeep];
@@ -1773,7 +2579,10 @@ function borrow(i, j) {
   const all = [map, tier, seaDist, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
-  return () => all.forEach((a, n) => { a[i] = was[n]; });
+  return () =>
+    all.forEach((a, n) => {
+      a[i] = was[n];
+    });
 }
 
 let splitCanvas = null;
@@ -1814,7 +2623,12 @@ function groundTile(g, x, y) {
   const s = splitAt(x, y);
   // a neighbour split towards this tile has this tile's ground all along the side they share, so it's painted as that
   const lent = [];
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ]) {
     const n = splitAt(x + dx, y + dy);
     if (n && (dx ? n.sx === -dx : n.sy === -dy)) lent.push(i + dy * MAP_W + dx);
   }
@@ -1826,9 +2640,16 @@ function groundTile(g, x, y) {
 
 function paintGround(g, x, y, X, Y) {
   switch (tileAt(x, y)) {
-    case T.GRASS: grassTile(g, x, y, X, Y); break;
-    case T.PATH: cobbleTile(g, x, y, X, Y); break;
-    case T.DIRT: speckle(g, x, y, X, Y, PAL.dirt, PAL.dirtLight, PAL.dirtDark); blendGrass(g, x, y, X, Y); break;
+    case T.GRASS:
+      grassTile(g, x, y, X, Y);
+      break;
+    case T.PATH:
+      cobbleTile(g, x, y, X, Y);
+      break;
+    case T.DIRT:
+      speckle(g, x, y, X, Y, PAL.dirt, PAL.dirtLight, PAL.dirtDark);
+      blendGrass(g, x, y, X, Y);
+      break;
     case T.HAY:
       speckle(g, x, y, X, Y, PAL.hay, PAL.hayLight, PAL.hayDark, 10);
       for (let i = 0; i < 6; i++) {
@@ -1840,26 +2661,58 @@ function paintGround(g, x, y, X, Y) {
     case T.SAND:
       if (onDunes(x, y)) duneTile(g, x, y, X, Y);
       else speckle(g, x, y, X, Y, PAL.sand, PAL.sandLight, PAL.sandDark, 12);
-      if (hash(x, y, 820) < 0.12) px(g, X + 3 + Math.floor(hash(x, y, 821) * 10), Y + 3 + Math.floor(hash(x, y, 822) * 10), '#f7e3e0');
+      if (hash(x, y, 820) < 0.12)
+        px(g, X + 3 + Math.floor(hash(x, y, 821) * 10), Y + 3 + Math.floor(hash(x, y, 822) * 10), '#f7e3e0');
       blendGrass(g, x, y, X, Y);
       blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
       break;
-    case T.WOOD: woodTile(g, x, y, X, Y); break;
-    case T.CLIFF: (tierAt(x, y) ? faceTile : cliffTile)(g, x, y, X, Y); break;
-    case T.STAIRS: stairsTile(g, x, y, X, Y); break;
-    case T.FALL: rect(g, X, Y, 16, 16, '#5aa6ec'); break;
-    case T.ROCK: (tierAt(x, y) ? ledgeTile : screeTile)(g, x, y, X, Y); break;
-    case T.SNOW: (tierAt(x, y) ? ledgeTile : snowTile)(g, x, y, X, Y); break;
-    case T.MOUNT: mountTile(g, x, y, X, Y); break;
-    case T.SPRING: springTile(g, x, y, X, Y); break;
-    case T.ASH: ashTile(g, x, y, X, Y); break;
-    case T.LAVA: lavaTile(g, x, y, X, Y); break;
-    case T.ICE: iceTile(g, x, y, X, Y); break;
-    case T.HOLE: holeTile(g, x, y, X, Y); break;
-    case T.FIELD: fieldTile(g, x, y, X, Y); break;
-    case T.JUNGLE: jungleTile(g, x, y, X, Y); break;
-    case T.MUD: mudTile(g, x, y, X, Y); break;
-    default: waterTile(g, x, y, X, Y);
+    case T.WOOD:
+      woodTile(g, x, y, X, Y);
+      break;
+    case T.CLIFF:
+      (tierAt(x, y) ? faceTile : cliffTile)(g, x, y, X, Y);
+      break;
+    case T.STAIRS:
+      stairsTile(g, x, y, X, Y);
+      break;
+    case T.FALL:
+      rect(g, X, Y, 16, 16, '#5aa6ec');
+      break;
+    case T.ROCK:
+      (tierAt(x, y) ? ledgeTile : screeTile)(g, x, y, X, Y);
+      break;
+    case T.SNOW:
+      (tierAt(x, y) ? ledgeTile : snowTile)(g, x, y, X, Y);
+      break;
+    case T.MOUNT:
+      mountTile(g, x, y, X, Y);
+      break;
+    case T.SPRING:
+      springTile(g, x, y, X, Y);
+      break;
+    case T.ASH:
+      ashTile(g, x, y, X, Y);
+      break;
+    case T.LAVA:
+      lavaTile(g, x, y, X, Y);
+      break;
+    case T.ICE:
+      iceTile(g, x, y, X, Y);
+      break;
+    case T.HOLE:
+      holeTile(g, x, y, X, Y);
+      break;
+    case T.FIELD:
+      fieldTile(g, x, y, X, Y);
+      break;
+    case T.JUNGLE:
+      jungleTile(g, x, y, X, Y);
+      break;
+    case T.MUD:
+      mudTile(g, x, y, X, Y);
+      break;
+    default:
+      waterTile(g, x, y, X, Y);
   }
   if (isLand(tileAt(x, y))) sideStep(g, x, y, X, Y);
 }
@@ -1893,10 +2746,17 @@ function paintChunk(c, ci, cj) {
     g.fillStyle = '#000';
     g.fillRect(x0 * TILE, top * TILE, CHUNK_PX, (y0 + CHUNK - top) * TILE);
     for (const r of Object.values(ROOMS)) {
-      if (!(r.px.x1 > x0 * TILE && r.px.x0 < (x0 + CHUNK) * TILE && r.px.y1 > top * TILE && r.px.y0 < (y0 + CHUNK) * TILE)) continue;
+      if (!(
+        r.px.x1 > x0 * TILE &&
+        r.px.x0 < (x0 + CHUNK) * TILE &&
+        r.px.y1 > top * TILE &&
+        r.px.y0 < (y0 + CHUNK) * TILE
+      ))
+        continue;
       if (r.cave) {
         for (let y = Math.max(top, r.ry); y < Math.min(y0 + CHUNK, r.ry + r.h); y++) {
-          for (let x = Math.max(x0, r.rx); x < Math.min(x0 + CHUNK, r.rx + r.w); x++) (r.sand ? sandCaveTile : r.fire ? fireCaveTile : r.sea ? grottoTile : caveTile)(g, x, y);
+          for (let x = Math.max(x0, r.rx); x < Math.min(x0 + CHUNK, r.rx + r.w); x++)
+            (r.sand ? sandCaveTile : r.fire ? fireCaveTile : r.sea ? grottoTile : caveTile)(g, x, y);
         }
       } else {
         drawRoom(g, r);
@@ -1932,7 +2792,8 @@ function initGround() {
   const home = objects.find((o) => o.room === 'home');
   const hi = Math.floor(home.x / CHUNK_PX);
   const hj = Math.floor(home.y / CHUNK_PX);
-  for (let j = hj - 2; j <= hj + 2; j++) for (let i = hi - 3; i <= hi + 3; i++) if (i >= 0 && j >= 0 && i < CW && j < CH) chunkCanvas(i, j);
+  for (let j = hj - 2; j <= hj + 2; j++)
+    for (let i = hi - 3; i <= hi + 3; i++) if (i >= 0 && j >= 0 && i < CW && j < CH) chunkCanvas(i, j);
 }
 
 // Forgets every painted chunk and works out afresh which are open sea, as after the map has been redrawn.
@@ -1945,7 +2806,10 @@ function markSeaChunks() {
         for (let x = ci * CHUNK; x < (ci + 1) * CHUNK; x++) {
           const i = y * MAP_W + x;
           // the deep next to the dithered rows splits towards them
-          if (map[i] !== T.WATER || seaDist[i] < 9) { open = false; break; }
+          if (map[i] !== T.WATER || seaDist[i] < 9) {
+            open = false;
+            break;
+          }
         }
       }
       const v = (ci * 7 + cj * 13) % 4;
@@ -1964,7 +2828,8 @@ function drawGround(g, cx, cy, w, h) {
   // shrunk (the world far below the clouds), chunks overlap a pixel so no seam shows between them
   const pad = g.getTransform().a < 1 ? 1 : 0;
   for (let j = j0; j <= j1; j++) {
-    for (let i = i0; i <= i1; i++) g.drawImage(chunkCanvas(i, j), i * CHUNK_PX - cx, j * CHUNK_PX - cy, CHUNK_PX + pad, CHUNK_PX + pad);
+    for (let i = i0; i <= i1; i++)
+      g.drawImage(chunkCanvas(i, j), i * CHUNK_PX - cx, j * CHUNK_PX - cy, CHUNK_PX + pad, CHUNK_PX + pad);
   }
   let budget = 2;
   for (let j = j0 - 1; j <= j1 + 1 && budget; j++) {
@@ -1984,7 +2849,14 @@ function animTile(t, x, y, X, Y) {
     if (h > 0.4) return;
     const ph = (time * 0.7 + h * 7) % 1;
     ctx.globalAlpha = 0.7 * (1 - ph);
-    ellipse(ctx, X + 4 + (Math.floor(h * 90) % 8), Y + 5 + (Math.floor(h * 310) % 6), 1 + ph * 3, 0.5 + ph * 1.5, PAL.springLight);
+    ellipse(
+      ctx,
+      X + 4 + (Math.floor(h * 90) % 8),
+      Y + 5 + (Math.floor(h * 310) % 6),
+      1 + ph * 3,
+      0.5 + ph * 1.5,
+      PAL.springLight,
+    );
     ctx.globalAlpha = 1;
   } else {
     const s = Math.sin(time * 2 + h * 30);
@@ -2008,7 +2880,15 @@ function emitWorld(dt) {
   mistT -= dt;
   if (mistT <= 0) {
     mistT = 0.12;
-    particles.push({ type: 'mist', x: (FALLS.x + Math.random() * FALLS.w) * TILE, y: FALLS.y * TILE + 2, vx: (Math.random() - 0.5) * 8, vy: -6 - Math.random() * 6, life: 0, max: 1 + Math.random() });
+    particles.push({
+      type: 'mist',
+      x: (FALLS.x + Math.random() * FALLS.w) * TILE,
+      y: FALLS.y * TILE + 2,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -6 - Math.random() * 6,
+      life: 0,
+      max: 1 + Math.random(),
+    });
   }
   const near = (i, m) => {
     const x = (i % MAP_W) * TILE;
@@ -2018,21 +2898,51 @@ function emitWorld(dt) {
   for (const i of springTiles) {
     if (Math.random() > dt * 0.8 || !near(i, 32)) continue;
     particles.push({
-      type: 'steam', x: ((i % MAP_W) + Math.random()) * TILE, y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
-      vx: 2 + Math.random() * 4, vy: -9 - Math.random() * 6, life: 0, max: 1.8 + Math.random() * 1.2,
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
+      vx: 2 + Math.random() * 4,
+      vy: -9 - Math.random() * 6,
+      life: 0,
+      max: 1.8 + Math.random() * 1.2,
     });
   }
   for (const i of lavaShore) {
     if (Math.random() > dt * 2 || !near(i, 32)) continue;
-    particles.push({ type: 'steam', x: ((i % MAP_W) + Math.random()) * TILE, y: (Math.floor(i / MAP_W) + 1) * TILE, vx: 3, vy: -14 - Math.random() * 8, life: 0, max: 2 + Math.random() });
+    particles.push({
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + 1) * TILE,
+      vx: 3,
+      vy: -14 - Math.random() * 8,
+      life: 0,
+      max: 2 + Math.random(),
+    });
   }
   const vx = VOLCANO.x * TILE;
   const vy = VOLCANO.y * TILE - 96;
   plumeT -= dt;
   if (plumeT <= 0 && Math.abs(vx - cam.x - viewW / 2) < viewW + 200 && Math.abs(vy - cam.y - viewH / 2) < viewH + 300) {
     plumeT = 0.16;
-    particles.push({ type: 'plume', x: vx + (Math.random() - 0.5) * 14, y: vy, vx: 4 + Math.random() * 5, vy: -16 - Math.random() * 8, life: 0, max: 4 + Math.random() * 2 });
-    if (Math.random() < 0.4) particles.push({ type: 'ember', x: vx + (Math.random() - 0.5) * 16, y: vy + 2, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 30, life: 0, max: 0.8 + Math.random() * 0.6 });
+    particles.push({
+      type: 'plume',
+      x: vx + (Math.random() - 0.5) * 14,
+      y: vy,
+      vx: 4 + Math.random() * 5,
+      vy: -16 - Math.random() * 8,
+      life: 0,
+      max: 4 + Math.random() * 2,
+    });
+    if (Math.random() < 0.4)
+      particles.push({
+        type: 'ember',
+        x: vx + (Math.random() - 0.5) * 16,
+        y: vy + 2,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -30 - Math.random() * 30,
+        life: 0,
+        max: 0.8 + Math.random() * 0.6,
+      });
   }
 }
 
@@ -2056,12 +2966,17 @@ const occ = new Uint8Array(MAP_W * MAP_H);
 const occAt = (x, y) => (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? occ[y * MAP_W + x] : 1);
 
 function addAbs(key, tx, ty) {
-  const o = { key, x: Math.round(tx * TILE), y: Math.round(ty * TILE), phase: hash(Math.round(tx * 10), Math.round(ty * 10), 99) * 10 };
+  const o = {
+    key,
+    x: Math.round(tx * TILE),
+    y: Math.round(ty * TILE),
+    phase: hash(Math.round(tx * 10), Math.round(ty * 10), 99) * 10,
+  };
   objects.push(o);
   const s = SPR[key];
   const img = s.img || s.frames[0];
   const big = img.width >= 40;
-  const w = big ? img.width : s.foot?.w ?? 8;
+  const w = big ? img.width : (s.foot?.w ?? 8);
   const h = big ? img.height : 8;
   const m = big ? 1 : 0;
   for (let y = Math.floor((o.y - h) / TILE); y <= Math.floor((o.y - 1) / TILE) + m; y++) {
@@ -2074,16 +2989,35 @@ function addAbs(key, tx, ty) {
 
 const addObj = (key, tx, ty) => addAbs(key, tx + OX, ty + OY);
 // A trader's house and stall, placed so the counter's middle lands on (sx, sy).
-const shopAt = (key, sx, sy, room) => { addObj(key, sx - SPR[key].stall / TILE, sy).room = room; };
+const shopAt = (key, sx, sy, room) => {
+  addObj(key, sx - SPR[key].stall / TILE, sy).room = room;
+};
 // The board by a shop that lists what's made there; `shop` keys into SHOPS.
-const signBy = (shop, x, y) => { addObj('shopSign', x, y).shop = shop; };
+const signBy = (shop, x, y) => {
+  addObj('shopSign', x, y).shop = shop;
+};
 
 const SOIL = {
-  snowPine: [T.SNOW, T.ROCK], palm: [T.SAND, T.GRASS, T.JUNGLE], fern: [T.GRASS, T.SAND, T.JUNGLE], jungleTree: [T.JUNGLE], deadTree: [T.ASH],
-  boulderDark: [T.ASH], boulderSnow: [T.SNOW, T.ROCK], iceCrystal: [T.SNOW, T.ICE], boulder: [T.ROCK, T.GRASS], stone: [T.GRASS, T.SAND, T.ROCK, T.SNOW],
-  bananaTree: [T.JUNGLE, T.GRASS, T.SAND], orangeTree: [T.GRASS, T.JUNGLE], lemonTree: [T.GRASS, T.JUNGLE],
-  splitTree: [T.GRASS, T.ROCK], cactus: [T.SAND], cactusTall: [T.SAND], barrelCactus: [T.SAND],
-  mangrove: [T.MUD], deadSnag: [T.MUD], reeds: [T.MUD],
+  snowPine: [T.SNOW, T.ROCK],
+  palm: [T.SAND, T.GRASS, T.JUNGLE],
+  fern: [T.GRASS, T.SAND, T.JUNGLE],
+  jungleTree: [T.JUNGLE],
+  deadTree: [T.ASH],
+  boulderDark: [T.ASH],
+  boulderSnow: [T.SNOW, T.ROCK],
+  iceCrystal: [T.SNOW, T.ICE],
+  boulder: [T.ROCK, T.GRASS],
+  stone: [T.GRASS, T.SAND, T.ROCK, T.SNOW],
+  bananaTree: [T.JUNGLE, T.GRASS, T.SAND],
+  orangeTree: [T.GRASS, T.JUNGLE],
+  lemonTree: [T.GRASS, T.JUNGLE],
+  splitTree: [T.GRASS, T.ROCK],
+  cactus: [T.SAND],
+  cactusTall: [T.SAND],
+  barrelCactus: [T.SAND],
+  mangrove: [T.MUD],
+  deadSnag: [T.MUD],
+  reeds: [T.MUD],
 };
 let homes = [];
 
@@ -2092,7 +3026,8 @@ function plant(key, x, y) {
   const tx = Math.floor(x);
   const ty = Math.floor(y - 0.01);
   const soil = SOIL[key] || [T.GRASS];
-  for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) if (!soil.includes(tileAt(tx + dx, ty + dy))) return null;
+  for (let dy = -2; dy <= 0; dy++)
+    for (let dx = -1; dx <= 1; dx++) if (!soil.includes(tileAt(tx + dx, ty + dy))) return null;
   if (occAt(tx, ty) || occAt(tx, ty - 1)) return null;
   if (homes.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 2.75)) return null;
   return addAbs(key, x, y);
@@ -2130,114 +3065,354 @@ function grove(keys, cx, cy, n, seed) {
 }
 
 // `pick`, but with `odds` of one of `fruits` instead.
-const fruity = (pick, fruits, odds) => (r, x, y) => (r >= 1 - odds ? fruits[Math.floor(((r - 1 + odds) / odds) * fruits.length) % fruits.length] : pick(r / (1 - odds), x, y));
+const fruity = (pick, fruits, odds) => (r, x, y) =>
+  r >= 1 - odds
+    ? fruits[Math.floor(((r - 1 + odds) / odds) * fruits.length) % fruits.length]
+    : pick(r / (1 - odds), x, y);
 
 const VILLAGE_NPCS = [
   {
-    look: 'chief', x: 78, y: 42.6, roam: 1.5,
-    lines: ['Welcome to Numina, {name}.', 'Every island hides a story. Go and find them.', 'Our smith can make you all kinds of tools. Pay him a visit.', 'The great hall is always open to you.', 'Behind the hall the mountains rise ledge on ledge. Climb the rock from one to the next, all the way up to the snow.'],
-    nightLines: ['Still about, {name}? The fire in the great hall burns all night.', 'Look at those stars. Our ancestors steered their ships by them.', 'Night is for the old stories. Sit a while.', 'Rest well tonight. The islands will still be waiting in the morning.'],
+    look: 'chief',
+    x: 78,
+    y: 42.6,
+    roam: 1.5,
+    lines: [
+      'Welcome to Numina, {name}.',
+      'Every island hides a story. Go and find them.',
+      'Our smith can make you all kinds of tools. Pay him a visit.',
+      'The great hall is always open to you.',
+      'Behind the hall the mountains rise ledge on ledge. Climb the rock from one to the next, all the way up to the snow.',
+    ],
+    nightLines: [
+      'Still about, {name}? The fire in the great hall burns all night.',
+      'Look at those stars. Our ancestors steered their ships by them.',
+      'Night is for the old stories. Sit a while.',
+      'Rest well tonight. The islands will still be waiting in the morning.',
+    ],
   },
   {
-    look: 'smith', x: 61.6, y: 59, roam: 1,
-    lines: ['You don\'t need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.', 'I can make all kinds of tools for you. Just ask!', 'Mind the sparks, {lad}!', 'Those woods won\'t chop themselves. Bring me wood and stone and I\'ll make you more tools.', 'Hot iron waits for no one.', 'The best timber grows in the forest, out past the west gate.'],
-    nightLines: ['You don\'t need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.', 'The forge is banked for the night, but I can still make you something. Just ask.', 'Late one, {lad}. Even hot iron has to cool some time.', 'Best light in the village, these coals.', 'Heading out in the dark? Bring me 1 wood and 1 wool and I\'ll make you a torch.'],
+    look: 'smith',
+    x: 61.6,
+    y: 59,
+    roam: 1,
+    lines: [
+      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.",
+      'I can make all kinds of tools for you. Just ask!',
+      'Mind the sparks, {lad}!',
+      "Those woods won't chop themselves. Bring me wood and stone and I'll make you more tools.",
+      'Hot iron waits for no one.',
+      'The best timber grows in the forest, out past the west gate.',
+    ],
+    nightLines: [
+      "You don't need me for everything, {lad}. Some things you can craft yourself: press C and put a few bits together.",
+      'The forge is banked for the night, but I can still make you something. Just ask.',
+      'Late one, {lad}. Even hot iron has to cool some time.',
+      'Best light in the village, these coals.',
+      "Heading out in the dark? Bring me 1 wood and 1 wool and I'll make you a torch.",
+    ],
   },
   {
-    look: 'baker', x: 69.5, y: 68.6, job: { station: [67, 68.6], face: 'left', prop: 'oven' },
-    lines: ['Fresh bread! Still warm.', 'I bake rye loaves, honey cakes and berry pies.', 'Bring me apples and a sheaf of wheat and I\'ll bake you a pie. Cherries, plums and lemons too!', 'Grow me some wheat and I\'ll bake it into bread, buns or honey cake.', 'Mind the oven, dear. It bites!', 'The best berries grow on the bushes in the forest.'],
-    nightLines: ['The oven\'s still warm. I\'m setting the dough for the morning.', 'Up late, dear? The first loaves come out at dawn.', 'Night baking is the best baking. Nobody pinching the buns.', 'Mind the oven in the dark, dear. It still bites!'],
+    look: 'baker',
+    x: 69.5,
+    y: 68.6,
+    job: { station: [67, 68.6], face: 'left', prop: 'oven' },
+    lines: [
+      'Fresh bread! Still warm.',
+      'I bake rye loaves, honey cakes and berry pies.',
+      "Bring me apples and a sheaf of wheat and I'll bake you a pie. Cherries, plums and lemons too!",
+      "Grow me some wheat and I'll bake it into bread, buns or honey cake.",
+      'Mind the oven, dear. It bites!',
+      'The best berries grow on the bushes in the forest.',
+    ],
+    nightLines: [
+      "The oven's still warm. I'm setting the dough for the morning.",
+      'Up late, dear? The first loaves come out at dawn.',
+      'Night baking is the best baking. Nobody pinching the buns.',
+      'Mind the oven in the dark, dear. It still bites!',
+    ],
   },
   {
-    look: 'weaver', x: 72, y: 51.9, job: { station: [74.3, 51.9], face: 'right', prop: 'loom' },
-    lines: ['Wool in, cloth out. Clack, clack!', 'I can weave you linen or wool, in any colour you like.', 'The shepherd\'s sheep give me the softest wool.'],
-    nightLines: ['Weaving by firelight. My eyes aren\'t what they were.', 'One more row, then bed. ...I said that an hour ago.', 'The sheep are all asleep. Lucky things.'],
+    look: 'weaver',
+    x: 72,
+    y: 51.9,
+    job: { station: [74.3, 51.9], face: 'right', prop: 'loom' },
+    lines: [
+      'Wool in, cloth out. Clack, clack!',
+      'I can weave you linen or wool, in any colour you like.',
+      "The shepherd's sheep give me the softest wool.",
+    ],
+    nightLines: [
+      "Weaving by firelight. My eyes aren't what they were.",
+      'One more row, then bed. ...I said that an hour ago.',
+      'The sheep are all asleep. Lucky things.',
+    ],
   },
   {
-    look: 'seamstress', x: 84.5, y: 51.9, job: { station: [81.7, 51.9], face: 'left', prop: 'dressForm' },
-    lines: ['Every stitch by hand, dear.', 'I can sew you a tunic, a dress or a warm cloak.', 'Hold still, I\'m measuring you with my eyes.', 'Going up the mountain pass? Take a warm cloak, it snows up there all year.'],
-    nightLines: ['Can\'t see my stitches in this light! I\'ll finish in the morning.', 'A warm cloak is just the thing on a chilly night, dear.', 'Out late? Mind you don\'t snag your sleeve in the dark.'],
+    look: 'seamstress',
+    x: 84.5,
+    y: 51.9,
+    job: { station: [81.7, 51.9], face: 'left', prop: 'dressForm' },
+    lines: [
+      'Every stitch by hand, dear.',
+      'I can sew you a tunic, a dress or a warm cloak.',
+      "Hold still, I'm measuring you with my eyes.",
+      'Going up the mountain pass? Take a warm cloak, it snows up there all year.',
+    ],
+    nightLines: [
+      "Can't see my stitches in this light! I'll finish in the morning.",
+      'A warm cloak is just the thing on a chilly night, dear.',
+      "Out late? Mind you don't snag your sleeve in the dark.",
+    ],
   },
   {
-    look: 'tanner', x: 60.5, y: 63.6, job: { station: [62.1, 63.7], face: 'right', prop: 'hideFrame' },
-    lines: ['Don\'t mind the smell. That\'s good leather, that is.', 'Pack filling up? Bring me two hides and I\'ll make you a tool belt with pouches.', 'A hide sits weeks in the vat before it\'s ready.', 'After work I soak in the hot spring, up the east stairs. Best cure for aching bones.', 'Off up the mountain? Six hides, four strings and two lengths of wood, and I\'ll make you a tent to camp in.'],
-    nightLines: ['Hides dry slower at night. Patience.', 'A soak in the hot spring under the stars. That\'s the life.', 'Still after a tool belt? Two hides, day or night.', 'Far from your bed at this hour? Pitch one of my tents and sleep till dawn.'],
+    look: 'tanner',
+    x: 60.5,
+    y: 63.6,
+    job: { station: [62.1, 63.7], face: 'right', prop: 'hideFrame' },
+    lines: [
+      "Don't mind the smell. That's good leather, that is.",
+      "Pack filling up? Bring me two hides and I'll make you a tool belt with pouches.",
+      "A hide sits weeks in the vat before it's ready.",
+      'After work I soak in the hot spring, up the east stairs. Best cure for aching bones.',
+      "Off up the mountain? Six hides, four strings and two lengths of wood, and I'll make you a tent to camp in.",
+    ],
+    nightLines: [
+      'Hides dry slower at night. Patience.',
+      "A soak in the hot spring under the stars. That's the life.",
+      'Still after a tool belt? Two hides, day or night.',
+      'Far from your bed at this hour? Pitch one of my tents and sleep till dawn.',
+    ],
   },
   {
-    look: 'kid', x: 82.5, y: 61.3, roam: 1.5,
-    lines: ['I wish I had a dragon!', 'Wanna race? I\'m the fastest in the village!', 'The old hermit says there are dragon eggs out at sea!', 'I swam in the hot spring! It\'s like a big warm bath!'],
-    nightLines: ['I\'m not tired! ...*yawn*', 'I\'m meant to be in bed. Don\'t tell anyone you saw me!', 'Do dragons sleep at night? I bet they fly about!', 'I saw a shooting star! I wished for a dragon!'],
+    look: 'kid',
+    x: 82.5,
+    y: 61.3,
+    roam: 1.5,
+    lines: [
+      'I wish I had a dragon!',
+      "Wanna race? I'm the fastest in the village!",
+      'The old hermit says there are dragon eggs out at sea!',
+      "I swam in the hot spring! It's like a big warm bath!",
+    ],
+    nightLines: [
+      "I'm not tired! ...*yawn*",
+      "I'm meant to be in bed. Don't tell anyone you saw me!",
+      'Do dragons sleep at night? I bet they fly about!',
+      'I saw a shooting star! I wished for a dragon!',
+    ],
   },
   {
-    look: 'girl', x: 86.5, y: 64.3, roam: 3,
-    lines: ['Lovely day for flying.', 'I counted forty clouds this morning.', 'Do you think dragons dream?', 'Have you seen the waterfall? It comes all the way down from the mountains.'],
-    nightLines: ['Look at all the stars! I got to a hundred and lost my place.', 'Do you think dragons dream?', 'The moon looks close enough to fly to.', 'I love the night. The sky goes on forever.'],
+    look: 'girl',
+    x: 86.5,
+    y: 64.3,
+    roam: 3,
+    lines: [
+      'Lovely day for flying.',
+      'I counted forty clouds this morning.',
+      'Do you think dragons dream?',
+      'Have you seen the waterfall? It comes all the way down from the mountains.',
+    ],
+    nightLines: [
+      'Look at all the stars! I got to a hundred and lost my place.',
+      'Do you think dragons dream?',
+      'The moon looks close enough to fly to.',
+      'I love the night. The sky goes on forever.',
+    ],
   },
   {
-    look: 'archer', x: 97, y: 78.5, fixed: 'up',
-    lines: ['Shh... I\'m aiming.', 'I can hit a herring\'s eye at fifty paces.', 'Mind the targets. And don\'t you dare take an axe to them.', 'Get yourself a bow and I\'ll set you a few challenges.', 'Deer graze in the western forest. Shoot from a distance, they spook easily.'],
-    nightLines: ['Too dark to aim properly. I\'m practising by ear.', 'Hear that thunk? That\'s a hit. You learn the sound.', 'Careful on the range at night. I can\'t see where you\'re standing.'],
+    look: 'archer',
+    x: 97,
+    y: 78.5,
+    fixed: 'up',
+    lines: [
+      "Shh... I'm aiming.",
+      "I can hit a herring's eye at fifty paces.",
+      "Mind the targets. And don't you dare take an axe to them.",
+      "Get yourself a bow and I'll set you a few challenges.",
+      'Deer graze in the western forest. Shoot from a distance, they spook easily.',
+    ],
+    nightLines: [
+      "Too dark to aim properly. I'm practising by ear.",
+      "Hear that thunk? That's a hit. You learn the sound.",
+      "Careful on the range at night. I can't see where you're standing.",
+    ],
   },
   {
-    look: 'guard', x: 75.6, y: 94.6, fixed: 'down',
-    lines: ['Stay close to the village.', 'The cliffs are steep. Mind your step.', 'All quiet at the southern gate.', 'Keep to the trail in the forest. It\'s easy to get lost in there.', 'Wild boar in the south woods. Leave them be, or bring a shield.'],
-    nightLines: ['Quiet night at the southern gate. Just how I like it.', 'Don\'t wander far in the dark. The cliffs are steep.', 'Going into the forest at night? Take a torch.', 'Wolves howl up in the mountains at night. That\'s what the wall is for.'],
+    look: 'guard',
+    x: 75.6,
+    y: 94.6,
+    fixed: 'down',
+    lines: [
+      'Stay close to the village.',
+      'The cliffs are steep. Mind your step.',
+      'All quiet at the southern gate.',
+      "Keep to the trail in the forest. It's easy to get lost in there.",
+      'Wild boar in the south woods. Leave them be, or bring a shield.',
+    ],
+    nightLines: [
+      'Quiet night at the southern gate. Just how I like it.',
+      "Don't wander far in the dark. The cliffs are steep.",
+      'Going into the forest at night? Take a torch.',
+      "Wolves howl up in the mountains at night. That's what the wall is for.",
+    ],
   },
   {
-    look: 'villager', x: 118.8, y: 58.6, roam: 1.2,
-    lines: ['Give my sheep a pat, they love it.', 'I count them every night. Puts me right to sleep.', 'Their wool goes to the weaver for her cloth.'],
-    nightLines: ['Shh! The sheep are sleeping.', 'Counting sheep... forty-one, forty-two... *yawn*', 'Night\'s when the wolves get ideas. I keep one eye open.'],
+    look: 'villager',
+    x: 118.8,
+    y: 58.6,
+    roam: 1.2,
+    lines: [
+      'Give my sheep a pat, they love it.',
+      'I count them every night. Puts me right to sleep.',
+      'Their wool goes to the weaver for her cloth.',
+    ],
+    nightLines: [
+      'Shh! The sheep are sleeping.',
+      'Counting sheep... forty-one, forty-two... *yawn*',
+      "Night's when the wolves get ideas. I keep one eye open.",
+    ],
   },
   {
-    look: 'fisher', x: 80, y: 99.5, roam: 2,
-    lines: ['She\'s yours to sail. Fair winds!', () => merchantNews(), 'Hold Shift for full sail!', 'The deep water is where the big fish hide.', 'Sail north-east and you\'ll find an old hermit.', () => merchantNews(), 'Due north a volcano smokes day and night. Far to the north-west lies a frozen isle.', 'South-east, a long way out, there\'s a jungle isle with palms as tall as masts.', 'Little skerries dot the open sea. Old sailors stashed their loot on them, so the story goes.', 'Mind the black sails out on the open sea. Pirates! Keep a bow handy, and don\'t let them get close.'],
-    nightLines: ['A calm night on the water. Just you and the stars.', () => merchantNews(), 'Sailing in the dark? Keep the village fires behind you and you\'ll find your way home.', 'Fish don\'t mind the dark. Cast away, if you\'ve the patience.'],
+    look: 'fisher',
+    x: 80,
+    y: 99.5,
+    roam: 2,
+    lines: [
+      "She's yours to sail. Fair winds!",
+      () => merchantNews(),
+      'Hold Shift for full sail!',
+      'The deep water is where the big fish hide.',
+      "Sail north-east and you'll find an old hermit.",
+      () => merchantNews(),
+      'Due north a volcano smokes day and night. Far to the north-west lies a frozen isle.',
+      "South-east, a long way out, there's a jungle isle with palms as tall as masts.",
+      'Little skerries dot the open sea. Old sailors stashed their loot on them, so the story goes.',
+      "Mind the black sails out on the open sea. Pirates! Keep a bow handy, and don't let them get close.",
+    ],
+    nightLines: [
+      'A calm night on the water. Just you and the stars.',
+      () => merchantNews(),
+      "Sailing in the dark? Keep the village fires behind you and you'll find your way home.",
+      "Fish don't mind the dark. Cast away, if you've the patience.",
+    ],
   },
 ];
 
 const HERMIT = isle('hermit');
 const NPCS = [
   ...VILLAGE_NPCS.map((n) => ({
-    ...n, x: n.x + OX, y: n.y + OY, job: n.job && { ...n.job, station: [n.job.station[0] + OX, n.job.station[1] + OY] },
+    ...n,
+    x: n.x + OX,
+    y: n.y + OY,
+    job: n.job && { ...n.job, station: [n.job.station[0] + OX, n.job.station[1] + OY] },
   })),
   {
-    look: 'hermit', x: HERMIT.x - 1, y: HERMIT.y + 1.4, roam: 2.5,
-    lines: ['Sail south-west to the ancient ruin. A dragon egg sleeps beneath its stones.', 'The egg rises only at night, when the rune stones wake.', 'The broken walls of the ruin remember the order of the stones.', 'Reefs ring the ruin. In from the east, round by the north.', 'A dragon egg hatches only in the lava at the heart of the fire mountain. A cave climbs up to it.'],
-    nightLines: ['Few sail this far out... and fewer still by night.', 'The rune stones of the ruin are waking now. Can you feel it?', 'Touch all nine stones in order. The walls remember the start; a sailor\'s note on the skerries has the rest.', 'Reefs ring the ruin. In from the east, round by the north.', 'A dragon egg hatches only in the lava at the heart of the fire mountain. A cave climbs up to it.'],
+    look: 'hermit',
+    x: HERMIT.x - 1,
+    y: HERMIT.y + 1.4,
+    roam: 2.5,
+    lines: [
+      'Sail south-west to the ancient ruin. A dragon egg sleeps beneath its stones.',
+      'The egg rises only at night, when the rune stones wake.',
+      'The broken walls of the ruin remember the order of the stones.',
+      'Reefs ring the ruin. In from the east, round by the north.',
+      'A dragon egg hatches only in the lava at the heart of the fire mountain. A cave climbs up to it.',
+    ],
+    nightLines: [
+      'Few sail this far out... and fewer still by night.',
+      'The rune stones of the ruin are waking now. Can you feel it?',
+      "Touch all nine stones in order. The walls remember the start; a sailor's note on the skerries has the rest.",
+      'Reefs ring the ruin. In from the east, round by the north.',
+      'A dragon egg hatches only in the lava at the heart of the fire mountain. A cave climbs up to it.',
+    ],
   },
   {
-    look: 'mom', ...xy(roomSpot(ROOMS.home, 5.8, 2.4)), roam: 1.2, stays: true,
-    lines: ['Your backpack and your father\'s old tool belt are by your bed. Take them both!', 'Don\'t forget your backpack when you go out!', 'Hungry? Just ask, and I\'ll put the stew on.'],
-    nightLines: ['Your backpack and tool belt are by your bed, sweetheart.', 'It\'s dark out! Adventures can wait for the morning.', 'There\'s stew keeping warm by the fire.'],
+    look: 'mom',
+    ...xy(roomSpot(ROOMS.home, 5.8, 2.4)),
+    roam: 1.2,
+    stays: true,
+    lines: [
+      "Your backpack and your father's old tool belt are by your bed. Take them both!",
+      "Don't forget your backpack when you go out!",
+      "Hungry? Just ask, and I'll put the stew on.",
+    ],
+    nightLines: [
+      'Your backpack and tool belt are by your bed, sweetheart.',
+      "It's dark out! Adventures can wait for the morning.",
+      "There's stew keeping warm by the fire.",
+    ],
   },
   // the merchant waits out of the world until the game starts and he's put ashore by his ship
   {
-    look: 'merchant', x: MAP_W - 4, y: ROWS - 2, fixed: 'left',
-    lines: ['Silver for fish, silver for wool! Ottar buys it all!', 'I\'ve sailed all of Numina. This bay suits me best.', 'Mind the gangplank, friend.'],
-    nightLines: ['Late trade? Ottar never sleeps!', 'Silver for fish, silver for wool, night or day!', 'Mind the gangplank, friend. It\'s slippery in the dark.'],
+    look: 'merchant',
+    x: MAP_W - 4,
+    y: ROWS - 2,
+    fixed: 'left',
+    lines: [
+      'Silver for fish, silver for wool! Ottar buys it all!',
+      "I've sailed all of Numina. This bay suits me best.",
+      'Mind the gangplank, friend.',
+    ],
+    nightLines: [
+      'Late trade? Ottar never sleeps!',
+      'Silver for fish, silver for wool, night or day!',
+      "Mind the gangplank, friend. It's slippery in the dark.",
+    ],
   },
   // after the merchant, so the villagers in old saves keep their places
   {
-    look: 'carpenter', x: 94 + OX, y: 67.5 + OY, job: { station: [92.1 + OX, 67.9 + OY], face: 'left', prop: 'workbench' },
-    lines: ['Measure twice, cut once.', 'Got a bow, {lad}? Bring it here and I\'ll make it shoot farther.', 'Good yew makes a good longbow. Good horn makes a better one.', 'Every plank in this village went over my bench.'],
-    nightLines: ['Can\'t saw straight in the dark. I\'ll whittle a little instead.', 'Still need that bow seen to? I\'m not too tired for that.', 'Sawdust in my beard again. Ah well.'],
+    look: 'carpenter',
+    x: 94 + OX,
+    y: 67.5 + OY,
+    job: { station: [92.1 + OX, 67.9 + OY], face: 'left', prop: 'workbench' },
+    lines: [
+      'Measure twice, cut once.',
+      "Got a bow, {lad}? Bring it here and I'll make it shoot farther.",
+      'Good yew makes a good longbow. Good horn makes a better one.',
+      'Every plank in this village went over my bench.',
+    ],
+    nightLines: [
+      "Can't saw straight in the dark. I'll whittle a little instead.",
+      "Still need that bow seen to? I'm not too tired for that.",
+      'Sawdust in my beard again. Ah well.',
+    ],
   },
   {
-    look: 'gardener', x: 91.4 + OX, y: 57 + OY, job: { station: [89 + OX, 57.6 + OY], face: 'left', prop: 'planter' },
-    lines: ['Seeds! Carrots, potatoes, turnips, cabbages, wheat. Plant them and watch them come up.', 'Wheat for the baker, {lad}! She\'ll bake whatever you grow.', 'Dig a patch with a hoe, {lad}, out in the fields by the scarecrows. The smith makes hoes.', 'Water your patch once a day and it grows a little each time.', 'Eat a fruit and keep the pips. They grow too, you know.'],
-    nightLines: ['The seeds sleep in the dark, same as us.', 'A drop of water before bed, and they\'ll be taller by morning.', 'Still up, {lad}? I can sell you seeds by moonlight.'],
+    look: 'gardener',
+    x: 91.4 + OX,
+    y: 57 + OY,
+    job: { station: [89 + OX, 57.6 + OY], face: 'left', prop: 'planter' },
+    lines: [
+      'Seeds! Carrots, potatoes, turnips, cabbages, wheat. Plant them and watch them come up.',
+      "Wheat for the baker, {lad}! She'll bake whatever you grow.",
+      'Dig a patch with a hoe, {lad}, out in the fields by the scarecrows. The smith makes hoes.',
+      'Water your patch once a day and it grows a little each time.',
+      'Eat a fruit and keep the pips. They grow too, you know.',
+    ],
+    nightLines: [
+      'The seeds sleep in the dark, same as us.',
+      "A drop of water before bed, and they'll be taller by morning.",
+      'Still up, {lad}? I can sell you seeds by moonlight.',
+    ],
   },
 ];
 // Where the merchant's ship ties up in the bay, east of the longship, and where he stands on the beach beside it.
 const MERCHANT_DOCK = { x: 93 + OX, y: 106.2 + OY };
 const MERCHANT_STAND = { x: 96.4 + OX, y: 104.4 + OY };
 
-function xy([x, y]) { return { x, y }; }
+function xy([x, y]) {
+  return { x, y };
+}
 
 // Sheep wander inside the pen's fences, but they start out scattered round it.
 // Everything inside the fence lines; a sheep is in once its feet are past the south rail's collider.
 const PEN = { x0: (111.25 + OX) * TILE, y0: (52 + OY) * TILE, x1: (120.25 + OX) * TILE, y1: (56.75 + OY) * TILE };
-const SHEEP = [[122, 54], [117.5, 59.8], [108.5, 58.2], [122.5, 57.8]].map(([x, y]) => ({ x: x + OX, y: y + OY }));
+const SHEEP = [
+  [122, 54],
+  [117.5, 59.8],
+  [108.5, 58.2],
+  [122.5, 57.8],
+].map(([x, y]) => ({ x: x + OX, y: y + OY }));
 // The broken stretch of the pen's south fence the sheep got out through.
 const PEN_GAP = [115];
 
@@ -2301,10 +3476,17 @@ function placeObjects() {
   addObj('barrel', 98.3, 58.2);
   addObj('barrel', 99.2, 58);
   for (const [k, x, y] of [
-    ['bushPink', 73.6, 78.2], ['bushPink', 64.6, 86.2], ['barrel', 73.2, 86.3], ['bushYellow', 82.6, 86.2],
-    ['bench', 74.2, 62.6], ['bench', 82.8, 62.6],
-    ['oak', 74.5, 75.6], ['oak', 83.2, 83.4], ['bushYellow', 91.8, 79.2],
-  ]) addObj(k, x, y);
+    ['bushPink', 73.6, 78.2],
+    ['bushPink', 64.6, 86.2],
+    ['barrel', 73.2, 86.3],
+    ['bushYellow', 82.6, 86.2],
+    ['bench', 74.2, 62.6],
+    ['bench', 82.8, 62.6],
+    ['oak', 74.5, 75.6],
+    ['oak', 83.2, 83.4],
+    ['bushYellow', 91.8, 79.2],
+  ])
+    addObj(k, x, y);
 
   // archery range
   addObj('target', 95.5, 75.4);
@@ -2357,10 +3539,22 @@ function placeObjects() {
 
   // hot spring among the rocks
   for (const [k, x, y] of [
-    ['boulder', 101.6, 35.4], ['boulder', 102.8, 40], ['boulderSnow', 108.6, 31.9], ['boulder', 109.4, 39.8], ['boulder', 116, 32.4],
-    ['boulder', 115.8, 41], ['boulderSnow', 122.2, 35.8], ['stone', 104.2, 33.8], ['stone', 121, 41], ['stone', 99.6, 38.2],
-    ['snowPine', 100, 33.2], ['snowPine', 113, 31.2], ['snowPine', 120.6, 33], ['snowPine', 124, 39],
-  ]) addObj(k, x, y);
+    ['boulder', 101.6, 35.4],
+    ['boulder', 102.8, 40],
+    ['boulderSnow', 108.6, 31.9],
+    ['boulder', 109.4, 39.8],
+    ['boulder', 116, 32.4],
+    ['boulder', 115.8, 41],
+    ['boulderSnow', 122.2, 35.8],
+    ['stone', 104.2, 33.8],
+    ['stone', 121, 41],
+    ['stone', 99.6, 38.2],
+    ['snowPine', 100, 33.2],
+    ['snowPine', 113, 31.2],
+    ['snowPine', 120.6, 33],
+    ['snowPine', 124, 39],
+  ])
+    addObj(k, x, y);
 
   // the forest clearing with the woodcutter's hut
   addObj('houseC', 15, 55.2).room = 'woodcutterHut';
@@ -2372,19 +3566,43 @@ function placeObjects() {
   placeIslands();
 
   // trees
-  homes = NPCS.map((n) => [n.x, n.y]).concat([[PLAZA.x, PLAZA.y]], SHEEP.map((s) => [s.x, s.y]));
-  const clearing = (x, y) => ((x - CLEARING.x) / (CLEARING.rx + 1)) ** 2 + ((y - CLEARING.y) / (CLEARING.ry + 1)) ** 2 < 1;
+  homes = NPCS.map((n) => [n.x, n.y]).concat(
+    [[PLAZA.x, PLAZA.y]],
+    SHEEP.map((s) => [s.x, s.y]),
+  );
+  const clearing = (x, y) =>
+    ((x - CLEARING.x) / (CLEARING.rx + 1)) ** 2 + ((y - CLEARING.y) / (CLEARING.ry + 1)) ** 2 < 1;
   const forest = (x, y) => x < 47 + (vnoise(0, y, 8, 31) - 0.5) * 8 && !clearing(x, y);
   const core = (x, y) => x > 50 && x < 126 && y > 44 && y < 92;
   woodsL(0, 0, 60, 112, 1.35, 1337, 0.72, evergreen, forest);
   woodsL(46, 30, 126, 43, 2.2, 1338, 0.42, mixed, (x, y) => !(x > 70 && x < 87) && !(x > 98 && x < 125));
-  woodsL(46, 44, 136, 112, 2.4, 1339, 0.4, fruity(mixed, ORCHARD.slice(0, 4), 0.12), (x, y) => !core(x, y) && !forest(x, y) && Math.hypot(x - BAY.x, y - BAY.y) > 14);
+  woodsL(
+    46,
+    44,
+    136,
+    112,
+    2.4,
+    1339,
+    0.4,
+    fruity(mixed, ORCHARD.slice(0, 4), 0.12),
+    (x, y) => !core(x, y) && !forest(x, y) && Math.hypot(x - BAY.x, y - BAY.y) > 14,
+  );
   placeMountain();
   woodsL(0, 0, 60, 112, 4, 1341, 0.4, (r) => (r < 0.5 ? 'bushPink' : 'bushYellow'), forest);
-  for (const [k, x, y] of [['oak', 56.6, 70.2], ['oak', 102.4, 66], ['pine', 103.2, 70.4], ['oak', 72.6, 47.6], ['pine2', 87.2, 47.4], ['bushPink', 89.4, 51.4], ['bushYellow', 66.2, 49.6]]) plantL(k, x, y);
+  for (const [k, x, y] of [
+    ['oak', 56.6, 70.2],
+    ['oak', 102.4, 66],
+    ['pine', 103.2, 70.4],
+    ['oak', 72.6, 47.6],
+    ['pine2', 87.2, 47.4],
+    ['bushPink', 89.4, 51.4],
+    ['bushYellow', 66.2, 49.6],
+  ])
+    plantL(k, x, y);
   // the orchard south of the fields
   for (let row = 0; row < 3; row++) {
-    for (let i = 0; i < 5; i++) plantL(ORCHARD[(i + row * 2) % ORCHARD.length], 108.6 + i * 3.4 + (row % 2) * 1.2, 81.6 + row * 3);
+    for (let i = 0; i < 5; i++)
+      plantL(ORCHARD[(i + row * 2) % ORCHARD.length], 108.6 + i * 3.4 + (row % 2) * 1.2, 81.6 + row * 3);
   }
 
   // interiors
@@ -2400,7 +3618,12 @@ function jungleMaze(j) {
   const { cols, rows, pitch } = JUNGLE_MAZE;
   const x0 = Math.round(j.x - (cols * pitch) / 2);
   const y0 = Math.round(j.y - (rows * pitch) / 2);
-  const inside = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && Math.hypot((c + 0.5 - cols / 2) / (cols / 2), (r + 0.5 - rows / 2) / (rows / 2)) < 1.08;
+  const inside = (c, r) =>
+    c >= 0 &&
+    r >= 0 &&
+    c < cols &&
+    r < rows &&
+    Math.hypot((c + 0.5 - cols / 2) / (cols / 2), (r + 0.5 - rows / 2) / (rows / 2)) < 1.08;
   const mc = Math.floor(cols / 2);
   const mr = Math.floor(rows / 2);
   const room = (c, r) => Math.abs(c - mc) <= 1 && Math.abs(r - mr) <= 1;
@@ -2411,7 +3634,12 @@ function jungleMaze(j) {
     if (dc) left[r][c + Math.max(dc, 0)] = false;
     else top[r + Math.max(dr, 0)][c] = false;
   };
-  const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const STEPS = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
   const seen = new Set();
   const stack = [];
   for (let r = mr - 1; r <= mr + 1; r++) {
@@ -2456,7 +3684,12 @@ function jungleMaze(j) {
     if (tileAt(tx, ty) === T.SAND) setTile(tx, ty, T.JUNGLE);
     addAbs('vineTree', tx + 0.5, ty + 1).variant = Math.floor(hash(tx, ty, 78) * 3);
   }
-  return { x: x0 + (cols * pitch) / 2, y: y0 + (rows * pitch) / 2, rx: (cols * pitch) / 2 + 1.5, ry: (rows * pitch) / 2 + 1.5 };
+  return {
+    x: x0 + (cols * pitch) / 2,
+    y: y0 + (rows * pitch) / 2,
+    rx: (cols * pitch) / 2 + 1.5,
+    ry: (rows * pitch) / 2 + 1.5,
+  };
 }
 
 // Points round an oval of tiles, `gap` pixels apart, starting due east.
@@ -2465,7 +3698,11 @@ function ovalRing(cx, cy, rx, ry, gap) {
   for (let i = 0; i < 400; i++) {
     const a = (i / 400) * Math.PI * 2;
     const p = [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
-    if (!ring.length || Math.hypot((p[0] - ring[ring.length - 1][0]) * TILE, (p[1] - ring[ring.length - 1][1]) * TILE) >= gap) ring.push(p);
+    if (
+      !ring.length ||
+      Math.hypot((p[0] - ring[ring.length - 1][0]) * TILE, (p[1] - ring[ring.length - 1][1]) * TILE) >= gap
+    )
+      ring.push(p);
   }
   return ring;
 }
@@ -2484,41 +3721,105 @@ function placeIslands() {
   const clear = (x, y) => !inRoostSite(x + OX, y + OY) && !inNurserySite(x + OX, y + OY);
   addAbs('roost', site.x, site.y).hidden = true;
   addAbs('nest', site.x, site.y + 30 / TILE - 0.05).roostNest = true;
-  for (const [x, y] of [[-6.2, -2.6], [6.2, -2.6], [-6.2, 5.6], [6.2, 5.6]]) addAbs('stake', site.x + x, site.y + y);
+  for (const [x, y] of [
+    [-6.2, -2.6],
+    [6.2, -2.6],
+    [-6.2, 5.6],
+    [6.2, 5.6],
+  ])
+    addAbs('stake', site.x + x, site.y + y);
   // once it's built, fences run stake to stake round the roost, with a gap at the front to walk in through
-  const fence = (key, x, y) => { addAbs(key, site.x + x, site.y + y).roostFence = true; };
+  const fence = (key, x, y) => {
+    addAbs(key, site.x + x, site.y + y).roostFence = true;
+  };
   for (let i = 0; i < 12; i++) {
     const x = -6.2 + ((i + 0.5) * 12.4) / 12;
     fence('fenceH', x, -2.6);
     if (Math.abs(x) > 1.6) fence('fenceH', x, 5.6);
   }
   for (let i = 0; i < 8; i++) for (const x of [-6.2, 6.2]) fence('fenceV', x, -2.6 + ((i + 1) * 8.2) / 8);
-  const prop = (key, x, y, pen) => Object.assign(addAbs(key, x, y), { dragonPen: pen, sortY: key === 'dragonPool' ? Math.round(y * TILE) - 18 : undefined });
+  const prop = (key, x, y, pen) =>
+    Object.assign(addAbs(key, x, y), {
+      dragonPen: pen,
+      sortY: key === 'dragonPool' ? Math.round(y * TILE) - 18 : undefined,
+    });
   prop('fishPlate', site.x - 5.25, site.y + 3.5, 'roost');
   prop('fishPlate', site.x + 5.25, site.y + 3.5, 'roost');
   prop('dragonPool', site.x - 5, site.y + 1, 'roost');
-  [[-4.5, -1.2], [-1.6, -1.6], [1.4, -1], [4.3, -1.5], [-3.2, 1.6], [0, 2], [3.1, 1.4], [-4.6, 4.4], [-1.5, 4.8], [1.8, 4.2], [4.6, 4.8]]
-    .forEach(([x, y], i) => { addAbs(i % 3 ? 'pine' : 'pine2', site.x + x, site.y + y).site = 'roost'; });
+  [
+    [-4.5, -1.2],
+    [-1.6, -1.6],
+    [1.4, -1],
+    [4.3, -1.5],
+    [-3.2, 1.6],
+    [0, 2],
+    [3.1, 1.4],
+    [-4.6, 4.4],
+    [-1.5, 4.8],
+    [1.8, 4.2],
+    [4.6, 4.8],
+  ].forEach(([x, y], i) => {
+    addAbs(i % 3 ? 'pine' : 'pine2', site.x + x, site.y + y).site = 'roost';
+  });
 
   // west of the hut, more stakes and a stand of trees for the nursery where hatchlings are left to grow
   const ns = NURSERY_AT;
   const np = NURSERY_PEN;
   addAbs('nursery', ns.x, ns.y).hidden = true;
-  for (const [x, y] of [[-np.x, np.top], [np.x, np.top], [-np.x, np.bottom], [np.x, np.bottom]]) addAbs('stake', ns.x + x, ns.y + y).nursery = true;
-  const pen = (key, x, y) => { addAbs(key, ns.x + x, ns.y + y).nurseryFence = true; };
+  for (const [x, y] of [
+    [-np.x, np.top],
+    [np.x, np.top],
+    [-np.x, np.bottom],
+    [np.x, np.bottom],
+  ])
+    addAbs('stake', ns.x + x, ns.y + y).nursery = true;
+  const pen = (key, x, y) => {
+    addAbs(key, ns.x + x, ns.y + y).nurseryFence = true;
+  };
   for (let i = 0; i < 9; i++) {
     const x = -np.x + ((i + 0.5) * 2 * np.x) / 9;
     pen('fenceH', x, np.top);
     if (Math.abs(x) > 1.2) pen('fenceH', x, np.bottom);
   }
-  for (let i = 0; i < 6; i++) for (const x of [-np.x, np.x]) pen('fenceV', x, np.top + ((i + 1) * (np.bottom - np.top)) / 6);
+  for (let i = 0; i < 6; i++)
+    for (const x of [-np.x, np.x]) pen('fenceV', x, np.top + ((i + 1) * (np.bottom - np.top)) / 6);
   prop('fishPlate', ns.x - 3.6, ns.y + 1.4, 'nursery');
   prop('fishPlate', ns.x + 3.5, ns.y + 2.5, 'nursery');
   prop('dragonPool', ns.x - 2.9, ns.y + 3.4, 'nursery');
-  [[-3.2, -0.6], [-0.8, -1.2], [2.4, -0.7], [3.4, 1.9], [-2.8, 2.5], [0.4, 1.6], [2, 3.5], [-1.2, 3.6]]
-    .forEach(([x, y], i) => { addAbs(i % 2 ? 'oak' : 'pine', ns.x + x, ns.y + y).site = 'nursery'; });
-  woods(h.x - h.rx, h.y - h.ry, h.x + h.rx, h.y + h.ry, 2, 1400, 0.55, fruity(mixed, ['appleTree', 'orangeTree', 'cherryTree', 'pearTree', 'lemonTree', 'peachTree'], 0.18), clear);
-  woods(h.x - h.rx, h.y - h.ry, h.x + h.rx, h.y + h.ry, 4, 1401, 0.45, (r) => (r < 0.5 ? 'bushPink' : 'bushYellow'), clear);
+  [
+    [-3.2, -0.6],
+    [-0.8, -1.2],
+    [2.4, -0.7],
+    [3.4, 1.9],
+    [-2.8, 2.5],
+    [0.4, 1.6],
+    [2, 3.5],
+    [-1.2, 3.6],
+  ].forEach(([x, y], i) => {
+    addAbs(i % 2 ? 'oak' : 'pine', ns.x + x, ns.y + y).site = 'nursery';
+  });
+  woods(
+    h.x - h.rx,
+    h.y - h.ry,
+    h.x + h.rx,
+    h.y + h.ry,
+    2,
+    1400,
+    0.55,
+    fruity(mixed, ['appleTree', 'orangeTree', 'cherryTree', 'pearTree', 'lemonTree', 'peachTree'], 0.18),
+    clear,
+  );
+  woods(
+    h.x - h.rx,
+    h.y - h.ry,
+    h.x + h.rx,
+    h.y + h.ry,
+    4,
+    1401,
+    0.45,
+    (r) => (r < 0.5 ? 'bushPink' : 'bushYellow'),
+    clear,
+  );
 
   // the jungle isle: palms and bananas on the beach, broad trees, citrus and ferns round a maze of vine trees, and a thunderdrum's
   // nest in the clearing at its heart
@@ -2529,23 +3830,50 @@ function placeIslands() {
   };
   const maze = jungleMaze(j);
   nest('thunderdrum', maze.x, maze.y + 0.5);
-  for (const [x, y] of [[maze.x - 3, maze.y - 2], [maze.x + 3.2, maze.y + 3], [maze.x + 2.8, maze.y - 2.2], [maze.x - 2.6, maze.y + 3.2]]) addAbs('fern', x, y);
+  for (const [x, y] of [
+    [maze.x - 3, maze.y - 2],
+    [maze.x + 3.2, maze.y + 3],
+    [maze.x + 2.8, maze.y - 2.2],
+    [maze.x - 2.6, maze.y + 3.2],
+  ])
+    addAbs('fern', x, y);
   const wild = (x, y) => Math.hypot((x + OX - maze.x) / maze.rx, (y + OY - maze.y) / maze.ry) > 1;
-  const jungly = (r) => (r < 0.45 ? 'jungleTree' : r < 0.62 ? 'bananaTree' : r < 0.68 ? 'orangeTree' : r < 0.73 ? 'lemonTree' : 'palm');
+  const jungly = (r) =>
+    r < 0.45 ? 'jungleTree' : r < 0.62 ? 'bananaTree' : r < 0.68 ? 'orangeTree' : r < 0.73 ? 'lemonTree' : 'palm';
   const beachy = (r) => (r < 0.3 ? 'bananaTree' : 'palm');
-  woods(j.x - j.rx - 2, j.y - j.ry - 2, j.x + j.rx + 2, j.y + j.ry + 2, 1.7, 1402, 0.8, (r, x, y) => (tileAt(Math.floor(x), Math.floor(y - 0.01)) === T.SAND ? beachy(r) : jungly(r)), wild);
+  woods(
+    j.x - j.rx - 2,
+    j.y - j.ry - 2,
+    j.x + j.rx + 2,
+    j.y + j.ry + 2,
+    1.7,
+    1402,
+    0.8,
+    (r, x, y) => (tileAt(Math.floor(x), Math.floor(y - 0.01)) === T.SAND ? beachy(r) : jungly(r)),
+    wild,
+  );
   woods(j.x - j.rx, j.y - j.ry, j.x + j.rx, j.y + j.ry, 1.6, 1403, 0.6, () => 'fern', wild);
 
   // the swamp: mangroves and grey snags standing in the mud, reeds round the pools and lily pads out on the water
   const sw = isle('swamp');
-  woods(sw.x - sw.rx - 2, sw.y - sw.ry - 2, sw.x + sw.rx + 2, sw.y + sw.ry + 2, 2.2, 1420, 0.62, (r) => (r < 0.8 ? 'mangrove' : 'deadSnag'));
+  woods(sw.x - sw.rx - 2, sw.y - sw.ry - 2, sw.x + sw.rx + 2, sw.y + sw.ry + 2, 2.2, 1420, 0.62, (r) =>
+    r < 0.8 ? 'mangrove' : 'deadSnag',
+  );
   for (let y = sw.y - sw.ry - 3; y <= sw.y + sw.ry + 3; y++) {
     for (let x = sw.x - sw.rx - 3; x <= sw.x + sw.rx + 3; x++) {
-      const bank = [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => isMurk(x + dx, y + dy));
+      const bank = [
+        [0, -1],
+        [0, 1],
+        [-1, 0],
+        [1, 0],
+      ].some(([dx, dy]) => isMurk(x + dx, y + dy));
       if (tileAt(x, y) === T.MUD && bank && !occAt(x, y) && hash(x, y, 1421) < 0.45) {
-        addAbs('reeds', x + 0.2 + hash(x, y, 1422) * 0.6, y + 0.5 + hash(x, y, 1423) * 0.4).variant = Math.floor(hash(x, y, 1424) * 3);
+        addAbs('reeds', x + 0.2 + hash(x, y, 1422) * 0.6, y + 0.5 + hash(x, y, 1423) * 0.4).variant = Math.floor(
+          hash(x, y, 1424) * 3,
+        );
       } else if (isMurk(x, y) && hash(x, y, 1425) < 0.22) {
-        addAbs('lilyPad', x + 0.2 + hash(x, y, 1426) * 0.6, y + 0.3 + hash(x, y, 1427) * 0.5).variant = hash(x, y, 1428) < 0.3 ? 1 : 0;
+        addAbs('lilyPad', x + 0.2 + hash(x, y, 1426) * 0.6, y + 0.3 + hash(x, y, 1427) * 0.5).variant =
+          hash(x, y, 1428) < 0.3 ? 1 : 0;
       }
     }
   }
@@ -2562,18 +3890,38 @@ function placeIslands() {
     addAbs('column', r.x - 2.4, y);
     addAbs('column', r.x + 2.6, y);
   }
-  [[r.x - 9.5, r.y - 1], [r.x + 9, r.y + 2.5], [r.x - 6.5, r.y + 7], [r.x + 6, r.y - 5]].forEach(([x, y], i) => {
+  [
+    [r.x - 9.5, r.y - 1],
+    [r.x + 9, r.y + 2.5],
+    [r.x - 6.5, r.y + 7],
+    [r.x + 6, r.y - 5],
+  ].forEach(([x, y], i) => {
     Object.assign(addAbs('ruinWall', x, y), { rune: RUIN_ORDER[i], notches: i + 1 });
   });
   for (let y = r.y - 40; y <= r.y + 40; y++) {
     for (let x = r.x - 48; x <= r.x + 48; x++) {
-      if (isReef(x, y) && hash(x, y, 1405) < 0.7) addAbs(`reef-${Math.floor(hash(x, y, 1406) * 3)}`, x + 0.2 + hash(x, y, 1407) * 0.6, y + 0.4 + hash(x, y, 1408) * 0.5);
+      if (isReef(x, y) && hash(x, y, 1405) < 0.7)
+        addAbs(
+          `reef-${Math.floor(hash(x, y, 1406) * 3)}`,
+          x + 0.2 + hash(x, y, 1407) * 0.6,
+          y + 0.4 + hash(x, y, 1408) * 0.5,
+        );
     }
   }
   addAbs('stone', r.x + 4, r.y + 9);
   // an old grove of oranges and lemons on the sunny south-east slope
   grove(['orangeTree', 'lemonTree'], r.x + 11, r.y + 6, 7, 1410);
-  woods(r.x - r.rx, r.y - r.ry, r.x + r.rx, r.y + r.ry, 2.2, 1404, 0.5, fruity(mixed, ['plumTree', 'peachTree', 'orangeTree'], 0.14), (x, y) => Math.hypot((x + OX - r.x) / 9, (y + OY - r.y) / 7) > 1 && Math.abs(x + OX - r.x) > 4);
+  woods(
+    r.x - r.rx,
+    r.y - r.ry,
+    r.x + r.rx,
+    r.y + r.ry,
+    2.2,
+    1404,
+    0.5,
+    fruity(mixed, ['plumTree', 'peachTree', 'orangeTree'], 0.14),
+    (x, y) => Math.hypot((x + OX - r.x) / 9, (y + OY - r.y) / 7) > 1 && Math.abs(x + OX - r.x) > 4,
+  );
 
   // the frozen isle: snow, a frozen lake, ice crystals, and an ice cave with a light fury's nest at the end
   const f = isle('frozen');
@@ -2588,10 +3936,35 @@ function placeIslands() {
   for (const [x, y] of cave.gold) addAbs('goldOre', ...caveSpot(x, y));
   cave.stalagmites.forEach(([x, y], i) => addAbs(`stalagmite-${i % 3}`, ...caveSpot(x, y)));
   for (const [x, y] of [...cave.eggCrystals, ...cave.crystals]) addAbs('caveCrystal', ...caveSpot(x, y));
-  for (const [x, y] of [[f.x - 2.4, f.y - 3.2], [f.x + 9.6, f.y - 2], [f.x + 4, f.y + 3.4], [f.x - 1, f.y + 3.6], [f.x + 1, f.y - 5.4], [f.x - 10, f.y + 8.4]]) addAbs('iceCrystal', x, y);
-  for (const [x, y] of [[f.x - 12, f.y - 2], [f.x + 13, f.y + 4], [f.x + 6, f.y + 8], [f.x - 5, f.y + 9.5], [f.x + 15, f.y - 6]]) addAbs('boulderSnow', x, y);
+  for (const [x, y] of [
+    [f.x - 2.4, f.y - 3.2],
+    [f.x + 9.6, f.y - 2],
+    [f.x + 4, f.y + 3.4],
+    [f.x - 1, f.y + 3.6],
+    [f.x + 1, f.y - 5.4],
+    [f.x - 10, f.y + 8.4],
+  ])
+    addAbs('iceCrystal', x, y);
+  for (const [x, y] of [
+    [f.x - 12, f.y - 2],
+    [f.x + 13, f.y + 4],
+    [f.x + 6, f.y + 8],
+    [f.x - 5, f.y + 9.5],
+    [f.x + 15, f.y - 6],
+  ])
+    addAbs('boulderSnow', x, y);
   addAbs('cairn', f.x - 8.6, f.y - 6.2);
-  woods(f.x - f.rx, f.y - f.ry, f.x + f.rx, f.y + f.ry, 1.8, 1405, 0.62, () => 'snowPine', (x, y) => Math.hypot((x + OX - rim[0]) / (rim[2] + 1.5), (y + OY - rim[1]) / (rim[3] + 1.2)) > 1);
+  woods(
+    f.x - f.rx,
+    f.y - f.ry,
+    f.x + f.rx,
+    f.y + f.ry,
+    1.8,
+    1405,
+    0.62,
+    () => 'snowPine',
+    (x, y) => Math.hypot((x + OX - rim[0]) / (rim[2] + 1.5), (y + OY - rim[1]) / (rim[3] + 1.2)) > 1,
+  );
 
   // the dune isle: a sphinx lies across the door of a sandstone bluff, and behind it the sand cave's hoard,
   // with a terrible terror's egg on the dais at the very back
@@ -2601,21 +3974,85 @@ function placeIslands() {
   addAbs('dais', ...sandSpot(22.5, 5.3));
   nest('terribleTerror', ...sandSpot(22.5, 5.4));
   for (const x of [12.5, 17.5, 27.5, 32.5]) for (const y of [14.5, 22.5]) addAbs('sandPillar', ...sandSpot(x, y));
-  for (const [x, y] of [[9.5, 18], [35.5, 18], [19.5, 24.5], [25.5, 24.5], [8.5, 7.5], [36.5, 7.5], [27.5, 6.8]]) addAbs('brazier', ...sandSpot(x, y));
-  [[9.5, 15.5], [35.5, 15.5], [10, 21], [35, 21], [4, 10], [41, 10]].forEach(([x, y], i) => addAbs(`urn-${i % 2}`, ...sandSpot(x, y)));
-  for (const [x, y] of [[18.5, 4.8], [26.5, 4.8]]) addAbs('goldStatue', ...sandSpot(x, y));
-  for (const [x, y] of [[15, 18.5], [30, 18.5], [22.5, 13.5], [20, 21.5], [25, 21.5], [5, 11.2], [40, 11.2]]) addAbs('coinPile', ...sandSpot(x, y));
-  for (const [x, y] of [[6.5, 11], [38.5, 11]]) addAbs('goldHeap', ...sandSpot(x, y));
-  for (const [x, y, loot] of [[4.5, 8, ['ruby', 'ruby', 'goblet']], [40.5, 8, ['emerald', 'emerald', 'goblet']], [17.5, 6.8, ['crown', 'ruby', 'emerald']]]) {
+  for (const [x, y] of [
+    [9.5, 18],
+    [35.5, 18],
+    [19.5, 24.5],
+    [25.5, 24.5],
+    [8.5, 7.5],
+    [36.5, 7.5],
+    [27.5, 6.8],
+  ])
+    addAbs('brazier', ...sandSpot(x, y));
+  [
+    [9.5, 15.5],
+    [35.5, 15.5],
+    [10, 21],
+    [35, 21],
+    [4, 10],
+    [41, 10],
+  ].forEach(([x, y], i) => addAbs(`urn-${i % 2}`, ...sandSpot(x, y)));
+  for (const [x, y] of [
+    [18.5, 4.8],
+    [26.5, 4.8],
+  ])
+    addAbs('goldStatue', ...sandSpot(x, y));
+  for (const [x, y] of [
+    [15, 18.5],
+    [30, 18.5],
+    [22.5, 13.5],
+    [20, 21.5],
+    [25, 21.5],
+    [5, 11.2],
+    [40, 11.2],
+  ])
+    addAbs('coinPile', ...sandSpot(x, y));
+  for (const [x, y] of [
+    [6.5, 11],
+    [38.5, 11],
+  ])
+    addAbs('goldHeap', ...sandSpot(x, y));
+  for (const [x, y, loot] of [
+    [4.5, 8, ['ruby', 'ruby', 'goblet']],
+    [40.5, 8, ['emerald', 'emerald', 'goblet']],
+    [17.5, 6.8, ['crown', 'ruby', 'emerald']],
+  ]) {
     addAbs('hoardChest', ...sandSpot(x, y)).loot = loot;
   }
-  for (const [x, y] of [[s.x + 8, s.y + 2.5], [s.x + 14.5, s.y + 3.5], [s.x + 9, s.y + 8], [s.x + 14, s.y + 7.6], [s.x + 6.5, s.y + 6]]) addAbs('palm', x, y);
-  for (const [x, y] of [[s.x - 12, s.y + 2], [s.x - 9.5, s.y + 6.5], [s.x - 15, s.y - 2]]) addAbs('column', x, y);
-  for (const [x, y] of [[s.x - 6, s.y + 9], [s.x + 17, s.y - 5], [s.x - 17, s.y + 7]]) addAbs('boulder', x, y);
+  for (const [x, y] of [
+    [s.x + 8, s.y + 2.5],
+    [s.x + 14.5, s.y + 3.5],
+    [s.x + 9, s.y + 8],
+    [s.x + 14, s.y + 7.6],
+    [s.x + 6.5, s.y + 6],
+  ])
+    addAbs('palm', x, y);
+  for (const [x, y] of [
+    [s.x - 12, s.y + 2],
+    [s.x - 9.5, s.y + 6.5],
+    [s.x - 15, s.y - 2],
+  ])
+    addAbs('column', x, y);
+  for (const [x, y] of [
+    [s.x - 6, s.y + 9],
+    [s.x + 17, s.y - 5],
+    [s.x - 17, s.y + 7],
+  ])
+    addAbs('boulder', x, y);
   addAbs('stone', s.x + 3.4, s.y + 6.6);
   // cacti dotted over the dunes, leaving the ground before the sphinx and the cave door clear
   const cactusKind = (r) => (r < 0.4 ? 'cactus' : r < 0.65 ? 'cactusTall' : 'barrelCactus');
-  woods(s.x - s.rx, s.y - s.ry, s.x + s.rx, s.y + s.ry, 2.4, 1406, 0.5, cactusKind, (x, y) => Math.hypot((x + OX - s.x) / 8, (y + OY - s.y - 1) / 6) > 1);
+  woods(
+    s.x - s.rx,
+    s.y - s.ry,
+    s.x + s.rx,
+    s.y + s.ry,
+    2.4,
+    1406,
+    0.5,
+    cactusKind,
+    (x, y) => Math.hypot((x + OX - s.x) / 8, (y + OY - s.y - 1) / 6) > 1,
+  );
 
   // Hawk Rock: Old Bjorn's cache in a thicket of brambles on the plateau, its mouth stopped with a boulder;
   // a fallen trunk across the gap in the spur below
@@ -2627,26 +4064,56 @@ function placeIslands() {
   for (const [x, y] of ovalRing(cx, cy + 0.2, 4.4, 3.1, 9)) addAbs('bramble', x, y);
   addAbs('fallenLog', k.x + HAWK.spur[0] + 1, k.y + HAWK.gap[1] + 1 + 2 / TILE);
   for (const [x, y, key] of [
-    [k.x + 6, k.y + 10, 'pine'], [k.x + 10, k.y + 12.5, 'oak'], [k.x + 15, k.y + 9.5, 'pine2'], [k.x + 3, k.y + 13.5, 'pine'],
-    [k.x - 9, k.y + 13, 'pine2'], [k.x - 17, k.y + 11, 'oak'],
-    [k.x - 12, k.y - 6, 'pine'], [k.x - 8, k.y - 11, 'pine2'], [k.x + 12, k.y - 7, 'oak'], [k.x + 15, k.y - 3.5, 'pine'], [k.x - 16, k.y + 2.6, 'pine2'],
-  ]) addAbs(key, x, y);
-  for (const [x, y] of [[k.x + 14, k.y + 10.5], [k.x - 13, k.y - 3], [k.x + 9, k.y - 12]]) addAbs('boulder', x, y);
+    [k.x + 6, k.y + 10, 'pine'],
+    [k.x + 10, k.y + 12.5, 'oak'],
+    [k.x + 15, k.y + 9.5, 'pine2'],
+    [k.x + 3, k.y + 13.5, 'pine'],
+    [k.x - 9, k.y + 13, 'pine2'],
+    [k.x - 17, k.y + 11, 'oak'],
+    [k.x - 12, k.y - 6, 'pine'],
+    [k.x - 8, k.y - 11, 'pine2'],
+    [k.x + 12, k.y - 7, 'oak'],
+    [k.x + 15, k.y - 3.5, 'pine'],
+    [k.x - 16, k.y + 2.6, 'pine2'],
+  ])
+    addAbs(key, x, y);
+  for (const [x, y] of [
+    [k.x + 14, k.y + 10.5],
+    [k.x - 13, k.y - 3],
+    [k.x + 9, k.y - 12],
+  ])
+    addAbs('boulder', x, y);
   addAbs('cairn', k.x - 12, k.y + 9.3);
 
   // the fire mountain, with the fire cave's mouth at the foot of its west face, and inside at the top the lava pool
   addAbs('volcano', VOLCANO.x, VOLCANO.y + 0.4);
   addAbs('fireCaveMouth', VOLCANO.x - 2.75, VOLCANO.y + 0.4).room = 'fireCave';
   addAbs('lavaPool', ...fireSpot(FIRE_POOL.x, FIRE_POOL.y));
-  for (const [x, y] of [[9, 9.5], [26.5, 7.5], [24, 14.2]]) addAbs('boulderDark', ...fireSpot(x, y));
+  for (const [x, y] of [
+    [9, 9.5],
+    [26.5, 7.5],
+    [24, 14.2],
+  ])
+    addAbs('boulderDark', ...fireSpot(x, y));
   const v = isle('volcano');
   woods(v.x - v.rx, v.y - v.ry, v.x + v.rx, v.y + v.ry, 3, 1406, 0.5, (q) => (q < 0.55 ? 'deadTree' : 'boulderDark'));
 
   // the islets: a chest half-hidden among a few trees, open to the south
   for (const i of ISLANDS.filter((n) => n.islet)) {
-    Object.assign(addAbs('hoardChest', i.x + 0.5, i.y + 0.6), { loot: i.islet.loot, mark: i.islet.mark, note: i.islet.note });
+    Object.assign(addAbs('hoardChest', i.x + 0.5, i.y + 0.6), {
+      loot: i.islet.loot,
+      mark: i.islet.mark,
+      note: i.islet.note,
+    });
     addAbs('stone', i.x - 2.5, i.y + 1.8);
-    for (const [dx, dy] of [[-3.2, -1], [3.4, -0.6], [-0.8, -2.2], [2.2, -2.6], [-3.8, 1.8], [3.6, 2.2]]) {
+    for (const [dx, dy] of [
+      [-3.2, -1],
+      [3.4, -0.6],
+      [-0.8, -2.2],
+      [2.2, -2.6],
+      [-3.8, 1.8],
+      [3.6, 2.2],
+    ]) {
       if (isLand(tileAt(Math.floor(i.x + dx), Math.floor(i.y + dy - 0.01)))) addAbs(i.islet.trees, i.x + dx, i.y + dy);
     }
   }
@@ -2663,18 +4130,54 @@ function placeIslands() {
     Object.assign(addAbs('lightningRodSet', m.x + dx, m.y + dy + 0.06), { socket: i, hidden: true });
   });
   addAbs('lookout', t.x - 9, t.y + 4.5);
-  for (const [x, y] of [[t.x + 8, t.y + 6], [t.x - 13, t.y - 3], [t.x + 12, t.y - 6], [t.x - 5, t.y + 9], [t.x + 16, t.y + 3]]) addAbs('glassStreak', x, y);
-  for (const [x, y] of [[t.x - 15, t.y + 4], [t.x + 14, t.y + 8], [t.x + 6, t.y - 9], [t.x - 8, t.y - 8]]) plant('boulder', x, y);
-  const clearOf = (x, y) => Math.hypot((x + OX - m.x) / 8, (y + OY - m.y) / 6) > 1 && Math.hypot(x + OX - (t.x - 9), y + OY - (t.y + 4.5)) > 3;
-  woods(t.x - t.rx, t.y - t.ry, t.x + t.rx, t.y + t.ry, 2.8, 1409, 0.5, (r) => (r < 0.55 ? 'splitTree' : 'pine2'), clearOf);
+  for (const [x, y] of [
+    [t.x + 8, t.y + 6],
+    [t.x - 13, t.y - 3],
+    [t.x + 12, t.y - 6],
+    [t.x - 5, t.y + 9],
+    [t.x + 16, t.y + 3],
+  ])
+    addAbs('glassStreak', x, y);
+  for (const [x, y] of [
+    [t.x - 15, t.y + 4],
+    [t.x + 14, t.y + 8],
+    [t.x + 6, t.y - 9],
+    [t.x - 8, t.y - 8],
+  ])
+    plant('boulder', x, y);
+  const clearOf = (x, y) =>
+    Math.hypot((x + OX - m.x) / 8, (y + OY - m.y) / 6) > 1 && Math.hypot(x + OX - (t.x - 9), y + OY - (t.y + 4.5)) > 3;
+  woods(
+    t.x - t.rx,
+    t.y - t.ry,
+    t.x + t.rx,
+    t.y + t.ry,
+    2.8,
+    1409,
+    0.5,
+    (r) => (r < 0.55 ? 'splitTree' : 'pine2'),
+    clearOf,
+  );
 
   // the drowned grotto under the maelstrom: a tide glider's nest on the islet, ringed with glowing crystals
   nest('tideGlider', ...grottoSpot(...GROTTO.egg));
-  for (const [x, y] of [[-3, -1], [3.2, -0.6], [-2.2, 1.6], [2.6, 1.5]]) addAbs('caveCrystal', ...grottoSpot(GROTTO.egg[0] + x, GROTTO.egg[1] + y));
+  for (const [x, y] of [
+    [-3, -1],
+    [3.2, -0.6],
+    [-2.2, 1.6],
+    [2.6, 1.5],
+  ])
+    addAbs('caveCrystal', ...grottoSpot(GROTTO.egg[0] + x, GROTTO.egg[1] + y));
 
   // high over the eastern sea, a cloud dragon's egg on the sky island; only the sky layer draws it (see skyisle.js)
   // pushed rather than added so it claims no tile of the sea below
-  objects.push({ key: 'egg_cloudDragon', x: SKY_ISLE.x * TILE, y: SKY_ISLE.y * TILE + SKY_MAZE.cell, phase: 0, species: 'cloudDragon' });
+  objects.push({
+    key: 'egg_cloudDragon',
+    x: SKY_ISLE.x * TILE,
+    y: SKY_ISLE.y * TILE + SKY_MAZE.cell,
+    phase: 0,
+    species: 'cloudDragon',
+  });
 }
 
 const colliders = [];
@@ -2687,7 +4190,11 @@ function placeCollider(o) {
   const f = SPR[o.key].foot;
   const c = o.col;
   Object.assign(c, { x0: o.x - f.w / 2, y0: o.y - f.h, x1: o.x + f.w / 2, y1: o.y });
-  if (c.cells) for (const k of c.cells) { const a = colGrid.get(k); a.splice(a.indexOf(c), 1); }
+  if (c.cells)
+    for (const k of c.cells) {
+      const a = colGrid.get(k);
+      a.splice(a.indexOf(c), 1);
+    }
   c.cells = [];
   for (let j = Math.floor(c.y0 / COL_CELL); j <= Math.floor(c.y1 / COL_CELL); j++) {
     for (let i = Math.floor(c.x0 / COL_CELL); i <= Math.floor(c.x1 / COL_CELL); i++) {

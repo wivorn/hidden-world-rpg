@@ -17,7 +17,8 @@ const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]
 if (!local) {
   // fetched only here, so local play doesn't download the SDK at all
   const [{ initializeApp }, { getAnalytics, isSupported, logEvent }] = await Promise.all([
-    import(SDK + 'firebase-app.js'), import(SDK + 'firebase-analytics.js'),
+    import(SDK + 'firebase-app.js'),
+    import(SDK + 'firebase-analytics.js'),
   ]);
   if (await isSupported()) {
     const analytics = getAnalytics(initializeApp(firebaseConfig));
