@@ -90,15 +90,7 @@ function galleryHero() {
         ...views('afro-under-helmet', { hairStyle: 'afro', headwear: 'helmet' }),
       ],
     ],
-    [
-      'hero-face',
-      [
-        ...each('eyes', { eyeColour: '#3a6aa8' }, ['down', 'right']),
-        ...each('facial', {}, ['down', 'right']),
-        ...each('mark', {}, ['down', 'right']),
-        ...views('freckles-cheeks', { freckles: true, cheeks: true }, ['down', 'right']),
-      ],
-    ],
+    ['hero-face', [...each('eyes', { eyeColour: '#3a6aa8' }, ['down', 'right'])]],
     ['hero-body', ['slim', 'regular', 'broad'].flatMap(body)],
     ['hero-skin', SKIN_TONES.flatMap((skin, i) => views(`skin${i}`, { skin }, ['down']))],
   ];

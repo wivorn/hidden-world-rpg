@@ -70,7 +70,6 @@ function drawBraid(g, x, y, len, hair, w = 1) {
 // ---------- the player's own parts (js/art/hero.js): villagers' looks have none of these ----------
 
 const TIE = '#c94f3f';
-const BLUSH = '#e8907e';
 const blend = (a, b, t) => {
   const [x, y] = [hexToRgb(a), hexToRgb(b)];
   return `#${x
@@ -95,52 +94,6 @@ function drawEyes(g, look, xs, y, side = false) {
     else px(g, x, y, c);
     if (look.eyes === 'lashes') px(g, x + out, y - 1, EYE);
   });
-}
-
-// Freckles, rosy cheeks, face paint and a scar, under the hair.
-function drawFaceFront(g, look, sk, b) {
-  if (look.freckles)
-    for (const [x, y] of [
-      [5, 7],
-      [6, 8],
-      [9, 8],
-      [10, 7],
-    ])
-      px(g, x, y + b, shade(sk, -0.22));
-  if (look.cheeks) for (const x of [5, 10]) px(g, x, 8 + b, BLUSH);
-  if (look.paint) rect(g, 4, 7 + b, 8, 1, look.paint);
-  if (look.scar) rect(g, 10, 5 + b, 1, 3, shade(sk, -0.4));
-}
-
-function drawFaceSide(g, look, sk, b, lx) {
-  if (look.freckles)
-    for (const [x, y] of [
-      [10, 7],
-      [11, 8],
-    ])
-      px(g, x + lx, y + b, shade(sk, -0.22));
-  if (look.cheeks) px(g, 10 + lx, 8 + b, BLUSH);
-  if (look.paint) rect(g, 8 + lx, 7 + b, 4, 1, look.paint);
-  if (look.scar) rect(g, 10 + lx, 5 + b, 1, 3, shade(sk, -0.4));
-}
-
-// Stubble, a moustache or a short beard (a full one is `beard`, as villagers have).
-function drawWhiskers(g, kind, hair, sk, b, side = false, lx = 0) {
-  if (side) {
-    if (kind === 'stubble') rect(g, 8 + lx, 8 + b, 4, 2, stubbleOf(sk, hair));
-    if (kind === 'short') {
-      rect(g, 8 + lx, 9 + b, 4, 1, hair);
-      rect(g, 8 + lx, 10 + b, 3, 1, hair);
-    }
-    if (kind !== 'stubble') rect(g, 10 + lx, 8 + b, 2, 1, hair);
-    return;
-  }
-  if (kind === 'stubble') rect(g, 5, 8 + b, 6, 2, stubbleOf(sk, hair));
-  if (kind === 'short') {
-    rect(g, 5, 9 + b, 6, 1, hair);
-    rect(g, 6, 10 + b, 4, 1, hair);
-  }
-  if (kind !== 'stubble') rect(g, 6, 8 + b, 4, 1, hair);
 }
 
 // The plain crop most styles start from, from the front, behind and the side.
@@ -717,7 +670,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       if (!look.eyes) {
         px(g, 6, 6 + b, EYE);
         px(g, 9, 6 + b, EYE);
-      } else drawFaceFront(g, look, sk, b);
+      }
       if (style === 'short' || style === 'long' || style === 'braids') {
         rect(g, 5, 2 + b, 6, 1, hair);
         rect(g, 4, 3 + b, 8, 2, hair);
@@ -747,7 +700,6 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
         px(g, 9, 6 + b, EYE);
       }
       if (look.eyes) drawEyes(g, look, [6, 9], 6 + b);
-      if (look.whiskers) drawWhiskers(g, look.whiskers, hair, sk, b);
     } else {
       if (style === 'bald') {
         rect(g, 4, 6 + b, 8, 2, hair);
@@ -864,7 +816,6 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   rect(g, 4 + lx, 4 + b, 8, 5, sk);
   px(g, 12 + lx, 6 + b, sk);
   if (!look.eyes) px(g, 9 + lx, 6 + b, EYE);
-  else drawFaceSide(g, look, sk, b, lx);
   if (style === 'short' || style === 'long' || style === 'braids') {
     rect(g, 5 + lx, 2 + b, 6, 1, hair);
     rect(g, 4 + lx, 3 + b, 8, 2, hair);
@@ -879,7 +830,6 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 8 + lx, 10 + b, 3, 2, look.beard);
   }
   if (look.eyes) drawEyes(g, look, [9 + lx], 6 + b, true);
-  if (look.whiskers) drawWhiskers(g, look.whiskers, hair, sk, b, true, lx);
   if (look.kerchief) {
     rect(g, 5 + lx, 1 + b, 6, 1, look.kerchief);
     rect(g, 4 + lx, 2 + b, 8, 2, look.kerchief);

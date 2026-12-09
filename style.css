@@ -2316,11 +2316,6 @@ body.title #prompt {
   color: #e8f4ff;
 }
 
-.cz-row[data-part='extras'] .cz-value {
-  grid-column: 2 / 5;
-  gap: 8px;
-}
-
 .panel .cz-row button,
 .panel .cz-turn button {
   margin: 0;
@@ -2340,11 +2335,6 @@ body.title #prompt {
 .panel .cz-row .cz-swatch.on {
   border-color: #7cf05a;
   outline: 1px solid #f6e7c1;
-}
-
-.panel .cz-row .cz-toggle[aria-pressed='false'] {
-  background: rgba(225, 160, 60, 0.35);
-  color: rgba(246, 231, 193, 0.8);
 }
 
 .mirror-buttons {

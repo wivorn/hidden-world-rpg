@@ -20,7 +20,7 @@ import {
   state,
 } from '../game.js';
 
-// The rows, top to bottom: a part's choices by name, or its colours as swatches. EXTRAS is freckles and cheeks.
+// The rows, top to bottom: a part's choices by name, or its colours as swatches.
 const PART_ROWS = [
   ['sex', 'HERO'],
   ['build', 'BUILD'],
@@ -29,14 +29,10 @@ const PART_ROWS = [
   ['hair', 'HAIR COLOUR'],
   ['eyes', 'EYES'],
   ['eyeColour', 'EYE COLOUR'],
-  ['facial', 'FACIAL HAIR'],
-  ['extras', 'EXTRAS'],
-  ['mark', 'MARK'],
   ['headwear', 'HEADWEAR'],
   ['hat', 'HAT COLOUR'],
   ['tunic', 'TUNIC'],
   ['pants', 'TROUSERS'],
-  ['collar', 'COLLAR'],
 ];
 const TURN = ['down', 'left', 'up', 'right'];
 const customisers = new Set();
@@ -85,42 +81,27 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
     row.dataset.part = k;
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', label);
-    let value;
-    if (k === 'extras') {
-      value = el('span', { className: 'cz-value' });
-      for (const [f, name] of [
-        ['freckles', 'FRECKLES'],
-        ['cheeks', 'CHEEKS'],
-      ]) {
-        const t = button(name, null, () => set(f, !cz.parts[f]));
-        t.className = 'cz-toggle';
-        t.dataset.flag = f;
-        value.append(t);
-      }
-      row.append(el('span', { className: 'cz-label', textContent: label }), value);
-    } else {
-      value = el('span', { className: 'cz-value' });
-      if (HERO_COLOURS[k])
-        HERO_COLOURS[k].forEach((c, i) => {
-          const sw = button('', `${label.toLowerCase()} ${i + 1}`, () => set(k, c));
-          sw.className = 'cz-swatch';
-          sw.tabIndex = -1;
-          sw.style.background = c;
-          sw.dataset.colour = c;
-          value.append(sw);
-        });
-      row.append(
-        el('span', { className: 'cz-label', textContent: label }),
-        button('◀', `${label.toLowerCase()}: previous`, () => step(k, -1)),
-        value,
-        button('▶', `${label.toLowerCase()}: next`, () => step(k, 1)),
-      );
-    }
+    const value = el('span', { className: 'cz-value' });
+    if (HERO_COLOURS[k])
+      HERO_COLOURS[k].forEach((c, i) => {
+        const sw = button('', `${label.toLowerCase()} ${i + 1}`, () => set(k, c));
+        sw.className = 'cz-swatch';
+        sw.tabIndex = -1;
+        sw.style.background = c;
+        sw.dataset.colour = c;
+        value.append(sw);
+      });
+    row.append(
+      el('span', { className: 'cz-label', textContent: label }),
+      button('◀', `${label.toLowerCase()}: previous`, () => step(k, -1)),
+      value,
+      button('▶', `${label.toLowerCase()}: next`, () => step(k, 1)),
+    );
     // left and right step through the choices, up and down move between rows
     row.addEventListener('keydown', (e) => {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       const move = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-      if (by && k !== 'extras') step(k, by);
+      if (by) step(k, by);
       else if (move) {
         const all = [...rows.children].filter((r) => !r.hidden);
         const next = all[all.indexOf(row) + move];
@@ -135,9 +116,7 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
 
   function sync() {
     for (const [k, { row, value }] of Object.entries(views)) {
-      if (k === 'extras') {
-        for (const t of value.children) t.setAttribute('aria-pressed', String(!!cz.parts[t.dataset.flag]));
-      } else if (HERO_COLOURS[k]) {
+      if (HERO_COLOURS[k]) {
         for (const sw of value.children) sw.classList.toggle('on', sw.dataset.colour === cz.parts[k]);
         value.setAttribute('aria-label', `colour ${HERO_COLOURS[k].indexOf(cz.parts[k]) + 1}`);
       } else value.textContent = HERO_PARTS[k][cz.parts[k]].toUpperCase();

@@ -59,8 +59,6 @@ export const HERO_PARTS = {
     bald: 'Bald',
   },
   eyes: { round: 'Round', wide: 'Wide', narrow: 'Narrow', lashes: 'Lashes' },
-  facial: { none: 'None', stubble: 'Stubble', moustache: 'Moustache', short: 'Short beard', full: 'Full beard' },
-  mark: { none: 'None', scar: 'Scar', woad: 'Blue paint', ochre: 'Red paint', soot: 'Black paint' },
   headwear: {
     none: 'None',
     horned: 'Horned helmet',
@@ -70,7 +68,6 @@ export const HERO_PARTS = {
     headband: 'Headband',
   },
 };
-const PAINT = { woad: '#3a6aa8', ochre: '#b8302a', soot: '#2a2226' };
 // headwear in cloth, which takes the hat colour
 export const CLOTH_HATS = ['hood', 'kerchief', 'headband'];
 
@@ -85,15 +82,10 @@ export const HERO_PRESETS = {
     hair: '#6b3e1e',
     eyes: 'round',
     eyeColour: EYE,
-    facial: 'none',
-    freckles: false,
-    cheeks: false,
-    mark: 'none',
     headwear: 'none',
     hat: '#c9ae84',
     tunic: '#3e6c99',
     pants: '#55402c',
-    collar: '#c9ae84',
   },
   female: {
     sex: 'female',
@@ -103,15 +95,10 @@ export const HERO_PRESETS = {
     hair: '#b5541f',
     eyes: 'round',
     eyeColour: EYE,
-    facial: 'none',
-    freckles: false,
-    cheeks: false,
-    mark: 'none',
     headwear: 'none',
     hat: '#c9ae84',
     tunic: '#7a4a8c',
     pants: '#55402c',
-    collar: '#c9ae84',
   },
 };
 
@@ -123,7 +110,6 @@ export const HERO_COLOURS = {
   hat: CLOTH_COLOURS,
   tunic: CLOTH_COLOURS,
   pants: CLOTH_COLOURS,
-  collar: CLOTH_COLOURS,
 };
 
 // Choices as saved, made safe: anything missing or unknown (an older save, a choice since taken out) becomes the
@@ -133,8 +119,7 @@ export function heroParts(saved) {
   const out = { ...base };
   for (const k of Object.keys(base)) {
     const v = saved?.[k];
-    if (HERO_PARTS[k] ? v in HERO_PARTS[k] : HERO_COLOURS[k] ? HERO_COLOURS[k].includes(v) : typeof v === 'boolean')
-      out[k] = v;
+    if (HERO_PARTS[k] ? v in HERO_PARTS[k] : HERO_COLOURS[k].includes(v)) out[k] = v;
   }
   return out;
 }
@@ -162,19 +147,14 @@ export function heroLook(parts) {
     hairStyle: style,
     eyes: p.eyes,
     eyeColour: p.eyeColour,
-    beard: p.facial === 'full' ? p.hair : undefined,
-    whiskers: ['stubble', 'moustache', 'short'].includes(p.facial) ? p.facial : undefined,
-    freckles: p.freckles,
-    cheeks: p.cheeks,
-    scar: p.mark === 'scar',
-    paint: PAINT[p.mark],
     helmet: p.headwear === 'horned' ? 'horned' : p.headwear === 'helmet' ? 'plain' : undefined,
     hood: p.headwear === 'hood' ? cloth : undefined,
     kerchief: p.headwear === 'kerchief' ? cloth : undefined,
     headband: p.headwear === 'headband' ? cloth : undefined,
     tunic: p.tunic,
     pants: p.pants,
-    collar: p.collar,
+    // every hero's collar is the plain linen one
+    collar: '#c9ae84',
     diveHair: DIVE_HAIR[style] || 'short',
   };
 }
@@ -186,11 +166,6 @@ export function randomHero(pick, sex) {
   for (const [k, names] of Object.entries(HERO_PARTS)) p[k] = any(Object.keys(names));
   if (sex) p.sex = sex;
   for (const [k, list] of Object.entries(HERO_COLOURS)) p[k] = any(list);
-  p.freckles = pick() < 0.3;
-  p.cheeks = pick() < 0.3;
-  // most people have neither a beard nor face paint
-  if (p.sex === 'female' || pick() < 0.5) p.facial = 'none';
-  if (pick() < 0.6) p.mark = 'none';
   if (pick() < 0.5) p.headwear = 'none';
   return heroParts(p);
 }

@@ -21,14 +21,12 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
     ['build', 1],
   ])
     for (let i = 0; i < times; i++) await game.press(next(page, '#start', part));
-  await game.press(row(page, '#start', 'extras').locator('[data-flag="freckles"]'));
   const chosen = await game.run(() => player.look.parts);
   expect(chosen).toMatchObject({
     sex: 'female',
     hairStyle: 'bun',
     headwear: 'hood',
     build: 'broad',
-    freckles: true,
   });
   // BACK keeps the look and the name
   await game.press(page.locator('#start-back'));
