@@ -35,6 +35,10 @@ test('the build joins the game into one hashed script that browsers may keep', a
   assert.ok((await game.text()).includes('defineFeature'));
   const page = await fetch(`${base}/`);
   assert.equal(page.headers.get('cache-control'), 'no-cache');
+  // the service worker keeps this build's files for offline play
+  const sw = await readFile(`${root}${out}/sw.js`, 'utf8');
+  assert.ok(sw.includes(JSON.stringify(deferred[0])), 'the worker lists the game script');
+  assert.match(html, /navigator\.serviceWorker\.register\('sw\.js'\)/);
   // the separate source files aren't part of the build
   assert.equal((await fetch(`${base}/js/core/view.js`)).status, 404);
 });

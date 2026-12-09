@@ -30,6 +30,8 @@ export default [
     },
   },
   { files: ['js/analytics.js'], languageOptions: { sourceType: 'module' } },
+  // the offline service worker, written into each build (scripts/build.mjs)
+  { files: ['scripts/sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   {
     files: ['**/*.mjs'],
     languageOptions: { sourceType: 'module', globals: { ...globals.node } },

@@ -33,11 +33,33 @@ html = html.replace(tag, (m, indent) =>
 );
 html = html.replace('<link rel="stylesheet" href="style.css" />', `<link rel="stylesheet" href="${style}" />`);
 
+// Offline play: a service worker that keeps this build's files, so the game loads with no network (once it has loaded
+// with one). Each build's list is different, so a new deploy installs a new worker, which picks up the new build on
+// the next load and clears out the old one. Registered only in the build, so the source is never cached.
+const offline = [
+  './',
+  game,
+  style,
+  'js/core/crash.js',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/apple-touch-icon.png',
+];
+const sw = (await readFile(join(root, 'scripts/sw.js'), 'utf8'))
+  .replace("'__BUILD__'", JSON.stringify(hash(code + css)))
+  .replace("['__FILES__']", JSON.stringify(offline));
+html = html.replace(
+  '</body>',
+  "    <script>\n      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});\n    </script>\n  </body>",
+);
+
 await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, 'js'), { recursive: true });
 await writeFile(join(dist, game), code);
 await writeFile(join(dist, style), css);
 await writeFile(join(dist, 'index.html'), html);
+await writeFile(join(dist, 'sw.js'), sw);
 // served as they are: the crash screen (it runs before everything), analytics, the dev tools loaded on demand
 // (the dev tools find everything else in the joined script); tools/ only needs the level editor's redirect
 for (const p of [

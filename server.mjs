@@ -520,7 +520,7 @@ export async function handleRequest(req, res) {
     const asset = path === '/' ? '/index.html' : path;
     if (
       !['GET', 'HEAD'].includes(req.method) ||
-      !/^\/(?:index\.html|(?:editor|style(?:-[0-9a-f]{12})?)\.css|manifest\.webmanifest|js\/(?:[\w-]+\/)*[\w-]+\.js|icons\/[\w-]+\.png|tools\/[\w-]+\.html)$/.test(
+      !/^\/(?:index\.html|(?:editor|style(?:-[0-9a-f]{12})?)\.css|manifest\.webmanifest|sw\.js|js\/(?:[\w-]+\/)*[\w-]+\.js|icons\/[\w-]+\.png|tools\/[\w-]+\.html)$/.test(
         asset,
       )
     )
