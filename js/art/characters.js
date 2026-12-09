@@ -828,6 +828,59 @@ function drawHelmet(g, kind, dir, b, lx, metal) {
     rect(g, 5 + lx, 1 + b, 6, 1, M);
     rect(g, 4 + lx, 2 + b, 8, 3, M);
   }
+  // light on the dome from the top left, shadow down the far side
+  const lit = shade(M, 0.35);
+  const dim = shade(M, -0.18);
+  if (kind === 'conical') {
+    dots(
+      g,
+      [
+        [6, 1],
+        [5, 2],
+        [4, 3],
+      ],
+      lit,
+      b,
+      lx,
+    );
+    dots(
+      g,
+      [
+        [9, 1],
+        [10, 2],
+        [11, 3],
+        [11, 4],
+      ],
+      dim,
+      b,
+      lx,
+    );
+  } else {
+    dots(
+      g,
+      [
+        [6, 1],
+        [5, 2],
+        [6, 2],
+        [5, 3],
+      ],
+      lit,
+      b,
+      lx,
+    );
+    dots(
+      g,
+      [
+        [10, 1],
+        [11, 2],
+        [11, 3],
+        [11, 4],
+      ],
+      dim,
+      b,
+      lx,
+    );
+  }
   rect(g, 3 + lx, 5 + b, 10, 1, MD);
   if (dir === 'down') rect(g, 7, 6 + b, 2, 2, M);
   if (kind === 'horned') {
