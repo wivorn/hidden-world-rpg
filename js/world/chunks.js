@@ -1,0 +1,241 @@
+// The ground drawn in chunks as they come into view, and the world's running effects: waterfalls, hot springs and
+// lava steaming, mist and wading.
+
+// The ground is drawn in chunks as they come into view, since one canvas the size of the world
+// is too big for some browsers. Open sea far from land looks alike everywhere, so those chunks
+// share a few canvases.
+const CHUNK = 16;
+const CHUNK_PX = CHUNK * TILE;
+const CW = Math.ceil(MAP_W / CHUNK);
+const CH = Math.ceil(ROWS / CHUNK);
+const MAX_CHUNKS = 140;
+const chunks = new Map();
+const chunkSea = new Int8Array(CW * CH);
+const seaChunks = [];
+
+function paintChunk(c, ci, cj) {
+  const g = c.getContext('2d');
+  const x0 = ci * CHUNK;
+  const y0 = cj * CHUNK;
+  g.setTransform(1, 0, 0, 1, -x0 * TILE, -y0 * TILE);
+  g.clearRect(x0 * TILE, y0 * TILE, CHUNK_PX, CHUNK_PX);
+  const x1 = Math.min(MAP_W, x0 + CHUNK);
+  const y1 = Math.min(MAP_H, y0 + CHUNK);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) groundTile(g, x, y);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) decorTile(g, x, y, x * TILE, y * TILE);
+  if (y0 + CHUNK > MAP_H) {
+    const top = Math.max(y0, MAP_H);
+    g.fillStyle = '#000';
+    g.fillRect(x0 * TILE, top * TILE, CHUNK_PX, (y0 + CHUNK - top) * TILE);
+    for (const r of Object.values(ROOMS)) {
+      if (!(
+        r.px.x1 > x0 * TILE &&
+        r.px.x0 < (x0 + CHUNK) * TILE &&
+        r.px.y1 > top * TILE &&
+        r.px.y0 < (y0 + CHUNK) * TILE
+      ))
+        continue;
+      if (r.cave) {
+        for (let y = Math.max(top, r.ry); y < Math.min(y0 + CHUNK, r.ry + r.h); y++) {
+          for (let x = Math.max(x0, r.rx); x < Math.min(x0 + CHUNK, r.rx + r.w); x++)
+            (r.sand ? sandCaveTile : r.fire ? fireCaveTile : r.sea ? grottoTile : caveTile)(g, x, y);
+        }
+      } else {
+        drawRoom(g, r);
+      }
+    }
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  return c;
+}
+
+function chunkCanvas(ci, cj) {
+  const k = cj * CW + ci;
+  if (chunkSea[k] >= 0) return seaChunks[chunkSea[k]];
+  let c = chunks.get(k);
+  if (c) {
+    chunks.delete(k);
+    chunks.set(k, c);
+    return c;
+  }
+  if (chunks.size >= MAX_CHUNKS) {
+    const [old] = chunks.keys();
+    c = chunks.get(old);
+    chunks.delete(old);
+  } else {
+    c = makeCanvas(CHUNK_PX, CHUNK_PX);
+  }
+  chunks.set(k, paintChunk(c, ci, cj));
+  return c;
+}
+
+function initGround() {
+  markSeaChunks();
+  const home = objects.find((o) => o.room === 'home');
+  const hi = Math.floor(home.x / CHUNK_PX);
+  const hj = Math.floor(home.y / CHUNK_PX);
+  for (let j = hj - 2; j <= hj + 2; j++)
+    for (let i = hi - 3; i <= hi + 3; i++) if (i >= 0 && j >= 0 && i < CW && j < CH) chunkCanvas(i, j);
+}
+
+// Forgets every painted chunk and works out afresh which are open sea, as after the map has been redrawn.
+function markSeaChunks() {
+  chunks.clear();
+  for (let cj = 0; cj < CH; cj++) {
+    for (let ci = 0; ci < CW; ci++) {
+      let open = (cj + 1) * CHUNK <= MAP_H;
+      for (let y = cj * CHUNK; open && y < (cj + 1) * CHUNK; y++) {
+        for (let x = ci * CHUNK; x < (ci + 1) * CHUNK; x++) {
+          const i = y * MAP_W + x;
+          // the deep next to the dithered rows splits towards them
+          if (map[i] !== T.WATER || seaDist[i] < 9) {
+            open = false;
+            break;
+          }
+        }
+      }
+      const v = (ci * 7 + cj * 13) % 4;
+      chunkSea[cj * CW + ci] = open ? v : -1;
+      if (open && !seaChunks[v]) seaChunks[v] = paintChunk(makeCanvas(CHUNK_PX, CHUNK_PX), ci, cj);
+    }
+  }
+}
+
+// Draws the ground under the view, then readies a couple of the chunks just outside it.
+function drawGround(g, cx, cy, w, h) {
+  const i0 = Math.max(0, Math.floor(cx / CHUNK_PX));
+  const j0 = Math.max(0, Math.floor(cy / CHUNK_PX));
+  const i1 = Math.min(CW - 1, Math.floor((cx + w - 1) / CHUNK_PX));
+  const j1 = Math.min(CH - 1, Math.floor((cy + h - 1) / CHUNK_PX));
+  // shrunk (the world far below the clouds), chunks overlap a pixel so no seam shows between them
+  const pad = g.getTransform().a < 1 ? 1 : 0;
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++)
+      g.drawImage(chunkCanvas(i, j), i * CHUNK_PX - cx, j * CHUNK_PX - cy, CHUNK_PX + pad, CHUNK_PX + pad);
+  }
+  let budget = 2;
+  for (let j = j0 - 1; j <= j1 + 1 && budget; j++) {
+    for (let i = i0 - 1; i <= i1 + 1 && budget; i++) {
+      const k = j * CW + i;
+      if (i < 0 || j < 0 || i >= CW || j >= CH || chunkSea[k] >= 0 || chunks.has(k)) continue;
+      chunkCanvas(i, j);
+      budget--;
+    }
+  }
+}
+
+// Bubbling springs and glowing lava, drawn over the ground every frame.
+function animTile(t, x, y, X, Y) {
+  const h = hash(x, y, 24);
+  if (t === T.SPRING) {
+    if (h > 0.4) return;
+    const ph = (time * 0.7 + h * 7) % 1;
+    ctx.globalAlpha = 0.7 * (1 - ph);
+    ellipse(
+      ctx,
+      X + 4 + (Math.floor(h * 90) % 8),
+      Y + 5 + (Math.floor(h * 310) % 6),
+      1 + ph * 3,
+      0.5 + ph * 1.5,
+      PAL.springLight,
+    );
+    ctx.globalAlpha = 1;
+  } else {
+    const s = Math.sin(time * 2 + h * 30);
+    if (s <= 0.2) return;
+    ctx.globalAlpha = (s - 0.2) * 0.9;
+    rect(ctx, X + 3 + Math.floor(h * 9), Y + 4 + Math.floor(hash(x, y, 25) * 8), 4, 2, PAL.lavaLight);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- world effects ----------
+
+// The waterfall drops off the shelf in these columns, into the pool below.
+const FALLS = { x: 53 + OX, y: 45 + OY, w: 3 };
+const springTiles = [];
+const lavaShore = [];
+let mistT = 0;
+let plumeT = 0;
+
+function emitWorld(dt) {
+  mistT -= dt;
+  if (mistT <= 0) {
+    mistT = 0.12;
+    particles.push({
+      type: 'mist',
+      x: (FALLS.x + Math.random() * FALLS.w) * TILE,
+      y: FALLS.y * TILE + 2,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -6 - Math.random() * 6,
+      life: 0,
+      max: 1 + Math.random(),
+    });
+  }
+  const near = (i, m) => {
+    const x = (i % MAP_W) * TILE;
+    const y = Math.floor(i / MAP_W) * TILE;
+    return x > cam.x - m && x < cam.x + viewW + m && y > cam.y - m && y < cam.y + viewH + m;
+  };
+  for (const i of springTiles) {
+    if (Math.random() > dt * 0.8 || !near(i, 32)) continue;
+    particles.push({
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
+      vx: 2 + Math.random() * 4,
+      vy: -9 - Math.random() * 6,
+      life: 0,
+      max: 1.8 + Math.random() * 1.2,
+    });
+  }
+  for (const i of lavaShore) {
+    if (Math.random() > dt * 2 || !near(i, 32)) continue;
+    particles.push({
+      type: 'steam',
+      x: ((i % MAP_W) + Math.random()) * TILE,
+      y: (Math.floor(i / MAP_W) + 1) * TILE,
+      vx: 3,
+      vy: -14 - Math.random() * 8,
+      life: 0,
+      max: 2 + Math.random(),
+    });
+  }
+  const vx = VOLCANO.x * TILE;
+  const vy = VOLCANO.y * TILE - 96;
+  plumeT -= dt;
+  if (plumeT <= 0 && Math.abs(vx - cam.x - viewW / 2) < viewW + 200 && Math.abs(vy - cam.y - viewH / 2) < viewH + 300) {
+    plumeT = 0.16;
+    particles.push({
+      type: 'plume',
+      x: vx + (Math.random() - 0.5) * 14,
+      y: vy,
+      vx: 4 + Math.random() * 5,
+      vy: -16 - Math.random() * 8,
+      life: 0,
+      max: 4 + Math.random() * 2,
+    });
+    if (Math.random() < 0.4)
+      particles.push({
+        type: 'ember',
+        x: vx + (Math.random() - 0.5) * 16,
+        y: vy + 2,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -30 - Math.random() * 30,
+        life: 0,
+        max: 0.8 + Math.random() * 0.6,
+      });
+  }
+}
+
+// Walking into a warm pool lowers the player into it, swimming.
+function wadeIn(ix, iy) {
+  if (!ix && !iy) return false;
+  const x = player.x + ix * 7;
+  const y = player.y + iy * 7;
+  if (groundAt(x, y - 1) !== T.SPRING || blocked(x - 5, y - 4, x + 5, y, player, true)) return false;
+  Object.assign(player, { x, y, swimming: true });
+  splash(x, y);
+  Sfx.splash();
+  return true;
+}

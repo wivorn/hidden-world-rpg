@@ -108,11 +108,11 @@
  "js/underwater.js  TS2362  The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 1,
  "js/underwater.js  TS2363  The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 2,
  "js/wear.js  TS2345  Argument of type 'number' is not assignable to parameter of type 'string'.": 1,
- "js/world.js  TS2345  Argument of type '(x: any, y: any) => boolean' is not assignable to parameter of type '() => boolean'.": 3,
- "js/world.js  TS2345  Argument of type 'any[]' is not assignable to parameter of type '[any, any]'.": 2,
- "js/world.js  TS2345  Argument of type 'number[]' is not assignable to parameter of type '[any, any]'.": 4,
- "js/world.js  TS2362  The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 2,
- "js/world.js  TS2363  The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 5,
- "js/world.js  TS2554  Expected 0 arguments, but got 2.": 1,
- "js/world.js  TS2769  No overload matches this call.": 1
+ "js/world/objects.js  TS2345  Argument of type '(x: any, y: any) => boolean' is not assignable to parameter of type '() => boolean'.": 3,
+ "js/world/objects.js  TS2345  Argument of type 'any[]' is not assignable to parameter of type '[any, any]'.": 2,
+ "js/world/objects.js  TS2554  Expected 0 arguments, but got 2.": 1,
+ "js/world/rooms.js  TS2362  The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 2,
+ "js/world/rooms.js  TS2363  The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 5,
+ "js/world/terrain.js  TS2345  Argument of type 'number[]' is not assignable to parameter of type '[any, any]'.": 4,
+ "js/world/terrain.js  TS2769  No overload matches this call.": 1
 }

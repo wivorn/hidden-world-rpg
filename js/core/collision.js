@@ -1,5 +1,5 @@
 // Collision, for every script: the grid of objects' colliders, whether a box is blocked by the ground, a collider,
-// someone standing there or a ship's hull, and moving and facing anything that walks. Loaded right after world.js,
+// someone standing there or a ship's hull, and moving and facing anything that walks. Loaded right after js/world/,
 // since the grid is sized from the map, and before main.js, which builds it.
 
 const colliders = [];
