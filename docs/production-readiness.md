@@ -1,125 +1,364 @@
-# Production readiness audit
+# Production readiness and scaling plan
 
-Audited 29 Nov 2026. Items are ordered by how much they would hurt players.
+First audited 29 Nov 2026. Updated 9 Dec 2026 with a scaling audit (more items, animals and islands, a bigger map,
+multiplayer), a plan for adopting TypeScript, and a check of the plan itself against the code. The work is broken into
+sessions: each one is small enough to finish, test and deploy in a single sitting, and leaves the game working.
 
-The gameplay is well developed, but the code around it is not production ready. The biggest risks are crashes, lost saves, and deploys breaking players' sessions, not the gameplay code itself.
+## Where things stand
 
-**Already good:** the ground is drawn once into 16×16 tile chunks and cached (`paintChunk`, `MAX_CHUNKS`), collisions are looked up through a spatial grid (`colGrid`), saves are compact (run-length encoded), the HUD has ARIA labels, scaling stays pixel-sharp on high-DPI screens, and the level editor reuses the game's own code.
+**Already good:** the ground is drawn once into cached 16×16 tile chunks (`paintChunk`, `MAX_CHUNKS`), collisions
+are looked up through a spatial grid (`colGrid`), the world is generated from seeds (`mulberry32`, `hash`) so it comes
+out the same every time, saves are compact (run-length encoded), the HUD has ARIA labels, scaling stays pixel-sharp on
+high-DPI screens, and the level editor reuses the game's own code. The island set-pieces (`tor.js`, `ruin.js`,
+`dunes.js`, `skyisle.js`, `whirlpool.js`) live in their own files and switch themselves off when not needed. All 139
+items have an icon, and every price, recipe, cooking, fish, fur, dragon-food and shop entry names a real item.
 
-## Fix before release: these would hurt players
+**Done since 29 Nov:** `package.json`, a Vite dev server, `node --test` tests, a test step that blocks the deploy
+when it fails, a README, and a test that fails when two scripts declare the same top-level name
+(`test/global-names.test.mjs`).
 
-### 1. Any error freezes the game for good
+### Three root causes
 
-`frame()` in `js/main.js` calls `update()` and `render()` with no error handling. One thrown exception means `requestAnimationFrame` is never called again, so the screen freezes with no message.
+Almost every scaling problem comes back to one of these.
 
-- [ ] Wrap the frame in try/catch and show an error screen with "save and reload".
-- [ ] Add `window.onerror` and `unhandledrejection` handlers.
-- [ ] Send errors to a reporting service (e.g. Sentry), tagged with a build version.
+| Root cause | Evidence |
+|---|---|
+| One shared global scope, with load order that matters | 3,437 top-level names across 46 `<script>` tags; adding the crocodiles nearly overwrote the existing `Sfx.rumble` sound |
+| Content is written as code, spread across files | an item lives in up to five tables in different files; an island in six places (adding the swamp touched 11 files); creatures in about nine separate systems |
+| Game state assumes one player and lives in loose variables | 1,323 `player.` references in 37 files; 74 `stats` counters double as quest progress; `save.js` hand-saves more than ten systems; `update()` calls about 60 update functions in a fixed order |
 
-### 2. Saves can be lost in several ways (`js/save.js`)
+## What checking the plan changed
 
-- [ ] `readSave()` returns `null` when `s.v !== SAVE_VERSION`, so bumping the save version silently deletes every player's progress. `movedRooms()` is a one-off migration; replace it with a chain of v1→v2→v3 upgrade functions.
-- [ ] There's a single `localStorage` slot (`hw-save`), overwritten every 20 seconds. One bad snapshot replaces the only copy. Keep two or three rolling backups and check a snapshot before writing it.
-- [ ] When storage is full, `saveGame()` swallows the error and the player is never told. Show a warning.
-- [ ] Safari can delete `localStorage` for sites that haven't been used for a while. Call `navigator.storage.persist()`.
-- [ ] Let players export and import a save file.
+The earlier version of this plan had six problems, found by checking it against the code and the live site:
 
-### 3. Deploys can break running games
+1. **The deploy problem was misdiagnosed.** It warned that cached old scripts could mix with new ones. The live site
+   sends `cache-control: private` with no compression and no `ETag`, so nothing is reused: every visit downloads all
+   46 files again, about 1.75 MB (535 KB if compressed). Slow loads are the real problem. Joining the scripts into one
+   file with a hashed name fixes it without waiting for ES modules (session A6).
+2. **A crash can wreck the only save.** When `frame()` throws, the game stops, but autosave runs on its own
+   `setInterval` and keeps writing the half-updated state over the single save slot. Backups have to come before the
+   error screen, and a crash has to stop autosave (sessions A2 and A4).
+3. **TypeScript doesn't replace the name-clash test.** Checked as plain JavaScript, it catches a `const` declared in
+   two scripts but not a `function` declared in two, which is exactly the clash (`fell`) that stopped trees falling.
+   `test/global-names.test.mjs` stays.
+4. **Modules were blocking content work for no reason.** Typed ids, the item schema, tile tables, creature behaviours
+   and island modules all work in the shared global scope. They now come before modules, which is the biggest and
+   riskiest refactor (circular imports, and constants used before they're defined at load time).
+5. **Replacing all 771 `Math.random` calls isn't worth it.** World generation and spawning are already seeded, and a
+   multiplayer server that runs the game itself doesn't need every client to roll the same numbers. Dropped, except
+   where a specific bug needs replaying.
+6. **Multiplayer was decided too late.** How the game state and ids are designed depends on it, so a short design
+   decision now comes before the game-state work (session D1), not after it.
 
-`index.html` loads 45 separate scripts with no versioning in their file names, so after an update the browser cache can mix old and new files. Because the files depend on each other's globals, that crashes.
+It also needed: a performance baseline before any optimising (E1), a choice about where error reports go (a third-party
+service, or the game's own server, for a game children play), and the service worker moved after hashed file names, so
+it can't strand players on an old version.
 
-- [ ] Add a build step that outputs bundles with hashed file names.
+## Decisions needed
 
-### 4. The game doesn't work offline
+- **Error reports:** a service like Sentry, or a small `/api/errors` endpoint on the game's own server (session A5).
+- **Multiplayer:** whether it's going ahead, and how many players; decided in session D1.
+- **Pull requests:** whether work moves to pull requests with checks, or keeps going straight to `master` (session B6).
 
-`manifest.webmanifest` sets the game up as a fullscreen installable app, but there's no service worker, so nothing is cached. The pixel font (Press Start 2P) loads from Google Fonts: offline it falls back to the browser's monospace font, and embedding Google Fonts has caused GDPR problems in the EU.
+## Stage A: protect players
 
-- [ ] Host the font yourself.
-- [ ] Add a service worker with a versioned cache.
+### A1. Smoke test in CI
+- [ ] A test that starts the server, loads the game in headless Chrome, starts a new game, runs for 30 seconds, and
+  fails on any console error or warning. GitHub's Ubuntu runners have Chrome.
+- [ ] Run it in `npm test`, so CI runs it before the deploy.
 
-## Engineering foundation
+**Done when** a deliberately thrown error fails CI. Every later session leans on this.
 
-### 5. There's no tooling at all
+### A2. Save backups
+- [ ] Keep the last three saves in rolling slots; check a snapshot reads back before writing it.
+- [ ] On load, fall back to the newest backup that reads.
+- [ ] Warn the player when storage is full, instead of swallowing the error in `saveGame()`.
+- [ ] Call `navigator.storage.persist()`.
 
-There's no `package.json`, linter, formatter, type checking, tests or CI. In 39,000 lines that share one global scope, a typo only shows up when a player reaches that code path.
+**Done when** a test corrupts the main slot and the game loads the backup.
 
-- [ ] ESLint with `no-undef` (cheapest big win).
-- [ ] Prettier.
-- [ ] Vite for a dev server and bundling (also fixes item 3).
-- [ ] `// @ts-check` with JSDoc comments, or a gradual move to TypeScript.
-- [ ] CI that runs lint and tests on every pull request.
+### A3. Save versions and round-trip test
+- [ ] Replace `readSave()`'s `s.v !== SAVE_VERSION` → `null` with a chain of upgrade functions (v1 → v2 → …); fold
+  `movedRooms()` into it.
+- [ ] Round-trip test: save, load, save again, compare. Keep a v1 save as a test file.
 
-### 6. Everything is global and load order matters
+**Done when** the round-trip test passes and the v1 file loads through the upgrade chain.
 
-- `js/main.js` alone has 45 top-level `let` variables.
-- The order of the `<script>` tags in `index.html` is load-bearing.
-- `js/level.js` turns systems off by overwriting globals: `window[name] = () => {}`.
+### A4. Crash handling
+Needs A2.
+- [ ] Wrap the frame in try/catch; add `window.onerror` and `unhandledrejection` handlers.
+- [ ] On a crash, stop autosave and the frame loop, write the state to a separate crash slot, and show an error screen
+  with a reload button.
 
-- [ ] Move to ES modules step by step, with an explicit game-state object.
-- [ ] Have the editor switch systems off with flags, not by replacing functions.
+**Done when** an injected error shows the screen and the main save is untouched.
 
-### 7. `js/main.js` is 5,400 lines and mixes concerns
+### A5. Error reports and build version
+Needs A4 and the error-report decision.
+- [ ] Stamp the commit hash into the build, and into saves and error reports.
+- [ ] Send crash reports to the chosen place.
 
-It handles input, flight, dragon AI, rendering and HUD updates. `render()` also does game work: it positions speech bubbles in the DOM and calls `setPrompt()`.
+**Done when** a test crash on the live site arrives, tagged with its commit.
 
-- [ ] Split it into systems, where update changes state and render only reads it.
+### A6. Faster loading
+- [ ] A build step that joins the 46 scripts, in load order, into one file with a hashed name (the shared global scope
+  still works), and points `index.html` at it.
+- [ ] In `server.mjs`: compress responses, cache the hashed file for a year, and make `index.html` always revalidate.
+- [ ] Host the Press Start 2P font with the game instead of loading it from Google Fonts.
+- [ ] Keep the name-clash test running on the source files.
 
-### 8. Content lives in code
+**Done when** the live site serves compressed, cached files and a repeat visit downloads only `index.html`.
 
-The world layout (`generateMap()`, `placeObjects()` in `js/world.js`), NPC dialogue, items and quests are all hard-coded, with English text inline. That blocks translation, balancing without touching code, and level editing of the real world.
+### A7. Offline play
+Needs A6.
+- [ ] A service worker that caches the build under its hash and switches to a new build on the next load.
 
-- [ ] Move the world into level data files. Store only the base terrain and work out cliffs, beaches, depth and elevation from rules at load time.
-- [ ] Turn hard-coded story coordinates (`PLAZA`, `PEN`, `MERCHANT_DOCK`, `ROOST_AT`, NPC routes, points of interest) into named markers in the level.
-- [ ] Move dialogue and other text into string tables.
+**Done when** the game loads with the network off, and a new deploy is picked up after one reload.
 
-### 9. There are no automated tests
+### A8. Limit Mom's dialogue calls
+- [ ] Rate-limit the dialogue endpoints per visitor in `server.mjs`.
 
-- [ ] Playwright smoke test: load the game, start it, run for 30 seconds, fail on any console error.
-- [ ] Save round-trip test: save, load, save again, check the two saves match.
-- [ ] Unit tests for pure logic: breeding (`js/genes.js`), recipes (`js/craft.js`), seasons (`js/season.js`).
-- [ ] Replace the 464 `Math.random` calls with a seedable random number generator so bugs are reproducible.
+**Done when** a burst of requests gets `429` and normal chat is unaffected.
 
-## Runtime quality
+## Stage B: checks that catch mistakes early
 
-### 10. The game loop uses a variable time step
+### B1. Type check, part 1
+- [ ] Add a `jsconfig.json` with `checkJs` over the game scripts, and run `tsc --noEmit` in `npm test`.
+- [ ] Clear the problems in the smaller files. Mark the largest ones `// @ts-nocheck` for now so CI is green.
 
-`frame()` caps each step at 50 ms but otherwise runs at whatever the frame rate is. Flight, AI and physics behave slightly differently at 30, 60 and 144 frames per second, and below 20 fps game time slows down.
+**Done when** CI runs the type check and passes. (Today there are 233 problems, none of them real bugs: mostly element
+lookups that need a hint like `/** @type {HTMLInputElement} */`, objects that gain properties after they're made, and
+calls with extra arguments.)
 
-- [ ] Use a fixed 60 Hz update with interpolated rendering.
-- [ ] Replace `setTimeout`-driven story events (e.g. Mom's greeting after starting a new game) with timers driven by game time, so they respect pause.
+### B2. Type check, part 2
+- [ ] Remove `// @ts-nocheck` from the remaining files one by one and clear their problems. `js/sprites.js` can stay
+  unchecked; its drawing code gains little.
 
-### 11. Memory churn every frame could cause stutter on phones
+**Done when** only `js/sprites.js` is unchecked.
 
-- Every frame runs `objects.filter(...)` over every object in the world to find what's on screen (`js/main.js`, `const visible = ...`).
-- It then builds a draw list from about ten `concat` calls, wraps items in new closures, and sorts the whole list.
-- There are 48 more full scans of `objects` elsewhere in the code.
+### B3. Linting and formatting
+- [ ] ESLint for what the type checker misses (unused variables, unreachable code, assignment inside conditions).
+- [ ] Prettier, applied in one commit on its own so it doesn't hide other changes.
 
-- [ ] Reuse the collision grid's buckets for culling, and reuse arrays between frames.
-- [ ] Profile on a cheap Android phone.
-- [ ] Measure how long startup takes. `js/sprites.js` draws about 5,900 lines' worth of sprites in code at boot; if it's slow, export them once to a sprite sheet image.
+**Done when** both run in CI and pass.
 
-### 12. Settings and input are thin
+### B4. Content consistency tests
+- [ ] Every key in `PRICES`, `COOKS`, `RECIPES`, `FISH`, `FURS`, `DRAGON_FOODS` and `SHOPS` names an item in
+  `ITEMS`, and every item has an icon.
+- [ ] World checks: the jungle maze's walls are whole, every island can be reached, and no animal starts inside a wall.
+
+**Done when** both tests run in CI, and breaking either rule fails them.
+
+### B5. Typed content ids
+Needs B1.
+- [ ] Name the types of item, animal and tile ids (e.g. `/** @typedef {keyof typeof ITEMS} ItemId */`) and use them in
+  `has()`, `give()`, `RECIPES`, `PRICES`, `SHOPS`, `WILD` and `T`.
+- [ ] In development, have `has()` and `give()` complain about unknown ids built at runtime.
+
+**Done when** `has('sheild')` fails the type check. There are 166 `has('…')` calls today.
+
+### B6. Release process
+Needs the pull-request decision.
+- [ ] If moving to pull requests: a workflow that runs the checks on each one, with `master` protected.
+- [ ] Tag releases and keep a changelog.
+
+**Done when** a release has a tag and a changelog entry.
+
+## Stage C: content as data
+
+These work in the shared global scope, with no modules needed.
+
+### C1. One entry per item
+Needs B4 and B5.
+- [ ] Move each item's price, what it cooks into, food group, stacking and wear slots into its `ITEMS` entry, and
+  build `PRICES`, `COOKS` and `DRAGON_FOODS` from it.
+
+**Done when** adding an item touches `ITEMS` and its icon only, and the B4 test passes.
+
+### C2. Tile properties table
+- [ ] One `TILE_INFO` entry per tile type. `WALKABLE`, `isSolidTile`, `isWet`, `FREEZES`, `GRASSY`, `SHORE_FILL`,
+  `SPLIT_RANK`, the map colours and the editor's terrain names become lookups in it.
+
+**Done when** adding a tile type is one entry, and screenshots of each island are unchanged.
+
+### C3. Changed tiles in one place
+Needs C2.
+- [ ] One sparse map of changed tiles, with timers and revert rules. Move frost (`iced`) and ice-fishing holes
+  (`holes`) onto it.
+- [ ] Repaint only the changed tiles, instead of `retile()` throwing away nine whole chunks per tile.
+
+**Done when** frost and holes behave as before, through the shared map.
+
+### C4. Tiles that react to effects
+Needs C3.
+- [ ] A table of reactions (element × tile → result), applied through one `hitTiles(x, y, r, element)` that breath and
+  weather call.
+- [ ] One new reaction end to end: rain soaks dirt into mud, or fire burns grass to dirt that grows back.
+
+**Done when** the new reaction works, and adding another is one row.
+
+### C5. Creature behaviours, part 1
+- [ ] A behaviour interface for land animals: update, frame, startled, hurt, hit by breath, drawing.
+- [ ] Move crocodiles, snakes and scorpions onto it.
+
+**Done when** those kinds have no `kind === '…'` checks left in `js/wildlife.js` and behave as before.
+
+### C6. Creature behaviours, part 2
+Needs C5.
+- [ ] Move the remaining `WILD` kinds.
+
+**Done when** `js/wildlife.js` has none of its 34 `kind === '…'` checks left. Sea creatures, birds and the farm animals
+follow later sessions the same way.
+
+### C7. Island modules, part 1
+- [ ] An island record: shape, terrain, what's placed on it, its animals, map entries and NPC lines. `generateMap`,
+  placement, `HERDS` and `POIS` read from the registry.
+- [ ] Move the jungle isle and the swamp onto it.
+
+**Done when** the jungle and swamp are each one file, and the B4 world checks pass.
+
+### C8. Island modules, part 2
+Needs C7.
+- [ ] Move the other islands.
+- [ ] Turn hard-coded story coordinates (`ROOST_AT`, `PLAZA`, `PEN`, `MERCHANT_DOCK`, NPC routes) into named markers.
+
+**Done when** a new island can be added as one file.
+
+### C9. Text out of code
+- [ ] Move NPC dialogue into string tables, one NPC per session if needed.
+
+**Done when** an NPC's lines can be edited without touching game logic.
+
+## Stage D: structure
+
+### D1. Multiplayer design decision
+- [ ] A short design note: whether multiplayer goes ahead, how many players, what's shared and what's per player (bag,
+  stats, journal and dragons per player; trees, eggs, animals, changed tiles and pirates shared), and where a game
+  server would run.
+
+**Done when** the note is agreed. D3 follows it.
+
+### D2. Split `js/main.js`
+- [ ] Move its parts (input, flight, dragon AI, HUD, rendering) into their own files, still as plain scripts. A pure
+  move, guarded by the smoke test.
+
+**Done when** `js/main.js` is under 1,500 lines and every test passes.
+
+### D3. One game state
+Needs D1 and D2.
+- [ ] Gather the loose state (48 top-level `let`s in `js/main.js`: `sail`, `flight`, `hop`, `deep`, …) into a
+  `GameState` object, shaped by the D1 decision.
+
+**Done when** the movement modes live in `GameState`, and the round-trip save test passes.
+
+### D4. Systems in a list
+Needs D3.
+- [ ] Systems register themselves with an update order, replacing the 60 hand-written calls in `update()`.
+- [ ] `render()` only reads state; moving speech bubbles in the page and `setPrompt()` go to a separate UI step.
+
+**Done when** `update()` is a loop over registered systems.
+
+### D5. Fixed time step
+Needs D4.
+- [ ] A fixed 60 Hz update with interpolated rendering.
+- [ ] Replace the 18 `setTimeout` story events with timers driven by game time.
+
+**Done when** flight and animals behave the same at 30 and 144 frames per second.
+
+### D6. ES modules and TypeScript files (several sessions)
+Needs B2 and D2.
+- [ ] Convert a few files per session, starting with ones nothing else depends on at load time (`pixel.js`,
+  `audio.js`). While their users are still plain scripts, they also put their names on `window`.
+- [ ] Rename each converted file to `.ts`, and turn on `strict` once it's clean.
+- [ ] When all are modules: Vite's hashed bundles replace the A6 join step, and the editor switches systems off with
+  flags instead of overwriting globals (`window[name] = () => {}` in `js/level.js`).
+
+**Done when** every game script except `js/sprites.js` is a `.ts` module.
+
+## Stage E: a bigger world
+
+### E1. Performance baseline
+- [ ] A benchmark that loads the game in headless Chrome with a slowed CPU, and records startup time and frame time on
+  the busiest islands.
+
+**Done when** the numbers are recorded in this doc. E2 and E3 are measured against them.
+
+### E2. Draw only what's on screen
+Needs E1.
+- [ ] Find visible objects through the collision grid, instead of filtering all 2,634 objects each frame; reuse arrays
+  between frames instead of building and sorting a new draw list.
+
+**Done when** frame time improves on the E1 benchmark.
+
+### E3. Interiors as separate spaces
+- [ ] Move building interiors out of the rows tacked onto the bottom of the map (`ROOM_Y = MAP_H + 2`).
+
+**Done when** every room works, with the round-trip save test passing.
+
+### E4. World chunks
+Needs C3 and E3.
+- [ ] Store the world in chunks generated when first needed, instead of about 12 fixed 640×480 arrays.
+- [ ] Save only the changed tiles (the C3 map), not a "seen" mark for every tile.
+
+**Done when** the map size can be changed in one place.
+
+## Stage F: multiplayer
+
+### F1. Ids and per-system save code
+Needs D3.
+- [ ] Give everything a stable id, and replace direct links between objects (`a.tree`, `a.herd`, `o.col`) with ids.
+- [ ] Each system describes its own state for saving and loading; `js/save.js` uses those descriptions instead of
+  mapping each system by hand.
+
+**Done when** the round-trip save test passes through the new code.
+
+### F2. Several players
+Needs F1.
+- [ ] `player` → `players[]`. Creature AI targets the nearest player (`crocPrey`, `playerAbout`, `startle` and the like
+  assume one today).
+- [ ] Camera, `earshot`, `muse`, toasts and the HUD become per-viewer.
+
+**Done when** a second, scripted player can walk around and animals react to whichever is closer.
+
+### F3. Quests per player
+- [ ] Replace the 74 `stats` counters used as quest flags with a quest system that tracks each player's progress.
+
+**Done when** the journal reads from the quest system.
+
+### F4. Game server prototype
+Needs D6 and F2.
+- [ ] A shared, strict TypeScript `types` module for the network messages and synced state.
+- [ ] A WebSocket server with rooms, separate from Mom's dialogue server. Clients send key presses; each client builds
+  the terrain from the seed.
+
+**Done when** two browser tabs in one room see each other move.
+
+### F5. Shared world
+Needs F4.
+- [ ] The server runs animals, trees and changed tiles for the room and sends changes; clients predict their own
+  movement.
+
+**Done when** two players can chop the same tree and see the same animals.
+
+## Alongside any stage
+
+Each is a session on its own, whenever it fits:
 
 - [ ] Separate music and sound-effect volume (only a mute toggle exists).
 - [ ] Key rebinding.
 - [ ] Gamepad support (none today).
-- [ ] Replace the browser's built-in `confirm()` dialog for "Start a new game?" with an in-game dialog.
+- [ ] An in-game dialog for "Start a new game?" instead of the browser's `confirm()`.
 
-## Release process
+## TypeScript across the sessions
 
-### 13. No release process
+| Step | Sessions | What |
+|---|---|---|
+| Check the JavaScript as it is | B1, B2 | `checkJs` and `tsc --noEmit` in CI; clear the 233 problems |
+| Typed content ids | B5, then C1–C8 | item, animal and tile ids as types, so a misspelt id fails the check |
+| `.ts` files | D6 | rename each file as it becomes a module; `strict` per file once clean |
+| Shared types for multiplayer | F4 | one strict module for network messages and synced state, used by server and client |
 
-Work goes straight to `master`, with no README, version tags or changelog.
+## Order
 
-- [ ] Use pull requests with CI checks.
-- [ ] Add a README.
-- [ ] Tag releases and keep a changelog.
-- [ ] Put a version number into saves and error reports so bug reports can be traced to a build.
-
-## Suggested order
-
-1. Error screen and error reporting (item 1).
-2. Save safety (item 2).
-3. ESLint and a Vite build with hashed bundles (items 5 and 3).
-4. Service worker and self-hosted font (item 4).
-5. Smoke test and save round-trip test (item 9).
+The stages run A → B → C → D → E → F; within a stage, each session lists what it needs. A1 comes first: every other
+session relies on the smoke test. Stages C and E are independent of the module work in D6, so new content and a bigger
+map don't have to wait for it. Stage F needs D3 and D6 first.

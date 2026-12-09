@@ -58,7 +58,7 @@ changes, which it will during the rework; a story point is set up by the game's 
 `?dev&at=leftHome` starts there, and the browser tests use them through `game.at('leftHome')`.
 
 - [ ] Once the save format settles, checked-in saves for save migration tests
-  ([production-readiness #2](production-readiness.md#2-saves-can-be-lost-in-several-ways-jssavejs)).
+  ([production-readiness A2](production-readiness.md#a2-save-backups)).
 
 ### 3. Browser tests in the repo
 
@@ -97,7 +97,7 @@ Every push to `master` goes straight to players.
 
 - [ ] Deploy other branches to a Cloud Run revision with no traffic (`--tag preview --no-traffic`). It gets its own URL
   to try on a phone before release. Fits with the pull requests in
-  [production-readiness #21](production-readiness.md#21-release-process).
+  [production-readiness B6](production-readiness.md#b6-release-process).
 
 ### 7. Analytics for play, not just usage
 
@@ -112,7 +112,7 @@ Only `game_start` and `mom_chat` are tracked.
 ### 8. A "copy bug report" button
 
 - [ ] Copy the save, build version, recent errors and position, so a report can be loaded and reproduced in one step.
-  With the seedable random numbers in [production-readiness #9](production-readiness.md#9-one-game-state-systems-in-a-list-and-a-fixed-time-step)
+  With the seedable random numbers in [production-readiness D3](production-readiness.md#d3-one-game-state)
   it could later replay a session exactly.
 
 ### 9. Recipes in `CLAUDE.md`
@@ -186,7 +186,7 @@ New features then plug in without editing old ones, and events are what co-op wi
 - [ ] Drawing functions take the entity to draw and never ask `e === player`.
 
 This works today while `player` stays a global, and it's what makes guests able to act in co-op (Stage 2), and later
-`players[]` ([production-readiness #18](production-readiness.md#18-from-one-player-to-several)).
+`players[]` ([production-readiness F2](production-readiness.md#f2-several-players)).
 
 ### 14. The player's mode as one value
 
@@ -211,7 +211,7 @@ This works today while `player` stays a global, and it's what makes guests able 
 - [ ] Put a feature's functions under one object, like the existing `Sfx`: `Stew.take()`, `Seat.sit()`.
 
 This ends name clashes (`fell`, `updateIce`, `letGo` and `tooDeep` were each declared twice) and maps one-to-one onto ES
-modules later ([production-readiness #8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)).
+modules later ([production-readiness D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)).
 
 ### 18. Dependencies point one way, and files stay small
 
@@ -228,9 +228,8 @@ modules later ([production-readiness #8](production-readiness.md#8-move-to-es-mo
 - **Refactors and behaviour changes in separate commits.** A pure move is safe to review and easy to undo; a move mixed
   with fixes is neither.
 - **Leave code a little tidier than you found it.** Small, frequent cleanups of whatever you touch, not a big rewrite.
-- **Rules enforced by tools, not memory.** Type check, ESLint and Prettier ([production-readiness #6 and
-  #7](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)), with `npm test` blocking the
-  deploy as it does today.
+- **Rules enforced by tools, not memory.** Type check, ESLint and Prettier ([production-readiness B1](production-readiness.md#b1-type-check-part-1)
+  and [B3](production-readiness.md#b3-linting-and-formatting)), with `npm test` blocking the deploy as it does today.
 - **Decisions written down, briefly.** Rules and recipes go in `CLAUDE.md`. For a choice that will look odd later (why
   `bareTable`, why the stew bounces off walls, why guests never save), add a one-line comment at the spot, as the code
   already does.
@@ -243,7 +242,7 @@ modules later ([production-readiness #8](production-readiness.md#8-move-to-es-mo
    - the browser tests (#3);
    - save fixtures (#2);
    - the dev console (#1);
-   - the type check ([production-readiness #6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)).
+   - the type check ([production-readiness B1](production-readiness.md#b1-type-check-part-1)).
 2. **Registry and events:** add `defineFeature` and the event bus (#11, #12), then move stew, seat and chest onto them
    as the template.
 3. **Split `main.js`** along its section headers into feature files (#10):
@@ -253,7 +252,7 @@ modules later ([production-readiness #8](production-readiness.md#8-move-to-es-mo
 4. **Apply the rules as files are touched:** actor parameters (#13), namespaces (#17), the story flag table (#15).
    New features follow them from day one.
 5. **Modes** (#14) once the player-facing features are registered.
-6. **ES modules** ([production-readiness #8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)),
+6. **ES modules** ([production-readiness D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)),
    which by then is mechanical, because every file already has a clear interface.
 
 Do #4–#8 in Part 1 whenever they would help the work at hand. #9 (`CLAUDE.md` recipes) waits until the refactor has
