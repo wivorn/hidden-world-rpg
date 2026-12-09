@@ -41,3 +41,24 @@ test('on a touch screen, an action button picks up the backpack', async ({ game,
   await game.press(button);
   await expect.poll(() => game.run(() => has('backpack'))).toBe(true);
 });
+
+test.describe('the touch joystick', () => {
+  test.use({ hasTouch: true });
+
+  test('a thumb dragged on the world walks the hero that way', async ({ game, page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chrome', 'drives real touches through Chromium');
+    await game.at('leftHome');
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const before = await game.run(() => player.x);
+    await touch('touchStart', 400, 400);
+    await touch('touchMove', 360, 400);
+    await touch('touchMove', 330, 400);
+    await expect(page.locator('#stick')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await game.run(() => player.x)).toBeLessThan(before - 10);
+    await touch('touchEnd');
+    await expect(page.locator('#stick')).toBeHidden();
+  });
+});

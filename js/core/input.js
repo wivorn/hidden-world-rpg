@@ -1,0 +1,77 @@
+// Input as it arrives: the keys held down, a finger or mouse held on the world, the touch joystick, and RUN held. What
+// a key or a tap does in the game is decided in main.js; readInput turns what's held into a direction to walk.
+
+const keys = new Set();
+let pointer = null;
+let pointerId = null;
+let pointerDownAt = 0;
+// The touch joystick while a thumb is on it: where it went down and how far it's pushed.
+let stick = null;
+// The RUN button held down, standing in for SHIFT.
+let touchBoost = false;
+
+// SHIFT or the RUN button
+const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || touchBoost;
+
+function readInput() {
+  let ix = 0;
+  let iy = 0;
+  if (keys.has('ArrowLeft') || keys.has('KeyA')) ix -= 1;
+  if (keys.has('ArrowRight') || keys.has('KeyD')) ix += 1;
+  if (keys.has('ArrowUp') || keys.has('KeyW')) iy -= 1;
+  if (keys.has('ArrowDown') || keys.has('KeyS')) iy += 1;
+  if (stick && !ix && !iy && Math.hypot(stick.dx, stick.dy) > 8) {
+    ix = stick.dx;
+    iy = stick.dy;
+  }
+  if (pointer && !ix && !iy) {
+    const oy = flight ? flight.y - flight.alt - 12 : sail ? player.y - 30 : player.y - 8;
+    const dx = pointer.x / zoom + Math.round(cam.x) - player.x;
+    const dy = pointer.y / zoom + Math.round(cam.y) - oy;
+    if (Math.hypot(dx, dy) > 6) {
+      ix = dx;
+      iy = dy;
+    }
+  }
+  const len = Math.hypot(ix, iy);
+  return len ? [ix / len, iy / len] : [0, 0];
+}
+
+const pointerPos = (e) => {
+  const r = screenCanvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+};
+
+// ---------- the touch joystick ----------
+
+const stickEl = document.getElementById('stick');
+const stickKnob = stickEl.querySelector('i');
+const STICK_R = 40;
+// whether a thumb on the world works as a joystick (the setting is saved), and how far the knob goes
+let stickOn = localStorage.getItem('hw-stick') !== '0';
+
+function startStick(e, p) {
+  stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: time };
+  stickEl.style.left = `${p.x}px`;
+  stickEl.style.top = `${p.y}px`;
+  stickKnob.style.transform = '';
+  stickEl.hidden = false;
+}
+
+function moveStick(p) {
+  let dx = p.x - stick.x0;
+  let dy = p.y - stick.y0;
+  const d = Math.hypot(dx, dy);
+  if (d > STICK_R) {
+    dx *= STICK_R / d;
+    dy *= STICK_R / d;
+  }
+  stick.dx = dx;
+  stick.dy = dy;
+  stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function endStick() {
+  stick = null;
+  stickEl.hidden = true;
+}

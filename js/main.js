@@ -4,14 +4,6 @@ const chatForm = document.getElementById('chat');
 const chatInput = document.getElementById('chat-input');
 
 let time = 0;
-const keys = new Set();
-let pointer = null;
-let pointerId = null;
-let pointerDownAt = 0;
-// The touch joystick while a thumb is on it: where it went down and how far it's pushed.
-let stick = null;
-// The RUN button held down, standing in for SHIFT.
-let touchBoost = false;
 
 buildSprites();
 generateMap();
@@ -158,9 +150,7 @@ const clouds = Array.from({ length: 9 }, (_, i) => ({
   img: SPR.clouds[i % SPR.clouds.length],
 }));
 
-// ---------- input ----------
-
-const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || touchBoost;
+// ---------- stamina ----------
 
 // Sprinting with SHIFT, on foot or in the water, wears the player out: a full bar lasts STAMINA_RUN seconds.
 // Walking gets the breath back slowly and standing still faster. Run it right down and there's no more sprinting
@@ -225,30 +215,6 @@ function renderStamina() {
   staminaLine.setAttribute('stroke-dasharray', `${(base * 100).toFixed(1)} 100`);
   staminaLine.style.setProperty('--stamina-color', staminaColor(base));
   staminaExtra.setAttribute('stroke-dasharray', `${(extra * 100).toFixed(1)} 100`);
-}
-
-function readInput() {
-  let ix = 0;
-  let iy = 0;
-  if (keys.has('ArrowLeft') || keys.has('KeyA')) ix -= 1;
-  if (keys.has('ArrowRight') || keys.has('KeyD')) ix += 1;
-  if (keys.has('ArrowUp') || keys.has('KeyW')) iy -= 1;
-  if (keys.has('ArrowDown') || keys.has('KeyS')) iy += 1;
-  if (stick && !ix && !iy && Math.hypot(stick.dx, stick.dy) > 8) {
-    ix = stick.dx;
-    iy = stick.dy;
-  }
-  if (pointer && !ix && !iy) {
-    const oy = flight ? flight.y - flight.alt - 12 : sail ? player.y - 30 : player.y - 8;
-    const dx = pointer.x / zoom + Math.round(cam.x) - player.x;
-    const dy = pointer.y / zoom + Math.round(cam.y) - oy;
-    if (Math.hypot(dx, dy) > 6) {
-      ix = dx;
-      iy = dy;
-    }
-  }
-  const len = Math.hypot(ix, iy);
-  return len ? [ix / len, iy / len] : [0, 0];
 }
 
 // ---------- walking ----------
@@ -5785,10 +5751,6 @@ const actionsEl = document.getElementById('actions');
 const runBtn = document.getElementById('act-run');
 const chatBtn = document.getElementById('chat-btn');
 const stickBtn = document.getElementById('stick-btn');
-const stickEl = document.getElementById('stick');
-const stickKnob = stickEl.querySelector('i');
-const STICK_R = 40;
-let stickOn = localStorage.getItem('hw-stick') !== '0';
 let actionsShown = '';
 
 // The key a prompt names, as pressed: its code and whether with SHIFT. SHIFT on its own is the RUN button's.
@@ -6058,37 +6020,6 @@ stickBtn.addEventListener('click', () => {
 toggleIcon(stickBtn, 'stick');
 toggleIcon(chatBtn, 'chat');
 renderStickBtn();
-
-function startStick(e, p) {
-  stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: time };
-  stickEl.style.left = `${p.x}px`;
-  stickEl.style.top = `${p.y}px`;
-  stickKnob.style.transform = '';
-  stickEl.hidden = false;
-}
-
-function moveStick(p) {
-  let dx = p.x - stick.x0;
-  let dy = p.y - stick.y0;
-  const d = Math.hypot(dx, dy);
-  if (d > STICK_R) {
-    dx *= STICK_R / d;
-    dy *= STICK_R / d;
-  }
-  stick.dx = dx;
-  stick.dy = dy;
-  stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-}
-
-function endStick() {
-  stick = null;
-  stickEl.hidden = true;
-}
-
-const pointerPos = (e) => {
-  const r = screenCanvas.getBoundingClientRect();
-  return { x: e.clientX - r.left, y: e.clientY - r.top };
-};
 
 // A tap on something lying about picks it up, and on a notice board reads it.
 function tapWorld(p) {
