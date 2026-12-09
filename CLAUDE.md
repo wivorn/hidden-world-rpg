@@ -1,26 +1,29 @@
 # Numina (hidden-world-rpg)
 
-## The game scripts share one global scope
+## The game's files are ES modules
 
-The game in `js/` has no modules and no build step: `index.html` loads each file as a plain deferred `<script>`, in
-order (only `js/analytics.js` is a module, and `js/core/crash.js` isn't deferred), and `?editor` adds `js/dev/level.js` and `js/dev/editor.js` the same way. Every top-level
-`function`, `const`, `let` and `class` in all of them, and in the inline scripts in `index.html`, lands in one global
-scope.
+Every file in `js/` is an ES module with a scope of its own. None imports another directly: each takes what it uses
+from the others from `js/game.js` (`import { player, state } from '../game.js'`), which re-exports every game file in
+the order they run. The page loads `js/boot.js`, which imports `game.js` (so runs the whole list) and starts the game;
+it also loads the dev tools in `js/dev/` when the address asks (`?dev`, `?editor`, `?gallery`). `js/core/crash.js` is
+the one plain script, loaded first so it can catch the game failing to load; its names (`crashGame`, `gameRunning`)
+are globals.
 
-So a name declared at the top level of two files collides:
+**Never write import or export lines by hand: run `npm run imports`** after adding a file, moving code, or using a
+name from another file. `scripts/imports.mjs` works out what each file uses from the others, gives it exactly those
+imports, and exports what other files and the browser tests use. `npm test` fails if any file is out of date. A name
+only its own file uses stays private, so two files can each have their own `drawRow`; a name exported from two files,
+or assigned in a file that only imports it, is an error the script names.
 
-- A second `function` with the same name silently replaces the first, for every caller, in whichever file loads later.
-  That is how trees stopped falling: `pirates.js` declared its own `fell(c, asleep)`, which replaced `craft.js`'s
-  `fell(o)`.
-- A second `const` or `let` stops the whole page from loading.
+An import can only be read, so a value more than one file changes lives on `state` (see below).
 
-**Before adding or renaming any top-level name in these files, search all of `js/` and `index.html` for it**
-(`grep -rnw NAME js/ index.html`). If the name is already taken, choose a more specific one (`knockDown`, `thawIce`,
-`letGoOfFin`, `warnTooDeep` are the renames that fixed the last clashes). The same goes for a second declaration of a
-name inside one file.
+**The order in `js/game.js` matters for code that runs as a file loads** (building a table, `defineFeature`, whose
+order is the order features update in): it can only use files above it. Functions called later, while the game runs,
+can come from anywhere. A new file goes into that list, then `npm run imports`; put new core files just before
+`main.js` unless something above needs them while loading.
 
-`npm test` checks this (`test/global-names.test.mjs`) and fails on any name declared twice. Run it after changing the
-game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
+The browser tests and the browser console reach the game's names on `window` (`player`, `state`, `dev.help()`), put
+there by `js/boot.js`. The game's own code never does.
 
 ## Where things are
 
@@ -28,19 +31,15 @@ game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
 audio, canvas helpers, the crash screen); `js/world/` the map, rooms, sky and islands; `js/player/` the player's
 movement, tools and inventory; `js/dragons/`, `js/creatures/` and `js/npcs/`; `js/story/` story flags, quests and
 shops; `js/ui/` the HUD, prompt, keys and touch controls and the panels; `js/art/` the art; `js/dev/` the
-dev console, gallery and level editor. `js/main.js` only sets the world up as the page loads, `js/render.js` draws a
-frame, `js/interactions.js` is what SPACE does, `js/save.js` saves, and `js/boot.js` (loaded last) starts the game.
+dev console, gallery and level editor. `js/game.js` lists every file in order, `js/main.js` only sets the world up as
+the page loads, `js/render.js` draws a frame, `js/interactions.js` is what SPACE does, `js/save.js` saves, and
+`js/boot.js` starts the game.
 
 ## Moving code between files
 
-The code is being split into folders (`js/core/` first; see Phase 3 of `docs/roadmap.md`). A new script needs a
-`<script defer>` tag in `index.html`, and the order matters for code that runs as the file loads: it can only use
-names from files above it. Functions called later, while the game runs, can live anywhere. Put new core files just
-before `main.js` unless something above needs them while loading.
-
-Move code in commits of its own, with no other change, so the move is easy to review. The type-check baseline is kept
-per file, so moved code brings its known problems with it as "new" ones: fix them (usually one JSDoc type), then run
-`npm run typecheck:baseline` in the same commit.
+Move code in commits of its own, with no other change, so the move is easy to review, and run `npm run imports`
+after it. The type-check baseline is kept per file, so moved code brings its known problems with it as "new" ones:
+fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the same commit.
 
 ## How the game is wired
 
@@ -62,15 +61,17 @@ per file, so moved code brings its known problems with it as "new" ones: fix the
 
 ## Tests
 
-`npm test` runs ESLint (`eslint.config.mjs`) and the Prettier check (run `npm run format` to format), then the Node tests (`test/*.test.mjs`), including the type check (`jsconfig.json`): it fails on any type-check
+`npm test` runs ESLint (`eslint.config.mjs`) and the Prettier check (run `npm run format` to format), then the Node tests (`test/*.test.mjs`), including the import check (above) and the type check (`jsconfig.json`): it fails on any type-check
 problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a false alarm add a JSDoc type
 (`/** @type {HTMLInputElement} */`); never add to the baseline by hand. After fixing known ones, run
 `npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
 Chromium and iPhone WebKit) against the real game; run them after changing the game, and add one when fixing a bug.
-`test/e2e/game.mjs` has the helpers. The first time, install the browsers with `npx playwright install chromium webkit`.
+`test/e2e/game.mjs` has the helpers. To wait for something timed in the game (a line Mom says a few seconds on, a
+landing), play game time forward with `game.play(seconds)` or `game.playUntil(() => ...)` rather than waiting real
+seconds: on a slow machine (the CI runner's WebKit) the game falls behind the clock. The first time, install the browsers with `npx playwright install chromium webkit`.
 The deploy workflow runs both, so a failing test blocks the deploy. The browser tests also run on the built game
-(`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the scripts joined in
-`index.html`'s order into one minified file.
+(`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the modules bundled
+into one minified file (rolldown), which the build checks still runs the files in `js/game.js`'s order.
 
 The art test (`test/e2e/art.spec.mjs`) compares every gallery group (`?gallery`) with the pictures in `test/e2e/art/`.
 A refactor must leave them all unchanged. After changing the art on purpose, check the before/after/diff pictures in

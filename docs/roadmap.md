@@ -172,26 +172,33 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 
 ### 3e. Modules and the build
 
-- [ ] **ES modules.** Measured on 9 Dec: in a module an imported function exists from the start, but an imported
-  `const` or `let` only once its module has run, and modules run in the order of their imports, not `index.html`'s.
-  145 statements in 50 scripts read another script's `const`/`let` as they load (more through functions they call
-  then), most of it safe in any order (`state`, `TILE`), the rest not. So, in order:
-  1. Setup code that reads other scripts as it loads moves into `init()` functions, which `boot.js` calls in today's
-     order; each script then only declares as it loads.
-  2. A codemod writes each file's `import`/`export` lines from its cross-file names (the scope analysis used for
-     `state` already finds them), with one entry module importing every file in today's order.
-  3. The build becomes a Vite bundle; files become `.ts` as they're next worked on, `strict` per file once clean, and
-     the type-check baseline empties.
-  [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
-- [ ] **Retire the stopgaps.** The name-clash test, `js/globals.d.ts` and the ESLint exceptions for shared globals go;
-  ESLint's `no-undef` comes on, so a mistyped name fails. [PR B1](production-readiness.md#b1-type-check-part-1)
+- [x] **ES modules.** Every game file is a module. Modules run in the order of their imports, not `index.html`'s,
+  and 145 statements in 50 files read another file's `const`/`let` as they load, so the plan was to move that setup
+  into `init()` functions first. Not needed: no file imports another directly. Each imports what it uses from
+  `js/game.js`, which re-exports every file in the old order, so the files run in exactly that order (the browser
+  skips an import of a module still running). `scripts/imports.mjs` writes every import and export line from scope
+  analysis (`npm run imports`; `npm test` checks they're current), exporting only what other files and the tests use,
+  so the rest is private to its file. Before it: the level editor stopped replacing game functions on `window`
+  (`state.level`, `loop.update`). Checked against the classic scripts with the same seed and hand-stepped frames: the
+  same prompt at 6,724 spots across four story points, and the same world after a scripted walk, down to the next
+  random number, from both the source and the build. [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
+- [x] **Retire the stopgaps.** The name-clash test is gone (a name exported from two files fails the import check),
+  ESLint's `no-undef` and unused-variable checks are on for the game (they found one dead constant), and the
+  exceptions for shared globals are gone. `js/globals.d.ts` stays, for what the page adds to `window` (Sentry,
+  analytics). [PR B1](production-readiness.md#b1-type-check-part-1)
+- [ ] **TypeScript files.** Files become `.ts` as they're next worked on, `strict` per file once clean, and the
+  type-check baseline (216) empties. [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
+- [ ] **Direct imports, where they help.** Importing straight from the declaring file would show each file's real
+  dependencies, but a file imported directly runs before the file importing it, so only files whose load-time code
+  reads nothing from other files (`core/state.js`, the art palette) are safe to import that way; the `init()` move
+  above would make the rest safe. Not needed for anything yet.
 - [x] **Compression.** The server sends the game's files brotli- or gzip-compressed (1.8 MB of scripts down to about
   0.55 MB), checked on the live site through Firebase Hosting. `test/static.test.mjs`.
-- [x] **The build.** `npm run build` (`scripts/build.mjs`) joins the game's scripts in load order into one minified
-  `js/game-<hash>.js` (1.7 MB of source to 1.0 MB, about 0.3 MB compressed) and hashes `style.css`; Cloud Run serves
+- [x] **The build.** `npm run build` (`scripts/build.mjs`) bundles the game's modules with rolldown (Vite's bundler)
+  into one minified `js/game-<hash>.js` (1.7 MB of source to 0.9 MB, about 0.3 MB compressed), the dev tools into
+  files of their own, and hashes `style.css`; Cloud Run serves
   the build (`SERVE_DIST=dist`), with hashed files kept for a year (`immutable`) and only `index.html` checked each
-  time, so a returning player downloads nothing new and a deploy can't mix old and new scripts. Joined rather than
-  bundled with Vite, because the scripts still share one global scope; Vite bundling comes with the ES modules. The
+  time, so a returning player downloads nothing new and a deploy can't mix old and new scripts. The
   browser tests also run on the built game (`built-chrome`), and `test/build.test.mjs` checks the build.
   [PR A6](production-readiness.md#a6-faster-loading)
 - [x] **Offline play.** The build's service worker (`scripts/sw.js`) keeps that build's files: the game loads with no
