@@ -140,7 +140,7 @@ function opaque(img) {
   if (b) return b;
   b = { x0: 0, y0: 0, x1: img.width, y1: img.height };
   if (img.getContext) {
-    const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+    const d = pixelsOf(img);
     let [x0, y0, x1, y1] = [img.width, img.height, 0, 0];
     for (let y = 0; y < img.height; y++) {
       for (let x = 0; x < img.width; x++) {
@@ -222,7 +222,7 @@ function seaArt(kind) {
       drawSeaUnder(0, 0);
       for (const s of seaSprites(0, 0).sort((a, b) => a.y - b.y)) s.draw();
       drawSeaSky(0, 0);
-      const img = ctx.getImageData(0, 0, W, H);
+      const img = imageDataOf(ctx.canvas, W, H);
       let n = 0;
       for (let j = 0; j < img.data.length; j += 4) {
         const off = Math.abs(img.data[j] - ocean[0]) + Math.abs(img.data[j + 1] - ocean[1]) + Math.abs(img.data[j + 2] - ocean[2]);

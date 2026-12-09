@@ -661,7 +661,7 @@ function stormPirates(x, y, r) {
 const deckFireCache = new WeakMap();
 function deckFirePoints(img) {
   if (deckFireCache.has(img)) return deckFireCache.get(img);
-  const { data } = img.getContext('2d').getImageData(0, 0, img.width, img.height);
+  const data = pixelsOf(img);
   const pts = [];
   for (let row = 0, y = 3; y < img.height; row++, y += 6) {
     for (let x = 3 + (row % 2) * 3; x < img.width; x += 7) {

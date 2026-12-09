@@ -570,7 +570,7 @@ function flamePoints(img) {
   let pts = firePoints.get(img);
   if (pts) return pts;
   const { width: w, height: h } = img;
-  const data = img.getContext('2d').getImageData(0, 0, w, h).data;
+  const data = pixelsOf(img);
   const solid = [];
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) solid.push([x, y]);
   const n = Math.min(30, Math.max(5, Math.round(solid.length / 16)));

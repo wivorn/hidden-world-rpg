@@ -2789,7 +2789,7 @@ function opaqueBox(...cs) {
   const { width: w, height: h } = cs[0];
   let [x0, y0, x1, y1] = [w, h, 0, 0];
   for (const c of cs) {
-    const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+    const d = pixelsOf(c);
     for (let i = 3; i < d.length; i += 4) {
       if (!d[i]) continue;
       const x = ((i - 3) / 4) % w;

@@ -110,6 +110,20 @@ function scaledPen(s) {
   };
 }
 
+// The top-left `w` by `h` of a canvas, copied through one shared canvas set aside for reading. Reading a sprite's
+// own canvas more than once (outlining it, then measuring it), or the game's screen, makes the browser warn that it
+// should have been made for frequent reading, which would make it slower to draw.
+let readBack = null;
+function imageDataOf(img, w = img.width, h = img.height) {
+  readBack ||= document.createElement('canvas');
+  readBack.width = w;
+  readBack.height = h;
+  const g = readBack.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  return g.getImageData(0, 0, w, h);
+}
+const pixelsOf = (img) => imageDataOf(img).data;
+
 function outline(canvas, color = '#22160f') {
   const g = canvas.getContext('2d');
   const { width: w, height: h } = canvas;
