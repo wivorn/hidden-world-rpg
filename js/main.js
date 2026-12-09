@@ -6018,24 +6018,3 @@ startForm.addEventListener('submit', (e) => {
     });
   });
 });
-
-resize();
-let last = performance.now();
-function frame(now) {
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
-  last = now;
-  try {
-    update(dt);
-    render();
-    if (!started) drawHeroPreviews();
-    if (naming) drawNamingPreview();
-    if (mapOpen) drawMap();
-  } catch (e) {
-    // the world may be half updated, so stop here rather than carry on from it
-    crashGame(e);
-    return;
-  }
-  gameRunning = true;
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
