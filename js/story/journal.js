@@ -1,9 +1,75 @@
 // The quest journal: each quest shows up once the player hears of it, and ticks off its steps as they happen.
 // Starts and steps are worked out from the game itself, then remembered so they stay ticked.
 
-const journal = { started: {}, done: {} };
-const npcBy = (id) => npcs.find((n) => n.look.id === id);
-const eggPast = (stage) => STAGES.indexOf(state.eggStage) >= STAGES.indexOf(stage);
+import {
+  CHALLENGES,
+  DEEP_SITES,
+  FISH_IDS,
+  NURSERY_DAYS,
+  NURSERY_WOOD,
+  POIS,
+  ROOST_DAYS,
+  ROOST_WOOD,
+  RUIN_ORDER,
+  STAGES,
+  Sfx,
+  TINKER,
+  WEATHER,
+  archery,
+  dateOf,
+  dog,
+  dragonLogBtn,
+  dragonLogOpen,
+  dragons,
+  eggs,
+  fishLog,
+  flashMenu,
+  flockAsked,
+  flockDone,
+  grottoEgg,
+  has,
+  hasMap,
+  haveOf,
+  hawk,
+  iceRing,
+  inPen,
+  keys,
+  kindsCaught,
+  mapOpen,
+  npcs,
+  nursery,
+  nurseryTrees,
+  nurseryTreesLeft,
+  onEvent,
+  pal,
+  precipitation,
+  rodCount,
+  roost,
+  roosting,
+  ruin,
+  ruinEgg,
+  seabed,
+  sheep,
+  siteTrees,
+  skyEgg,
+  snowy,
+  sphinx,
+  started,
+  state,
+  stats,
+  story,
+  timeOfDay,
+  tinker,
+  torEgg,
+  torSky,
+  touchWords,
+  treesLeft,
+  weather,
+} from '../game.js';
+
+export const journal = { started: {}, done: {} };
+export const npcBy = (id) => npcs.find((n) => n.look.id === id);
+export const eggPast = (stage) => STAGES.indexOf(state.eggStage) >= STAGES.indexOf(stage);
 
 // `text` may be a function, for steps that count something.
 const QUESTS = [
@@ -462,7 +528,7 @@ onEvent('storyFlag', () => {
   journalT = 0;
 });
 
-function updateJournal(dt) {
+export function updateJournal(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started || (journalT -= dt) > 0) return;
   journalT = 0.5;
@@ -490,7 +556,7 @@ const toasts = [];
 let toastTimer = null;
 
 // `setting` for one telling the player what a setting they turned on or off does now.
-function toast(kind, text, setting = false) {
+export function toast(kind, text, setting = false) {
   toasts.push([kind, text, setting]);
   if (!toastTimer) nextToast();
   if (has('backpack')) flashJournalButton();
@@ -513,7 +579,7 @@ function nextToast() {
 
 // ---------- the journal screen ----------
 
-const journalBtn = document.getElementById('journal-btn');
+export const journalBtn = document.getElementById('journal-btn');
 const journalEl = document.getElementById('journal');
 const journalWhen = document.getElementById('journal-when');
 const journalList = document.getElementById('journal-list');
@@ -537,7 +603,7 @@ document.getElementById('journal-tabs').addEventListener('keydown', (e) => {
   e.preventDefault();
   pickJournalTab(journalTab === 'open' ? 'done' : 'open', true);
 });
-let journalOpen = false;
+export let journalOpen = false;
 
 function flashJournalButton() {
   journalBtn.classList.remove('bump');
@@ -602,7 +668,7 @@ function questCard(q, finished) {
   return li;
 }
 
-function toggleJournal(open = !journalOpen) {
+export function toggleJournal(open = !journalOpen) {
   if (open && (journalBtn.hidden || state.naming || mapOpen || dragonLogOpen)) return;
   journalOpen = open;
   journalEl.hidden = !open;

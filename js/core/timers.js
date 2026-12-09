@@ -4,12 +4,12 @@
 
 const SCHEDULED = [];
 
-function schedule(seconds, fn) {
+export function schedule(seconds, fn) {
   SCHEDULED.push({ t: seconds, fn });
 }
 
 // Called every frame by update().
-function updateSchedule(dt) {
+export function updateSchedule(dt) {
   const due = [];
   for (let i = SCHEDULED.length - 1; i >= 0; i--) {
     if ((SCHEDULED[i].t -= dt) <= 0) due.push(...SCHEDULED.splice(i, 1));

@@ -4,6 +4,22 @@
 // test/e2e/art.spec.mjs compares the same pictures (galleryGroups) against saved copies, to show what a change
 // to the art changed.
 
+import {
+  CHUNK,
+  CHUNK_PX,
+  LOOKS,
+  PAL,
+  PLAYER_LOOKS,
+  POIS,
+  SPR,
+  buildCloud,
+  buildStalagmite,
+  buildVineTree,
+  charSprite,
+  makeCanvas,
+  paintChunk,
+} from '../game.js';
+
 // Sprites drawn from a seed, shown across GALLERY_SEEDS seeds: procedural art goes wrong in the odd seed, not the
 // usual one.
 /** @type {[string, (seed: number) => HTMLCanvasElement][]} */
@@ -43,7 +59,7 @@ function galleryCharacter(look) {
 }
 
 // Every picture, in groups: { section, name, items: [{ path, canvas }] }. Always in the same order.
-function galleryGroups() {
+export function galleryGroups() {
   const groups = [];
   for (const [name, look] of Object.entries(PLAYER_LOOKS))
     groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(look) });
@@ -77,7 +93,7 @@ function galleryGroups() {
 }
 
 // A group's pictures packed in rows on one canvas, at their own size: what the art test compares.
-function gallerySheet(items, width = 1024, gap = 2) {
+export function gallerySheet(items, width = 1024, gap = 2) {
   let [x, y, rowH, wide] = [0, 0, 0, 0];
   const at = items.map(({ canvas: c }) => {
     if (x && x + c.width > width) [x, y, rowH] = [0, y + rowH + gap, 0];

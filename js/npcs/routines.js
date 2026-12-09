@@ -1,7 +1,55 @@
 // What the villagers do all day: wander near home, work at their jobs, head indoors at night (and out again in the
 // morning), and talk when the player talks to them.
 
-function updateNpc(n, dt) {
+import {
+  ROOMS,
+  Sfx,
+  TILE,
+  archerTalk,
+  bumped,
+  canStand,
+  dogTalk,
+  doorX,
+  earshot,
+  eggLine,
+  faceToward,
+  fest,
+  festivalNpc,
+  fisherTalk,
+  grounded,
+  inRoom,
+  isNight,
+  mom,
+  momChore,
+  momTurn,
+  move,
+  nextLine,
+  npcSay,
+  npcs,
+  nurseryTalk,
+  objects,
+  particles,
+  player,
+  rand,
+  react,
+  roostTalk,
+  sameSpace,
+  skyLine,
+  spinWool,
+  spook,
+  standSpotNear,
+  state,
+  stroll,
+  tipLine,
+  tradeTalk,
+  unseen,
+  updateJump,
+  updateReaction,
+  welcomeGift,
+  withinMomEarshot,
+} from '../game.js';
+
+export function updateNpc(n, dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (n.talkT > 0) {
     n.talkT -= dt;
@@ -229,7 +277,7 @@ const WORK = {
   },
 };
 
-function nearNpc() {
+export function nearNpc() {
   let best = null;
   let bestD = 36;
   for (const n of npcs) {
@@ -243,7 +291,7 @@ function nearNpc() {
   return best;
 }
 
-function talk() {
+export function talk() {
   const best = nearNpc();
   if (!best) return false;
   if (unseen()) {

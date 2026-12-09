@@ -1,9 +1,157 @@
 // Drawing a frame: the world (ground, shadows, everything sorted by how far down the screen it stands), people and
 // dragons, lights, the sky, then the speech bubbles, emotes and the prompt.
 
+import {
+  DRAGON_POSES,
+  DRAGON_SCALES,
+  FADE,
+  FLY_ALT,
+  FLY_PAD,
+  GROWN,
+  JUMP_HEIGHT,
+  MAP_H,
+  MAP_W,
+  PAL,
+  PAT_ANIM,
+  PAT_BOBS,
+  PAT_EXTEND,
+  ROWS,
+  SPR,
+  T,
+  TILE,
+  alive,
+  aloft,
+  animTile,
+  animals,
+  babyLift,
+  babyShown,
+  beginWorldView,
+  buffer,
+  cam,
+  carriedOut,
+  carrying,
+  charSprite,
+  clamp01,
+  climbPhase,
+  clouds,
+  clutched,
+  cropItems,
+  ctx,
+  deep,
+  dpr,
+  dragonView,
+  dragons,
+  drawArrows,
+  drawBaby,
+  drawBirds,
+  drawBurning,
+  drawCarriedItem,
+  drawCharred,
+  drawClutched,
+  drawCooking,
+  drawCurrents,
+  drawDeck,
+  drawDeep,
+  drawDeepHud,
+  drawDrawMeter,
+  drawDrop,
+  drawFallingTree,
+  drawFeatureShadows,
+  drawFeaturesOver,
+  drawFestival,
+  drawFireballs,
+  drawFishingLine,
+  drawGrapple,
+  drawGround,
+  drawGroundShade,
+  drawHeldEgg,
+  drawHeldTool,
+  drawHen,
+  drawLightning,
+  drawMarks,
+  drawNight,
+  drawParticles,
+  drawPirateAim,
+  drawPirateArrows,
+  drawPirateTalk,
+  drawPlots,
+  drawRainbowTrails,
+  drawRapids,
+  drawRushLines,
+  drawSeaSky,
+  drawSeaUnder,
+  drawSeated,
+  drawShootingLine,
+  drawSkyHigh,
+  drawSkyHint,
+  drawSkyLayer,
+  drawSmithHammer,
+  drawSphinxBubble,
+  drawTitle,
+  drawTorBolts,
+  drawWeather,
+  drawWhirlpool,
+  drops,
+  ellipse,
+  endWorldView,
+  entities,
+  featureWorldItems,
+  flightBob,
+  flySet,
+  hash,
+  heldImg,
+  hens,
+  hexToRgb,
+  inSkyPose,
+  inWater,
+  jumpLift,
+  lampBoost,
+  line,
+  loopPose,
+  lowSun,
+  makeCanvas,
+  map,
+  maskRoom,
+  mixedAt,
+  npcs,
+  objects,
+  onScreen,
+  pal,
+  passengerHead,
+  patting,
+  pirateSprites,
+  player,
+  playerBubble,
+  playerHead,
+  px,
+  rect,
+  riding,
+  rushShake,
+  sameSpace,
+  screenCtx,
+  seaSprites,
+  seasonalImg,
+  shade,
+  shipObj,
+  sky,
+  skyFade,
+  skyPose,
+  skyRain,
+  snowyImg,
+  started,
+  state,
+  strokeArm,
+  sunSide,
+  tileAt,
+  tiltNose,
+  unseen,
+  wildItems,
+  worldScale,
+} from './game.js';
+
 const glowCache = new Map();
 
-function glowSprite(r, color) {
+export function glowSprite(r, color) {
   const key = r + color;
   let c = glowCache.get(key);
   if (!c) {
@@ -97,12 +245,12 @@ function drawAnimatedTiles(cx, cy) {
 }
 
 // Shadows stretch out long, away from the sun, when it's low at either end of the day.
-function drawShadow(x, y, rx, ry, alpha = 0.22) {
+export function drawShadow(x, y, rx, ry, alpha = 0.22) {
   const k = lowSun();
   ellipse(ctx, x - sunSide() * rx * 0.8 * k, y - 1, rx * (1 + k), ry, `rgba(0,0,0,${alpha})`);
 }
 
-function drawObject(o, cx, cy) {
+export function drawObject(o, cx, cy) {
   const s = SPR[o.key];
   const view = s.dirs ? s.dirs[o.facing || o.dir] : s;
   let img = view.img;
@@ -139,7 +287,7 @@ function drawObject(o, cx, cy) {
   if (o.fall) drawFallingTree(o, cx, cy);
 }
 
-function drawSwimmer(e, cx, cy) {
+export function drawSwimmer(e, cx, cy) {
   const x = Math.round(e.x) - cx;
   const y = Math.round(e.y + Math.sin(state.time * 3) * 0.8) - cy - 3;
   const alpha = ctx.globalAlpha;
@@ -289,7 +437,7 @@ function drawFallen(e, cx, cy) {
 }
 
 // The dragon in flight as it's drawn this frame: its pose going through the deck, facing and wing frame.
-function flightLook(f) {
+export function flightLook(f) {
   const pose = skyPose();
   const face = pose?.face || f.face || f.dir;
   if (pose) f.turn = null;
@@ -301,7 +449,7 @@ function flightLook(f) {
 const BACK_SEAT = { right: [-7, -1], left: [7, -1], down: [0, -7], up: [0, 7] };
 
 // Dragon, rider, passenger and anything carried, about the dragon's body centre.
-function paintFlight(g, { view, fr }) {
+export function paintFlight(g, { view, fr }) {
   g.drawImage(fr.under, -36 - FLY_PAD, -29 - FLY_PAD);
   const carry = carrying();
   if (carry) g.drawImage(heldImg(), fr.seat[0] - 42, fr.seat[1] - 52);
@@ -368,7 +516,7 @@ const EMOTE_ICONS = {
 };
 const EMOTE_COLORS = { heart: '#d83a3a', angry: '#d83a3a', sad: '#3a7ad8', zzz: '#5a5ab0' };
 
-function drawEmote(n, cx, cy, above = 30) {
+export function drawEmote(n, cx, cy, above = 30) {
   // an emote with no icon of its own shows the default "..."
   const icon = EMOTE_ICONS[n.emote] || EMOTE_ICONS.dots;
   const pop = Math.min(1, (1.8 - n.emoteT) * 8);
@@ -488,7 +636,7 @@ function drawWorld(cx, cy) {
   return { visible, skyBaby };
 }
 
-function render() {
+export function render() {
   if (!started) {
     drawTitle(state.time);
     screenCtx.drawImage(

@@ -1,9 +1,44 @@
 // Tricks on the wing: breath and fireballs, loops and leaps, splash dives, and swooping low to scoop things out of
 // the water.
 
-const DIR_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+import {
+  DRAGON_SPECIES,
+  FISH_IDS,
+  Sfx,
+  T,
+  TILE,
+  bagFull,
+  catchFish,
+  dragons,
+  drops,
+  faceToward,
+  floaters,
+  give,
+  isHorizontal,
+  itemName,
+  muse,
+  onSea,
+  particles,
+  pickUp,
+  player,
+  popIcon,
+  rand,
+  seaSplash,
+  skipRipple,
+  sky,
+  splash,
+  startHop,
+  startRainbowTrail,
+  state,
+  strokeSplash,
+  tileAt,
+  trailRainbow,
+  updateCharge,
+} from '../game.js';
+
+export const DIR_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // Mouth as [ground x offset, ground y offset, height above the dragon's altitude].
-const MOUTH = {
+export const MOUTH = {
   right: [30, 0, 18],
   left: [-30, 0, 18],
   down: [0, 8, 0],
@@ -13,13 +48,13 @@ const MOUTH = {
   ne: [18, -6, 19],
   nw: [-18, -6, 19],
 };
-const FACE_VEC = { ...DIR_VEC, se: [0.71, 0.71], sw: [-0.71, 0.71], ne: [0.71, -0.71], nw: [-0.71, -0.71] };
+export const FACE_VEC = { ...DIR_VEC, se: [0.71, 0.71], sw: [-0.71, 0.71], ne: [0.71, -0.71], nw: [-0.71, -0.71] };
 // Breath colours of the dragon being ridden.
 state.PLASMA = DRAGON_SPECIES.nightFury.breath;
 state.BREATH = 'plasma';
-const fireballs = [];
+export const fireballs = [];
 
-const flightBob = (f) => (f.mode === 'fly' ? Math.sin(state.time * 3) * 2 : 0);
+export const flightBob = (f) => (f.mode === 'fly' ? Math.sin(state.time * 3) * 2 : 0);
 
 // A rainbow breather doesn't loop: it swings across the screen in a great round arch, climbing steeply, levelling
 // over the top and swooping down the far side, and leaves a rainbow standing where it went.
@@ -29,10 +64,10 @@ const ARC_TIME = 1.7; // seconds to fly it
 
 // How fast the arching dragon goes across the ground: slow at the feet of the arch, where it's climbing or
 // dropping steeply, and fastest over the top.
-const arcSpeed = (f) => (f.arc.s * (ARC_SPAN / 2) * Math.PI * Math.sin(Math.PI * f.loop)) / ARC_TIME;
+export const arcSpeed = (f) => (f.arc.s * (ARC_SPAN / 2) * Math.PI * Math.sin(Math.PI * f.loop)) / ARC_TIME;
 
 // Offset and rotation of the dragon while looping; side views loop vertically, others spin.
-function loopPose(f) {
+export function loopPose(f) {
   if (f.loop < 0) return [0, 0, 0];
   if (f.arc) {
     const a = Math.PI * f.loop;
@@ -48,16 +83,16 @@ function loopPose(f) {
 }
 
 // World point at the dragon's body centre, including altitude, bob and loop offset.
-function dragonBody(f) {
+export function dragonBody(f) {
   const [ox, oy] = loopPose(f);
   return [f.x + ox, f.y - f.alt - flightBob(f) - 11 + oy];
 }
 
-function overWater(f) {
+export function overWater(f) {
   return tileAt(Math.floor(f.x / TILE), Math.floor((f.y - 1) / TILE)) === T.WATER;
 }
 
-function loopTrick() {
+export function loopTrick() {
   const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || sky.shift) return;
   f.loop = 0;
@@ -71,7 +106,7 @@ function loopTrick() {
 }
 
 // The rider lets go and drops into the sea, and the dragon circles overhead till it's called back down.
-function leapOff() {
+export function leapOff() {
   const f = state.flight;
   const b = f.dragon;
   state.flight = null;
@@ -89,7 +124,7 @@ function leapOff() {
   muse(`In I go! ${b.name} will circle up there till I call.`);
 }
 
-function splashDive() {
+export function splashDive() {
   const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || !overWater(f)) return;
   f.mode = 'dive';
@@ -128,8 +163,8 @@ const floatingDropsNear = (f, r = SCOOP_REACH) =>
   );
 // Everything a swoop over the water could scoop up.
 const swoopPickings = (f) => [...floatersNear(f), ...floatingDropsNear(f)];
-const swoopable = (f) => overWater(f) && swoopPickings(f).length > 0;
-const swoopLabel = (f) =>
+export const swoopable = (f) => overWater(f) && swoopPickings(f).length > 0;
+export const swoopLabel = (f) =>
   swoopPickings(f).every((o) => floaters.includes(o) || FISH_IDS.includes(o.item))
     ? 'Swoop down for the fish'
     : 'Swoop down and scoop it up';
@@ -146,7 +181,7 @@ function takeFloatingDrop(d) {
 }
 
 // Skimming low over the water, the rider grabs everything floating that the dragon passes over.
-function scoopFloating(f) {
+export function scoopFloating(f) {
   for (const o of floatersNear(f)) {
     if (takeFloater(o) || f.fullSaid) continue;
     muse("My pack's full! No room for more fish.");
@@ -161,13 +196,13 @@ function scoopFloating(f) {
 
 // A swimmer can reach out and grab anything floating right beside them: a stunned fish or any item.
 const SWIM_GRAB = 22;
-const swimFloater = () => {
+export const swimFloater = () => {
   const near = [...floatersNear(player, SWIM_GRAB), ...floatingDropsNear(player, SWIM_GRAB)];
   return near.length ? nearestTo(near, player.x, player.y) : null;
 };
-const swimGrabLabel = (o) => (floaters.includes(o) ? 'Grab the fish' : `Grab the ${itemName(o.item)}`);
+export const swimGrabLabel = (o) => (floaters.includes(o) ? 'Grab the fish' : `Grab the ${itemName(o.item)}`);
 
-function grabFloater() {
+export function grabFloater() {
   const o = swimFloater();
   if (!o) return;
   faceToward(player, o.x - player.x, o.y - player.y);
@@ -177,7 +212,7 @@ function grabFloater() {
     muse(`My pack's full! No room for ${fish ? 'more fish' : 'that'}.`);
 }
 
-function updateTricks(f, dt) {
+export function updateTricks(f, dt) {
   f.fireCd -= dt;
   if (f.charge != null) updateCharge(f, dt);
   if (f.loop >= 0) {

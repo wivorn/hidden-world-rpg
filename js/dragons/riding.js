@@ -1,8 +1,67 @@
 // Riding a grown, saddled dragon: getting on (and a villager riding behind), taking off, flying, landing, and the
 // dragon swooping down to rescue a player in trouble.
 
+import {
+  DRAGON_SPECIES,
+  FACE_VEC,
+  FLY_ALT,
+  GROWN,
+  MAP_H,
+  MAP_W,
+  RAINBOW,
+  Sfx,
+  TILE,
+  aloft,
+  arcSpeed,
+  bag,
+  blocked,
+  boosting,
+  boxDist,
+  breathOf,
+  cam,
+  canStand,
+  climbPhase,
+  deep,
+  dragonBody,
+  dragons,
+  drops,
+  dust,
+  earshot,
+  faceToward,
+  floaters,
+  grabPirate,
+  has,
+  muse,
+  npcReply,
+  npcSay,
+  npcs,
+  octantFace,
+  particles,
+  placeCollider,
+  player,
+  rand,
+  readInput,
+  renderInventory,
+  riding,
+  sameSpace,
+  scoopFloating,
+  seaSplash,
+  shade,
+  sky,
+  skyBlocked,
+  skyFlap,
+  splash,
+  standSpotNear,
+  state,
+  stats,
+  stowPack,
+  takeOff,
+  updateTricks,
+  updateWarp,
+} from '../game.js';
+
 // The grown dragon sitting close enough to climb on, if any.
-function nearDragon() {
+export function nearDragon() {
   if (state.flight || state.sail || state.hop) return null;
   let best = null;
   let bd = 34;
@@ -18,14 +77,14 @@ function nearDragon() {
 }
 
 // A dragon is only ridden with one of the tanner's saddles on; SPACE straps one on from the bag first.
-function rideDragon(d) {
+export function rideDragon(d) {
   if (d.saddled) return mount(d);
   if (has('saddle')) return saddleUp(d);
   faceToward(player, d.x - player.x, d.y - player.y);
   muse(`Bareback? I'd slide right off ${d.name}. The tanner could make me a saddle from 3 hides.`);
 }
 
-function saddleUp(d = nearDragon()) {
+export function saddleUp(d = nearDragon()) {
   if (!d) return muse('A saddle. Now I need a grown dragon to put it on.');
   faceToward(player, d.x - player.x, d.y - player.y);
   if (d.saddled) return muse(`${d.name} already has a saddle on.`);
@@ -43,21 +102,21 @@ function saddleUp(d = nearDragon()) {
 }
 
 // What SPACE says beside a perched dragon: ride it, or how to get a saddle on it first.
-function mountPrompt(d) {
+export function mountPrompt(d) {
   if (d.saddled) return `SPACE  Ride ${d.name}`;
   if (!has('saddle')) return `${d.name} needs a saddle before you can ride. The tanner makes one from 3 hides`;
   return `SPACE  Put the saddle on ${d.name}`;
 }
 
 // A short jump between the ground and the dragon's back; `lift` is visual height.
-function startHop(tx, ty, lift0, lift1, done) {
+export function startHop(tx, ty, lift0, lift1, done) {
   state.hop = { fx: player.x, fy: player.y, tx, ty, lift0, lift1, t: 0, done };
   player.jumpT = -1;
   player.flying = true;
   faceToward(player, tx - player.x, ty - player.y);
 }
 
-function updateHop(dt) {
+export function updateHop(dt) {
   state.hop.t = Math.min(1, state.hop.t + dt / (state.hop.dur || 0.45));
   const u = state.hop.climb ? climbPhase(state.hop.t, state.hop.moves).rise : state.hop.t;
   player.x = state.hop.fx + (state.hop.tx - state.hop.fx) * u;
@@ -69,7 +128,7 @@ function updateHop(dt) {
   }
 }
 
-function mount(dragon) {
+export function mount(dragon) {
   const d = dragon.obj;
   dragon.roost = null;
   stats.flown++;
@@ -110,7 +169,7 @@ function boardPassenger() {
   npcSay(n, npcReply(n.look.id, 'takeoff'));
 }
 
-function updatePassenger(n, dt) {
+export function updatePassenger(n, dt) {
   const f = state.flight;
   Object.assign(n, { x: f.x, y: f.y, frame: 0 });
   if (f.loop >= 0 && !n.looped) npcSay(n, npcReply(n.look.id, 'loop'));
@@ -133,14 +192,14 @@ function alight(n, s) {
 }
 
 // Where a passenger's head is in the air, a little behind the rider's.
-function passengerHead() {
+export function passengerHead() {
   const back = -Math.sign(FACE_VEC[state.flight.face || state.flight.dir][0]) * 14;
   return [state.flight.x + back, state.flight.y - state.flight.alt - 46];
 }
 
 // Up and away on the dragon's back, from where it stood or caught up out of the sea.
-let lastRidden = null;
-function takeWing(dragon, x, y, alt, dir) {
+export let lastRidden = null;
+export function takeWing(dragon, x, y, alt, dir) {
   stowPack();
   state.flight = {
     x,
@@ -168,7 +227,7 @@ function takeWing(dragon, x, y, alt, dir) {
 }
 
 // Who comes for the player when they fall through the ice: the saddled dragon they last rode, or the one following.
-function rescuer() {
+export function rescuer() {
   const ok = (b) =>
     b &&
     dragons.includes(b) &&
@@ -180,19 +239,19 @@ function rescuer() {
 }
 
 // The dragon on the wing over a swimmer, near enough to call down to scoop them up.
-function dragonOverhead() {
+export function dragonOverhead() {
   const b = rescuer();
   return b && !b.rescue && !b.perched && !b.ridden && Math.hypot(b.x - player.x, b.y - player.y) < 200 ? b : null;
 }
 
-function callDown(b) {
+export function callDown(b) {
   b.rescue = true;
   muse(`${b.name}! Down here!`);
 }
 
 // A low swoop over the water to the player, who's caught up onto its back as it passes.
 const RESCUE_SPEED = 240;
-function updateRescue(b, dt) {
+export function updateRescue(b, dt) {
   if (b.perched) takeOff(b);
   if (!player.swimming || state.flight || state.sail || state.hop || deep.on) {
     b.rescue = false;
@@ -223,7 +282,7 @@ function updateRescue(b, dt) {
   muse(`Caught me! Good ${b.name}!`);
 }
 
-function landingSpot() {
+export function landingSpot() {
   if (aloft() || sky.shift) return null;
   const x = Math.round(state.flight.x);
   const y = Math.round(state.flight.y);
@@ -239,7 +298,7 @@ function landingSpot() {
   return null;
 }
 
-function land() {
+export function land() {
   const spot = landingSpot();
   if (!spot) return;
   state.flight.mode = 'landing';
@@ -267,7 +326,7 @@ function finishLanding() {
   });
 }
 
-function updateFlight(dt) {
+export function updateFlight(dt) {
   const f = state.flight;
   if (f.warp) return updateWarp(f, dt);
   const [ix, iy] = readInput();

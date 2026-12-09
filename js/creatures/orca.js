@@ -3,19 +3,21 @@
 // can be drawn at any size, heading any of sixteen ways, as its tail beats up and down; and no two in a pod look
 // quite alike, from the bull with his tall straight fin to the calf, still peach where it'll turn white.
 
-const ORCA_FRAMES = 8;
+import { hexToRgb, makeCanvas, mirror, mulberry32, outline, shade } from '../game.js';
+
+export const ORCA_FRAMES = 8;
 // Snout to the root of the flukes, in px, for an orca of size 1: at the surface, a good three times the height of
 // someone swimming or standing on its back, and down below to scale with a diver.
-const ORCA_SEA_LEN = 60;
-const ORCA_DEEP_LEN = 70;
+export const ORCA_SEA_LEN = 60;
+export const ORCA_DEEP_LEN = 70;
 // The foam, shadows, leaps and spacing round orcas at the surface are given for one 32px long, and grow with it.
-const ORCA_SEA_K = ORCA_SEA_LEN / 32;
+export const ORCA_SEA_K = ORCA_SEA_LEN / 32;
 // How many ways round it's drawn heading, numbered from right (0) on round clockwise, down the screen first; and how
 // fast it swings round to a new heading, in radians a second, so a turn sweeps through the ways in between.
 const ORCA_DIRS = 16;
 const ORCA_STEP = (2 * Math.PI) / ORCA_DIRS;
-const ORCA_RIGHT = 0;
-const ORCA_LEFT = ORCA_DIRS / 2;
+export const ORCA_RIGHT = 0;
+export const ORCA_LEFT = ORCA_DIRS / 2;
 const ORCA_TURN = 6;
 // How far the root of the flukes rises and falls with each beat, in lengths.
 const ORCA_BEND = 0.12;
@@ -35,10 +37,10 @@ const ORCA_FLUKE = [
   [0.113, 0],
 ];
 
-const orcaAngle = (dir) => dir * ORCA_STEP;
+export const orcaAngle = (dir) => dir * ORCA_STEP;
 
 // The way nearest heading `a`, holding on to the last one `prev` until it's well past halfway to the next.
-function orcaDir(a, prev) {
+export function orcaDir(a, prev) {
   if (prev != null) {
     const d = a - orcaAngle(prev);
     if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < ORCA_STEP / 2 + 0.06) return prev;
@@ -47,27 +49,28 @@ function orcaDir(a, prev) {
 }
 
 // Heading `a` swung toward `to` by no more than it can turn in `dt`.
-function orcaTurn(a, to, dt) {
+export function orcaTurn(a, to, dt) {
   const d = Math.atan2(Math.sin(to - a), Math.cos(to - a));
   return a + Math.max(-ORCA_TURN * dt, Math.min(ORCA_TURN * dt, d));
 }
 
 // The ways on the left of the screen are drawn as mirrors of ones on the right: which, or null for the right half.
-const orcaMirror = (dir) => (Math.cos(orcaAngle(dir)) < -1e-6 ? (ORCA_LEFT - dir + ORCA_DIRS) % ORCA_DIRS : null);
+export const orcaMirror = (dir) =>
+  Math.cos(orcaAngle(dir)) < -1e-6 ? (ORCA_LEFT - dir + ORCA_DIRS) % ORCA_DIRS : null;
 // Coming toward the viewer, so its fin's nearer than anyone on its back.
-const orcaAhead = (dir) => Math.sin(orcaAngle(dir)) > 0.3;
+export const orcaAhead = (dir) => Math.sin(orcaAngle(dir)) > 0.3;
 // Near enough straight up or down the screen to be seen from above rather than side on.
-const orcaUpright = (dir) => Math.abs(Math.sin(orcaAngle(dir))) > 0.85;
+export const orcaUpright = (dir) => Math.abs(Math.sin(orcaAngle(dir))) > 0.85;
 // Which of the four ways a person on its back faces.
-const orcaFacing = (dir) =>
+export const orcaFacing = (dir) =>
   orcaUpright(dir) ? (Math.sin(orcaAngle(dir)) > 0 ? 'down' : 'up') : Math.cos(orcaAngle(dir)) > 0 ? 'right' : 'left';
 
 // A lone orca is an old bull; a pod is a family of cows and their young, led by a bull once it's big enough.
-const orcaRole = (j, n) =>
+export const orcaRole = (j, n) =>
   n === 1 || (n >= 4 && j === 0) ? 'bull' : n >= 3 && j === n - 1 ? 'calf' : j % 2 ? 'young' : 'cow';
 
 // One orca's looks, from a seed so that the same animal always looks the same.
-function orcaLook(seed, role) {
+export function orcaLook(seed, role) {
   const rng = mulberry32(seed);
   const r = (a, b) => a + rng() * (b - a);
   const bull = role === 'bull';
@@ -110,7 +113,7 @@ function orcaLook(seed, role) {
 }
 
 // Half the body's height and half its width at `x`, from the snout (0) to the root of the flukes (1), in lengths.
-function orcaGirth(x) {
+export function orcaGirth(x) {
   if (x <= 0 || x > 1) return [0, 0];
   const h =
     x < 0.3
@@ -160,7 +163,7 @@ function orcaTone(P, m, d) {
 
 // The dorsal fin's outline, as [x along the body, height above the back], leading edge first; a bull's stands
 // tall and straight, a cow's is shorter and swept back.
-function orcaFin(look) {
+export function orcaFin(look) {
   const x0 = 0.37;
   const H = look.finH;
   const tip = [x0 + 0.07 + look.lean, H];
@@ -173,7 +176,7 @@ function orcaFin(look) {
 }
 
 // Where a diver's hands go on the fin, as [x, height above the back].
-function orcaGrip(look) {
+export function orcaGrip(look) {
   return [0.44 + look.lean * 0.3, look.finH * 0.3];
 }
 
@@ -403,7 +406,7 @@ function orcaSheet(look, poses, over = false, wl = null) {
 
 // The orca heading way `dir` (of ORCA_DIRS) at `len` px for its size, as ORCA_FRAMES frames of the tail beating; cut at the waterline
 // `wl` if it's swimming along the surface.
-function orcaView(look, dir, len = ORCA_DEEP_LEN, over = false, wl = null) {
+export function orcaView(look, dir, len = ORCA_DEEP_LEN, over = false, wl = null) {
   const key = `${dir}|${len}|${+over}|${wl}`;
   let v = look.views.get(key);
   if (v) return v;
@@ -447,7 +450,7 @@ function orcaView(look, dir, len = ORCA_DEEP_LEN, over = false, wl = null) {
 
 // At the surface, facing right: rolling up with its back arched (`back`), or standing on its tail to look about
 // (`spy`). `cx` is the middle of it across, and `rise` how many rows down from the top show at the most.
-function orcaStill(look, kind) {
+export function orcaStill(look, kind) {
   let s = look.views.get(kind);
   if (s) return s;
   const spy = kind === 'spy';

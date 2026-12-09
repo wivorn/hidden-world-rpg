@@ -1,12 +1,12 @@
-const TILE = 16;
+export const TILE = 16;
 
-function hash(x, y, s = 0) {
+export function hash(x, y, s = 0) {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 982451653)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function mulberry32(a) {
+export function mulberry32(a) {
   return function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
@@ -16,7 +16,7 @@ function mulberry32(a) {
   };
 }
 
-function makeCanvas(w, h) {
+export function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -24,28 +24,28 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function hexToRgb(hex) {
+export function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function shade(hex, amt) {
+export function shade(hex, amt) {
   const [r, g, b] = hexToRgb(hex);
   const f = (v) => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
   return '#' + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1);
 }
 
-function rect(g, x, y, w, h, color) {
+export function rect(g, x, y, w, h, color) {
   g.fillStyle = color;
   g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
 }
 
-function px(g, x, y, color) {
+export function px(g, x, y, color) {
   g.fillStyle = color;
   g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
 }
 
-function ellipse(g, cx, cy, rx, ry, color) {
+export function ellipse(g, cx, cy, rx, ry, color) {
   g.fillStyle = color;
   for (let dy = -Math.floor(ry); dy <= Math.floor(ry); dy++) {
     const t = dy / (ry + 0.5);
@@ -54,7 +54,7 @@ function ellipse(g, cx, cy, rx, ry, color) {
   }
 }
 
-function poly(g, pts, color) {
+export function poly(g, pts, color) {
   g.fillStyle = color;
   let minY = Infinity;
   let maxY = -Infinity;
@@ -79,7 +79,7 @@ function poly(g, pts, color) {
   }
 }
 
-function line(g, x0, y0, x1, y1, color, t = 1) {
+export function line(g, x0, y0, x1, y1, color, t = 1) {
   g.fillStyle = color;
   x0 = Math.round(x0);
   y0 = Math.round(y0);
@@ -108,7 +108,7 @@ function line(g, x0, y0, x1, y1, color, t = 1) {
 
 // Drawing helpers that take coordinates in a design grid `s` times smaller than the canvas,
 // so a sprite can be redrawn at a larger size with crisp 1px detail instead of being stretched.
-function scaledPen(s) {
+export function scaledPen(s) {
   const S = (v) => Math.round(v * s);
   return {
     rect: (g, x, y, w, h, c) => rect(g, S(x), S(y), S(x + w) - S(x), S(y + h) - S(y), c),
@@ -128,7 +128,7 @@ function scaledPen(s) {
 // own canvas more than once (outlining it, then measuring it), or the game's screen, makes the browser warn that it
 // should have been made for frequent reading, which would make it slower to draw.
 let readBack = null;
-function imageDataOf(img, w = img.width, h = img.height) {
+export function imageDataOf(img, w = img.width, h = img.height) {
   readBack ||= document.createElement('canvas');
   readBack.width = w;
   readBack.height = h;
@@ -136,9 +136,9 @@ function imageDataOf(img, w = img.width, h = img.height) {
   g.drawImage(img, 0, 0);
   return g.getImageData(0, 0, w, h);
 }
-const pixelsOf = (img) => imageDataOf(img).data;
+export const pixelsOf = (img) => imageDataOf(img).data;
 
-function outline(canvas, color = '#22160f') {
+export function outline(canvas, color = '#22160f') {
   const g = canvas.getContext('2d');
   const { width: w, height: h } = canvas;
   const img = g.getImageData(0, 0, w, h);
@@ -167,7 +167,7 @@ function outline(canvas, color = '#22160f') {
   return canvas;
 }
 
-function glyph(g, rows, x, y, color, s = 1) {
+export function glyph(g, rows, x, y, color, s = 1) {
   rows.forEach((row, j) => {
     for (let i = 0; i < row.length; i++) if (row[i] === '#') rect(g, x + i * s, y + j * s, s, s, color);
   });

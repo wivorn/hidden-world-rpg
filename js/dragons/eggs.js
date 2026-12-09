@@ -1,7 +1,45 @@
 // Dragon eggs: the story of the first one (the chief, the hermit, the lava), picking eggs up and setting them down,
 // and hatching.
 
-const HATCH_TIME = 6;
+import {
+  DIR_VEC,
+  DRAGON_SPECIES,
+  ROOMS,
+  SPR,
+  Sfx,
+  TILE,
+  askName,
+  blocked,
+  boxDist,
+  bringAlong,
+  burst,
+  carrying,
+  dragons,
+  earshot,
+  eggs,
+  faceToward,
+  fadeTo,
+  grottoEgg,
+  muse,
+  nearPool,
+  npcs,
+  particles,
+  placeCollider,
+  player,
+  poolHatchSpot,
+  rand,
+  schedule,
+  setFollower,
+  setStoryFlag,
+  state,
+  story,
+  throwEgg,
+  toggleTorch,
+  torchLit,
+  wakeJet,
+} from '../game.js';
+
+export const HATCH_TIME = 6;
 const STORY_LINES = {
   carried: {},
   warming: { kid: "It's hatching! It's hatching!" },
@@ -20,7 +58,7 @@ const STORY_LINES = {
   },
 };
 
-const STAGES = ['ruin', 'carried', 'warming', 'hatched', 'grown'];
+export const STAGES = ['ruin', 'carried', 'warming', 'hatched', 'grown'];
 
 // With the first egg in hand the villagers send the player to the chief, the chief sends them on to the old
 // adventurer living as a hermit on the north-east isle, and he tells them about the lava. Talking to the next
@@ -50,7 +88,7 @@ const HERMIT_EGG =
 const eggTrail = () => (state.eggStage !== 'carried' || story.hermitEgg ? null : story.chiefEgg ? 'hermit' : 'chief');
 
 // `asked`: the player brought the egg up, so the answer comes every time.
-function eggLine(n, asked) {
+export function eggLine(n, asked) {
   const step = eggTrail();
   if (!step) return null;
   const id = n.look.id;
@@ -66,16 +104,16 @@ function eggLine(n, asked) {
   return EGG_TRAIL[step][id] || EGG_TRAIL[step].default;
 }
 
-function setStage(stage) {
+export function setStage(stage) {
   if (STAGES.indexOf(stage) <= STAGES.indexOf(state.eggStage)) return;
   state.eggStage = stage;
   const lines = STORY_LINES[stage];
   for (const n of npcs) if (lines[n.look.id]) n.line = lines[n.look.id];
 }
 
-const grounded = () => !player.flying && !player.swimming;
+export const grounded = () => !player.flying && !player.swimming;
 
-function nearEgg() {
+export function nearEgg() {
   if (carrying() || !grounded()) return null;
   return (
     eggs.find((e) => (e.state === 'wild' || e.state === 'down') && !e.hidden && !e.storm && boxDist(e.col) < 14) || null
@@ -83,7 +121,7 @@ function nearEgg() {
 }
 
 // F with the egg in hand sets it on the ground just in front, clear of the player's own feet.
-function setDownEgg() {
+export function setDownEgg() {
   if (!state.carried || state.flight || state.sail || state.hop || state.fade || !grounded()) return;
   if (nearPool()) return throwEgg();
   const e = state.carried;
@@ -99,7 +137,7 @@ function setDownEgg() {
   Sfx.drop();
 }
 
-function pickUpEgg(e) {
+export function pickUpEgg(e) {
   if (e === grottoEgg() && e.state === 'wild') wakeJet();
   if (torchLit()) toggleTorch();
   e.hidden = true;
@@ -131,7 +169,7 @@ function returnToCaveMouth() {
   });
 }
 
-function updateEggs(dt) {
+export function updateEggs(dt) {
   for (const e of eggs) {
     if (e.state !== 'warming') continue;
     e.hatchT += dt;
@@ -145,7 +183,7 @@ function updateEggs(dt) {
   }
 }
 
-function hatch(e) {
+export function hatch(e) {
   const { x, y } = e;
   const ep = DRAGON_SPECIES[e.species].egg;
   e.hidden = true;

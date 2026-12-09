@@ -1,15 +1,17 @@
 // Naming a hatchling: a dialog with the baby dragon turning on the spot, as each egg hatches. Several hatching at once
 // are named one after another.
 
-const namingEl = document.getElementById('naming');
-const namingForm = /** @type {HTMLFormElement} */ (document.getElementById('naming-form'));
+import { DRAGON_SPECIES, SPR, Sfx, earshot, keys, state } from '../game.js';
+
+export const namingEl = document.getElementById('naming');
+export const namingForm = /** @type {HTMLFormElement} */ (document.getElementById('naming-form'));
 const namingTitle = document.getElementById('naming-title');
 const namingPreview = /** @type {HTMLCanvasElement} */ (namingEl.querySelector('.dragon-preview'));
 const dragonNameInput = /** @type {HTMLInputElement} */ (document.getElementById('dragon-name'));
-const nameQueue = [];
+export const nameQueue = [];
 state.naming = null;
 
-function askName(d) {
+export function askName(d) {
   nameQueue.push(d);
   if (!state.naming) nextName();
 }
@@ -31,7 +33,7 @@ function nextName() {
   dragonNameInput.focus();
 }
 
-function drawNamingPreview() {
+export function drawNamingPreview() {
   const g = namingPreview.getContext('2d');
   g.clearRect(0, 0, namingPreview.width, namingPreview.height);
   const set = SPR.babyDragon[state.naming.species][0];

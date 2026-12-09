@@ -2,6 +2,41 @@
 // found, then what it breathes; and below, each dragon the player has raised, how grown it is and where it is now.
 // Those bred at the roost show their family and the traits they got from it.
 
+import {
+  DRAGON_SPECIES,
+  GROWN,
+  ITEMS,
+  MOOD_WORDS,
+  POIS,
+  SPR,
+  Sfx,
+  TILE,
+  breathOf,
+  dragonHungry,
+  dragons,
+  eggs,
+  fishLogOpen,
+  genesOf,
+  has,
+  hiddenCount,
+  journalOpen,
+  keys,
+  kinName,
+  makeCanvas,
+  mapOpen,
+  moodBand,
+  moodOf,
+  onMap,
+  parentIdsOf,
+  state,
+  story,
+  tastesOf,
+  touchWords,
+  tradeOpen,
+  traitOrigin,
+  traitsOf,
+} from '../game.js';
+
 const DRAGON_LORE = {
   nightFury: {
     rumour:
@@ -46,7 +81,7 @@ const DRAGON_LORE = {
       'Light as a cloud and twice as gentle. Its rainbow breath harms nothing: it glows in the dark and charms animals still.',
   },
 };
-const BREATH_NAMES = {
+export const BREATH_NAMES = {
   plasma: 'Plasma blast',
   fire: 'Fire',
   frost: 'Frost',
@@ -83,13 +118,13 @@ const TRAIT_WORDS = {
   build: { stocky: 'Stocky build', lean: 'Lean build' },
 };
 
-const dragonLogBtn = document.getElementById('dragonlog-btn');
+export const dragonLogBtn = document.getElementById('dragonlog-btn');
 const dragonLogEl = document.getElementById('dragonlog');
 const dragonLogSum = document.getElementById('dragonlog-sum');
 const dragonLogKinds = document.getElementById('dragonlog-kinds');
 const dragonLogMine = document.getElementById('dragonlog-mine');
 const dragonLogClose = document.getElementById('dragonlog-close');
-let dragonLogOpen = false;
+export let dragonLogOpen = false;
 const dragonPics = {};
 
 const loggedKinds = () => Object.keys(DRAGON_LORE);
@@ -297,7 +332,7 @@ function renderDragonLog() {
   dragonLogMine.replaceChildren(...mine);
 }
 
-function toggleDragonLog(open = !dragonLogOpen) {
+export function toggleDragonLog(open = !dragonLogOpen) {
   if (open && (!has('backpack') || state.naming || mapOpen || journalOpen || fishLogOpen || tradeOpen)) return;
   dragonLogOpen = open;
   dragonLogEl.hidden = !open;

@@ -1,19 +1,21 @@
 // Input as it arrives: the keys held down, a finger or mouse held on the world, the touch joystick, and RUN held. What
 // a key or a tap does in the game is decided in main.js; readInput turns what's held into a direction to walk.
 
-const keys = new Set();
+import { cam, player, screenCanvas, state } from '../game.js';
+
+export const keys = new Set();
 state.pointer = null;
 state.pointerId = null;
 state.pointerDownAt = 0;
 // The touch joystick while a thumb is on it: where it went down and how far it's pushed.
-let stick = null;
+export let stick = null;
 // The RUN button held down, standing in for SHIFT.
 state.touchBoost = false;
 
 // SHIFT or the RUN button
-const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || state.touchBoost;
+export const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || state.touchBoost;
 
-function readInput() {
+export function readInput() {
   let ix = 0;
   let iy = 0;
   if (keys.has('ArrowLeft') || keys.has('KeyA')) ix -= 1;
@@ -37,7 +39,7 @@ function readInput() {
   return len ? [ix / len, iy / len] : [0, 0];
 }
 
-const pointerPos = (e) => {
+export const pointerPos = (e) => {
   const r = screenCanvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 };
@@ -50,7 +52,7 @@ const STICK_R = 40;
 // whether a thumb on the world works as a joystick (the setting is saved), and how far the knob goes
 state.stickOn = localStorage.getItem('hw-stick') !== '0';
 
-function startStick(e, p) {
+export function startStick(e, p) {
   stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: state.time };
   stickEl.style.left = `${p.x}px`;
   stickEl.style.top = `${p.y}px`;
@@ -58,7 +60,7 @@ function startStick(e, p) {
   stickEl.hidden = false;
 }
 
-function moveStick(p) {
+export function moveStick(p) {
   let dx = p.x - stick.x0;
   let dy = p.y - stick.y0;
   const d = Math.hypot(dx, dy);
@@ -71,7 +73,7 @@ function moveStick(p) {
   stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 }
 
-function endStick() {
+export function endStick() {
   stick = null;
   stickEl.hidden = true;
 }

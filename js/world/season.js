@@ -1,6 +1,47 @@
 // The calendar: days make months, three months make a season, and the first day of each new season is a
 // festival in the village square. The grass, the leaves, the flowers and the weather follow the season.
 
+import {
+  DAY_LENGTH,
+  OX,
+  OY,
+  PAL,
+  SPR,
+  TILE,
+  VILLAGE_NPCS,
+  cam,
+  chunks,
+  colliders,
+  ctx,
+  def,
+  ellipse,
+  faceToward,
+  give,
+  hash,
+  line,
+  makeCanvas,
+  move,
+  nightness,
+  npcSay,
+  npcs,
+  objects,
+  onScreen,
+  placeCollider,
+  player,
+  poly,
+  px,
+  rect,
+  sameSpace,
+  setWeather,
+  snowyImg,
+  sprite,
+  state,
+  stats,
+  toast,
+  villageFire,
+  weather,
+} from '../game.js';
+
 // ---------- the calendar ----------
 
 // A season is a week, its three months two, two and three days long.
@@ -100,7 +141,7 @@ const SEASONS = [
 const MONTHS = SEASONS.flatMap((s) => s.months);
 const YEAR_DAYS = SEASON_DAYS * SEASONS.length;
 
-function dateOf(d = state.dayCount) {
+export function dateOf(d = state.dayCount) {
   const i = d - 1;
   const s = Math.floor(i / SEASON_DAYS) % SEASONS.length;
   let day = i % SEASON_DAYS;
@@ -115,17 +156,17 @@ function dateOf(d = state.dayCount) {
     year: Math.floor(i / YEAR_DAYS) + 1,
   };
 }
-const seasonNow = () => SEASONS[dateOf().s];
-const wintry = () => !!seasonNow().snow;
+export const seasonNow = () => SEASONS[dateOf().s];
+export const wintry = () => !!seasonNow().snow;
 
-function dateLabel() {
+export function dateLabel() {
   const d = dateOf();
   return `${festivalDay() ? `${d.season.title}  ·  ` : ''}${d.month.toUpperCase()} ${d.day}${festivalDay() ? '' : `  ·  ${d.season.name.toUpperCase()}`}`;
 }
 
 // Calls `onNewDay` whenever the day changes, by the clock or by sleeping; the first call only takes note of the day.
 let dayShown = 0;
-function updateCalendar(dt) {
+export function updateCalendar(dt) {
   if (dayShown !== state.dayCount) {
     if (dayShown) newDay(dateOf(dayShown), dateOf());
     dayShown = state.dayCount;
@@ -140,7 +181,7 @@ function newDay(was, now) {
     toast('NEW MONTH', `${now.month}, month ${(now.m % 3) + 1} of ${now.season.name.toLowerCase()}`);
   if (festivalDay()) toast(now.season.title, `${cap(now.season.feast)} today, in the village square!`);
 }
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
+export const cap = (t) => t[0].toUpperCase() + t.slice(1);
 
 // ---------- the look of the season ----------
 
@@ -151,8 +192,8 @@ function applySeason(s) {
   chunks.clear();
 }
 
-const flowerOdds = () => (seasonShown < 0 ? 0.09 : SEASONS[seasonShown].flowers);
-const flowerColors = () => (seasonShown < 0 ? PETALS : SEASONS[seasonShown].petals);
+export const flowerOdds = () => (seasonShown < 0 ? 0.09 : SEASONS[seasonShown].flowers);
+export const flowerColors = () => (seasonShown < 0 ? PETALS : SEASONS[seasonShown].petals);
 
 // Leafy things that turn with the seasons, and the ones that get a coat of snow in winter.
 const BLOSSOMS = new Set(['oak', 'appleTree', 'pearTree', 'cherryTree', 'plumTree', 'peachTree']);
@@ -172,7 +213,7 @@ const SNOWS = new Set([
 ]);
 const turnedImgs = new Map();
 
-function seasonalImg(img, o, key = o.key) {
+export function seasonalImg(img, o, key = o.key) {
   const S = SEASONS[seasonShown];
   if (!S) return img;
   if (TURNS.has(key) && (S.leaves || (S.blossom && BLOSSOMS.has(key))))
@@ -183,7 +224,7 @@ function seasonalImg(img, o, key = o.key) {
 const leafVariant = (S, o) => (S.leaves ? Math.floor(o.phase * 7) % S.leaves.length : 0);
 
 // The colours of the leaves knocked off `o`, turned to match the tree or bush they fell from.
-function leafColors(o, key = o.tree || o.key) {
+export function leafColors(o, key = o.tree || o.key) {
   const greens = [PAL.leaf, PAL.leafLight];
   const S = SEASONS[seasonShown];
   if (!S || !TURNS.has(key)) return greens;
@@ -228,9 +269,9 @@ const FEST_TO = 0.96;
 const DANCERS = ['smith', 'kid', 'girl', 'villager', 'fisher'];
 const RING = { rx: 46, ry: 28 };
 const TWIRL_EVERY = 10;
-const festivalDay = (d = state.dayCount) => d > 1 && dateOf(d).day === 1 && dateOf(d).m % 3 === 0;
-const festivalOn = () => festivalDay() && state.clock >= FEST_FROM && state.clock < FEST_TO;
-const fest = { on: false, props: null, a: 0, twirlT: TWIRL_EVERY, shown: -1 };
+export const festivalDay = (d = state.dayCount) => d > 1 && dateOf(d).day === 1 && dateOf(d).m % 3 === 0;
+export const festivalOn = () => festivalDay() && state.clock >= FEST_FROM && state.clock < FEST_TO;
+export const fest = { on: false, props: null, a: 0, twirlT: TWIRL_EVERY, shown: -1 };
 const sq = (x, y) => ({ x: (x + OX) * TILE, y: (y + OY) * TILE });
 // the bunting runs from banner top to banner top, across the north of the square
 const BUNTING = [
@@ -318,7 +359,7 @@ function showProps(s) {
 
 // Walks over, slipping past anything in the way. Out of sight it hurries, and if where it's going is out of sight
 // too it's just there.
-function stroll(n, x, y, dt) {
+export function stroll(n, x, y, dt) {
   const dx = x - n.x;
   const dy = y - n.y;
   const d = Math.hypot(dx, dy);
@@ -348,7 +389,7 @@ function festSpot(n) {
 }
 
 // Takes over the villagers who come to the feast; returns true while it's moving them.
-function festivalNpc(n, dt) {
+export function festivalNpc(n, dt) {
   if (n.look.id !== 'chief' && !DANCERS.includes(n.look.id)) return false;
   if (!fest.on) {
     if (!n.festGoing) return false;
@@ -378,7 +419,7 @@ function festivalNpc(n, dt) {
 
 // On a feast day everyone in the village talks of nothing else, and the chief has a treat for you from the table.
 const FEST_FOLK = new Set([...VILLAGE_NPCS.map((d) => d.look), 'carpenter', 'gardener']);
-function festivalLines(n) {
+export function festivalLines(n) {
   if (!festivalOn() || !FEST_FOLK.has(n.look.id)) return null;
   const S = seasonNow();
   if (n.look.id !== 'chief') return S.lines;
@@ -422,7 +463,7 @@ function eachPennant(fn) {
   }
 }
 
-function drawFestival(cx, cy) {
+export function drawFestival(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (fest.shown < 0 || state.indoors || !onScreen(villageFire.x, villageFire.y, cx, cy, 260)) return;
   const S = SEASONS[fest.shown];
@@ -456,7 +497,7 @@ function drawFestival(cx, cy) {
   });
 }
 
-function festivalLights() {
+export function festivalLights() {
   const out = [];
   if (fest.shown < 0 || state.indoors) return out;
   eachPennant((p, k) => {

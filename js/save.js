@@ -1,6 +1,123 @@
 // Saving the adventure in the browser: every so often, when the tab is hidden or closed, and after a night's sleep.
 // Felled trees, mined ore and the like grow back anyway, so the save keeps the story and the player's things.
 
+import {
+  AROUND,
+  COATS,
+  DRAGON_SPECIES,
+  EXPOSE,
+  FLY_ALT,
+  GROWN,
+  ITEMS,
+  LURE_IDS,
+  MAP_H,
+  MAP_W,
+  MOM_MEMORY_KEY,
+  MOOD_START,
+  OX,
+  OY,
+  PLAYER_LOOKS,
+  POIS,
+  ROOMS,
+  ROOST_SLOTS,
+  SINKS,
+  STAGES,
+  TILE,
+  applySail,
+  archery,
+  bag,
+  beginGame,
+  canStand,
+  colliders,
+  craterSpot,
+  deckPos,
+  deep,
+  dragons,
+  dress,
+  drops,
+  dyes,
+  eggPast,
+  eggs,
+  exposedTo,
+  fishLog,
+  fishLogBtn,
+  flame,
+  gameDays,
+  has,
+  hasMap,
+  hash,
+  homeBelt,
+  iceRing,
+  isNight,
+  isString,
+  journal,
+  lavaPool,
+  loadFeatures,
+  mapBtn,
+  moodOf,
+  npcs,
+  nursery,
+  objects,
+  packSlots,
+  perchSpot,
+  placeCollider,
+  player,
+  renderInventory,
+  renderPurse,
+  restitch,
+  restoreBuild,
+  restoreDeep,
+  restoreDunes,
+  restoreIce,
+  restoreNursery,
+  restorePirates,
+  restorePlots,
+  restoreRoost,
+  restoreSkerryPapers,
+  restoreSkyIsle,
+  restoreTinker,
+  revealHomeIsle,
+  roost,
+  roostSpot,
+  ruin,
+  saveBuild,
+  saveDeep,
+  saveDunes,
+  saveFeatures,
+  saveIce,
+  saveNursery,
+  savePirates,
+  savePlots,
+  saveRoost,
+  saveSkyIsle,
+  saveTinker,
+  seen,
+  setStage,
+  setWeather,
+  shipObj,
+  spawnDrop,
+  standSpotNear,
+  startForm,
+  started,
+  state,
+  stats,
+  stitches,
+  syncPack,
+  syncRuin,
+  takeWing,
+  tierAt,
+  tileX,
+  tileY,
+  toast,
+  updateArcherLines,
+  upgrades,
+  villageFire,
+  wallMap,
+  wearBackpack,
+  weather,
+  wetAt,
+} from './game.js';
+
 const SAVE_KEY = 'hw-save';
 const SAVE_VERSION = 1;
 const AUTOSAVE_MS = 20000;
@@ -18,7 +135,7 @@ function readSave() {
   }
 }
 
-function clearSave() {
+export function clearSave() {
   try {
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(MOM_MEMORY_KEY);
@@ -27,7 +144,7 @@ function clearSave() {
   }
 }
 
-const roomId = () => (state.indoors ? Object.keys(ROOMS).find((k) => ROOMS[k] === state.indoors) : null);
+export const roomId = () => (state.indoors ? Object.keys(ROOMS).find((k) => ROOMS[k] === state.indoors) : null);
 const onFirmGround = () =>
   !state.flight &&
   !state.sail &&
@@ -207,7 +324,7 @@ function restoreFlight(f) {
     Object.assign(state.follower, { x: f.x - 30, y: f.y, flying: true, alt: 30 });
 }
 
-function saveGame(announce = false) {
+export function saveGame(announce = false) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   // a world that crashed part way through a frame may be broken; the last save from before it is safer
   if (!started || gameCrashed) return;
@@ -462,7 +579,7 @@ function restoreDragons(list) {
 // ---------- start screen and autosave ----------
 
 const continueBtn = document.getElementById('continue');
-const savedGame = readSave();
+export const savedGame = readSave();
 if (savedGame) {
   continueBtn.hidden = false;
   continueBtn.textContent = `CONTINUE: ${savedGame.hero.name.toUpperCase()}, DAY ${savedGame.dayCount}`;

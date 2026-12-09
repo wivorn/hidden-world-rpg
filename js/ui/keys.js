@@ -1,6 +1,75 @@
 // The keyboard: what each key does (passed on to the game, the hotbar or the chat), keys held and let go, and the
 // chat box's own keys.
 
+import {
+  EDIBLE,
+  Sfx,
+  action,
+  bagOpen,
+  canLowerBell,
+  carriedOut,
+  chargeBreath,
+  chatForm,
+  chatInput,
+  chestOpen,
+  cycleCarried,
+  cycleSelection,
+  deep,
+  diveAct,
+  dragonLogOpen,
+  dragons,
+  dropItem,
+  dyePickOpen,
+  eatCarried,
+  endStick,
+  fishLogOpen,
+  has,
+  hotbar,
+  hotbarEl,
+  journalOpen,
+  keys,
+  ladderKey,
+  loopTrick,
+  loose,
+  lowerBell,
+  mapOpen,
+  nextLure,
+  noteOpen,
+  packEl,
+  patNear,
+  pickTool,
+  pileOpen,
+  player,
+  releaseBreath,
+  releaseCast,
+  resize,
+  say,
+  setDownEgg,
+  started,
+  state,
+  swimUp,
+  takeBack,
+  throwItem,
+  tinkerOpen,
+  toggleAloft,
+  toggleAutoPick,
+  toggleBag,
+  toggleDragonLog,
+  toggleFishLog,
+  toggleHints,
+  toggleJournal,
+  toggleMap,
+  toggleMenu,
+  toggleSound,
+  toggleTinker,
+  toggleToolsFold,
+  toggleTray,
+  toggleVeil,
+  tradeOpen,
+  trayOpen,
+  useTool,
+} from '../game.js';
+
 // Held down, these keep stepping, a little slower than the keyboard repeats.
 const PICK_KEYS = { Tab: (e) => (trayOpen ? cycleCarried : cycleSelection)(e.shiftKey ? -1 : 1) };
 const PICK_REPEAT_MS = 140;
@@ -54,7 +123,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // What a key does going down, from the keyboard or from a touch screen's action buttons.
-function pressKey(code, shift) {
+export function pressKey(code, shift) {
   if (deep.on && /^(KeyF|KeyT|KeyR|KeyX|KeyG|KeyC|Digit\d)$/.test(code)) return;
   if (code === 'Space') action();
   if (code === 'KeyF') {
@@ -97,7 +166,7 @@ function pressKey(code, shift) {
 }
 
 // And letting go: F charges, draws and winds up while held.
-function releaseKey(code) {
+export function releaseKey(code) {
   keys.delete(code);
   if (code === 'KeyF') {
     releaseBreath();

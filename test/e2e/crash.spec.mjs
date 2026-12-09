@@ -35,7 +35,7 @@ test('an error during a frame stops the game on the crash screen, without saving
 });
 
 test('a game script that fails to load says to check the connection', async ({ game, page, errors }) => {
-  // the scripts after it fail too, for want of what it defines
+  // the game is one module, so none of it runs
   errors.expect(/./);
   await page.route('**/js/story/stew.js', (route) => route.abort());
   await page.goto('/');
@@ -46,9 +46,11 @@ test('a game script that fails to load says to check the connection', async ({ g
 
 test('a game script that throws as it loads stops on the crash screen', async ({ page, errors }) => {
   errors.expect(/./);
-  await page.route('**/js/story/stew.js', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("boom while loading")' }),
-  );
+  // the real file, with a throw before the rest of it runs (its imports and exports still link)
+  await page.route('**/js/story/stew.js', async (route) => {
+    const real = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'text/javascript', body: `throw new Error("boom while loading");\n${real}` });
+  });
   await page.goto('/');
   await expect(page.locator('#crash')).toBeVisible();
   await expect(page.locator('#crash-detail')).toContainText('boom while loading');

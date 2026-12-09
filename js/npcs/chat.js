@@ -1,5 +1,7 @@
 // Keyword-driven NPC reactions to what the player types.
 
+import { RECIPES, isNight, rand } from '../game.js';
+
 // First match wins, so more specific topics come first.
 const TOPICS = [
   ['boo', /^\W*(boo+|o{3,}h?)\b/],
@@ -71,7 +73,7 @@ const TOPICS = [
   ['greet', /\b(hi|hello|hey|hiya|hail|greetings|yo|howdy|morning|evening|good day|sup)\b/],
 ];
 
-const TOPIC_EMOTES = {
+export const TOPIC_EMOTES = {
   boo: 'exclaim',
   ride: 'exclaim',
   follow: 'exclaim',
@@ -980,34 +982,34 @@ const GHOST_REPLIES = {
 };
 
 // Not fooled by a "boo" from nowhere.
-const GHOST_WISE = new Set(['mom', 'seamstress', 'archer', 'hermit']);
+export const GHOST_WISE = new Set(['mom', 'seamstress', 'archer', 'hermit']);
 
 const lastReply = new Map();
 
 // One of `lines`, never the same one twice running for `key`.
-function pickLine(key, lines) {
+export function pickLine(key, lines) {
   let i = Math.floor(rand() * lines.length);
   if (lines.length > 1 && i === lastReply.get(key)) i = (i + 1) % lines.length;
   lastReply.set(key, i);
   return lines[i];
 }
 
-function ghostReply(lookId, kind) {
+export function ghostReply(lookId, kind) {
   return pickLine(`ghost${lookId}${kind}`, GHOST_REPLIES[lookId]?.[kind] || GHOST_REPLIES.default[kind]);
 }
 
-function chatTopic(text) {
+export function chatTopic(text) {
   const t = text.toLowerCase();
   for (const [id, re] of TOPICS) if (re.test(t)) return id;
   return t.trim().endsWith('?') ? 'question' : 'other';
 }
 
-function addresses(lookId, text) {
+export function addresses(lookId, text) {
   const re = NPC_NAMES[lookId];
   return !!re && re.test(text.toLowerCase());
 }
 
-function npcReply(lookId, topic) {
+export function npcReply(lookId, topic) {
   const night = isNight();
   const lines =
     (night && NIGHT_REPLIES[lookId]?.[topic]) ||

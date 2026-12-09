@@ -1,6 +1,73 @@
 // A grown dragon: flying along with the player or perched nearby, idling on the ground, fishing for itself at sea,
 // and hunting when asked.
 
+import {
+  DIR_VEC,
+  DRAGON_SPECIES,
+  EDIBLE,
+  GROWN,
+  MAP_W,
+  MOUTH,
+  PEN_PACE,
+  ROOST_SLOTS,
+  Sfx,
+  T,
+  TILE,
+  WILD,
+  alive,
+  aloft,
+  breathOf,
+  burst,
+  cam,
+  cheer,
+  dragonFits,
+  dragonHungry,
+  drops,
+  dust,
+  earshot,
+  endFetch,
+  faceToward,
+  feedDragon,
+  fetchGoing,
+  fireballs,
+  grabLog,
+  hungerHint,
+  huntable,
+  hurtAnimal,
+  iced,
+  inBounds,
+  inGrotto,
+  inRoostPen,
+  inland,
+  isNight,
+  leadSpot,
+  maelstromWait,
+  map,
+  moodBand,
+  moodEmote,
+  muse,
+  onScreen,
+  pickFish,
+  placeCollider,
+  player,
+  prey,
+  rand,
+  roam,
+  roostLanding,
+  seaDist,
+  seaLife,
+  seaSplash,
+  skyWait,
+  splash,
+  state,
+  sternPos,
+  strikeBolt,
+  tileX,
+  tileY,
+  updateRescue,
+  villageFire,
+} from '../game.js';
+
 const BESIDE = [
   [-46, -2],
   [46, -2],
@@ -12,13 +79,13 @@ const BESIDE = [
   [72, 0],
 ];
 // the player's spot, then rings of eight round it, for a perch that's free
-const AROUND = [[0, 0]];
+export const AROUND = [[0, 0]];
 for (const r of [40, 80, 120, 160]) {
   for (let i = 0; i < 8; i++)
     AROUND.push([Math.round(Math.cos((i * Math.PI) / 4) * r), Math.round(Math.sin((i * Math.PI) / 4) * r * 0.7)]);
 }
 
-function perchSpot(cx, cy, offsets) {
+export function perchSpot(cx, cy, offsets) {
   for (const [dx, dy] of offsets) {
     const x = Math.round(cx + dx);
     const y = Math.round(cy + dy);
@@ -67,7 +134,7 @@ function escortLeader(b) {
   return { x: player.x + Math.cos(a) * 56, y: player.y - 10 + Math.sin(a) * 26, alt: 40 };
 }
 
-function takeOff(b) {
+export function takeOff(b) {
   const d = b.obj;
   d.hidden = true;
   d.col.off = true;
@@ -79,7 +146,7 @@ function takeOff(b) {
 
 // Top speed of a grown dragon flying on its own, so a long way home is a flight, not a blink.
 const GROWN_FLY = 320;
-function updateGrown(b, dt) {
+export function updateGrown(b, dt) {
   const d = b.obj;
   if (state.flight && state.flight.dragon === b) {
     Object.assign(b, {
@@ -190,7 +257,7 @@ const HOP_REST = 0.3;
 const HOP_HEIGHT = 7;
 
 // Puts it straight into idle `kind` for `t` seconds.
-function idleNow(b, kind, t) {
+export function idleNow(b, kind, t) {
   b.idle = { ...(b.idle || {}), kind, t, hopT: 0, to: null };
 }
 
@@ -493,7 +560,7 @@ function endFishTrip(b) {
 // Told to hunt, the grown dragon following the player goes for the nearest game within HUNT_RANGE of them: it
 // either hangs back in the air and breathes fire at it, or swoops down and strikes. Then it comes back to the
 // player's side; it gives up after HUNT_TIME. Snakes aren't worth the trouble.
-const HUNT_WORDS = /\b(hunt|attack)\b/i;
+export const HUNT_WORDS = /\b(hunt|attack)\b/i;
 const HUNT_RANGE = 200;
 const HUNT_TIME = 7;
 const HUNT_SHOTS = 3;
@@ -512,7 +579,7 @@ function nearestGame(x, y, r) {
   return best;
 }
 
-function askToHunt(b) {
+export function askToHunt(b) {
   b.emoteT = 1.8;
   if (b.stage < GROWN) {
     b.emote = 'heart';
@@ -613,6 +680,6 @@ function huntFire(b, a) {
 }
 
 // A hunting blast brings down any game it lands among.
-function huntBlast(x, y) {
+export function huntBlast(x, y) {
   for (const a of [...prey()]) if (huntable(a) && alive(a) && Math.hypot(a.x - x, a.y - y) < 18) hurtAnimal(a, 99);
 }

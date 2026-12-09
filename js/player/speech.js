@@ -1,12 +1,29 @@
 // The player's own words: what they type into the chat (said aloud in a bubble, and heard by anyone near), and
 // muse, their thoughts out loud.
 
-const playerBubble = document.createElement('div');
+import {
+  Sfx,
+  VOICES,
+  bubbleLayer,
+  carrying,
+  deckPos,
+  deep,
+  diverTop,
+  hear,
+  inWater,
+  jumpLift,
+  player,
+  shipObj,
+  state,
+  touchWords,
+} from '../game.js';
+
+export const playerBubble = document.createElement('div');
 playerBubble.className = 'bubble player';
 bubbleLayer.appendChild(playerBubble);
 state.playerSayT = 0;
 
-function say(text) {
+export function say(text) {
   playerBubble.textContent = text;
   playerBubble.classList.add('show');
   state.playerSayT = 3 + text.length * 0.06;
@@ -15,7 +32,7 @@ function say(text) {
 }
 
 // The player thinking aloud: shown over their head, but nobody hears it.
-function muse(text) {
+export function muse(text) {
   text = touchWords(text);
   playerBubble.textContent = text;
   playerBubble.classList.add('show');
@@ -23,12 +40,12 @@ function muse(text) {
 }
 
 // Screen point (world pixels) just above the player's head, wherever they are.
-function playerHead() {
+export function playerHead() {
   const [x, y] = headPos();
   return [x, carrying() ? y - 10 : y];
 }
 
-function headPos() {
+export function headPos() {
   if (state.flight) return [state.flight.x, state.flight.y - state.flight.alt - 50];
   if (state.sail) {
     const d = deckPos();

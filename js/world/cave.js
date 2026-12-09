@@ -1,6 +1,32 @@
 // The ice cave under the frozen isle: pitch dark without a torch, with glowcaps to pick, gold to mine and an egg at the end.
 
-const GLOW_TIME = 120;
+import {
+  DAY_LENGTH,
+  Sfx,
+  TILE,
+  bag,
+  bagFull,
+  earshot,
+  faceToward,
+  give,
+  grottoLights,
+  has,
+  hotbarEl,
+  inCave,
+  isLand,
+  muse,
+  objects,
+  particles,
+  player,
+  popIcon,
+  rand,
+  renderInventory,
+  state,
+  stats,
+  tileAt,
+} from '../game.js';
+
+export const GLOW_TIME = 120;
 const GLOWCAP_REGROW = 300;
 let glowcaps = [];
 let wasInCave = false;
@@ -8,12 +34,12 @@ let dripT = 0;
 
 // Torches are used up. F with one selected pulls it out and lights it, or puts it away again (snuffed, keeping what's
 // left of it). A lit torch burns six game hours in all; dunk it in the water and it's gone.
-const TORCH_BURN = (6 / 24) * DAY_LENGTH;
-const flame = { out: false, left: 0 };
-const torchLit = () => flame.out && has('torch');
-const torchHours = () => Math.max(1, Math.ceil(((flame.left || TORCH_BURN) / DAY_LENGTH) * 24));
+export const TORCH_BURN = (6 / 24) * DAY_LENGTH;
+export const flame = { out: false, left: 0 };
+export const torchLit = () => flame.out && has('torch');
+export const torchHours = () => Math.max(1, Math.ceil(((flame.left || TORCH_BURN) / DAY_LENGTH) * 24));
 
-function toggleTorch() {
+export function toggleTorch() {
   if (flame.out) {
     flame.out = false;
     Sfx.hiss(0.5);
@@ -63,7 +89,7 @@ function showBurn() {
   bar.classList.toggle('lit', flame.out);
 }
 
-function updateTorch(dt) {
+export function updateTorch(dt) {
   showBurn();
   if (!flame.out) return;
   if (!has('torch')) {
@@ -109,11 +135,11 @@ function updateTorch(dt) {
   );
 }
 
-function initCave() {
+export function initCave() {
   glowcaps = objects.filter((o) => o.key === 'glowcaps');
 }
 
-function nearGlowcap() {
+export function nearGlowcap() {
   if (!inCave() || player.chop) return null;
   let best = null;
   let bd = 20;
@@ -127,7 +153,7 @@ function nearGlowcap() {
   return best;
 }
 
-function pickGlowcap(o) {
+export function pickGlowcap(o) {
   if (bagFull('mushroom')) {
     muse("My pack's full.");
     return;
@@ -149,7 +175,7 @@ function pickGlowcap(o) {
     });
 }
 
-function updateCave(dt) {
+export function updateCave(dt) {
   if (player.glowT > 0) player.glowT -= dt;
   for (const o of glowcaps) {
     if (o.regrowT > 0 && (o.regrowT -= dt) <= 0) {
@@ -191,7 +217,7 @@ function updateCave(dt) {
 
 // The light round the player: a torch pushes the dark well back, a glowcap supper adds a cold blue halo.
 // Out under the night sky there's no halo without a torch; in the cave a faint one keeps the player in sight.
-function playerLights(x, y) {
+export function playerLights(x, y) {
   const cave = inCave();
   const out = [];
   if (torchLit()) {

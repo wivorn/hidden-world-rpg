@@ -1,16 +1,18 @@
 {
-  // Type-checks the game's scripts as they are (`npm run typecheck`, part of `npm test`). They're classic scripts in
-  // one shared global scope, so the checker reads them all together. Not strict yet: see docs/roadmap.md.
+  // Type-checks the game's files (`npm run typecheck`, part of `npm test`): ES modules, apart from js/core/crash.js,
+  // a plain script whose names are global. Not strict yet: see docs/roadmap.md.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
     "strict": false,
     "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "lib": ["esnext", "dom", "dom.iterable"],
     "types": []
   },
   "include": ["js/**/*.js", "js/globals.d.ts"],
-  // the one module script; it has a scope of its own
+  // Firebase's analytics, loaded from its own site
   "exclude": ["js/analytics.js"]
 }

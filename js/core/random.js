@@ -2,12 +2,16 @@
 // The seed is picked at random as the page loads, or taken from the address (?seed=123), which has to be there before
 // anything is drawn to replay a whole run; dev.seed(n) starts the numbers again from n. Sound effects keep
 // Math.random, since when they start depends on the player's first click.
-let randomSeed = Number(new URLSearchParams(location.search).get('seed')) >>> 0 || (Math.random() * 2 ** 31) >>> 0;
+
+import { mulberry32 } from '../game.js';
+
+export let randomSeed =
+  Number(new URLSearchParams(location.search).get('seed')) >>> 0 || (Math.random() * 2 ** 31) >>> 0;
 let randomNext = mulberry32(randomSeed);
 
-const rand = () => randomNext();
+export const rand = () => randomNext();
 
-function seedRandom(seed) {
+export function seedRandom(seed) {
   randomSeed = seed >>> 0;
   randomNext = mulberry32(randomSeed);
 }

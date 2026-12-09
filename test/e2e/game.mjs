@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 
-// The game's scripts share one global scope, so code passed to `game.run()` can read and call the game's own names
-// (`player`, `bag`, `beginGame()`) as if it were one of them.
+// js/boot.js puts the game's names on window, so code passed to `game.run()` can read and call them (`player`, `bag`,
+// `beginGame()`). Only exported names are there: scripts/imports.mjs keeps exported every name a test here uses.
 class Game {
   constructor(page) {
     this.page = page;

@@ -59,7 +59,13 @@ window.addEventListener(
     // something on the page failing to load: only the game's own scripts matter, not analytics, Sentry or the
     // font being blocked (or out of reach offline)
     if (el !== window && el instanceof Element) {
-      if (el instanceof HTMLScriptElement && /\/js\/(?:[\w-]+\/)*[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
+      // the game is one module (js/game.js, or the build's js/game-<hash>.js), and fails to load as one if any file it
+      // imports does; the browser names the file in the console
+      if (
+        el instanceof HTMLScriptElement &&
+        /\/js\/(?:[\w-]+\/)*[\w-]+\.js(\?|$)/.test(el.src) &&
+        !/\/js\/analytics\.js/.test(el.src)
+      )
         crashGame(new Error('Failed to load ' + el.src), 'load');
       return;
     }

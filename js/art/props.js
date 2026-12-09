@@ -1,8 +1,10 @@
 // Props and items: shop signs, the fish shack, barrels, fences and posts, the anvil, the axe, logs, ice, pebbles,
 // the wall map, wool, the bow and shield, the rod, fish, cave mouths and sandstone.
 
+import { PAL, SHOPS, SPR, ellipse, hash, line, makeCanvas, poly, px, rect, sprite } from '../game.js';
+
 // A shop's board on two posts; the shop's emblem is painted on afterwards (`drawSignEmblem`).
-function buildShopSign() {
+export function buildShopSign() {
   return sprite(24, 32, (g) => {
     for (const x of [4, 18]) {
       rect(g, x, 18, 2, 14, PAL.woodDark);
@@ -23,14 +25,14 @@ function buildShopSign() {
   });
 }
 
-function drawSignEmblem(g, x, y, o) {
+export function drawSignEmblem(g, x, y, o) {
   const img = SPR.icon[SHOPS[o.shop]?.emblem];
   if (img) g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - 21 - img.height / 2));
 }
 
 // The fisher's shack on the harbour beach: driftwood planks under a turf roof, the day's catch hung by the hatch
 // and a net drying on the wall.
-function buildFishShack() {
+export function buildFishShack() {
   return sprite(52, 46, (g) => {
     rect(g, 6, 20, 40, 24, '#7a5530');
     for (let x = 6; x < 46; x += 5) rect(g, x, 20, 1, 24, '#5e3f22');
@@ -97,7 +99,7 @@ function buildFishShack() {
   });
 }
 
-function buildBarrel() {
+export function buildBarrel() {
   return sprite(14, 18, (g) => {
     for (let y = 3; y < 16; y++) {
       const t = Math.abs(y - 9) / 7;
@@ -113,7 +115,7 @@ function buildBarrel() {
   });
 }
 
-function buildFence(vertical) {
+export function buildFence(vertical) {
   return sprite(16, 16, (g) => {
     if (vertical) {
       rect(g, 7, 0, 2, 16, PAL.wood);
@@ -130,14 +132,14 @@ function buildFence(vertical) {
   });
 }
 
-function buildPost() {
+export function buildPost() {
   return sprite(8, 16, (g) => {
     rect(g, 2, 2, 3, 13, PAL.woodDark);
     rect(g, 2, 2, 3, 1, PAL.woodLight);
   });
 }
 
-function buildAnvil() {
+export function buildAnvil() {
   return sprite(18, 12, (g) => {
     poly(
       g,
@@ -156,7 +158,7 @@ function buildAnvil() {
 }
 
 // Held upright: the grip is at (4, 13) and the blade faces right.
-function buildAxe() {
+export function buildAxe() {
   return sprite(10, 15, (g) => {
     rect(g, 3, 2, 2, 12, PAL.woodLight);
     rect(g, 4, 2, 1, 12, PAL.wood);
@@ -168,7 +170,7 @@ function buildAxe() {
   });
 }
 
-function buildLog() {
+export function buildLog() {
   return sprite(13, 9, (g) => {
     rect(g, 1, 2, 9, 5, PAL.wood);
     rect(g, 1, 2, 9, 1, PAL.woodLight);
@@ -181,7 +183,7 @@ function buildLog() {
 }
 
 // A cube of clear ice: the lit top, two shaded sides and a glint.
-function buildIceCube() {
+export function buildIceCube() {
   return sprite(8, 8, (g) => {
     poly(
       g,
@@ -218,7 +220,7 @@ function buildIceCube() {
   });
 }
 
-function buildPebble() {
+export function buildPebble() {
   return sprite(9, 7, (g) => {
     ellipse(g, 4, 3.5, 3.5, 2.5, PAL.rock);
     ellipse(g, 3, 2.5, 2, 1.2, PAL.rockLight);
@@ -228,7 +230,7 @@ function buildPebble() {
 }
 
 // A parchment chart hung from a rod; drawn on the hall's back wall.
-function buildWallMap() {
+export function buildWallMap() {
   return sprite(28, 22, (g) => {
     rect(g, 3, 3, 22, 16, '#e6d3a3');
     rect(g, 3, 3, 22, 1, '#f4e6c0');
@@ -253,7 +255,7 @@ function buildWallMap() {
   });
 }
 
-function buildWool() {
+export function buildWool() {
   return sprite(13, 11, (g) => {
     for (const [x, y, r] of [
       [4, 6, 3],
@@ -278,7 +280,7 @@ function buildWool() {
   });
 }
 
-function buildBow() {
+export function buildBow() {
   return sprite(10, 17, (g) => {
     line(g, 3, 1, 6, 4, PAL.wood, 2);
     line(g, 6, 4, 6, 12, PAL.wood, 2);
@@ -288,7 +290,7 @@ function buildBow() {
   });
 }
 
-function buildShield() {
+export function buildShield() {
   return sprite(14, 14, (g) => {
     ellipse(g, 7, 7, 6, 6, PAL.wood);
     poly(
@@ -314,7 +316,7 @@ function buildShield() {
   });
 }
 
-function buildRod() {
+export function buildRod() {
   return sprite(14, 16, (g) => {
     line(g, 2, 14, 11, 2, PAL.woodLight, 2);
     line(g, 3, 14, 11, 3, PAL.wood);
@@ -328,7 +330,7 @@ function buildRod() {
 }
 
 // A browned copy of a raw food icon, with char lines from the grill if `grill`.
-function buildCooked(src, tint, grill) {
+export function buildCooked(src, tint, grill) {
   const c = makeCanvas(src.width, src.height);
   const g = c.getContext('2d');
   g.drawImage(src, 0, 0);
@@ -345,7 +347,7 @@ function buildCooked(src, tint, grill) {
   return c;
 }
 
-function buildFish() {
+export function buildFish() {
   return sprite(14, 9, (g) => {
     poly(
       g,
@@ -365,7 +367,18 @@ function buildFish() {
 }
 
 // The other catches, all facing left like the herring: `len` stretches the body, `spots` speckle the back.
-function buildFishKind({ body, belly, fin, len = 5, tall = 3, spots, spotColor = fin, stripe, eye = true, shine }) {
+export function buildFishKind({
+  body,
+  belly,
+  fin,
+  len = 5,
+  tall = 3,
+  spots,
+  spotColor = fin,
+  stripe,
+  eye = true,
+  shine,
+}) {
   const w = len * 2 + 6;
   const h = tall * 2 + 3;
   const cy = tall + 1;
@@ -396,7 +409,7 @@ function buildFishKind({ body, belly, fin, len = 5, tall = 3, spots, spotColor =
 }
 
 // Puffed up round, facing left with the rest: spines all over, a little tail, and big worried eyes.
-function buildPufferfish() {
+export function buildPufferfish() {
   return sprite(15, 13, (g) => {
     poly(
       g,
@@ -427,7 +440,7 @@ function buildPufferfish() {
 }
 
 // A heap of icy rock with a dark mouth at the bottom, 64x46, snow on top and icicles over the opening.
-function buildCaveMouth() {
+export function buildCaveMouth() {
   return sprite(64, 46, (g) => {
     ellipse(g, 32, 30, 30, 15, PAL.rockDeep);
     ellipse(g, 30, 27, 27, 14, PAL.rockDark);
@@ -489,7 +502,7 @@ function buildCaveMouth() {
 const SANDSTONE = ['#f2d49a', '#e0b56e', '#c99752', '#a8763c', '#82552a', '#5a3818'];
 
 // A layered sandstone bluff with a doorway carved into it: pillars either side, old signs over the lintel.
-function buildSandCave() {
+export function buildSandCave() {
   const S = SANDSTONE;
   return sprite(128, 84, (g) => {
     for (let y = 6; y < 84; y++) {
@@ -562,7 +575,7 @@ function buildSandCave() {
 }
 
 // A sandstone sphinx lying with its paws out, in a striped headdress faded by the sun.
-function buildSphinx() {
+export function buildSphinx() {
   const S = SANDSTONE;
   return sprite(56, 46, (g) => {
     ellipse(g, 28, 14, 21, 9, S[3]);
@@ -610,7 +623,7 @@ function buildSphinx() {
 }
 
 // A bronze bowl of fire on a stand; frames flicker the flame.
-function buildBrazier(f) {
+export function buildBrazier(f) {
   return sprite(14, 24, (g) => {
     rect(g, 6, 12, 2, 9, '#5a3a18');
     rect(g, 3, 21, 8, 2, '#8a6a32');
@@ -643,7 +656,7 @@ function buildBrazier(f) {
   });
 }
 
-function buildSandPillar() {
+export function buildSandPillar() {
   const S = SANDSTONE;
   return sprite(16, 42, (g) => {
     rect(g, 3, 6, 10, 32, S[2]);
@@ -668,7 +681,7 @@ function buildSandPillar() {
   });
 }
 
-function buildUrn(v) {
+export function buildUrn(v) {
   const [body, light, dark] = v ? ['#2f6f8a', '#5aa0b8', '#1a3a4a'] : ['#b0582a', '#d07a40', '#6a2a10'];
   return sprite(12, 16, (g) => {
     ellipse(g, 6, 10, 5, 5, body);
@@ -682,7 +695,7 @@ function buildUrn(v) {
 }
 
 // A spill of silver coins on the floor; a heap of gold, with a goblet poking out.
-function buildCoinPile() {
+export function buildCoinPile() {
   return sprite(20, 10, (g) => {
     ellipse(g, 10, 7, 9, 2.5, '#7a7e8a');
     ellipse(g, 10, 6, 7, 2.5, '#b8bcc8');
@@ -703,7 +716,7 @@ function buildCoinPile() {
   });
 }
 
-function buildGoldHeap() {
+export function buildGoldHeap() {
   return sprite(24, 16, (g) => {
     ellipse(g, 12, 12, 11, 3.5, '#a87a1a');
     ellipse(g, 12, 10, 9, 4, '#e8b54a');
@@ -726,7 +739,7 @@ function buildGoldHeap() {
 }
 
 // A banded treasure chest with a jewelled lock; open, it shows only a few coins left at the bottom.
-function buildHoardChest(open) {
+export function buildHoardChest(open) {
   return sprite(22, 20, (g) => {
     const wood = '#6a3d1d';
     if (open) {
@@ -748,7 +761,7 @@ function buildHoardChest(open) {
 }
 
 // A golden dragon sitting up on a sandstone plinth.
-function buildGoldStatue() {
+export function buildGoldStatue() {
   const G = ['#fff0a0', '#f2c94a', '#d8a030', '#a87a1a'];
   return sprite(22, 34, (g) => {
     rect(g, 3, 26, 16, 7, SANDSTONE[3]);
@@ -804,7 +817,7 @@ function buildGoldStatue() {
   });
 }
 
-function buildDais() {
+export function buildDais() {
   const S = SANDSTONE;
   return sprite(34, 12, (g) => {
     ellipse(g, 17, 7, 16, 4, S[4]);
@@ -817,7 +830,7 @@ function buildDais() {
   });
 }
 
-function buildGem(c, light, dark) {
+export function buildGem(c, light, dark) {
   return sprite(9, 8, (g) => {
     poly(
       g,
@@ -844,7 +857,7 @@ function buildGem(c, light, dark) {
   });
 }
 
-function buildGoblet() {
+export function buildGoblet() {
   return sprite(9, 12, (g) => {
     poly(
       g,
@@ -867,7 +880,7 @@ function buildGoblet() {
   });
 }
 
-function buildCrown() {
+export function buildCrown() {
   return sprite(13, 10, (g) => {
     poly(
       g,

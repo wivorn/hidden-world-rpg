@@ -1,6 +1,76 @@
 // What NPCs say: their speech bubbles (npcSay), tips and lines in turn, hearing what the player says and replying or
 // reacting, commanding a dragon by name, and how they react to someone unseen under the veil cloak.
 
+import {
+  BOWS,
+  EAT_WORDS,
+  FISH_IDS,
+  GHOST_WISE,
+  GROWN,
+  HUNT_WORDS,
+  ITEMS,
+  Sfx,
+  TOPIC_EMOTES,
+  VOICES,
+  addresses,
+  askCraft,
+  askToEat,
+  askToHunt,
+  bag,
+  bubbleLayer,
+  carriedOut,
+  chatTopic,
+  dog,
+  dragons,
+  earshot,
+  eggLine,
+  faceToward,
+  festivalLines,
+  fisherTip,
+  ghostReply,
+  has,
+  hasMap,
+  haveOf,
+  hearsNpc,
+  held,
+  isNight,
+  keeper,
+  kindsCaught,
+  learnFrom,
+  mom,
+  move,
+  muse,
+  npcReply,
+  npcs,
+  packSize,
+  player,
+  rand,
+  recipeFor,
+  replyAsMom,
+  riding,
+  roostChat,
+  sameSpace,
+  seamstressHears,
+  setFollower,
+  setStoryFlag,
+  shipObj,
+  sphinxHears,
+  spinWool,
+  startStew,
+  state,
+  stats,
+  story,
+  storyHeard,
+  teachHears,
+  touchWords,
+  tradeTalk,
+  unseen,
+  updateCraft,
+  updatePassenger,
+  upgrades,
+  welcomeGift,
+} from '../game.js';
+
 // What the player has in hand, which shows while they don't.
 function floatingThing() {
   if (dog.state === 'carried') return 'dog';
@@ -11,7 +81,7 @@ function floatingThing() {
 
 // A voice from nowhere: they look all about for whoever spoke, and the one spoken to says so.
 let ghostHinted = false;
-function spook(n, reply) {
+export function spook(n, reply) {
   Object.assign(n, { lookT: 1.6, emote: 'question', emoteT: 1.8 });
   if (!reply) return;
   const thing = floatingThing();
@@ -36,7 +106,7 @@ function booed(n, reply) {
 }
 
 // Walking into someone who can't see you.
-function bumped(n) {
+export function bumped(n) {
   faceToward(n, player.x - n.x, player.y - n.y);
   Object.assign(n, { bumpT: 5, jumpT: 0, emote: 'exclaim', emoteT: 1.8 });
   npcSay(n, ghostReply(n.look.id, 'bump'));
@@ -119,7 +189,7 @@ const eelsWanted = () => !has('fireJacket') && (bag.eel || 0) < 2 && (story.herm
 const needsSaddle = () => !has('saddle') && dragons.some((d) => d.stage === GROWN && !d.saddled);
 
 // `text` may be a function, for tips that change as the player gets on.
-function tipLine(n) {
+export function tipLine(n) {
   const tip = TIPS[n.look.id];
   if (!tip || !tip.needed() || (n.tipTold = (n.tipTold || 0) + 1) % 2 === 0) return null;
   return typeof tip.text === 'function' ? tip.text() : tip.text;
@@ -127,7 +197,7 @@ function tipLine(n) {
 
 // Cycles through an NPC's lines (their `nightLines` after dark), some of which are worked out when said.
 // A story or situation line (`line`) comes first whenever it changes, then every other time.
-function nextLine(n) {
+export function nextLine(n) {
   if (n.line !== n.saidLine) {
     n.saidLine = n.line;
     n.turn = 0;
@@ -138,7 +208,7 @@ function nextLine(n) {
   return typeof line === 'function' ? line() : line;
 }
 
-function npcSay(n, text, generated = false) {
+export function npcSay(n, text, generated = false) {
   if (!n.bubble) {
     n.bubble = document.createElement('div');
     n.bubble.className = 'bubble';
@@ -166,9 +236,13 @@ function npcSay(n, text, generated = false) {
 }
 
 // NPCs in earshot react to what the player says: the addressed or nearest one replies, others emote.
-function hear(text) {
+export function hear(text) {
   if (sphinxHears(text)) return;
-  const [lx, ly] = state.flight ? [state.flight.x, state.flight.y] : state.sail ? [shipObj.x, shipObj.y] : [player.x, player.y];
+  const [lx, ly] = state.flight
+    ? [state.flight.x, state.flight.y]
+    : state.sail
+      ? [shipObj.x, shipObj.y]
+      : [player.x, player.y];
   const byDist = (list, r) =>
     list
       .map((n) => [n, Math.hypot(n.x - lx, n.y - ly)])
@@ -216,7 +290,7 @@ function hear(text) {
   }
 }
 
-const SPECIES_NAMES = {
+export const SPECIES_NAMES = {
   nightFury: /\b(shadow ?)?fangs?\b/i,
   lightFury: /\b(moon ?)?frosts?\b/i,
   thunderdrum: /\b(jungle ?)?bellows?\b/i,
@@ -252,7 +326,7 @@ function storyTopic(n, topic) {
   return born ? state.eggStage : 'eggFound';
 }
 
-function react(n, { topic: heard, text, reply }) {
+export function react(n, { topic: heard, text, reply }) {
   if (heard === 'boo') return booed(n, reply);
   if (unseen()) return spook(n, reply);
   const topic = storyTopic(n, heard);
@@ -287,7 +361,7 @@ function react(n, { topic: heard, text, reply }) {
 }
 
 // Dancing, fleeing and following override the usual roaming; returns true when handled.
-function updateReaction(n, dt) {
+export function updateReaction(n, dt) {
   if (riding(n)) {
     updatePassenger(n, dt);
     return true;

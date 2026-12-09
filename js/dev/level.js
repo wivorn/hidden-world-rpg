@@ -3,15 +3,156 @@
 // made with the game's own constructors and drawn by its renderer, so any kind of dragon, animal, tree or terrain
 // added to the game turns up in the editor as well.
 
+import {
+  AXE_KINDS,
+  COL_CELL,
+  COL_W,
+  DRAGON_SPECIES,
+  FACING_DIR,
+  FADE,
+  GEAR,
+  GROWN,
+  ITEMS,
+  MAP_H,
+  MAP_W,
+  MOOD_START,
+  OPEN_SEA,
+  OUTFIT_IDS,
+  PERCHES,
+  POIS,
+  SEA_KINDS,
+  SHIP_FACINGS,
+  SOIL,
+  SPR,
+  T,
+  TILE,
+  TOOLS,
+  TOOL_TIERS,
+  TORCH_BURN,
+  TREES,
+  WILD,
+  addPirate,
+  animals,
+  applySail,
+  applyView,
+  arrows,
+  bag,
+  bagOpen,
+  beams,
+  beginGame,
+  bolts,
+  buildings,
+  burning,
+  cam,
+  canStand,
+  clearPirates,
+  closeDyePick,
+  closePile,
+  colGrid,
+  colliders,
+  computeElev,
+  computeSeaDist,
+  depthAt,
+  dog,
+  dragonLogOpen,
+  dragons,
+  dress,
+  drops,
+  dyePickOpen,
+  eggs,
+  elev,
+  exposure,
+  fireballs,
+  fishLogBtn,
+  fishLogOpen,
+  flame,
+  flights,
+  floaters,
+  hash,
+  hens,
+  holes,
+  iced,
+  inland,
+  isLand,
+  isWet,
+  journalOpen,
+  keys,
+  kindOf,
+  lavaShore,
+  lureTrayOpen,
+  makeAnimal,
+  map,
+  mapBtn,
+  mapOpen,
+  markMurk,
+  markSeaChunks,
+  marks,
+  maxTier,
+  merchant,
+  mulberry32,
+  nameQueue,
+  namingEl,
+  nearWet,
+  npcs,
+  objects,
+  packSlots,
+  particles,
+  pileOpen,
+  placeCollider,
+  placed,
+  player,
+  rand,
+  rapids,
+  reef,
+  registerSpecies,
+  removePirate,
+  renderInventory,
+  scatterStones,
+  seaDepth,
+  seaDist,
+  seaLife,
+  seaLionColony,
+  seen,
+  sheep,
+  shipObj,
+  shocks,
+  smoulder,
+  snowyTrees,
+  springTiles,
+  started,
+  state,
+  syncPack,
+  tier,
+  tileAt,
+  tileX,
+  tileY,
+  tinkerOpen,
+  toggleBag,
+  toggleDragonLog,
+  toggleFishLog,
+  toggleJournal,
+  toggleLureTray,
+  toggleMap,
+  toggleTinker,
+  updateCamera,
+  upgrades,
+  villageFire,
+  vnoise,
+  wearBackpack,
+  whirl,
+  woodNS,
+  zoomTarget,
+} from '../game.js';
+
 const LEVEL_VERSION = 1;
-const LEVEL_TILES = MAP_W * MAP_H;
+export const LEVEL_TILES = MAP_W * MAP_H;
 const outdoors = (o) => o.y < MAP_H * TILE;
 // Tiles of sea between a pirate ship and the nearest land: her hull turned any way clears it, and she can sail.
 const PIRATE_SEA = 4;
 
 // Ground that only belongs in rooms and caves, or that the game cuts itself (ice-fishing holes).
 const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE]);
-const TERRAINS = Object.entries(T)
+export const TERRAINS = Object.entries(T)
   .filter(([, t]) => !INDOOR_TILES.has(t))
   .map(([id, t]) => ({ id, t }));
 const TERRAIN_NAMES = {
@@ -36,15 +177,15 @@ const TERRAIN_NAMES = {
   JUNGLE: 'Jungle',
   MUD: 'Mud',
 };
-const terrainName = (id) => TERRAIN_NAMES[id] || id[0] + id.slice(1).toLowerCase();
+export const terrainName = (id) => TERRAIN_NAMES[id] || id[0] + id.slice(1).toLowerCase();
 
 // The kinds the game itself has; ones bred in the editor are kept with the level that has them.
-const GAME_SPECIES = Object.keys(DRAGON_SPECIES);
+export const GAME_SPECIES = Object.keys(DRAGON_SPECIES);
 
-const stageName = (s) => (s >= GROWN ? 'Grown' : ['Hatchling', 'Youngling', 'Juvenile'][s] || `Young ${s + 1}`);
+export const stageName = (s) => (s >= GROWN ? 'Grown' : ['Hatchling', 'Youngling', 'Juvenile'][s] || `Young ${s + 1}`);
 
 // Where each thing grows best when the default level is laid out, for the ones the game itself never plants.
-const LEVEL_SOIL = {
+export const LEVEL_SOIL = {
   vineTree: [T.JUNGLE, T.GRASS],
   fallenLog: [T.GRASS, T.DIRT],
   glowcaps: [T.GRASS, T.JUNGLE],
@@ -99,15 +240,15 @@ const STORY_ONLY = new Set([
   'iceWall',
   'ruinWall',
 ]);
-const placeable = (key) => !STORY_ONLY.has(key) && !/^(dragon|egg)_/.test(key);
+export const placeable = (key) => !STORY_ONLY.has(key) && !/^(dragon|egg)_/.test(key);
 
 // ---------- level data ----------
 
 let thingIds = 0;
-const newThing = (type, props, x, y) => ({ id: ++thingIds, type, x: Math.round(x), y: Math.round(y), ...props });
+export const newThing = (type, props, x, y) => ({ id: ++thingIds, type, x: Math.round(x), y: Math.round(y), ...props });
 
 // A small grassy isle in an empty sea, to start from scratch.
-function blankLevel() {
+export function blankLevel() {
   const L = {
     v: LEVEL_VERSION,
     name: 'Empty sea',
@@ -130,7 +271,7 @@ function blankLevel() {
 }
 
 // Tiles as run lengths: the sea makes most of any map, so a level saves down small.
-function encodeLevel(L) {
+export function encodeLevel(L) {
   const runs = [];
   let t = L.tiles[0];
   let n = 0;
@@ -156,7 +297,7 @@ function encodeLevel(L) {
 }
 
 // A level saved on a map of another size is copied over row by row, the rest left as sea.
-function decodeLevel(s) {
+export function decodeLevel(s) {
   if (!s || s.v !== LEVEL_VERSION || typeof s.tiles !== 'string') throw new Error('Not a level file');
   const [w, h] = s.world || [MAP_W, MAP_H];
   const runs = s.tiles.split(',').map(Number);
@@ -181,7 +322,7 @@ function decodeLevel(s) {
   };
 }
 
-const cloneLevel = (L) => ({
+export const cloneLevel = (L) => ({
   ...L,
   tiles: L.tiles.slice(),
   things: L.things.map((t) => ({ ...t })),
@@ -193,7 +334,7 @@ const cloneLevel = (L) => ({
 // ---------- the live world ----------
 
 // What each level thing became in the running game: an object, an animal, a sea creature, a dragon or an egg.
-const live = new Map();
+export const live = new Map();
 
 // The story's people, places and puzzles step out of the way: villagers and the dog wait off the map, the
 // merchant, the maelstrom, the storm and the festival never come, pirates sail only where the level sets them out,
@@ -304,7 +445,7 @@ function dropCollider(c) {
   if (i >= 0) colliders.splice(i, 1);
 }
 
-const spliceOut = (list, item) => {
+export const spliceOut = (list, item) => {
   const i = list.indexOf(item);
   if (i >= 0) list.splice(i, 1);
 };
@@ -316,7 +457,7 @@ function removeObject(o) {
 }
 
 // Back on firm ground with nothing on the go: out of the saddle, off the ship, no egg or fish on the line.
-function calmPlayer() {
+export function calmPlayer() {
   if (state.plunder) state.plunder.rider = null;
   state.flight = state.sail = state.hop = state.fade = state.plunder = null;
   state.carried = null;
@@ -341,7 +482,7 @@ function calmPlayer() {
   closeMenus();
 }
 
-function closeMenus() {
+export function closeMenus() {
   for (const [open, close] of [
     [mapOpen, toggleMap],
     [journalOpen, toggleJournal],
@@ -406,7 +547,7 @@ function clearOutdoors() {
 
 // Everything the game works out from the tiles: plank directions, which water is lake, depth, the mountains'
 // height, and where springs and lava steam. The story's ledges, reefs and rapids don't carry over.
-function deriveTiles() {
+export function deriveTiles() {
   for (let i = 0; i < LEVEL_TILES; i++) {
     if (map[i] !== T.WOOD) {
       woodNS[i] = 0;
@@ -480,7 +621,7 @@ function refreshGround() {
 
 // Swaps the level in. `play` readies it for play: night animals keep out of sight until dark, and frogs without
 // a pond or owls without a tree stay away. In the editor every one of them shows.
-function applyLevel(L, play) {
+export function applyLevel(L, play) {
   enterLevelMode();
   for (const [id, pal] of Object.entries(L.species)) if (!DRAGON_SPECIES[id]) registerSpecies(id, pal);
   clearOutdoors();
@@ -494,21 +635,21 @@ function applyLevel(L, play) {
   refreshGround();
 }
 
-function placeShip(s) {
+export function placeShip(s) {
   if (s) Object.assign(shipObj, { x: s.x, y: s.y, dir: s.dir || 'right', facing: s.dir || 'right', hidden: false });
   else Object.assign(shipObj, { x: -6000, y: -6000, hidden: true });
 }
 
 const thingRng = (t) => mulberry32(Math.imul(t.x | 0, 73856093) ^ Math.imul(t.y | 0, 19349663) ^ t.id);
 
-function spawnThing(t, play) {
+export function spawnThing(t, play) {
   const make = SPAWN[t.type];
   const h = make && make(t, play);
   if (h) live.set(t, h);
   return h;
 }
 
-function despawnThing(t) {
+export function despawnThing(t) {
   const h = live.get(t);
   if (!h) return;
   live.delete(t);
@@ -547,7 +688,7 @@ function perchNear(x, y) {
 }
 
 // Why a thing can't go at a spot, if it can't: the game's own rules for where each lives.
-function placeProblem(type, kind, x, y) {
+export function placeProblem(type, kind, x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
   if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return 'Off the edge of the map';
@@ -755,7 +896,7 @@ function giveKit() {
 }
 
 // The nearest spot to (x, y) the player can stand on, searching outward a ring of tiles at a time.
-function standableNear(x, y) {
+export function standableNear(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   for (let r = 0; r < 80; r++) {
@@ -772,7 +913,7 @@ function standableNear(x, y) {
 }
 
 // Into the level on foot at `at`, or the spawn point, kitted out and fading in.
-function startPlay(L, at) {
+export function startPlay(L, at) {
   applyLevel(L, true);
   scatterStones();
   const spot = standableNear(
@@ -794,7 +935,7 @@ function startPlay(L, at) {
 // jungle to the east, desert with an oasis to the south-west, a smoking volcano to the south-east, and meadows,
 // a farm and a camp in the middle, with every kind of dragon waiting at the camp. Small isles lie off its coasts,
 // the sea round it holds every kind of sea creature, and pirates lie in wait further out.
-function defaultLevel() {
+export function defaultLevel() {
   const L = {
     v: LEVEL_VERSION,
     name: 'Dragon Isle',

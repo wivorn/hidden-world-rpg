@@ -2,32 +2,63 @@
 // the table, once a day. SPACE at the table takes it. Whether a bowl is waiting, and the day she last cooked, are kept in `stats` so
 // they're saved with the game; a pot still on the fire isn't, and she simply makes it again.
 
+import {
+  ROOMS,
+  SPR,
+  Sfx,
+  ctx,
+  defineFeature,
+  ellipse,
+  faceToward,
+  give,
+  has,
+  homeBelt,
+  inRoom,
+  mom,
+  npcSay,
+  objects,
+  particles,
+  pickLine,
+  player,
+  popIcon,
+  px,
+  rand,
+  rect,
+  sameSpace,
+  setMomLines,
+  standSpotNear,
+  state,
+  stats,
+  stroll,
+  toast,
+} from '../game.js';
+
 const STEW_COOK = 7;
-const STEW_REACH = 26;
+export const STEW_REACH = 26;
 
 // step: null (not cooking), 'toHearth', 'stir' or 'toTable'
 // onTable: a bowl is waiting on the table; day: the day the last one was served; breakfast: it's the first morning's,
 // which Mom won't let them leave without
-const stew = { step: null, t: 0, beatT: 0, spot: null, onTable: 0, day: 0, breakfast: 0 };
+export const stew = { step: null, t: 0, beatT: 0, spot: null, onTable: 0, day: 0, breakfast: 0 };
 let stewHearth = null;
-let stewTable = null;
+export let stewTable = null;
 
-function stewFurniture() {
+export function stewFurniture() {
   stewHearth ||= objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o));
   stewTable ||= objects.find((o) => o.key === 'bareTable' && inRoom(ROOMS.home, o));
   return stewHearth && stewTable;
 }
 
 // Where the bowl sits: in the middle of the table.
-const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
+export const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
 const stewCooking = () => !!stew.step;
-const stewWaiting = () => !!stew.onTable;
-const stewStatus = () =>
+export const stewWaiting = () => !!stew.onTable;
+export const stewStatus = () =>
   stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stew.day === state.dayCount ? 'eaten' : 'none';
 
 // A new game starts with a bowl of stew on the table, and Mom won't let them out of the door until they've taken it.
 // Later bowls they can leave where they are.
-const breakfastWaiting = () => !!stew.breakfast && stewWaiting();
+export const breakfastWaiting = () => !!stew.breakfast && stewWaiting();
 
 function serveBreakfast() {
   Object.assign(stew, { onTable: 1, day: state.dayCount, breakfast: 1 });
@@ -42,7 +73,7 @@ function serveMorningStew() {
 }
 
 // Starts a pot unless one's on, a bowl's waiting, or she's cooked today already. Returns whether she started.
-function startStew() {
+export function startStew() {
   if (stew.step || stewWaiting() || stew.day === state.dayCount || !stewFurniture()) return false;
   Object.assign(stew, {
     step: 'toHearth',
@@ -71,7 +102,7 @@ function updateStew(dt) {
 }
 
 // Mom's side of it, from updateNpc. Returns true while the stew has her busy.
-function momChore(n, dt) {
+export function momChore(n, dt) {
   if (!stew.step || !stewFurniture()) return false;
   if (stew.step === 'toHearth') {
     if (stroll(n, stew.spot.x, stew.spot.y, dt)) Object.assign(stew, { step: 'stir', t: 0 });
@@ -124,13 +155,13 @@ function momChore(n, dt) {
 // The pot hangs in the mouth of the hearth while she's at it.
 const stewPotAt = () => ({ x: stewHearth.x, y: stewHearth.y - 8 });
 
-function nearStew() {
+export function nearStew() {
   if (state.indoors !== ROOMS.home || !stewWaiting() || !stewFurniture()) return false;
   const b = stewBowlAt();
   return Math.hypot(player.x - b.x, player.y - stewTable.y) < STEW_REACH;
 }
 
-function takeStew() {
+export function takeStew() {
   const b = stewBowlAt();
   stew.onTable = 0;
   give('stew');
@@ -156,7 +187,7 @@ function takeStew() {
 }
 
 // What she says when asked for food, in her scripted voice: about the stew, or nothing to leave it to her usual lines.
-function stewLine() {
+export function stewLine() {
   if (stewWaiting())
     return pickLine('stewWaiting', ["There's a bowl on the table with your name on it.", 'Stew. Table. Go on.']);
   if (stewCooking())

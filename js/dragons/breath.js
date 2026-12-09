@@ -1,5 +1,100 @@
 // ---------- dragon breath ----------
 
+import {
+  FACE_VEC,
+  GROWN,
+  MAP_H,
+  MAP_W,
+  MOUTH,
+  PAL,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  WILD,
+  alive,
+  aloft,
+  animals,
+  awayFrom,
+  breakBoulder,
+  breakCrystal,
+  breakFence,
+  burning,
+  burst,
+  cam,
+  chopLog,
+  ctx,
+  cutBramble,
+  cutBush,
+  dog,
+  dragonBody,
+  dragons,
+  earshot,
+  ellipse,
+  entities,
+  faceToward,
+  farmBreath,
+  fell,
+  fireballs,
+  flightBob,
+  genesOf,
+  glowSprite,
+  groundAt,
+  grounded,
+  hash,
+  headPos,
+  hitTarget,
+  huntBlast,
+  huntable,
+  hurtAnimal,
+  ignite,
+  inBounds,
+  isHorizontal,
+  isWet,
+  jag,
+  keys,
+  kindOf,
+  lastRidden,
+  line,
+  loopPose,
+  makeCanvas,
+  map,
+  meltAt,
+  move,
+  muse,
+  npcs,
+  onScreen,
+  particles,
+  pirateBreath,
+  player,
+  poly,
+  prey,
+  px,
+  rand,
+  rect,
+  rescuer,
+  retile,
+  seaLife,
+  seaSplash,
+  shakeFruit,
+  shedLeaves,
+  sheep,
+  shipObj,
+  sky,
+  skyHit,
+  smash,
+  splash,
+  startle,
+  state,
+  stormPirates,
+  strokeJag,
+  stunSchool,
+  takeOff,
+  tileAt,
+  traitsOf,
+  weather,
+} from '../game.js';
+
 // Every kind of dragon breathes its own element. Plasma blasts things apart and its beam cuts clean through
 // everything in its line, toppling trees whole and leaving nothing burning. Fire sets things alight, roasts what it
 // catches and boils fish up out of the sea, and its beam fans out wide, starting grass fires that creep on from
@@ -12,7 +107,7 @@
 // pairs of genes fuse into breaths no wild dragon has: Steam leaves a scalding cloud hanging where it lands, Thunder
 // cracks lightning and a wall of sound at once, and Moonbeam leaves pools of silver light that glow in the dark and
 // lull animals to sleep.
-const ELEMENT_OF = {
+export const ELEMENT_OF = {
   nightFury: 'plasma',
   lightFury: 'frost',
   thunderdrum: 'sonic',
@@ -21,7 +116,7 @@ const ELEMENT_OF = {
   tideGlider: 'water',
   cloudDragon: 'rainbow',
 };
-const RAINBOW = ['#ff5a5a', '#ffa03a', '#ffe24a', '#5ad86a', '#4aa8ff', '#5a5aff', '#b65aff'];
+export const RAINBOW = ['#ff5a5a', '#ffa03a', '#ffe24a', '#5ad86a', '#4aa8ff', '#5a5aff', '#b65aff'];
 
 // `reach`, `speed` and `size` scale the fireball, and `radius` is how far its blast reaches. A beam runs out to
 // `len`, strikes the ground every `step` along its sweep from `tilt[0]` to `tilt[1]` radians below level over
@@ -97,7 +192,7 @@ const BREATHS = {
   },
 };
 
-const breathOf = (species) => ELEMENT_OF[species] || traitsOf(genesOf(species)).breath;
+export const breathOf = (species) => ELEMENT_OF[species] || traitsOf(genesOf(species)).breath;
 
 // Holding F gathers the breath: the longer the hold, the bigger, faster and farther the fireball. Held to the
 // full, it comes out as a straight beam instead, aimed down at the ground ahead and tilting up as it goes, so it
@@ -108,18 +203,18 @@ const BEAM_FADE = 0.15;
 const FROZEN_TIME = 4;
 const ICE_TIME = 25;
 const SNOWY_TIME = 30;
-const beams = [];
+export const beams = [];
 
-const canBreathe = (f) => f && f.mode === 'fly' && f.loop < 0 && !sky.shift;
+export const canBreathe = (f) => f && f.mode === 'fly' && f.loop < 0 && !sky.shift;
 
-function chargeBreath() {
+export function chargeBreath() {
   const f = state.flight;
   if (!canBreathe(f) || f.fireCd > 0) return;
   f.charge = 0;
   f.chargeStep = 0;
 }
 
-function releaseBreath() {
+export function releaseBreath() {
   const f = state.flight;
   if (!f || f.charge == null) return;
   const c = f.charge;
@@ -174,7 +269,7 @@ function beamBreath(f) {
 // there at once. Let go at the full charge, it calls down a storm instead (see stormBolt).
 const BOLT_TIME = 0.35;
 const STORM_TIME = 0.7;
-const bolts = [];
+export const bolts = [];
 
 function boltBreath(f, c) {
   if (c >= 1) return stormBolt(f);
@@ -244,7 +339,7 @@ function stormBolt(f) {
 }
 
 // `from` is the mouth: on the ridden dragon it follows the dragon for as long as the bolt shows.
-function strikeBolt(from, x, y, pal, big, width = 1, hunt = false) {
+export function strikeBolt(from, x, y, pal, big, width = 1, hunt = false) {
   const b = { from, x, y, pal, t: 0, width, pts: null, forks: [] };
   bolts.push(b);
   if (hunt) huntBlast(x, y);
@@ -293,7 +388,7 @@ function updateBolts(dt) {
 const SHOCK_REACH = 4;
 const SHOCK_STEP = 0.06;
 const SHOCK_SHOW = 0.3;
-const shocks = [];
+export const shocks = [];
 
 function shockWater(x, y, reach, area = 0) {
   const tx = Math.floor(x / TILE);
@@ -616,7 +711,7 @@ function trail(el, pal, x, y, spread) {
 }
 
 // Breath gathers at the mouth in three steps, each with a rising note.
-function updateCharge(f, dt) {
+export function updateCharge(f, dt) {
   if (!canBreathe(f) || !keys.has('KeyF')) {
     f.charge = null;
     return;
@@ -647,7 +742,7 @@ function updateCharge(f, dt) {
   }
 }
 
-function updateFireballs(dt) {
+export function updateFireballs(dt) {
   updateBeams(dt);
   updateBolts(dt);
   updateMarks(dt);
@@ -1113,7 +1208,7 @@ function freeze(a) {
 }
 
 // The ice cracks and falls away, and the animal bolts.
-function thaw(a) {
+export function thaw(a) {
   a.frozenT = 0;
   for (let i = 0; i < 10; i++)
     particles.push({
@@ -1336,13 +1431,13 @@ const TRAIL_BEHIND = 14; // px behind the dragon's middle the ribbon streams off
 const TRAIL_BAND = 2.6; // px across each colour
 const rainbowTrails = [];
 
-function startRainbowTrail() {
+export function startRainbowTrail() {
   rainbowTrails.push({ pts: [], t: 0, open: true, sky: aloft() });
   Sfx.rainbow();
 }
 
 // Adds the point behind the looping dragon, swung round with it, to the rainbow it's drawing.
-function trailRainbow(f) {
+export function trailRainbow(f) {
   const trail = rainbowTrails[rainbowTrails.length - 1];
   if (!trail || !trail.open) return;
   const [bx, by] = dragonBody(f);
@@ -1355,7 +1450,7 @@ function trailRainbow(f) {
   trail.pts.push([bx + tx * Math.cos(rot) - ty * Math.sin(rot), by + tx * Math.sin(rot) + ty * Math.cos(rot)]);
 }
 
-function updateRainbowTrails(dt) {
+export function updateRainbowTrails(dt) {
   for (let i = rainbowTrails.length - 1; i >= 0; i--) {
     const r = rainbowTrails[i];
     if (r.open && (!state.flight || state.flight.loop < 0)) r.open = false;
@@ -1383,7 +1478,7 @@ function updateRainbowTrails(dt) {
 
 const trailFade = (r) => 1 - Math.max(0, Math.min(1, (r.t - TRAIL_LINGER) / TRAIL_FADE));
 
-function drawRainbowTrails(cx, cy) {
+export function drawRainbowTrails(cx, cy) {
   for (const r of rainbowTrails) {
     const n = r.pts.length;
     if (n < 2 || r.sky !== aloft()) continue;
@@ -1426,7 +1521,7 @@ function drawRainbowTrails(cx, cy) {
 }
 
 // Lights along a rainbow left in the air, for the dark (see nightLights).
-function trailLights() {
+export function trailLights() {
   const out = [];
   for (const r of rainbowTrails) {
     if (r.sky !== aloft()) continue;
@@ -1450,7 +1545,7 @@ function lull(a) {
 // ---------- marks left on the ground ----------
 
 const MARK_LIFE = { scorch: 30, melt: 20, crust: 10, flames: 1.6, moon: 40, rainbow: 25 };
-const marks = [];
+export const marks = [];
 
 // Flames landing on grass creep on across it: partway through burning each patch may light one more beside it, up
 // to GRASS_FIRE_GENS patches out, setting light to anything that burns close by as it goes.
@@ -1458,7 +1553,7 @@ const GRASS_FIRE_GENS = 3;
 const GRASS_FIRE_ODDS = 0.55;
 const GRASSY = new Set([T.GRASS, T.FIELD, T.HAY, T.JUNGLE]);
 
-function addMark(kind, x, y, r, gen = 0) {
+export function addMark(kind, x, y, r, gen = 0) {
   if (marks.length > 160) marks.shift();
   const m = {
     kind,
@@ -1475,7 +1570,7 @@ function addMark(kind, x, y, r, gen = 0) {
 }
 
 // Pools of moonlight and rainbow shimmers light up the dark round them (see nightLights).
-function breathLights() {
+export function breathLights() {
   return marks
     .filter((m) => m.kind === 'moon' || m.kind === 'rainbow')
     .map((m) => {
@@ -1549,8 +1644,8 @@ const FREEZES = new Set([
   T.HAY,
   T.MUD,
 ]);
-const iced = new Map();
-const snowyTrees = new Set();
+export const iced = new Map();
+export const snowyTrees = new Set();
 const retiles = [];
 
 function tilesNear(x, y, r, fn) {
@@ -1592,7 +1687,7 @@ function thawGround(x, y, r) {
 }
 
 // Someone on foot is on or right next to the tile.
-function standingOn(tx, ty) {
+export function standingOn(tx, ty) {
   const cx = (tx + 0.5) * TILE;
   const cy = (ty + 0.5) * TILE;
   const on = (e) =>
@@ -1619,7 +1714,7 @@ function sinkThrough() {
   muse(`Whoa! The ice gave way! ${b.name}!`);
 }
 
-// (Not called updateIce: that's ice.js's, which melts the ice-cave wall; every script shares one global scope.)
+// (Not called updateIce: that's ice.js's, which melts the ice-cave wall.)
 function thawIce(dt) {
   let sank = false;
   for (const [i, f] of iced) {
@@ -1689,7 +1784,7 @@ function shedSnow(o, n) {
 // The sprite with snow lying on every upward-facing edge, and a few flecks caught in the leaves.
 const snowyImgs = new WeakMap();
 
-function snowyImg(img) {
+export function snowyImg(img) {
   let c = snowyImgs.get(img);
   if (c) return c;
   c = makeCanvas(img.width, img.height);
@@ -1727,7 +1822,7 @@ function blotch(m, x, y, r, color) {
   }
 }
 
-function drawMarks(cx, cy) {
+export function drawMarks(cx, cy) {
   for (const m of marks) {
     const x = Math.round(m.x - cx);
     const y = Math.round(m.y - cy);
@@ -1829,7 +1924,7 @@ function drawMarks(cx, cy) {
 }
 
 // A block of ice round a frozen animal, `w` by `h` with its feet at `x`, `y` in screen pixels.
-function drawIceBlock(x, y, w, h, t) {
+export function drawIceBlock(x, y, w, h, t) {
   ctx.globalAlpha = 0.5 * Math.min(1, t * 2);
   rect(ctx, x - Math.floor(w / 2) - 2, y - h - 1, w + 4, h + 3, '#bfe8ff');
   ctx.globalAlpha = 0.9 * Math.min(1, t * 2);
@@ -1842,7 +1937,7 @@ function drawIceBlock(x, y, w, h, t) {
 
 // ---------- drawing the breath ----------
 
-function strokePath(pts, width, color) {
+export function strokePath(pts, width, color) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y);
@@ -1853,7 +1948,7 @@ function strokePath(pts, width, color) {
   ctx.stroke();
 }
 
-function strokeRing(x, y, rx, ry, color, width = 1, rot = 0) {
+export function strokeRing(x, y, rx, ry, color, width = 1, rot = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, Math.PI * 2);
   ctx.lineWidth = width;
@@ -1861,7 +1956,7 @@ function strokeRing(x, y, rx, ry, color, width = 1, rot = 0) {
   ctx.stroke();
 }
 
-function drawFireballs(cx, cy) {
+export function drawFireballs(cx, cy) {
   for (const b of fireballs) {
     ctx.globalAlpha = 0.25;
     ellipse(ctx, Math.round(b.x - cx), Math.round(b.y - cy) - 1, 4 * (b.size || 1), 1.5, '#000000');

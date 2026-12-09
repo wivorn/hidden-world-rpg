@@ -5,11 +5,57 @@
 // end, a cairn at the head of each climb. The rock and the ground change with height: warm granite and alpine grass
 // low down, blue-grey stone, snow and ice up top.
 
+import {
+  MAP_H,
+  MAP_W,
+  OX,
+  OY,
+  PAL,
+  SCREE,
+  Sfx,
+  T,
+  TILE,
+  blendGrass,
+  blendInto,
+  canStand,
+  canUseTool,
+  cliffAhead,
+  climbTo,
+  deep,
+  dust,
+  halvesReached,
+  hash,
+  inBlob,
+  inBounds,
+  isLand,
+  map,
+  occ,
+  pal,
+  plant,
+  player,
+  px,
+  rect,
+  rim,
+  seaSplash,
+  setTile,
+  shade,
+  speckle,
+  splitAt,
+  startHop,
+  state,
+  tileAt,
+  tileX,
+  tileY,
+  vnoise,
+  wetL,
+  woods,
+} from '../game.js';
+
 // 0 off the mountain; a face has the tier it climbs to.
-const tier = new Uint8Array(MAP_W * MAP_H);
-const tierAt = (x, y) => (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? tier[y * MAP_W + x] : 0);
+export const tier = new Uint8Array(MAP_W * MAP_H);
+export const tierAt = (x, y) => (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? tier[y * MAP_W + x] : 0);
 const FACE = 2;
-const TIERS = 5;
+export const TIERS = 5;
 const CLIMB_REACH = FACE + 1;
 // Where the pass climbs onto each tier, in village columns: it zigzags up from the trail's end.
 const PASS_FLIGHTS = [63, 69, 62, 70, 64];
@@ -22,7 +68,7 @@ const FLATS = [
   { k: 3, x: 84, r: 10, extra: 3 },
 ];
 // The pass's way up onto each tier: its left column, the face's top row and the tier it climbs to.
-const flights = [];
+export const flights = [];
 
 const ledgeDepth = (k, x) =>
   3 +
@@ -39,7 +85,7 @@ function ledgeGround(k, x, y) {
 
 // Carves the solid mountain mass into tiers. `B[x]` lists, for each tier, the row its level ground ends at: level
 // for runs of columns, so each face runs straight for a way before it steps.
-function terraceMountain() {
+export function terraceMountain() {
   const feet = new Map();
   for (let x = OX - 3; x < OX + 142; x++) {
     for (let y = OY + 46; y >= 0; y--)
@@ -191,7 +237,7 @@ function reachable([sx, sy]) {
 
 // Whether a box lies across ground of two tiers, half off the end of a ledge: nobody walks across there. A tile split
 // between two tiers counts as each where the box reaches into it.
-function acrossTiers(x0, y0, x1, y1) {
+export function acrossTiers(x0, y0, x1, y1) {
   const [tx0, ty0, tx1, ty1] = [
     Math.floor(x0 / TILE),
     Math.floor(y0 / TILE),
@@ -216,7 +262,7 @@ function acrossTiers(x0, y0, x1, y1) {
 // ---------- on the mountain ----------
 
 // Cairns at the head of the pass's climbs, snow pines and boulders along the ledges, and ice on the heights.
-function placeMountain() {
+export function placeMountain() {
   const pass = PASS_FLIGHTS.map((px, k) => flights.find((f) => f.k === k + 1 && Math.abs(f.x - OX - px) < 12)).filter(
     Boolean,
   );
@@ -253,7 +299,7 @@ function placeMountain() {
 
 // SPACE at the brink of any low ledge outdoors, facing down it: a hop to the ground at its foot. Or at the end of a
 // mountain ledge, facing off it: a hop down onto the lower ground beside it.
-function ledgeDrop() {
+export function ledgeDrop() {
   if (state.indoors || !canUseTool() || player.jumpT >= 0 || state.hop) return null;
   if (player.dir === 'left' || player.dir === 'right') return sideDrop(player.dir === 'left' ? -1 : 1);
   if (player.dir !== 'down') return null;
@@ -274,7 +320,7 @@ function sideDrop(s) {
 
 // SPACE at the foot of a face, facing up it: a climb to the brink of the ledge above. Or beside the end of a ledge
 // one tier up, facing it: a climb up its side.
-function faceClimb() {
+export function faceClimb() {
   if (state.indoors || !canUseTool() || player.jumpT >= 0 || state.hop) return null;
   if (player.dir === 'left' || player.dir === 'right') return sideClimb(player.dir === 'left' ? -1 : 1);
   if (player.dir !== 'up') return null;
@@ -294,7 +340,7 @@ function sideClimb(s) {
   return top ? { top, k: FACE, side: player.dir } : null;
 }
 
-function climbFace(c) {
+export function climbFace(c) {
   climbTo(
     c.top,
     c.k,
@@ -307,14 +353,14 @@ function climbFace(c) {
 }
 
 // Swimming at the foot of a low rock face that rises out of the sea, facing up it: a climb out onto the top.
-function swimClimb() {
+export function swimClimb() {
   if (!player.swimming || state.indoors || state.hop || state.fade || deep.on || pal.surf || player.dir !== 'up')
     return null;
   const c = cliffAhead();
   return c && c.s < 0 && c.k <= CLIMB_REACH ? c : null;
 }
 
-function climbOutOfWater(c) {
+export function climbOutOfWater(c) {
   player.swimming = false;
   player.sprinting = false;
   seaSplash(player.x, player.y, 0.4);
@@ -322,7 +368,7 @@ function climbOutOfWater(c) {
   climbFace(c);
 }
 
-function hopDown(to) {
+export function hopDown(to) {
   Sfx.jump();
   startHop(to.x, to.y, 0, 0, () => {
     player.flying = false;
@@ -351,11 +397,11 @@ const TIER_SCREE = [
   ['#8a95a8', '#a8b2c2', '#6c778c'],
   ['#8a95a8', '#a8b2c2', '#6c778c'],
 ];
-const rockOf = (k) => TIER_ROCK[Math.min(TIERS, k)];
+export const rockOf = (k) => TIER_ROCK[Math.min(TIERS, k)];
 const screeOf = (k) => TIER_SCREE[Math.min(TIERS, k)];
 const SNOW_LIP = () => [PAL.snow, PAL.snowLight, PAL.snowDark];
 
-function lipColors(t, k) {
+export function lipColors(t, k) {
   if (t === T.GRASS) return [PAL.grass, PAL.grassLight, PAL.grassDark];
   if (t === T.ROCK) return screeOf(k);
   return SNOW_LIP();
@@ -364,7 +410,7 @@ function lipColors(t, k) {
 // A rock face split into columns by joints, its bedding cracks catching the snow, lit near the brink and darker
 // toward its foot. The top row carries the brink of the ledge above, icicles hanging off it up high; the bottom row
 // runs out onto the ledge below in a bank of scree.
-function faceTile(g, x, y, X, Y) {
+export function faceTile(g, x, y, X, Y) {
   const k = tierAt(x, y);
   const p = rockOf(k);
   const same = (tx, ty) => tileAt(tx, ty) === T.CLIFF && tierAt(tx, ty) === k;
@@ -469,7 +515,7 @@ function faceTile(g, x, y, X, Y) {
 
 // Where a mountain ledge ends beside lower ground, its edge is a lit lip over a dark line, and the ground below it
 // lies in its shadow, longer off a ledge's right-hand end since the light comes from the upper left.
-function sideStep(g, x, y, X, Y) {
+export function sideStep(g, x, y, X, Y) {
   const k = tierAt(x, y);
   for (const side of [-1, 1]) {
     const nt = tileAt(x + side, y);
@@ -490,7 +536,7 @@ function sideStep(g, x, y, X, Y) {
 }
 
 // Level ground on a ledge: scree that gets colder and frostier, and snow that gets deeper and wind-rippled.
-function ledgeTile(g, x, y, X, Y) {
+export function ledgeTile(g, x, y, X, Y) {
   const t = tileAt(x, y);
   const k = tierAt(x, y);
   if (t === T.ROCK) {

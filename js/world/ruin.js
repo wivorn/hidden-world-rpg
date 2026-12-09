@@ -2,6 +2,39 @@
 // once every stone is touched in the right order. The broken walls remember how it starts; the sailor's note from a
 // skerry chest has all nine. Reefs and a sea mist guard the isle.
 
+import {
+  MAP_INK,
+  PAL,
+  REEF_RINGS,
+  RUIN_ORDER,
+  Sfx,
+  TILE,
+  blob,
+  boxDist,
+  burst,
+  ctx,
+  drawDrifting,
+  eggs,
+  faceToward,
+  grounded,
+  has,
+  isNight,
+  isle,
+  keys,
+  line,
+  mapOpen,
+  muse,
+  objects,
+  particles,
+  player,
+  rand,
+  rect,
+  schedule,
+  shipObj,
+  state,
+  stats,
+} from '../game.js';
+
 // Strokes of each stone's rune in a 5×8 box: fehu, uruz, thurisaz, ansuz, raidho, kenaz, gebo, hagalaz, tiwaz.
 const RUNES = [
   [
@@ -50,14 +83,14 @@ const RUNES = [
   ],
 ];
 const NOTCHES = ['one notch', 'two notches', 'three notches', 'four notches'];
-const ruin = { step: 0, solved: false };
+export const ruin = { step: 0, solved: false };
 let ruinStones = [];
 let ruinWalls = [];
-let ruinEgg = null;
+export let ruinEgg = null;
 let ruinAltar = null;
 state.ruinNight = false;
 
-function initRuin() {
+export function initRuin() {
   ruinStones = objects.filter((o) => o.key === 'menhir');
   ruinWalls = objects.filter((o) => o.key === 'ruinWall');
   ruinEgg = eggs.find((e) => e.species === 'nightFury');
@@ -74,7 +107,7 @@ function drawRune(g, rune, x, y, color) {
 }
 
 // Carved and dull by day; a cold blue glow at night, burning white-gold once touched in the right order.
-function drawStoneRune(g, x, y, t, o) {
+export function drawStoneRune(g, x, y, t, o) {
   if (o.lit) {
     g.globalAlpha = 0.5;
     drawRune(g, o.rune, x - 1, y - 18, '#ffd76a');
@@ -88,7 +121,7 @@ function drawStoneRune(g, x, y, t, o) {
   } else drawRune(g, o.rune, x, y - 18, PAL.rockDeep);
 }
 
-function drawWallCarving(g, x, y, t, o) {
+export function drawWallCarving(g, x, y, t, o) {
   drawRune(g, o.rune, x, y - 13, PAL.rockDeep);
   const x0 = Math.round(x) - o.notches + 1;
   for (let i = 0; i < o.notches; i++) rect(g, x0 + i * 2, Math.round(y) - 4, 1, 2, PAL.rockDeep);
@@ -97,7 +130,7 @@ function drawWallCarving(g, x, y, t, o) {
 const ruinEggUp = () => ruin.solved && isNight();
 
 // The slab stands open while the egg is up or gone; a wild egg is only there to see and take while it's up.
-function syncRuin() {
+export function syncRuin() {
   if (!ruinEgg) return;
   const wild = ruinEgg.state === 'wild';
   ruinAltar.open = !wild || ruinEggUp();
@@ -107,7 +140,7 @@ function syncRuin() {
   ruinEgg.col.off = ruinEgg.hidden;
 }
 
-function updateRuin() {
+export function updateRuin() {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!ruinEgg) return;
   if (!stats.ruinLanded && !state.sail && !state.flight && grounded() && nearRuin()) stats.ruinLanded = 1;
@@ -144,15 +177,15 @@ function nearRuinThing(list) {
   }
   return best;
 }
-const nearRuneStone = () => nearRuinThing(ruinStones);
-const nearCarving = () => nearRuinThing(ruinWalls);
+export const nearRuneStone = () => nearRuinThing(ruinStones);
+export const nearCarving = () => nearRuinThing(ruinWalls);
 
-function readCarving(o) {
+export function readCarving(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   muse(`A rune is carved here, with ${NOTCHES[o.notches - 1]} cut beneath it.`);
 }
 
-function touchStone(o) {
+export function touchStone(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   if (!isNight()) {
     Sfx.thunk(0.4);
@@ -211,7 +244,7 @@ function ruinMist(x, y) {
 }
 
 // Over the world but under the night: a clear patch round the player, mist beyond, banks drifting through.
-function drawRuinMist(cx, cy) {
+export function drawRuinMist(cx, cy) {
   if (state.indoors) return;
   const [hx, hy] = state.sail
     ? [shipObj.x, shipObj.y - 20]
@@ -235,7 +268,7 @@ function drawRuinMist(cx, cy) {
 const noteEl = document.getElementById('note');
 const noteRunes = document.getElementById('note-runes');
 const noteClose = document.getElementById('note-close');
-let noteOpen = false;
+export let noteOpen = false;
 const NOTE_CELL = 12;
 const NOTE_SCALE = 4;
 const RUNE_NAMES = ['fehu', 'uruz', 'thurisaz', 'ansuz', 'raidho', 'kenaz', 'gebo', 'hagalaz', 'tiwaz'];
@@ -257,7 +290,7 @@ function drawNote() {
   noteRunes.setAttribute('aria-label', `Nine runes in order: ${RUIN_ORDER.map((r) => RUNE_NAMES[r]).join(', ')}`);
 }
 
-function toggleNote(open = !noteOpen) {
+export function toggleNote(open = !noteOpen) {
   if (open && (!has('runeNote') || state.naming || mapOpen)) return;
   noteOpen = open;
   noteEl.hidden = !open;

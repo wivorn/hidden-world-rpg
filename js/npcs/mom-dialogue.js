@@ -1,7 +1,23 @@
 // Mom's live dialogue: talking with her through the dialogue server (and her scripted lines when it can't answer),
 // the visit-long session and her memory kept in this browser, and the dialogue key that unlocks it.
 
-let momTurn = null;
+import {
+  has,
+  isNight,
+  mom,
+  npcReply,
+  npcSay,
+  pickLine,
+  player,
+  sameSpace,
+  saveGame,
+  state,
+  stewLine,
+  stewStatus,
+  toast,
+} from '../game.js';
+
+export let momTurn = null;
 // Each visit home is one conversation session: it starts with the first word to Mom after coming in, and when the
 // player walks back out she sums up what was said into her insights (see server.mjs).
 state.momSession = null;
@@ -34,7 +50,7 @@ const dialogueKeyEntry = new URL(location.href).searchParams.get('dialogue');
 }
 
 // On the start screen, a little notice says whether the key from the address works on this server.
-async function checkDialogueKey() {
+export async function checkDialogueKey() {
   const notice = document.getElementById('dialogue-notice');
   if (dialogueKeyEntry === null || !notice) return;
   const show = (kind, title, text) => {
@@ -97,7 +113,7 @@ function dialogueHeaders() {
 // Mom's memory of this adventure (what was said, her notebook of what the player told her, and her insights) lives
 // in this browser, tied to the save by its conversationId, so every player and every new game has its own. It goes
 // with each line to the dialogue server, which keeps nothing and sends back the updated memory.
-const MOM_MEMORY_KEY = 'hw-mom-memory';
+export const MOM_MEMORY_KEY = 'hw-mom-memory';
 function loadMomMemory(id = state.conversationId) {
   try {
     const stored = JSON.parse(localStorage.getItem(MOM_MEMORY_KEY));
@@ -115,7 +131,7 @@ function saveMomMemory(memory, id = state.conversationId) {
   }
 }
 
-function endMomSession() {
+export function endMomSession() {
   state.momSession = null;
   const id = state.conversationId;
   const memory = loadMomMemory(id);
@@ -134,9 +150,9 @@ function endMomSession() {
     .catch(() => {});
 }
 
-const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mom.x, player.y - mom.y) < 80;
+export const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mom.x, player.y - mom.y) < 80;
 
-async function replyAsMom(message, topic, startedStew = false) {
+export async function replyAsMom(message, topic, startedStew = false) {
   if (!withinMomEarshot()) return;
   if (momTurn) return toast('MOM', 'Give her a moment to answer.');
   const turn = { stale: false };

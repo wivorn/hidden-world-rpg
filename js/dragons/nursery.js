@@ -3,18 +3,51 @@
 // by it wanders about inside its fence and grows a size every NURSERY_DAYS days, all the way to grown, when the hermit
 // straps a saddle on it so it's ready to ride.
 
-const NURSERY_WOOD = 10;
-const NURSERY_DAYS = 2;
+import {
+  GROWN,
+  NURSERY_PEN,
+  Sfx,
+  TILE,
+  TREES,
+  bag,
+  canStand,
+  canUseTool,
+  dragons,
+  dust,
+  fadeTo,
+  feedBaby,
+  gameDays,
+  hermitStore,
+  inNurserySite,
+  muse,
+  npcSay,
+  npcs,
+  objects,
+  placeCollider,
+  player,
+  rand,
+  renderInventory,
+  roost,
+  sameSpace,
+  schedule,
+  setFollower,
+  state,
+  toast,
+  toolHint,
+} from '../game.js';
+
+export const NURSERY_WOOD = 10;
+export const NURSERY_DAYS = 2;
 const NURSERY_NEAR = 110;
 // `raised` counts the babies that have grown up there; `lastDay` the game time last seen; `first` the name of the
 // first grown, and `saddlesTold` whether the hermit has since mentioned the saddles in his chest.
-const nursery = { asked: false, built: false, raised: 0, lastDay: null, first: null, saddlesTold: false };
+export const nursery = { asked: false, built: false, raised: 0, lastDay: null, first: null, saddlesTold: false };
 let nurseryObj = null;
-let nurseryTrees = [];
+export let nurseryTrees = [];
 let nurseryStakes = [];
 let nurseryFences = [];
 
-function initNursery() {
+export function initNursery() {
   nurseryObj = objects.find((o) => o.key === 'nursery');
   nurseryTrees = objects.filter((o) => o.site === 'nursery');
   nurseryStakes = objects.filter((o) => o.key === 'stake' && o.nursery);
@@ -41,7 +74,7 @@ function showNursery() {
   }
 }
 
-const nurseryTreesLeft = () => nurseryTrees.filter((o) => o.key === o.tree).length;
+export const nurseryTreesLeft = () => nurseryTrees.filter((o) => o.key === o.tree).length;
 const hatchedBred = () => roost.built && dragons.some((d) => roost.bred.some((b) => b.id === d.species));
 const nurseryCentre = () => ({
   x: nurseryObj.x,
@@ -51,7 +84,7 @@ const nearNursery = (x, y, r = NURSERY_NEAR) =>
   nursery.built && Math.hypot(x - nurseryCentre().x, y - nurseryCentre().y) < r;
 
 // A free spot somewhere inside the fence for baby `b` to stand on.
-function nurserySpot(b) {
+export function nurserySpot(b) {
   for (let i = 0; i < 24; i++) {
     const x = Math.round(nurseryObj.x + (rand() - 0.5) * 2 * (NURSERY_PEN.x * TILE - 14));
     const y = Math.round(nurseryObj.y + 10 + rand() * (NURSERY_PEN.bottom * TILE - 20));
@@ -63,12 +96,12 @@ function nurserySpot(b) {
 // ---------- building it ----------
 
 // On foot between the stakes, with the nursery still to build.
-function nurserySite() {
+export function nurserySite() {
   if (!nursery.asked || nursery.built || state.indoors || state.flight || state.sail || state.hop) return false;
   return inNurserySite(player.x / TILE, player.y / TILE);
 }
 
-function nurseryPrompt() {
+export function nurseryPrompt() {
   const left = nurseryTreesLeft();
   const wood = bag.wood || 0;
   const text = left
@@ -80,9 +113,10 @@ function nurseryPrompt() {
   return tool ? `${text}   ·   ${tool}` : text;
 }
 
-const nurseryBuildable = () => nurserySite() && !nurseryTreesLeft() && (bag.wood || 0) >= NURSERY_WOOD && canUseTool();
+export const nurseryBuildable = () =>
+  nurserySite() && !nurseryTreesLeft() && (bag.wood || 0) >= NURSERY_WOOD && canUseTool();
 
-function raiseNursery() {
+export function raiseNursery() {
   bag.wood -= NURSERY_WOOD;
   renderInventory();
   Sfx.chop();
@@ -102,7 +136,7 @@ function raiseNursery() {
 // ---------- leaving a baby ----------
 
 // The baby dragon following the player, if it could be left at the nursery from here.
-function nurseryLeave() {
+export function nurseryLeave() {
   const d = state.follower;
   if (
     !d ||
@@ -117,14 +151,14 @@ function nurseryLeave() {
   return d;
 }
 
-function leaveAtNursery(d) {
+export function leaveAtNursery(d) {
   setFollower(null);
   Object.assign(d, { emote: 'heart', emoteT: 1.8 });
   muse(`Stay here and grow big, ${d.name}. I'll be back for you.`);
 }
 
 // A baby that stops following by the nursery stays inside its fence.
-function nurseryKeeps(d) {
+export function nurseryKeeps(d) {
   if (!nearNursery(d.x, d.y, NURSERY_NEAR + 40)) return false;
   const spot = nurserySpot(d) || { x: nurseryCentre().x, y: nurseryCentre().y };
   Object.assign(d, { nursery: true, grow: d.grow || 0, home: spot, target: { ...spot } });
@@ -132,7 +166,7 @@ function nurseryKeeps(d) {
 }
 
 // Game time counts, nights slept through included, for every baby kept in the nursery.
-function updateNursery() {
+export function updateNursery() {
   if (!nursery.built) return;
   const now = gameDays();
   const passed = Math.max(0, now - (nursery.lastDay ?? now));
@@ -161,7 +195,7 @@ function tellSaddles(n = npcs.find((k) => k.look.id === 'hermit')) {
   return true;
 }
 
-function growInNursery(d) {
+export function growInNursery(d) {
   feedBaby(d);
   if (d.stage < GROWN) {
     toast('THE NURSERY', `${d.name} has grown a size bigger`);
@@ -176,7 +210,7 @@ function growInNursery(d) {
 // ---------- the hermit ----------
 
 // The hermit asks for the nursery once a dragon has hatched from a roost egg, then has a word on it every other time.
-function nurseryTalk(n) {
+export function nurseryTalk(n) {
   if (n.look.id !== 'hermit') return false;
   if (tellSaddles(n)) return true;
   if (!nursery.asked) {
@@ -216,7 +250,7 @@ function nurseryLine() {
 
 // ---------- saving ----------
 
-function saveNursery() {
+export function saveNursery() {
   return {
     asked: nursery.asked,
     built: nursery.built,
@@ -227,7 +261,7 @@ function saveNursery() {
   };
 }
 
-function restoreNursery(s) {
+export function restoreNursery(s) {
   if (!s) return;
   Object.assign(nursery, {
     asked: s.asked,

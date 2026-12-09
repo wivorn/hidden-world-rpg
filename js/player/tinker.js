@@ -1,10 +1,52 @@
 // Tinkering: put a few things together and see what comes of it. Nobody hands out the recipes. The ones found go in
 // the list of discoveries, and a near miss says what's lacking. Villagers will say how, if asked how to make a thing.
 
+import {
+  COOKS,
+  EDIBLE,
+  ITEMS,
+  Sfx,
+  addresses,
+  bag,
+  chestOpen,
+  dragonLogOpen,
+  faceToward,
+  fireNear,
+  fishLogOpen,
+  freedBy,
+  give,
+  has,
+  haveOf,
+  held,
+  icon,
+  inPack,
+  isString,
+  itemName,
+  journalOpen,
+  keys,
+  mapOpen,
+  noneRow,
+  npcSay,
+  objects,
+  packSize,
+  player,
+  popIcon,
+  rand,
+  spend,
+  started,
+  state,
+  stats,
+  story,
+  toast,
+  toggleIcon,
+  tradeButton,
+  tradeOpen,
+} from '../game.js';
+
 // `needs` are used up; a `keep` tool has to be carried, though tools never go in the mix; `fire` wants a fire or the
 // forge close by. `miss` is what the player thinks when the mix is right but short, or the tool's missing; `teach` is
 // what a villager says when asked.
-const TINKER = [
+export const TINKER = [
   {
     item: 'plank',
     count: 2,
@@ -81,7 +123,7 @@ const SHRUGS = [
   'That just makes a mess.',
 ];
 
-const tinker = { known: new Set(), told: false, tried: [] };
+export const tinker = { known: new Set(), told: false, tried: [] };
 const tinkerEl = document.getElementById('tinker');
 const tinkerSlotsEl = document.getElementById('tinker-slots');
 const tinkerBag = document.getElementById('tinker-bag');
@@ -92,7 +134,7 @@ const tinkerTry = document.getElementById('tinker-try');
 const tinkerClear = document.getElementById('tinker-clear');
 const tinkerClose = document.getElementById('tinker-close');
 const tinkerBtn = document.getElementById('tinker-btn');
-let tinkerOpen = false;
+export let tinkerOpen = false;
 
 const heatNear = () =>
   !!fireNear(player.x, player.y) ||
@@ -296,7 +338,7 @@ const craftOpen = () => has('backpack') && (story.craftTold > 0 || tinker.told |
 const canTinker = () =>
   started && craftOpen() && !state.flight && !state.sail && !state.hop && !state.naming && !state.fade;
 
-function toggleTinker(open = !tinkerOpen) {
+export function toggleTinker(open = !tinkerOpen) {
   if (open && (!canTinker() || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen || chestOpen))
     return;
   tinkerOpen = open;
@@ -335,7 +377,7 @@ tinkerEl.addEventListener('pointerdown', (e) => {
 });
 
 // Asked how to make something, the villager who'd know best answers; anyone else points the way to them.
-function teachHears(text, near) {
+export function teachHears(text, near) {
   const t = text.toLowerCase();
   if (!/\b(how|recipe|teach|what do (i|you) need)\b/.test(t)) return false;
   const r = TINKER.find((x) => x.words.test(t));
@@ -353,20 +395,20 @@ const TEACHER_NAMES = {
   fisher: 'fisherman at the docks',
 };
 
-function initTinker() {
+export function initTinker() {
   toggleIcon(tinkerBtn, 'tinker');
 }
 
 // The first time there's a couple of things to put together, a word on how.
-function updateTinker() {
+export function updateTinker() {
   tinkerBtn.hidden = !craftOpen();
   if (tinker.told || !craftOpen() || tinkerable().length < 2) return;
   tinker.told = true;
   toast('CRAFT', 'Press C to put things together and see what you can make');
 }
 
-const saveTinker = () => ({ known: [...tinker.known], told: tinker.told });
-function restoreTinker(s) {
+export const saveTinker = () => ({ known: [...tinker.known], told: tinker.told });
+export function restoreTinker(s) {
   if (!s) return;
   for (const id of s.known || []) if (ITEMS[id]) tinker.known.add(id);
   tinker.told = !!s.told;

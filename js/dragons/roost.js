@@ -5,30 +5,76 @@
 // Plates of fish and a drinking pool stand in the pen here and at the nursery; now and then a dragon wanders over
 // for a bite or a drink.
 
-const ROOST_WOOD = 12;
-const ROOST_DAYS = 3;
+import {
+  BREATH_TONE,
+  DRAGON_SPECIES,
+  GROWN,
+  PAL,
+  SPECIES_NAMES,
+  SPR,
+  Sfx,
+  TILE,
+  TREES,
+  bag,
+  bodyOf,
+  breathHue,
+  bredTastes,
+  buildSpecies,
+  burst,
+  canUseTool,
+  cheer,
+  colliders,
+  dragonFits,
+  dragons,
+  dust,
+  earshot,
+  eggs,
+  fadeTo,
+  genesOf,
+  hexToRgb,
+  inRoostSite,
+  inheritGenes,
+  mulberry32,
+  muse,
+  npcSay,
+  objects,
+  placeCollider,
+  player,
+  rand,
+  renderInventory,
+  schedule,
+  setFollower,
+  state,
+  stats,
+  toast,
+  toolHint,
+  traitsOf,
+} from '../game.js';
+
+export const ROOST_WOOD = 12;
+export const ROOST_DAYS = 3;
 const ROOST_NEAR = 130;
 // The two perches in front of the roost and the nest between them, from its ground point.
-const ROOST_SLOTS = [
+export const ROOST_SLOTS = [
   [-50, 34],
   [50, 34],
 ];
 const ROOST_NEST = [0, 30];
 // The fence's lines from the roost's ground point, in tiles, and how fast dragons amble about inside it.
 const ROOST_PEN = { x: 6.2, top: -2.6, bottom: 5.6 };
-const PEN_PACE = 14;
+export const PEN_PACE = 14;
 // `days` is how long a pair of dragons has spent in the pen since the last egg; `lastDay` the game time last seen.
-const roost = { asked: false, built: false, bred: [], days: 0, lastDay: null };
+export const roost = { asked: false, built: false, bred: [], days: 0, lastDay: null };
 let roostObj = null;
 let roostNest = null;
-let siteTrees = [];
+export let siteTrees = [];
 let stakes = [];
 // The fences, plates and pool, shown once the roost is built.
 let roostFences = [];
 let dragonPlates = [];
 let dragonPools = [];
 
-function initRoost() {
+export function initRoost() {
   roostObj = objects.find((o) => o.key === 'roost');
   roostNest = objects.find((o) => o.roostNest);
   siteTrees = objects.filter((o) => o.site === 'roost');
@@ -62,17 +108,17 @@ function showRoost() {
 }
 
 const hasGrown = () => dragons.some((d) => d.stage === GROWN);
-const treesLeft = () => siteTrees.filter((o) => o.key === o.tree).length;
+export const treesLeft = () => siteTrees.filter((o) => o.key === o.tree).length;
 const roostCentre = () => ({ x: roostObj.x, y: roostObj.y + 44 });
 const nearRoost = (x, y, r = ROOST_NEAR) => roost.built && Math.hypot(x - roostCentre().x, y - roostCentre().y) < r;
 
 // On foot between the stakes, with the roost still to build.
-function roostSite() {
+export function roostSite() {
   if (!roost.asked || roost.built || state.indoors || state.flight || state.sail || state.hop) return false;
   return inRoostSite(player.x / TILE, player.y / TILE);
 }
 
-function roostPrompt() {
+export function roostPrompt() {
   const left = treesLeft();
   const wood = bag.wood || 0;
   const text = left
@@ -84,9 +130,9 @@ function roostPrompt() {
   return tool ? `${text}   ·   ${tool}` : text;
 }
 
-const roostBuildable = () => roostSite() && !treesLeft() && (bag.wood || 0) >= ROOST_WOOD && canUseTool();
+export const roostBuildable = () => roostSite() && !treesLeft() && (bag.wood || 0) >= ROOST_WOOD && canUseTool();
 
-function raiseRoost() {
+export function raiseRoost() {
   bag.wood -= ROOST_WOOD;
   renderInventory();
   Sfx.chop();
@@ -105,10 +151,10 @@ function raiseRoost() {
 
 // ---------- roosting ----------
 
-const roostSpot = (i) => ({ x: roostObj.x + ROOST_SLOTS[i][0], y: roostObj.y + ROOST_SLOTS[i][1] });
+export const roostSpot = (i) => ({ x: roostObj.x + ROOST_SLOTS[i][0], y: roostObj.y + ROOST_SLOTS[i][1] });
 
 // The free perch a grown dragon told to stay here takes, or null when it's not by the roost or all are taken.
-function roostSlotFor(d) {
+export function roostSlotFor(d) {
   if (d.stage !== GROWN || !nearRoost(d.x, d.y, ROOST_NEAR + 60)) return null;
   const taken = new Set(dragons.filter((o) => o !== d && o.roost != null).map((o) => o.roost));
   const i = ROOST_SLOTS.findIndex((_, k) => !taken.has(k));
@@ -116,7 +162,7 @@ function roostSlotFor(d) {
 }
 
 // The grown dragon following the player, if it could be left at the roost from here.
-function roostLeave() {
+export function roostLeave() {
   const d = state.follower;
   if (
     !d ||
@@ -132,7 +178,7 @@ function roostLeave() {
 }
 
 // By the roost with a grown dragon following, and both perches already taken.
-function roostFull() {
+export function roostFull() {
   const d = state.follower;
   if (
     !d ||
@@ -147,7 +193,7 @@ function roostFull() {
   return dragons.filter((o) => o !== d && o.roost != null).length >= ROOST_SLOTS.length;
 }
 
-function leaveAtRoost(d) {
+export function leaveAtRoost(d) {
   setFollower(null);
   Object.assign(d, { emote: 'heart', emoteT: 1.8 });
   muse(`Stay here, ${d.name}. This is your roost now.`);
@@ -155,7 +201,7 @@ function leaveAtRoost(d) {
 
 // ---------- the pen inside the fence ----------
 
-function inRoostPen(x, y) {
+export function inRoostPen(x, y) {
   if (!roost.built) return false;
   const dx = x - roostObj.x;
   const dy = y - roostObj.y;
@@ -187,13 +233,13 @@ function penSpot(b, near = null) {
 }
 
 // Where a dragon told to stay flies in to land: its own perch if that's clear, else any free spot in the pen.
-function roostLanding(b) {
+export function roostLanding(b) {
   const own = roostSpot(b.roost);
   return dragonFits(own.x, own.y) ? own : penSpot(b) || own;
 }
 
 // A dragon standing in the pen strolls to a free spot nearby, stands about a while, and goes again.
-function roam(b, dt) {
+export function roam(b, dt) {
   const d = b.obj;
   const w = (b.roam ||= { wait: 1 + rand() * 3, fx: d.x, fy: d.y, to: null });
   if (Math.abs(w.fx - d.x) > 1 || Math.abs(w.fy - d.y) > 1)
@@ -234,16 +280,16 @@ function roam(b, dt) {
 }
 
 // The grown dragons on the roost's perches and standing inside the fence, in perch order.
-const roosting = () =>
+export const roosting = () =>
   dragons
     .filter((d) => d.stage === GROWN && d.roost != null && d.perched && inRoostPen(d.obj.x, d.obj.y))
     .sort((a, b) => a.roost - b.roost);
-const gameDays = () => state.dayCount + state.clock;
+export const gameDays = () => state.dayCount + state.clock;
 const nestFull = () => eggs.some((e) => e.roostEgg && e.state === 'wild');
 
 // Game time counts, nights slept through included, while a pair is in the pen and the nest is empty; it only pauses
 // otherwise.
-function updateRoost(dt) {
+export function updateRoost(dt) {
   if (!roost.built) return;
   const now = gameDays();
   const passed = Math.max(0, now - (roost.lastDay ?? now));
@@ -298,16 +344,16 @@ function placeRoostEgg(id) {
 // Each plate holds up to PLATE_FISH fish and gets one more every PLATE_REFILL seconds.
 const PLATE_FISH = 3;
 const PLATE_REFILL = 40;
-const SNACK_CHANCE = 0.3;
+export const SNACK_CHANCE = 0.3;
 const SNACK_TIME = { eat: 2.4, drink: 3.2 };
 const GROWN_REACH = { reach: 38, sip: 42, sipY: 8 };
-const BABY_REACH = { reach: 20, sip: 26, sipY: -6 };
+export const BABY_REACH = { reach: 20, sip: 26, sipY: -6 };
 const PLATE_KINDS = ['fish', 'fish', 'cod', 'cod', 'trout', 'trout', 'eel', 'cavefish'];
 const plateFish = () => (rand() < 0.05 ? 'goldenFish' : PLATE_KINDS[Math.floor(rand() * PLATE_KINDS.length)]);
 
 // Somewhere for a dragon to stand with its head at a plate with fish on it, or at the pool's edge: `reach` across
 // from a plate's middle, `sip` across and `sipY` down from the pool's. Null when nothing in `pen` is free to get at.
-function snackSpot(pen, { reach, sip, sipY }, fits, from) {
+export function snackSpot(pen, { reach, sip, sipY }, fits, from) {
   const plates = dragonPlates.filter((o) => o.dragonPen === pen && o.fish.length);
   const pools = dragonPools.filter((o) => o.dragonPen === pen);
   const options = [...plates.map((at) => ({ at, kind: 'eat' })), ...pools.map((at) => ({ at, kind: 'drink' }))];
@@ -328,7 +374,7 @@ function snackSpot(pen, { reach, sip, sipY }, fits, from) {
 }
 
 // Arrived: a fish comes off the plate (unless another dragon got the last one), or the head goes down to the water.
-function startSnack(s, who) {
+export function startSnack(s, who) {
   if (s.kind === 'eat') {
     const id = s.at.fish.pop();
     if (!id) {
@@ -347,7 +393,7 @@ function startSnack(s, who) {
 }
 
 // Still eating or drinking, standing at `x`; at the pool, a sip every so often rings out across the water.
-function tickSnack(s, x, dt) {
+export function tickSnack(s, x, dt) {
   if (s.t === undefined) return false;
   s.t -= dt;
   if (s.kind === 'drink' && s.t > 0 && (s.sipT -= dt) <= 0) {
@@ -359,7 +405,7 @@ function tickSnack(s, x, dt) {
   return s.t > 0;
 }
 
-function updatePens(dt) {
+export function updatePens(dt) {
   for (const o of dragonPlates) {
     if (o.fish.length >= PLATE_FISH || (o.refillT -= dt) > 0) continue;
     o.fish.push(plateFish());
@@ -376,7 +422,7 @@ const PLATE_SPOTS = [
   [5, -5],
   [-1, -8],
 ];
-function drawPlateFish(g, x, y, o) {
+export function drawPlateFish(g, x, y, o) {
   o.fish.forEach((id, i) => {
     const img = SPR.icon[id];
     const [dx, dy] = PLATE_SPOTS[i];
@@ -394,7 +440,7 @@ function drawPlateFish(g, x, y, o) {
   });
 }
 
-function drawPoolRipples(g, x, y, o) {
+export function drawPoolRipples(g, x, y, o) {
   g.strokeStyle = '#e6f6ff';
   g.lineWidth = 1;
   for (const r of o.ripples) {
@@ -464,7 +510,7 @@ const lookSign = (look, hex) => {
   return `${Object.values(look).join('|')}|${s < 0.15 ? 'grey' : Math.floor(h / 40)}|${Math.floor(l * 4)}`;
 };
 
-function hslOf(hex) {
+export function hslOf(hex) {
   const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
   const hi = Math.max(r, g, b);
   const lo = Math.min(r, g, b);
@@ -551,7 +597,7 @@ function mixColour(a, b, t, shift = [0, 0, 0]) {
 // A kind of dragon bred from the two dragons `d1` and `d2`: one copy of every gene from each (see genes.js), and
 // every colour somewhere between the two parents' (black and white make a grey), until it looks unlike any kind
 // already about.
-function breedSpecies(d1, d2, seed) {
+export function breedSpecies(d1, d2, seed) {
   const r = mulberry32(seed);
   const pickOf = (opts) => opts[Math.floor(r() * opts.length)];
   const [p1, p2] = [DRAGON_SPECIES[d1.species], DRAGON_SPECIES[d2.species]];
@@ -622,7 +668,7 @@ function breedSpecies(d1, d2, seed) {
   };
 }
 
-function registerSpecies(id, pal) {
+export function registerSpecies(id, pal) {
   DRAGON_SPECIES[id] = pal;
   buildSpecies(id, pal);
   SPECIES_NAMES[id] = new RegExp(`\\b${pal.name.toLowerCase()}s?\\b`);
@@ -631,7 +677,7 @@ function registerSpecies(id, pal) {
 // ---------- the hermit ----------
 
 // The hermit asks for the roost once there's a grown dragon about, then has a word on it every other time.
-function roostTalk(n) {
+export function roostTalk(n) {
   if (n.look.id !== 'hermit' || !hasGrown()) return false;
   if (!roost.asked) {
     roost.asked = true;
@@ -649,7 +695,7 @@ function roostTalk(n) {
 }
 
 // Asked about roosts or breeding in chat; anyone else sends the player to the hermit.
-function roostChat(n) {
+export function roostChat(n) {
   if (n.look.id !== 'hermit' || !hasGrown()) return false;
   if (!roost.asked) return roostTalk(n);
   npcSay(n, roostLine());
@@ -674,7 +720,7 @@ function roostLine() {
 
 // ---------- saving ----------
 
-function saveRoost() {
+export function saveRoost() {
   return {
     asked: roost.asked,
     built: roost.built,
@@ -685,7 +731,7 @@ function saveRoost() {
 }
 
 // Before the eggs: the eggs laid at the roost are made again, in order, so they line up with the saved ones.
-function restoreRoost(s) {
+export function restoreRoost(s) {
   if (!s) return;
   Object.assign(roost, { asked: s.asked, built: s.built, bred: s.bred || [], days: s.days || 0, lastDay: null });
   for (const b of roost.bred) {

@@ -1,15 +1,35 @@
 // The start screen: choose a hero and a name, and start a new game (or continue the saved one, in save.js).
 
+import {
+  FADE,
+  PLAYER_LOOKS,
+  applyView,
+  charSprite,
+  checkDialogueKey,
+  clearSave,
+  emitEvent,
+  has,
+  keys,
+  mom,
+  npcSay,
+  player,
+  savedGame,
+  schedule,
+  state,
+  updateCamera,
+  zoomTarget,
+} from '../game.js';
+
 const startEl = document.getElementById('start');
-const startForm = /** @type {HTMLFormElement} */ (document.getElementById('start-form'));
+export const startForm = /** @type {HTMLFormElement} */ (document.getElementById('start-form'));
 const nameInput = /** @type {HTMLInputElement} */ (document.getElementById('hero-name'));
 const heroInputs = /** @type {HTMLInputElement[]} */ ([...startForm.querySelectorAll('input[name="hero"]')]);
 const DEFAULT_NAMES = { male: 'Hickory', female: 'Astra' };
-let started = false;
+export let started = false;
 
 const chosenLook = () => heroInputs.find((r) => r.checked).value;
 
-function drawHeroPreviews() {
+export function drawHeroPreviews() {
   for (const r of heroInputs) {
     const c = /** @type {HTMLCanvasElement} */ (r.nextElementSibling);
     const g = c.getContext('2d');
@@ -42,7 +62,7 @@ for (const r of heroInputs) {
 
 nameInput.focus();
 
-function beginGame() {
+export function beginGame() {
   started = true;
   state.fade = { t: FADE, act: null };
   state.zoom = zoomTarget();

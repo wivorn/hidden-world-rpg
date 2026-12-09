@@ -2,7 +2,42 @@
 // A hoe digs a plot of soil in a garden patch; a seed held out and dropped (X) by it is planted; each day's first
 // watering (the can, or a water dragon's breath) grows it a stage, and rainbow breath ripens it outright.
 
-const CROPS = {
+import {
+  DIR_VEC,
+  EDIBLE,
+  ITEMS,
+  MAP_W,
+  RAINBOW,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  aloft,
+  bag,
+  burst,
+  canUseTool,
+  ctx,
+  drops,
+  faceToward,
+  give,
+  has,
+  itemName,
+  muse,
+  particles,
+  player,
+  popIcon,
+  primary,
+  rand,
+  renderInventory,
+  solidAt,
+  spawnDrop,
+  state,
+  stats,
+  swing,
+  tileAt,
+} from '../game.js';
+
+export const CROPS = {
   carrot: { shape: 'root', leaf: '#5aa83a', color: '#ee8a2a', yield: 2 },
   potato: { shape: 'bush', leaf: '#4e8a34', color: '#c8a060', yield: 3 },
   turnip: { shape: 'root', leaf: '#6aa84a', color: '#e8dcec', top: '#a04a9a', yield: 2 },
@@ -21,9 +56,8 @@ const CROPS = {
     ].map(([id, pip]) => [id, { fruit: true, shape: 'fruit', leaf: '#3e7a2e', color: EDIBLE[id], pip, yield: 3 }]),
   ),
 };
-const VEGGIES = Object.keys(CROPS).filter((id) => !CROPS[id].fruit);
-const seedOf = (id) => `${id}Seed`;
-const SEED_CROP = Object.fromEntries(Object.keys(CROPS).map((id) => [seedOf(id), id]));
+export const seedOf = (id) => `${id}Seed`;
+export const SEED_CROP = Object.fromEntries(Object.keys(CROPS).map((id) => [seedOf(id), id]));
 const SEED_NAMES = { cherries: 'Cherry', berries: 'Berry' };
 
 Object.assign(ITEMS, {
@@ -80,14 +114,14 @@ function tillMiss() {
   return "Something's in the way there.";
 }
 
-function useHoe() {
+export function useHoe() {
   if (player.chop) return;
   const spot = tillSpot();
   swing('hoe', null);
   if (player.chop) player.chop.till = spot || { miss: true };
 }
 
-function tillSoil(spot) {
+export function tillSoil(spot) {
   if (spot.miss || plotAt(spot.tx, spot.ty) || !TILLABLE.has(tileAt(spot.tx, spot.ty))) {
     if (spot.miss) muse(tillMiss());
     return;
@@ -113,7 +147,7 @@ function tillSoil(spot) {
 }
 
 // An empty plot in reach: the one ahead first, then the nearest.
-function plantSpot() {
+export function plantSpot() {
   if (!openAir()) return null;
   const [tx, ty] = tileAhead();
   const ahead = plotAt(tx, ty);
@@ -131,7 +165,7 @@ function plantSpot() {
   return best;
 }
 
-function plantSeed(id, p) {
+export function plantSeed(id, p) {
   bag[id]--;
   renderInventory();
   p.crop = SEED_CROP[id];
@@ -148,7 +182,7 @@ function plantSeed(id, p) {
   }
 }
 
-const plantHint = (id) => (SEED_CROP[id] && plantSpot() ? `X  Plant the ${cropName(SEED_CROP[id])} seed` : '');
+export const plantHint = (id) => (SEED_CROP[id] && plantSpot() ? `X  Plant the ${cropName(SEED_CROP[id])} seed` : '');
 
 // A planted plot in reach of the can's spout, not yet ripe; the one ahead first.
 function canTarget() {
@@ -169,7 +203,7 @@ function canTarget() {
   return best;
 }
 
-function pourCan() {
+export function pourCan() {
   if (player.pour) return;
   const p = canTarget();
   if (!p) {
@@ -241,7 +275,7 @@ function ripened(p) {
 }
 
 // Where breath lands: water soaks the soil (and grows today's stage); rainbow ripens what's planted.
-function farmBreath(x, y, el, r) {
+export function farmBreath(x, y, el, r) {
   for (const p of plots) {
     if (Math.hypot(plotX(p) - x, plotY(p) - y) > r) continue;
     if (el === 'rainbow') ripenPlot(p);
@@ -249,7 +283,7 @@ function farmBreath(x, y, el, r) {
   }
 }
 
-function ripePlot() {
+export function ripePlot() {
   if (!openAir() || state.flight || state.sail || state.hop) return null;
   let best = null;
   let bestD = 26;
@@ -265,7 +299,7 @@ function ripePlot() {
 }
 
 // The fruit trees give pips back each time; the vegetables, now and then.
-function harvest(p) {
+export function harvest(p) {
   const id = p.crop;
   const c = CROPS[id];
   give(id, c.yield);
@@ -297,10 +331,10 @@ function harvest(p) {
     );
 }
 
-const ripeHint = (p) => `SPACE  Pick the ${cropName(p.crop)}`;
+export const ripeHint = (p) => `SPACE  Pick the ${cropName(p.crop)}`;
 
 let pipsTold = false;
-function leaveSeeds(id) {
+export function leaveSeeds(id) {
   if (!CROPS[id]?.fruit || state.flight || state.sail || state.hop || player.swimming) return;
   const side = rand() < 0.5 ? -1 : 1;
   spawnDrop(seedOf(id), player.x + side * 7, player.y + 3, side * 14, 10, 50);
@@ -311,7 +345,7 @@ function leaveSeeds(id) {
   }
 }
 
-function farmHint(id) {
+export function farmHint(id) {
   if (id === 'hoe') return tillSpot() ? 'F  Dig a patch of soil' : '';
   if (id !== 'wateringCan') return '';
   const p = canTarget();
@@ -321,7 +355,7 @@ function farmHint(id) {
     : `F  Water the ${cropName(p.crop)}`;
 }
 
-function updateFarm(dt) {
+export function updateFarm(dt) {
   const pour = player.pour;
   if (pour) {
     pour.t += dt;
@@ -405,7 +439,7 @@ function outlineTile(x, y, c) {
 }
 
 // The soil and seeds, flat on the ground under everything else.
-function drawPlots(cx, cy) {
+export function drawPlots(cx, cy) {
   if (!openAir()) return;
   const dug = new Set(plots.map((p) => p.ty * MAP_W + p.tx));
   for (const p of plots) {
@@ -434,7 +468,7 @@ function drawPlots(cx, cy) {
 }
 
 // What's growing, depth-sorted with the rest of the scene.
-function cropItems(cx, cy) {
+export function cropItems(cx, cy) {
   if (!openAir()) return [];
   const out = [];
   for (const p of plots) {
@@ -459,7 +493,7 @@ function cropItems(cx, cy) {
 }
 
 // The can in the player's hand, tipped forward while it pours.
-function drawPour(e, x, top) {
+export function drawPour(e, x, top) {
   const img = SPR.icon.wateringCan;
   const side = e.dir === 'left' ? -1 : 1;
   const front = e.dir === 'up' || e.dir === 'down';
@@ -474,9 +508,9 @@ function drawPour(e, x, top) {
 
 // ---------- saving ----------
 
-const savePlots = () => plots.map((p) => [p.tx, p.ty, p.crop, p.stage, p.wet, p.grew]);
+export const savePlots = () => plots.map((p) => [p.tx, p.ty, p.crop, p.stage, p.wet, p.grew]);
 
-function restorePlots(list) {
+export function restorePlots(list) {
   plots.length = 0;
   for (const [tx, ty, crop, stage, wet, grew] of list || []) {
     if (crop && !CROPS[crop]) continue;

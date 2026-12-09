@@ -1,7 +1,23 @@
 // Tinkering: planks, rope, ladders, bridge and campfire kits, tents, the grapple; the obstacles of Hawk Rock
 // (brambles, fallen logs, loose rock); the stone cache, glowcaps, gold, stalagmites, arrows, feathers and torches.
 
-function buildPlank() {
+import {
+  METAL_D,
+  PAL,
+  ellipse,
+  hash,
+  line,
+  mirror,
+  mulberry32,
+  pixmap,
+  poly,
+  px,
+  rect,
+  shade,
+  sprite,
+} from '../game.js';
+
+export function buildPlank() {
   return sprite(15, 7, (g) => {
     rect(g, 0, 2, 14, 4, PAL.woodLight);
     rect(g, 0, 2, 14, 1, '#d9a468');
@@ -11,7 +27,7 @@ function buildPlank() {
   });
 }
 
-function buildRope() {
+export function buildRope() {
   return sprite(14, 12, (g) => {
     ellipse(g, 7, 6, 6, 4.5, '#8a6a3a');
     ellipse(g, 7, 6, 4, 2.5, '#c8a468');
@@ -21,7 +37,7 @@ function buildRope() {
   });
 }
 
-function buildLadderIcon() {
+export function buildLadderIcon() {
   return sprite(10, 16, (g) => {
     rect(g, 1, 0, 2, 16, PAL.woodLight);
     rect(g, 7, 0, 2, 16, PAL.woodLight);
@@ -30,7 +46,7 @@ function buildLadderIcon() {
   });
 }
 
-function buildBridgeKit() {
+export function buildBridgeKit() {
   return sprite(16, 12, (g) => {
     for (const y of [1, 4, 7]) {
       rect(g, 0, y, 15, 3, PAL.woodLight);
@@ -41,7 +57,7 @@ function buildBridgeKit() {
   });
 }
 
-function buildCampfireKit() {
+export function buildCampfireKit() {
   return sprite(15, 11, (g) => {
     line(g, 2, 8, 12, 3, PAL.woodDark, 3);
     line(g, 2, 3, 12, 8, PAL.wood, 3);
@@ -57,7 +73,7 @@ function buildCampfireKit() {
   });
 }
 
-function buildTentIcon() {
+export function buildTentIcon() {
   return sprite(15, 12, (g) => {
     poly(
       g,
@@ -94,7 +110,7 @@ function buildTentIcon() {
 
 // A hide tent seen from the front: its roof running back from the gable, the flap pinned open on the dark inside,
 // the poles crossed over the ridge and pegged out at the corners.
-function buildTent() {
+export function buildTent() {
   return sprite(38, 31, (g) => {
     const [lit, mid, shd, seam] = ['#c8925a', '#a8723f', '#8a5a32', '#6e4424'];
     poly(
@@ -176,7 +192,7 @@ function buildTent() {
   });
 }
 
-function buildGrapple() {
+export function buildGrapple() {
   return sprite(14, 15, (g) => {
     ellipse(g, 5, 11, 4.5, 3, '#8a6a3a');
     ellipse(g, 5, 11, 2.5, 1.5, '#c8a468');
@@ -189,7 +205,7 @@ function buildGrapple() {
 }
 
 // A leaning ladder up a cliff `rise` pixels high, its feet on the ground below.
-function buildLadder(rise) {
+export function buildLadder(rise) {
   const h = rise + 10;
   return sprite(14, h, (g) => {
     rect(g, 1, 0, 2, h, PAL.wood);
@@ -204,7 +220,7 @@ function buildLadder(rise) {
 }
 
 // A thorny tangle; `state` is 'cut' or 'burnt' once it's been dealt with.
-function buildBramble(state) {
+export function buildBramble(state) {
   return sprite(22, 18, (g) => {
     if (state) {
       const stub = state === 'burnt' ? '#2a2220' : PAL.woodDark;
@@ -241,7 +257,7 @@ function buildBramble(state) {
 }
 
 // A great trunk lying north to south across a gap.
-function buildFallenLog() {
+export function buildFallenLog() {
   return sprite(16, 44, (g) => {
     rect(g, 2, 6, 12, 34, PAL.woodDark);
     rect(g, 3, 6, 10, 34, PAL.wood);
@@ -255,7 +271,7 @@ function buildFallenLog() {
   });
 }
 
-function buildLooseRock() {
+export function buildLooseRock() {
   return sprite(26, 22, (g) => {
     ellipse(g, 13, 13, 12, 8, PAL.rockDeep);
     ellipse(g, 12, 12, 11, 7.5, PAL.rock);
@@ -267,7 +283,7 @@ function buildLooseRock() {
 }
 
 // Old Bjorn's cache: a mound of stacked stones with a low dark opening at the front.
-function buildStoneCache(empty) {
+export function buildStoneCache(empty) {
   return sprite(48, 34, (g) => {
     ellipse(g, 24, 24, 23, 10, PAL.rockDeep);
     ellipse(g, 24, 22, 22, 10, PAL.rockDark);
@@ -291,7 +307,7 @@ function buildStoneCache(empty) {
   });
 }
 
-function buildTinkerIcon() {
+export function buildTinkerIcon() {
   return pixmap(
     [
       '..........W.',
@@ -312,7 +328,7 @@ function buildTinkerIcon() {
 }
 
 // Pale cave mushrooms with glowing caps; `picked` leaves only the stubs.
-function buildGlowcaps(picked) {
+export function buildGlowcaps(picked) {
   return sprite(16, 13, (g) => {
     for (const [x, h, r] of [
       [4, 6, 3],
@@ -329,7 +345,7 @@ function buildGlowcaps(picked) {
   });
 }
 
-function buildGlowcapIcon() {
+export function buildGlowcapIcon() {
   return sprite(11, 11, (g) => {
     rect(g, 4, 5, 3, 5, '#d8e4e8');
     ellipse(g, 5, 4, 4.5, 3, '#2fbfb0');
@@ -339,7 +355,7 @@ function buildGlowcapIcon() {
   });
 }
 
-function buildGoldNugget() {
+export function buildGoldNugget() {
   return sprite(11, 9, (g) => {
     poly(
       g,
@@ -371,7 +387,7 @@ function buildGoldNugget() {
 }
 
 // An icy spike of rock rising from the cave floor.
-function buildStalagmite(seed) {
+export function buildStalagmite(seed) {
   const r = mulberry32(seed);
   const h = 16 + Math.floor(r() * 8);
   return sprite(14, 26, (g) => {
@@ -402,7 +418,7 @@ function buildStalagmite(seed) {
   });
 }
 
-function buildArrowIcon() {
+export function buildArrowIcon() {
   return sprite(14, 14, (g) => {
     line(g, 2, 11, 10, 3, PAL.woodLight);
     poly(
@@ -425,7 +441,7 @@ function buildArrowIcon() {
   });
 }
 
-function buildFeather() {
+export function buildFeather() {
   return sprite(11, 14, (g) => {
     poly(
       g,
@@ -453,7 +469,7 @@ function buildFeather() {
   });
 }
 
-function buildTorchIcon() {
+export function buildTorchIcon() {
   return sprite(9, 16, (g) => {
     rect(g, 3, 6, 3, 9, PAL.woodDark);
     rect(g, 3, 6, 1, 9, PAL.wood);
@@ -465,7 +481,7 @@ function buildTorchIcon() {
 }
 
 // The lit torch in hand, smaller than its icon: a short stick, its wrap, and a flame that flickers between two frames.
-function buildHeldTorch(f) {
+export function buildHeldTorch(f) {
   return sprite(7, 12, (g) => {
     rect(g, 3, 6, 2, 5, PAL.woodDark);
     rect(g, 3, 6, 1, 5, PAL.wood);
@@ -476,7 +492,7 @@ function buildHeldTorch(f) {
   });
 }
 
-function buildLure() {
+export function buildLure() {
   return sprite(10, 14, (g) => {
     line(g, 5, 0, 5, 3, '#e8e0c8');
     ellipse(g, 5, 6, 3, 3.5, '#d8a83a');
@@ -489,7 +505,7 @@ function buildLure() {
 }
 
 // The fisher's lures, all on the same line and hook as the golden one: a tuft of feathers, a silver blade, a glow bulb.
-function buildLureKind(kind) {
+export function buildLureKind(kind) {
   return sprite(10, 14, (g) => {
     line(g, 5, 0, 5, 3, '#e8e0c8');
     if (kind === 'feather') {
@@ -528,7 +544,7 @@ function buildLureKind(kind) {
 }
 
 // A fish from the very bottom of the deep: big jaw, a row of teeth and a little lantern on a stalk.
-function buildAnglerfish() {
+export function buildAnglerfish() {
   return sprite(17, 12, (g) => {
     poly(
       g,
@@ -550,7 +566,7 @@ function buildAnglerfish() {
   });
 }
 
-function buildBread() {
+export function buildBread() {
   return sprite(14, 9, (g) => {
     ellipse(g, 7, 5, 6, 3.5, '#8a5a2a');
     ellipse(g, 7, 4, 5.5, 2.8, '#c08a4a');
@@ -559,7 +575,7 @@ function buildBread() {
   });
 }
 
-function buildStew() {
+export function buildStew() {
   return sprite(12, 9, (g) => {
     rect(g, 1, 4, 10, 3, '#7a5230');
     rect(g, 2, 7, 8, 1, '#5a3a1e');
@@ -573,7 +589,7 @@ function buildStew() {
   });
 }
 
-function buildHoneyCake() {
+export function buildHoneyCake() {
   return sprite(12, 10, (g) => {
     rect(g, 1, 4, 10, 5, '#c88a3a');
     rect(g, 1, 6, 10, 1, '#f4e0b0');
@@ -589,7 +605,7 @@ function buildHoneyCake() {
 }
 
 // A round pie in its tin: a full golden lid with steam slits, or a lattice over the filling.
-function buildPie(fill, lattice) {
+export function buildPie(fill, lattice) {
   return sprite(14, 9, (g) => {
     ellipse(g, 7, 5.5, 6.5, 3, '#8a5a2a');
     ellipse(g, 7, 4.8, 6, 2.8, '#d8a050');
@@ -606,7 +622,7 @@ function buildPie(fill, lattice) {
 }
 
 // A little tart: a fluted pastry case and a glossy top.
-function buildTart(fill, shine, top) {
+export function buildTart(fill, shine, top) {
   return sprite(11, 8, (g) => {
     rect(g, 1, 4, 9, 3, '#c88a3a');
     for (const x of [2, 4, 6, 8]) px(g, x, 6, '#8a5a2a');
@@ -617,7 +633,7 @@ function buildTart(fill, shine, top) {
   });
 }
 
-function buildPlumCake() {
+export function buildPlumCake() {
   return sprite(12, 10, (g) => {
     rect(g, 1, 4, 10, 5, '#d8a050');
     rect(g, 1, 7, 10, 1, '#c88a3a');
@@ -636,7 +652,7 @@ function buildPlumCake() {
   });
 }
 
-function buildCinnamonBun() {
+export function buildCinnamonBun() {
   return sprite(11, 9, (g) => {
     ellipse(g, 5.5, 4.8, 4.8, 3.3, '#8a5a2a');
     ellipse(g, 5.5, 4.4, 4.4, 3, '#d8944a');
@@ -660,7 +676,7 @@ function buildCinnamonBun() {
   });
 }
 
-function buildCreamPuff() {
+export function buildCreamPuff() {
   return sprite(11, 9, (g) => {
     ellipse(g, 5.5, 6, 4.5, 2.4, '#c8823a');
     ellipse(g, 5.5, 5.4, 4.2, 2, '#e8b060');
@@ -676,7 +692,7 @@ function buildCreamPuff() {
   });
 }
 
-function buildSailIcon() {
+export function buildSailIcon() {
   return sprite(15, 13, (g) => {
     rect(g, 1, 1, 13, 2, PAL.woodDark);
     for (let i = 0; i < 5; i++) rect(g, 2 + i * 2.2, 3, 2.2, 8, i % 2 ? '#f4efe2' : '#3d6ca3');
@@ -685,7 +701,7 @@ function buildSailIcon() {
   });
 }
 
-function buildCoin([rim, face, shine] = ['#8f9098', '#c9ccd4', '#ffffff']) {
+export function buildCoin([rim, face, shine] = ['#8f9098', '#c9ccd4', '#ffffff']) {
   return sprite(10, 10, (g) => {
     ellipse(g, 5, 5, 4, 4, rim);
     ellipse(g, 5, 5, 3, 3, face);
@@ -695,7 +711,7 @@ function buildCoin([rim, face, shine] = ['#8f9098', '#c9ccd4', '#ffffff']) {
 }
 
 // A brown-and-white hen facing right, 14x13 with her feet at the bottom: two walking frames, pecking, flapping.
-function buildHen() {
+export function buildHen() {
   const BODY = '#f4f0e6';
   const SHADE = '#d8cfbe';
   const frame = (step, peck, flap) =>

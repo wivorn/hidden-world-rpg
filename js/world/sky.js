@@ -1,23 +1,89 @@
 // Time of day and the weather: night falls with fires, torches and doorways glowing through it,
 // and rain, storms, fog and snow drift in and out.
 
+import {
+  PAL,
+  ROOMS,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  TOR_SKY,
+  aloft,
+  breathLights,
+  buildings,
+  burnLight,
+  burning,
+  cam,
+  carrying,
+  ctx,
+  dateLabel,
+  dateOf,
+  deep,
+  deepLights,
+  deepShade,
+  doorX,
+  drawRuinMist,
+  drawTorCloud,
+  ellipse,
+  emitEvent,
+  festivalDay,
+  festivalLights,
+  glowSprite,
+  hash,
+  inCave,
+  inRoom,
+  line,
+  makeCanvas,
+  merchant,
+  mom,
+  muse,
+  npcSay,
+  npcs,
+  objects,
+  onScreen,
+  pickLine,
+  player,
+  playerLights,
+  px,
+  rand,
+  rect,
+  restStamina,
+  sameSpace,
+  saveGame,
+  schedule,
+  shipObj,
+  shrinkLight,
+  skyLights,
+  smoulder,
+  sprite,
+  started,
+  state,
+  tileAt,
+  torSky,
+  trailLights,
+  updateCalendar,
+  wintry,
+  worldScale,
+} from '../game.js';
+
 // ---------- the clock ----------
 
-const DAY_LENGTH = 600;
+export const DAY_LENGTH = 600;
 // 0 is midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset.
 state.clock = 0.3;
 state.dayCount = 1;
 
-const smooth = (u) => u * u * (3 - 2 * u);
+export const smooth = (u) => u * u * (3 - 2 * u);
 const ramp = (c, a, b) => Math.max(0, Math.min(1, (c - a) / (b - a)));
 
 // 0 in daylight and 1 at night, easing through dusk (0.74-0.84) and dawn (0.16-0.26).
-const nightness = (c = state.clock) => smooth(Math.max(ramp(c, 0.74, 0.84), 1 - ramp(c, 0.16, 0.26)));
+export const nightness = (c = state.clock) => smooth(Math.max(ramp(c, 0.74, 0.84), 1 - ramp(c, 0.16, 0.26)));
 // The warm glow of a low sun around sunrise and sunset.
 const golden = (c = state.clock) => Math.max(0, 1 - Math.abs(c - 0.23) / 0.07, 1 - Math.abs(c - 0.77) / 0.07);
-const isNight = () => nightness() > 0.5;
+export const isNight = () => nightness() > 0.5;
 
-function timeOfDay(c = state.clock) {
+export function timeOfDay(c = state.clock) {
   if (c < 0.16 || c >= 0.84) return 'Night';
   if (c < 0.3) return 'Dawn';
   if (c < 0.45) return 'Morning';
@@ -26,11 +92,11 @@ function timeOfDay(c = state.clock) {
   return 'Evening';
 }
 
-function updateClock(dt) {
+export function updateClock(dt) {
   advanceClock(dt / DAY_LENGTH, dt);
 }
 
-function advanceClock(days, dt = 0) {
+export function advanceClock(days, dt = 0) {
   const next = state.clock + days;
   state.dayCount += Math.floor(next);
   state.clock = next % 1;
@@ -40,7 +106,7 @@ function advanceClock(days, dt = 0) {
 
 // ---------- the day and time, top middle ----------
 
-const clockEl = document.getElementById('clock');
+export const clockEl = document.getElementById('clock');
 const clockIcon = clockEl.querySelector('img');
 const clockText = clockEl.querySelector('span');
 const clockDate = clockEl.querySelector('small');
@@ -71,12 +137,12 @@ const CLOCK_ICONS = {
 let clockShown = '';
 
 // Game minutes in steps of ten, so the readout ticks over a few times a real second at most.
-function clockLabel(c = state.clock) {
+export function clockLabel(c = state.clock) {
   const mins = Math.floor((c * 24 * 60) / 10) * 10;
   return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 }
 
-function renderClock() {
+export function renderClock() {
   const icon = isNight() ? 'moon' : 'sun';
   const text = `DAY ${state.dayCount}  ${clockLabel()}`;
   const date = dateLabel();
@@ -94,7 +160,7 @@ function renderClock() {
 
 // ---------- weather ----------
 
-const WEATHER = {
+export const WEATHER = {
   clear: { name: 'Clear', rain: 0, grey: 0, fog: 0, clouds: 0, wind: 0 },
   cloudy: { name: 'Cloudy', rain: 0, grey: 0.08, fog: 0, clouds: 1, wind: 0.2 },
   rain: { name: 'Rain', rain: 0.55, grey: 0.18, fog: 0, clouds: 1, wind: 0.3 },
@@ -102,10 +168,10 @@ const WEATHER = {
   fog: { name: 'Fog', rain: 0, grey: 0.04, fog: 1, clouds: 0, wind: 0 },
 };
 // `level` fades the current weather in and out; when `want` differs it fades out, then the new one fades in.
-const weather = { kind: 'clear', want: 'clear', level: 1, left: 160, flash: 0, boltT: 4 };
+export const weather = { kind: 'clear', want: 'clear', level: 1, left: 160, flash: 0, boltT: 4 };
 const WEATHER_FADE = 7;
 // Near Stormcrown Tor its own rain takes over from whatever's falling elsewhere.
-const weatherNow = (k) => {
+export const weatherNow = (k) => {
   const here = WEATHER[weather.kind][k] * smooth(weather.level);
   return here + (Math.max(here, TOR_SKY[k]) - here) * torSky();
 };
@@ -124,7 +190,7 @@ function pickWeather() {
   return 'clear';
 }
 
-function setWeather(kind, now = false) {
+export function setWeather(kind, now = false) {
   weather.want = kind;
   weather.left = 100 + rand() * 140;
   if (now) Object.assign(weather, { kind, level: 1 });
@@ -132,7 +198,7 @@ function setWeather(kind, now = false) {
 
 // Snow falls instead of rain over the frozen isle and snowy peaks, and a little falls there even on clear days.
 // In winter it snows over the grass too, though only when the weather brings it.
-let snowy = false;
+export let snowy = false;
 let snowField = false;
 let snowyT = 0;
 function updateSnowy(dt) {
@@ -159,9 +225,9 @@ function updateSnowy(dt) {
 }
 
 // How hard it's coming down where the player is: rain, or snow over snowy ground.
-const precipitation = () => (snowField ? Math.max(0.35, weatherNow('rain')) : weatherNow('rain'));
+export const precipitation = () => (snowField ? Math.max(0.35, weatherNow('rain')) : weatherNow('rain'));
 
-function updateWeather(dt) {
+export function updateWeather(dt) {
   if ((weather.left -= dt) <= 0) setWeather(pickWeather());
   if (weather.want !== weather.kind) {
     weather.level -= dt / WEATHER_FADE;
@@ -240,7 +306,7 @@ function newDrop(anywhere) {
 // ---------- fog banks and cloud shadows ----------
 
 const blobCache = new Map();
-function blob(r, rgb) {
+export function blob(r, rgb) {
   const key = r + rgb;
   let c = blobCache.get(key);
   if (!c) {
@@ -258,7 +324,7 @@ function blob(r, rgb) {
 }
 
 // Big soft shapes scattered on a grid in world space that wraps round the view, drifting with the wind.
-function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
+export function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
   const r = img.width / 2;
   const span = { x: state.viewW + r * 2, y: state.viewH + r * 2 };
   ctx.globalAlpha = alpha;
@@ -273,7 +339,7 @@ function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
 }
 
 // Rain, snow, fog and the grey of a cloudy sky, over the world but under the night.
-function drawWeather(cx, cy) {
+export function drawWeather(cx, cy) {
   if (state.indoors || aloft() || deep.on) return;
   const clouds = weatherNow('clouds');
   if (clouds > 0) drawDrifting(cx, cy, blob(110, '20,28,40'), 5, 9, 0.13 * clouds, 1);
@@ -389,9 +455,9 @@ function nightLights(cx, cy, visible) {
 
 // Darkens the world, cuts holes round every light, then lays warm glows, fireflies and lightning on top.
 // How strongly the low sun of sunrise or sunset lights things, 0 to 1; cloud cover all but puts it out.
-const lowSun = () => (state.indoors || deep.on ? 0 : Math.max(0, golden() * (1 - weatherNow('grey') * 2)));
+export const lowSun = () => (state.indoors || deep.on ? 0 : Math.max(0, golden() * (1 - weatherNow('grey') * 2)));
 // Which way across the view the low sun lies: east, off the right, as it comes up; west, off the left, going down.
-const sunSide = () => (state.clock < 0.5 ? 1 : -1);
+export const sunSide = () => (state.clock < 0.5 ? 1 : -1);
 
 // Rosy gold at sunrise and deep orange going to red at sunset: the colour the light comes in on the sun's side,
 // the dusky violet it fades to on the far side, and the glow of the sun itself spilling in at the edge.
@@ -422,7 +488,7 @@ function drawLowSun() {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function drawNight(cx, cy, visible) {
+export function drawNight(cx, cy, visible) {
   const cave = inCave();
   const n = cave ? 1 : state.indoors ? 0 : deep.on ? deepShade() : nightness();
   drawLowSun();
@@ -483,9 +549,9 @@ function drawNight(cx, cy, visible) {
 }
 
 // How bright the warm lights burn: brighter as night falls.
-const lampBoost = () => 1 + (inCave() ? 0.6 : state.indoors ? 0 : nightness() * 0.6);
+export const lampBoost = () => 1 + (inCave() ? 0.6 : state.indoors ? 0 : nightness() * 0.6);
 
-function drawLightning() {
+export function drawLightning() {
   if (weather.flash <= 0 || deep.on) return;
   ctx.fillStyle = `rgba(235,242,255,${weather.flash * (state.indoors ? 0.12 : aloft() ? 0.22 : 0.55)})`;
   ctx.fillRect(0, 0, state.viewW, state.viewH);
@@ -532,15 +598,15 @@ const SLEEP_ROOMS = ['home', 'hut'];
 const bedHere = () =>
   SLEEP_ROOMS.some((k) => ROOMS[k] === state.indoors) &&
   objects.find((o) => o.key === 'bed' && inRoom(state.indoors, o));
-const sleepy = () => state.clock > 0.7 || state.clock < 0.2;
+export const sleepy = () => state.clock > 0.7 || state.clock < 0.2;
 
-function nearBed() {
+export function nearBed() {
   const b = bedHere();
   return !!b && !carrying() && Math.hypot(player.x - b.x, player.y - b.y + 10) < 26;
 }
 
 // A long fade to black, and it's morning; or by day, a nap till nightfall as in the tent. The game saves.
-function sleep() {
+export function sleep() {
   if (state.fade) return;
   if (!sleepy()) return napInBed();
   Sfx.yawn();
@@ -575,7 +641,7 @@ function sleep() {
 // A nap in a pitched tent: by day the player wakes at nightfall, by night at dawn, crawling out of the flap.
 const NAP_DUSK = 0.86;
 const NAP_DAWN = 0.27;
-function napInTent() {
+export function napInTent() {
   if (state.fade) return;
   Sfx.yawn();
   const night = isNight();
@@ -616,12 +682,12 @@ function napInBed() {
   };
 }
 
-const inHotSpring = () =>
+export const inHotSpring = () =>
   !state.indoors &&
   player.swimming &&
   tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.SPRING;
 
-function chillInHotSpring() {
+export function chillInHotSpring() {
   if (state.fade || !inHotSpring()) return;
   Sfx.yawn();
   state.fade = {
@@ -656,7 +722,7 @@ const SKY_LINES = {
 };
 
 // Every third word or so, a villager remarks on the night or the weather.
-function skyLine(n) {
+export function skyLine(n) {
   if ((n.skyTold = (n.skyTold || 0) + 1) % 3 !== 0) return null;
   const k =
     weather.level > 0.5 && SKY_LINES[weather.kind]

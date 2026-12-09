@@ -1,8 +1,68 @@
 // The world map from the great hall: fog over everywhere not yet seen, and places that get
 // their names once someone mentions them or the player visits.
 
+import {
+  DRAGON_SPECIES,
+  FLY_ALT,
+  GROWN,
+  ISLANDS,
+  MAELSTROM,
+  MAP_H,
+  MAP_W,
+  OX,
+  OY,
+  ROOMS,
+  SKY_ISLE,
+  SPR,
+  Sfx,
+  T,
+  TIERS,
+  TILE,
+  TOR_AT,
+  babyLeader,
+  bag,
+  cam,
+  dragons,
+  elev,
+  ellipse,
+  faceToward,
+  flashMenu,
+  has,
+  hash,
+  hexToRgb,
+  inland,
+  isle,
+  keys,
+  line,
+  makeCanvas,
+  map,
+  murk,
+  muse,
+  objects,
+  octantFace,
+  particles,
+  pirateWrecks,
+  player,
+  poly,
+  px,
+  rand,
+  rect,
+  reef,
+  sameSpace,
+  seaDist,
+  shade,
+  shipObj,
+  sky,
+  sprite,
+  started,
+  state,
+  tier,
+  toast,
+  touchScreen,
+} from '../game.js';
+
 // Tile coordinates; `words` are what an NPC has to say for the player to learn the name.
-const POIS = [
+export const POIS = [
   { id: 'home', name: 'Home', icon: 'house', x: 60 + OX, y: 76.5 + OY, known: true },
   { id: 'hall', name: 'Great Hall', icon: 'hall', x: 78 + OX, y: 38.5 + OY, words: /\b(great hall|chief)\b/i },
   { id: 'forge', name: 'Forge', icon: 'anvil', x: 58.5 + OX, y: 56.5 + OY, words: /\b(smith|forge)\b/i },
@@ -152,12 +212,12 @@ for (const p of POIS) {
   Object.assign(p, { learned: !!p.known, seen: !!p.known, isle });
 }
 // Places across the sea stay off the map until the player has been out there to see them, or a map piece marks them.
-const onMap = (p) => p.seen || p.marked || (p.learned && !p.isle);
+export const onMap = (p) => p.seen || p.marked || (p.learned && !p.isle);
 // The places the skerry chests' map pieces mark with an X: where the dragon eggs lie.
-const EGG_MARKS = ['ruin', 'cave', 'jungle', 'speck'];
+export const EGG_MARKS = ['ruin', 'cave', 'jungle', 'speck'];
 
 // A map piece puts its X on the map: the place `id`, or the next egg not yet marked.
-function markEgg(id) {
+export function markEgg(id) {
   const p = POIS.find(
     (q) => q.id === (EGG_MARKS.includes(id) ? id : EGG_MARKS.find((k) => !POIS.find((q) => q.id === k).marked)),
   );
@@ -167,13 +227,13 @@ function markEgg(id) {
   flashMapButton();
 }
 
-const seen = new Uint8Array(MAP_W * MAP_H);
+export const seen = new Uint8Array(MAP_W * MAP_H);
 const VISIT = 5;
 state.lastReveal = '';
 state.fogDirty = true;
 
 // Clears the fog in a circle round wherever the player is looking from.
-function updateMap() {
+export function updateMap() {
   if (state.indoors || !started) return;
   const [x, y] = state.flight
     ? [state.flight.x, state.flight.y]
@@ -202,14 +262,14 @@ function updateMap() {
   }
 }
 
-function learnPlace(p) {
+export function learnPlace(p) {
   if (p.learned) return;
   p.learned = true;
   if (hasMap() && onMap(p)) flashMapButton();
 }
 
 // Anything a villager says out loud to the player can put a name on the map.
-function learnFrom(n, text) {
+export function learnFrom(n, text) {
   if (!sameSpace(n) || Math.hypot(n.x - player.x, n.y - player.y) > 200) return;
   for (const p of POIS) if (p.words && p.words.test(text)) learnPlace(p);
 }
@@ -218,15 +278,15 @@ function learnFrom(n, text) {
 
 // Looked up on first use: objects are only placed once main.js starts.
 let wallMapObj = null;
-const wallMap = () => (wallMapObj ||= objects.find((o) => o.key === 'wallMap'));
-const hasMap = () => has('map');
+export const wallMap = () => (wallMapObj ||= objects.find((o) => o.key === 'wallMap'));
+export const hasMap = () => has('map');
 
-function nearWallMap() {
+export function nearWallMap() {
   const m = wallMap();
   return state.indoors === ROOMS.hall && !m.hidden && Math.abs(player.x - m.x) < 18 && player.y - m.y < 22;
 }
 
-function takeMap() {
+export function takeMap() {
   wallMap().hidden = true;
   bag.map = 1;
   revealHomeIsle();
@@ -239,7 +299,7 @@ function takeMap() {
 // The chief's map already charts the whole village island: its land and lakes, a strip of the sea round
 // its shore, and every place on it, named.
 const COAST = 4;
-function revealHomeIsle() {
+export function revealHomeIsle() {
   const home = POIS.find((p) => p.id === 'home');
   const open = (x, y) => x >= OX - 8 && y >= OY - 8 && x < OX + 144 && y < OY + 120 && x < MAP_W && y < MAP_H;
   const isle = (i) => map[i] !== T.WATER || inland[i];
@@ -280,12 +340,12 @@ function revealHomeIsle() {
 
 // ---------- the map screen ----------
 
-const mapBtn = document.getElementById('map');
+export const mapBtn = document.getElementById('map');
 const mapEl = document.getElementById('worldmap');
 const mapCanvas = document.getElementById('worldmap-canvas');
 const mapClose = document.getElementById('worldmap-close');
 const mapTip = document.getElementById('worldmap-tip');
-let mapOpen = false;
+export let mapOpen = false;
 // Zoom over the fitted map, and the tile at the middle of the view.
 const mapView = { z: 1, x: MAP_W / 2, y: MAP_H / 2 };
 // Arrow keys held down while the map is open, and when it last moved for them; they slide the view 40% of its
@@ -301,7 +361,7 @@ function flashMapButton() {
   flashMenu();
 }
 
-const MAP_INK = '#3a2414';
+export const MAP_INK = '#3a2414';
 const PARCHMENT = '#d9c493';
 
 function tileColor(t, i) {
@@ -377,7 +437,7 @@ const MAP_TREES = {
 };
 
 // One pixel per tile, plus trees as dark dots and buildings as ink blocks; scaled up when shown.
-function buildMapBase() {
+export function buildMapBase() {
   state.mapBase = makeCanvas(MAP_W, MAP_H);
   const g = state.mapBase.getContext('2d');
   const img = g.createImageData(MAP_W, MAP_H);
@@ -848,7 +908,7 @@ function mapHere() {
   return [b.x, b.y];
 }
 
-function drawMap() {
+export function drawMap() {
   if (!state.mapBase) {
     buildMapBase();
     mapIcons = {};
@@ -1137,7 +1197,7 @@ function flyTo(p) {
   Sfx.whoosh();
 }
 
-function updateWarp(f, dt) {
+export function updateWarp(f, dt) {
   const w = f.warp;
   w.t += dt;
   let speed;
@@ -1209,7 +1269,7 @@ function arriveWarp(f) {
   muse(`${p.name}! ${f.dragon.name} got us here in no time.`);
 }
 
-function toggleMap(open = !mapOpen) {
+export function toggleMap(open = !mapOpen) {
   if (open && (!hasMap() || state.naming)) return;
   mapOpen = open;
   mapEl.hidden = !open;

@@ -1,6 +1,70 @@
 // Dolphins, whales and fish living in the sea around the islands.
 
-const SEA_ART = {
+import {
+  COOKS,
+  DOWN_TIME,
+  MAP_H,
+  MAP_W,
+  ORCA_FRAMES,
+  ORCA_LEFT,
+  ORCA_RIGHT,
+  ORCA_SEA_K,
+  ORCA_SEA_LEN,
+  PAL,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  WILD,
+  burst,
+  cam,
+  ctx,
+  deep,
+  drawPalUnder,
+  drawShadow,
+  dropMeat,
+  earshot,
+  ellipse,
+  hash,
+  inBounds,
+  inland,
+  isMurk,
+  line,
+  map,
+  mirror,
+  mulberry32,
+  murk,
+  muse,
+  orcaCurious,
+  orcaDir,
+  orcaLook,
+  orcaRole,
+  orcaStill,
+  orcaTurn,
+  orcaView,
+  pal,
+  palSprites,
+  particles,
+  pickFish,
+  player,
+  poly,
+  px,
+  rand,
+  rect,
+  seaDist,
+  shade,
+  shipBox,
+  shipObj,
+  solidAt,
+  sprite,
+  state,
+  stats,
+  strokeRing,
+  tileAt,
+  weatherNow,
+} from '../game.js';
+
+export const SEA_ART = {
   dolphin: null,
   dolphinL: null,
   hump: null,
@@ -257,7 +321,7 @@ function buildSeaArt() {
   Object.assign(SEA_ART, { lion, lionL: lion.map(mirror), lionHead, lionHeadL: mirror(lionHead) });
 }
 
-const seaLife = {
+export const seaLife = {
   pods: [],
   whales: [],
   schools: [],
@@ -271,7 +335,7 @@ const seaLife = {
   sharks: [],
 };
 
-function depthAt(x, y) {
+export function depthAt(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   if (!inBounds(tx, ty) || tileAt(tx, ty) !== T.WATER) return 0;
@@ -281,7 +345,7 @@ function depthAt(x, y) {
 // Each kind of sea life as it starts out at `p`, keyed by its list in `seaLife`: how many the sea holds, where
 // (`depth`, in tiles from land, and `apart`, in px from the next) and its name. The level editor places them too.
 // Sea lions lounge on the shore instead, so they're set out by `seaLionColony`.
-const SEA_KINDS = {
+export const SEA_KINDS = {
   pods: {
     name: 'Dolphins',
     n: 14,
@@ -403,7 +467,7 @@ const SEA_KINDS = {
   },
 };
 
-function initSea() {
+export function initSea() {
   buildSeaArt();
   const rng = mulberry32(7);
   const spot = (minD, maxD, apart, list) => {
@@ -464,7 +528,7 @@ function seaLionShore(tx, ty) {
 }
 
 // Two to four sea lions hauled out round the tile, or null if the shore there won't hold two.
-function seaLionColony(tx, ty, rng) {
+export function seaLionColony(tx, ty, rng) {
   const members = [];
   for (let j = 0; j < 30 && members.length < 2 + Math.floor(rng() * 3); j++) {
     const mx = tx + Math.floor(rng() * 7) - 3;
@@ -510,7 +574,7 @@ function placeSeaLions(rng) {
   }
 }
 
-function seaSplash(x, y, size = 1) {
+export function seaSplash(x, y, size = 1) {
   const n = Math.round(6 * size);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -643,9 +707,9 @@ function updateWhale(w, dt) {
 const FLOAT_LIFE = 40;
 const FLOAT_SINK = 3;
 const SCHOOL_BACK = 90;
-const floaters = [];
+export const floaters = [];
 
-function stunSchool(s, cooked = false) {
+export function stunSchool(s, cooked = false) {
   if (!s.fish.length) return;
   const n = Math.min(3, Math.ceil(s.fish.length / 2));
   for (let i = 0; i < n; i++) {
@@ -811,11 +875,11 @@ function updateManta(m, dt) {
 // or spy-hops: rises head-first, has a look round and slips back down while the pod waits.
 const ORCA_CYCLE = 5.5;
 const ORCA_UP = 2.2;
-const BREACH_TIME = 1.2;
-const SPY_TIME = 3.4;
+export const BREACH_TIME = 1.2;
+export const SPY_TIME = 3.4;
 const SPY_RISE = 0.2;
-const orcaUp = (m) => (state.time + m.phase) % ORCA_CYCLE < ORCA_UP;
-const busy = (p, m) => (p.breach && p.breach.m === m) || (p.spy && p.spy.m === m);
+export const orcaUp = (m) => (state.time + m.phase) % ORCA_CYCLE < ORCA_UP;
+export const busy = (p, m) => (p.breach && p.breach.m === m) || (p.spy && p.spy.m === m);
 
 function updateOrcas(p, dt) {
   if (!p.members.length) return;
@@ -887,7 +951,7 @@ function updateSpyHop(p, near, dt) {
 // makes straight for them and knocks the wind out of them, then sheers off a while. The shallows are safe, and so is
 // anyone with an orca for a friend: it rams the shark away, sending it skidding off and keeping it away longer.
 const SHARK_CRUISE = 22;
-const SHARK_RUSH = 68;
+export const SHARK_RUSH = 68;
 const SHARK_SCENT = 150;
 const SHARK_REST = 9;
 const SHARK_RAMMED = 16;
@@ -950,7 +1014,7 @@ function sharkBite(s) {
 }
 
 // Rammed side on, heading (ux, uy): it's sent skidding that way, and swims off the same way once it's got over it.
-function ramShark(s, ux, uy) {
+export function ramShark(s, ux, uy) {
   Object.assign(s, {
     rush: false,
     restT: SHARK_RAMMED,
@@ -975,7 +1039,7 @@ function shoveShark(s, dt) {
 
 // A sea lion lounges and barks on the shore, flops into the sea when someone comes close,
 // swims about a while and hauls itself back out once they've gone. One brought down on land is gone till it respawns.
-const lionAlive = (s) => s.state !== 'down' && s.state !== 'gone';
+export const lionAlive = (s) => s.state !== 'down' && s.state !== 'gone';
 const lionStartled = (s) =>
   (!state.flight && !player.swimming && !state.sail && Math.hypot(player.x - s.lx, player.y - s.ly) < 52) ||
   shipNear(s.lx, s.ly, 70);
@@ -1079,7 +1143,7 @@ function updateWaves(dt) {
   }
 }
 
-function updateSea(dt) {
+export function updateSea(dt) {
   for (const p of seaLife.pods) updatePod(p, dt);
   for (const w of seaLife.whales) updateWhale(w, dt);
   for (const s of seaLife.schools) updateSchool(s, dt);
@@ -1098,11 +1162,11 @@ function updateSea(dt) {
   updateWaves(dt);
 }
 
-const onScreen = (x, y, cx, cy, m = 60) =>
+export const onScreen = (x, y, cx, cy, m = 60) =>
   x > cx - m && x < cx + state.viewW + m && y > cy - m && y < cy + state.viewH + m;
 
 // Shapes seen through the water, drawn right after the ground.
-function drawSeaUnder(cx, cy) {
+export function drawSeaUnder(cx, cy) {
   for (const s of seaLife.schools) {
     if (!onScreen(s.x, s.y, cx, cy)) continue;
     const spread = s.fleeT > 0 ? 1.8 : 1;
@@ -1241,7 +1305,7 @@ function drawSharkShadow(s, cx, cy) {
   );
 }
 
-function drawJellies(j, cx, cy) {
+export function drawJellies(j, cx, cy) {
   const rim = shade(j.tint, 0.5);
   for (const m of j.members) {
     const p = Math.sin(state.time * 2.2 + m.phase);
@@ -1330,7 +1394,7 @@ function drawShoreFoam(cx, cy) {
 }
 
 // Gulls wheeling over the water near the shore, drawn above everything else.
-function drawSeaSky(cx, cy) {
+export function drawSeaSky(cx, cy) {
   for (const f of seaLife.gulls) {
     if (!onScreen(f.x, f.y, cx, cy, 120)) continue;
     for (const b of f.birds) {
@@ -1347,7 +1411,7 @@ function drawSeaSky(cx, cy) {
 }
 
 // Creatures breaking the surface, y-sorted with everything else.
-function seaSprites(cx, cy) {
+export function seaSprites(cx, cy) {
   const out = [];
   for (const p of seaLife.pods) {
     if (!onScreen(p.x, p.y, cx, cy)) continue;
@@ -1456,7 +1520,7 @@ function drawOrcaTop(s, face, h, x, y) {
 }
 
 // `u` is how far through rolling up and back down it is, 0.5 at the top.
-function drawOrcaBack(p, m, cx, cy, u = ((state.time + m.phase) % ORCA_CYCLE) / ORCA_UP) {
+export function drawOrcaBack(p, m, cx, cy, u = ((state.time + m.phase) % ORCA_CYCLE) / ORCA_UP) {
   const s = orcaStill(m.look, 'back');
   const h = Math.round(Math.sin(u * Math.PI) * s.rise);
   const x = Math.round(p.x + m.ox + (u - 0.5) * 16 * ORCA_SEA_K * p.face - cx);
@@ -1474,7 +1538,7 @@ function drawOrcaBack(p, m, cx, cy, u = ((state.time + m.phase) % ORCA_CYCLE) / 
   ctx.globalAlpha = 1;
 }
 
-function drawBreach(p, m, cx, cy) {
+export function drawBreach(p, m, cx, cy) {
   const u = p.breach.t / BREACH_TIME;
   const h = Math.sin(u * Math.PI) * 30 * ORCA_SEA_K;
   const v = orcaView(m.look, p.face > 0 ? ORCA_RIGHT : ORCA_LEFT, ORCA_SEA_LEN);

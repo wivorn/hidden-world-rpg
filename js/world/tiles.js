@@ -1,5 +1,40 @@
 // Painting the ground, tile by tile: each kind of ground, and the slanted borders where two kinds meet.
 
+import {
+  MAP_H,
+  MAP_W,
+  PAL,
+  T,
+  TILE,
+  elev,
+  ellipse,
+  faceTile,
+  flowerColors,
+  flowerOdds,
+  hash,
+  isLand,
+  isMurk,
+  isReef,
+  isle,
+  ledgeTile,
+  line,
+  lipColors,
+  makeCanvas,
+  map,
+  murk,
+  px,
+  rect,
+  reef,
+  rockOf,
+  seaDist,
+  shade,
+  sideStep,
+  tier,
+  tierAt,
+  tileAt,
+  woodNS,
+} from '../game.js';
+
 // Long wind ridges across the dune isle: a lit windward face, a shaded lee and a pale crest between them.
 function onDunes(x, y) {
   const s = isle('speck');
@@ -37,9 +72,9 @@ function duneTile(g, x, y, X, Y) {
     );
 }
 
-const SCREE = ['#8f897f', '#aaa499', '#716b63'];
+export const SCREE = ['#8f897f', '#aaa499', '#716b63'];
 
-function blendInto(g, x, y, X, Y, t, c) {
+export function blendInto(g, x, y, X, Y, t, c) {
   for (const [dx, dy] of [
     [0, -1],
     [0, 1],
@@ -54,9 +89,9 @@ function blendInto(g, x, y, X, Y, t, c) {
     }
   }
 }
-const blendGrass = (g, x, y, X, Y) => blendInto(g, x, y, X, Y, T.GRASS, PAL.grass);
+export const blendGrass = (g, x, y, X, Y) => blendInto(g, x, y, X, Y, T.GRASS, PAL.grass);
 
-function speckle(g, x, y, X, Y, base, light, dark, n = 14) {
+export function speckle(g, x, y, X, Y, base, light, dark, n = 14) {
   rect(g, X, Y, 16, 16, base);
   for (let i = 0; i < n; i++) {
     px(
@@ -69,7 +104,7 @@ function speckle(g, x, y, X, Y, base, light, dark, n = 14) {
 }
 
 // Rocky edges where open ground meets water, and shade under cliffs and mountains.
-function rim(g, x, y, X, Y) {
+export function rim(g, x, y, X, Y) {
   // mountain faces draw their own ends
   const edge = (dx) => {
     const t = tileAt(x + dx, y);
@@ -498,7 +533,7 @@ function ashTile(g, x, y, X, Y) {
   rim(g, x, y, X, Y);
 }
 
-function lavaTile(g, x, y, X, Y) {
+export function lavaTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, PAL.lavaDark);
   for (let i = 0; i < 4; i++) {
     ellipse(
@@ -569,7 +604,7 @@ function fieldTile(g, x, y, X, Y) {
   blendGrass(g, x, y, X, Y);
 }
 
-function decorTile(g, x, y, X, Y) {
+export function decorTile(g, x, y, X, Y) {
   if (tileAt(x, y) !== T.GRASS) return;
   for (const [dx, dy] of [
     [0, -1],
@@ -661,7 +696,7 @@ function splitInto(x, y, a, sx, sy) {
 
 // The corner tile (x, y) is split off in, or null when it's whole: `t` is the tile there and (x, y) a tile whose
 // ground it has, alongside.
-function splitAt(x, y) {
+export function splitAt(x, y) {
   const a = kindAt(x, y);
   if (!a) return null;
   for (const [sx, sy] of SPLIT_CORNERS) {
@@ -674,7 +709,7 @@ function splitAt(x, y) {
 }
 
 // Whether tile (x, y) is split between two different tiles, not just two depths of water or two ledges.
-function mixedAt(x, y) {
+export function mixedAt(x, y) {
   const s = splitAt(x, y);
   return !!s && s.t !== tileAt(x, y);
 }
@@ -684,7 +719,7 @@ function mixedAt(x, y) {
 const splitReach = (s, i, j) => (s.sx < 0 ? i : 15 - i) + (s.sy < 0 ? j : 15 - j);
 
 // The kind of tile at a point, minding which half of a split tile it's in.
-function groundAt(x, y) {
+export function groundAt(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   const s = splitAt(tx, ty);
@@ -692,7 +727,7 @@ function groundAt(x, y) {
 }
 
 // Which halves of split tile (tx, ty) the box from (x0, y0) to (x1, y1) reaches: [its own, the corner's].
-function halvesReached(s, tx, ty, x0, y0, x1, y1) {
+export function halvesReached(s, tx, ty, x0, y0, x1, y1) {
   const X = tx * TILE;
   const Y = ty * TILE;
   const i0 = Math.max(0, Math.floor(x0) - X);
@@ -706,7 +741,7 @@ function halvesReached(s, tx, ty, x0, y0, x1, y1) {
 
 // Whether the box from (x0, y0) to (x1, y1) reaches ground on tile (tx, ty) that `stops(tile, x, y)` it, minding
 // which halves of a split tile it reaches into.
-function tileStops(tx, ty, x0, y0, x1, y1, stops) {
+export function tileStops(tx, ty, x0, y0, x1, y1, stops) {
   const own = stops(tileAt(tx, ty), tx, ty);
   const s = splitAt(tx, ty);
   if (!s) return own;
@@ -785,7 +820,7 @@ function paintSplit(g, x, y, X, Y, s) {
   sa?.forEach((c, n) => seam(15 + n, c));
 }
 
-function groundTile(g, x, y) {
+export function groundTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
   const i = y * MAP_W + x;

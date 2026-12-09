@@ -1,8 +1,34 @@
 // Interiors: every building's room, laid out as rows below the map, with its walls, rugs and furniture.
 
+import {
+  EMBLEM,
+  MAP_H,
+  MAP_W,
+  PAL,
+  ROOM_Y,
+  ROWS,
+  T,
+  TILE,
+  alongLine,
+  drawShield,
+  glyph,
+  hash,
+  inBlob,
+  lavaTile,
+  line,
+  mulberry32,
+  px,
+  rect,
+  setTile,
+  shade,
+  speckle,
+  state,
+  tileAt,
+} from '../game.js';
+
 // Furniture and NPC spots are in floor tiles from the room's top-left; `wall` items hang on the
 // back wall at a floor column. The doorway is the bottom-middle tile.
-const ROOMS = {
+export const ROOMS = {
   home: {
     name: 'your house',
     w: 10,
@@ -337,7 +363,7 @@ const mazeY = (r) => MAZE.y0 + r * MAZE.pitch;
 // The drowned grotto under the maelstrom, in tiles from its top-left: calm basins joined by channels whose current
 // runs one way only, from the first point of each to its last. The ship drops into the `arrive` basin; the egg lies
 // on the islet in the `egg` basin, and the jet that throws the ship back up to the sea rises in the `jet` basin.
-const GROTTO = {
+export const GROTTO = {
   basins: {
     arrive: [38, 52, 9, 5.5],
     left: [18, 36, 6, 4.5],
@@ -421,11 +447,11 @@ const GROTTO = {
     x += r.w + 5;
   }
 }
-const inCave = () => !!state.indoors?.cave;
-const caveSpot = (x, y) => [ROOMS.cave.rx + x, ROOMS.cave.ry + y];
-const sandSpot = (x, y) => [ROOMS.sandCave.rx + x, ROOMS.sandCave.ry + y];
-const fireSpot = (x, y) => [ROOMS.fireCave.rx + x, ROOMS.fireCave.ry + y];
-const grottoSpot = (x, y) => [ROOMS.grotto.rx + x, ROOMS.grotto.ry + y];
+export const inCave = () => !!state.indoors?.cave;
+export const caveSpot = (x, y) => [ROOMS.cave.rx + x, ROOMS.cave.ry + y];
+export const sandSpot = (x, y) => [ROOMS.sandCave.rx + x, ROOMS.sandCave.ry + y];
+export const fireSpot = (x, y) => [ROOMS.fireCave.rx + x, ROOMS.fireCave.ry + y];
+export const grottoSpot = (x, y) => [ROOMS.grotto.rx + x, ROOMS.grotto.ry + y];
 
 // Basins and channels flooded, and a sandy islet in the egg's basin.
 function carveGrotto(r) {
@@ -439,7 +465,7 @@ function carveGrotto(r) {
 
 // The fire cave inside the volcano: from the mouth a tunnel climbs in switchbacks, stairs on every rise, past lava
 // seeping out of the walls, to the chamber at the top and its pool of lava. `r.steps` holds the stair tiles.
-const FIRE_POOL = { x: 17.5, y: 8.5, rx: 4, ry: 2.2 };
+export const FIRE_POOL = { x: 17.5, y: 8.5, rx: 4, ry: 2.2 };
 function carveFireCave(r) {
   const inside = (x, y) => x > 0 && y > 0 && x < r.w - 1 && y < r.h - 1;
   const floor = (x, y) => {
@@ -672,9 +698,9 @@ function carveCave(r) {
 }
 
 // Absolute tile coordinates of a spot given in a room's floor tiles.
-const roomSpot = (r, x, y) => [r.rx + 1 + x, r.ry + 2 + y];
+export const roomSpot = (r, x, y) => [r.rx + 1 + x, r.ry + 2 + y];
 
-function buildRooms() {
+export function buildRooms() {
   for (let y = MAP_H; y < ROWS; y++) for (let x = 0; x < MAP_W; x++) setTile(x, y, T.VOID);
   for (const r of Object.values(ROOMS)) {
     if (r.cave) {
@@ -744,7 +770,7 @@ function drawWallItem(g, kind, cx, top) {
   }
 }
 
-function drawRoom(g, r) {
+export function drawRoom(g, r) {
   const X = r.rx * TILE;
   const Y = r.ry * TILE;
   const W = (r.w + 2) * TILE;
@@ -795,7 +821,7 @@ function drawRoom(g, r) {
 
 const caveOpen = (t) => t === T.CAVE || t === T.WATER || t === T.DOOR;
 
-function caveTile(g, x, y) {
+export function caveTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
   const t = tileAt(x, y);
@@ -847,7 +873,7 @@ function caveTile(g, x, y) {
 }
 
 // Swept sandstone underfoot; carved faces above, now and then cut with old signs.
-function sandCaveTile(g, x, y) {
+export function sandCaveTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
   const t = tileAt(x, y);
@@ -915,7 +941,7 @@ function sandCaveTile(g, x, y) {
 // Deep green-blue water flecked with light; pale sand on the islet; dark wet rock above, grown over with kelp and
 // coral where it meets the water.
 const GROTTO_CORAL = ['#e0607a', '#f0a050', '#c86ad8', '#5ad8c0'];
-function grottoTile(g, x, y) {
+export function grottoTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
   const t = tileAt(x, y);
@@ -976,7 +1002,7 @@ function grottoTile(g, x, y) {
 
 // Black rock underfoot, warmer and redder near the lava; stairs cut across the rises; scorched faces above.
 const fireOpen = (t) => t === T.CAVE || t === T.DOOR || t === T.LAVA;
-function fireCaveTile(g, x, y) {
+export function fireCaveTile(g, x, y) {
   const X = x * TILE;
   const Y = y * TILE;
   const t = tileAt(x, y);

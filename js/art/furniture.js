@@ -1,7 +1,23 @@
 // Furniture and what's kept indoors (beds, the hearth, tables, stools, benches, food on the table), pixmap for
 // hand-drawn pieces, and gear: bags and packs, diving mask, fins and helmet, the glow lantern, pearls.
 
-function buildBed(blanket) {
+import {
+  BONE,
+  EMBLEM,
+  METAL_D,
+  PAL,
+  ellipse,
+  glyph,
+  poly,
+  px,
+  rect,
+  scaledPen,
+  shade,
+  sprite,
+  stoneBlocks,
+} from '../game.js';
+
+export function buildBed(blanket) {
   return sprite(26, 36, (g) => {
     rect(g, 2, 1, 22, 8, PAL.woodDark);
     rect(g, 2, 1, 22, 1, PAL.wood);
@@ -17,7 +33,7 @@ function buildBed(blanket) {
   });
 }
 
-function buildHearthFrames() {
+export function buildHearthFrames() {
   return [0, 1, 2].map((f) =>
     sprite(34, 34, (g) => {
       stoneBlocks(g, 2, 6, 30, 27, 61);
@@ -59,7 +75,7 @@ function buildHearthFrames() {
   );
 }
 
-function buildTable(w, food) {
+export function buildTable(w, food) {
   return sprite(w, 22, (g) => {
     for (const x of [3, w - 6]) rect(g, x, 13, 3, 8, PAL.woodDark);
     rect(g, 1, 3, w - 2, 11, PAL.wood);
@@ -70,7 +86,7 @@ function buildTable(w, food) {
   });
 }
 
-const homeFood = (g) => {
+export const homeFood = (g) => {
   ellipse(g, 9, 7, 4, 2, '#d8ccb0');
   ellipse(g, 9, 7, 2, 1, '#c8553a');
   ellipse(g, 20, 6, 5, 2, '#c8853a');
@@ -78,7 +94,7 @@ const homeFood = (g) => {
   rect(g, 26, 5, 3, 4, '#8a6a4a');
 };
 
-const feastFood = (g, w) => {
+export const feastFood = (g, w) => {
   for (let x = 8; x < w - 6; x += 12) {
     ellipse(g, x, 8, 4, 2, '#d8ccb0');
     rect(g, x + 5, 5, 3, 4, '#8a6a4a');
@@ -88,7 +104,7 @@ const feastFood = (g, w) => {
   rect(g, w / 2 + 5, 4, 2, 3, BONE);
 };
 
-function buildStool() {
+export function buildStool() {
   return sprite(12, 12, (g) => {
     for (const x of [3, 7]) rect(g, x, 5, 2, 6, PAL.woodDark);
     ellipse(g, 6, 4, 4, 2, PAL.wood);
@@ -96,7 +112,7 @@ function buildStool() {
   });
 }
 
-function buildBench() {
+export function buildBench() {
   return sprite(36, 10, (g) => {
     for (const x of [3, 30]) rect(g, x, 5, 3, 4, PAL.woodDark);
     rect(g, 1, 2, 34, 4, PAL.wood);
@@ -105,13 +121,13 @@ function buildBench() {
 }
 
 // Icons for the buttons in the top right corner. Each letter in a row is one pixel of that colour.
-function pixmap(rows, colors) {
+export function pixmap(rows, colors) {
   return sprite(rows[0].length, rows.length, (g) =>
     rows.forEach((row, y) => [...row].forEach((ch, x) => colors[ch] && px(g, x, y, colors[ch]))),
   );
 }
 
-function buildHide(fur = '#b07a48', mark = '#7a4e2a') {
+export function buildHide(fur = '#b07a48', mark = '#7a4e2a') {
   return pixmap(
     [
       '..H......H..',
@@ -129,7 +145,7 @@ function buildHide(fur = '#b07a48', mark = '#7a4e2a') {
   );
 }
 
-function buildSatchel() {
+export function buildSatchel() {
   return pixmap(
     [
       '...SSSSSS...',
@@ -148,7 +164,7 @@ function buildSatchel() {
   );
 }
 
-function buildPouch() {
+export function buildPouch() {
   return pixmap(
     [
       '....SSS...',
@@ -167,7 +183,7 @@ function buildPouch() {
 }
 
 // The weaver's woollen haversack: cream wool banded in her teal, a rope drawstring at the neck.
-function buildHaversack() {
+export function buildHaversack() {
   return pixmap(
     [
       '....RRRR....',
@@ -187,7 +203,7 @@ function buildHaversack() {
 }
 
 // The seamstress's vest, four patch pockets on it.
-function buildPocketVest() {
+export function buildPocketVest() {
   return pixmap(
     [
       '..VV....VV..',
@@ -207,7 +223,7 @@ function buildPocketVest() {
 }
 
 // The tanner's kit bag: a long leather bag with two buckled straps.
-function buildKitBag() {
+export function buildKitBag() {
   return pixmap(
     [
       '...SSSSSS...',
@@ -226,7 +242,7 @@ function buildKitBag() {
 }
 
 // The gardener's wicker harvest basket, greens and carrots peeping over the rim.
-function buildHarvestBasket() {
+export function buildHarvestBasket() {
   return pixmap(
     [
       '....HHHH....',
@@ -245,7 +261,7 @@ function buildHarvestBasket() {
 }
 
 // Ottar's explorer's frame pack: an ash frame, a blanket rolled across the top and the pack laced below.
-function buildFramePack() {
+export function buildFramePack() {
   return pixmap(
     [
       '.F........F.',
@@ -265,7 +281,7 @@ function buildFramePack() {
 }
 
 // Ottar's diving gear, the diving bell he fits to a longship, and what turns up on the seabed.
-function buildDivingMask() {
+export function buildDivingMask() {
   return pixmap(
     [
       '..........RR',
@@ -281,7 +297,7 @@ function buildDivingMask() {
   );
 }
 
-function buildSwimFins() {
+export function buildSwimFins() {
   return pixmap(
     [
       '.DD.....DD..',
@@ -298,7 +314,7 @@ function buildSwimFins() {
   );
 }
 
-function buildDivingHelmet() {
+export function buildDivingHelmet() {
   return pixmap(
     [
       '....BBBB....',
@@ -318,7 +334,7 @@ function buildDivingHelmet() {
   );
 }
 
-function buildGlowLantern() {
+export function buildGlowLantern() {
   return pixmap(
     [
       '...KKKK...',
@@ -337,7 +353,7 @@ function buildGlowLantern() {
   );
 }
 
-function buildDivingBellIcon() {
+export function buildDivingBellIcon() {
   return pixmap(
     [
       '.....RR.....',
@@ -357,11 +373,11 @@ function buildDivingBellIcon() {
   );
 }
 
-function buildPearl(colors) {
+export function buildPearl(colors) {
   return pixmap(['..PPPP..', '.PPwwPP.', 'PPwPPPPp', 'PPPPPPPp', 'PPPPPPpp', '.PPPPpp.', '..pppp..'], colors);
 }
 
-function buildSeashell() {
+export function buildSeashell() {
   return pixmap(
     [
       '....SS....',
@@ -382,7 +398,7 @@ function buildSeashell() {
 // What the seamstress's coats look like on the hero (see drawCharacter): the fur coat for the frozen isle, the
 // fire eel skin jacket for the volcano, a plain wool cloak, and the veilfish skin cloak (drawn see-through as well).
 // The fur cloaks join them from FURS in craft.js.
-const COATS = {
+export const COATS = {
   furCoat: { id: 'fur', body: '#8a6440', dark: '#5e4228', trim: '#e8dcc0', fur: true },
   fireJacket: { id: 'fire', body: '#b8401e', dark: '#7a2412', trim: '#ffc040', scales: '#e0702a' },
   woolCloak: { id: 'wool', body: '#4e6e4a', dark: '#34502f', trim: '#d8c49a' },
@@ -390,7 +406,7 @@ const COATS = {
 };
 
 // Laced leather boots, toe to the left.
-function buildBootsIcon() {
+export function buildBootsIcon() {
   return pixmap(
     ['..LLL...LLL.', '..BsB...BsB.', '..BBB...BBB.', '..BsB...BsB.', '..BBB...BBB.', 'BBBBB.BBBBB.', 'DDDDD.DDDDD.'],
     { B: '#8a5a30', s: '#e8d4a0', L: '#5a3418', D: '#3a2414' },
@@ -398,7 +414,7 @@ function buildBootsIcon() {
 }
 
 // A torn scrap of map with a red X on it.
-function buildMapPieceIcon() {
+export function buildMapPieceIcon() {
   return pixmap(
     ['..PPPPPP.', '.PPpPPPPP', 'PPPPPXPXP', 'PpPPPPXPP', 'PPPPPXPXP', 'PPPpPPPP.', '.PPPPpPP.', '..PPPP...'],
     { P: '#e2cf9a', p: '#b89a64', X: '#c8322a' },
@@ -406,7 +422,7 @@ function buildMapPieceIcon() {
 }
 
 // A folded scrap of paper, written on in ink.
-function buildNoteIcon() {
+export function buildNoteIcon() {
   return pixmap(['PPPPPPPP', 'PiiPiiPP', 'PPPPPPPd', 'PiPiiiPd', 'PPPPPPPd', 'PiiiPiPd', 'PPPPPPPd', '.ddddddd'], {
     P: '#f2e6c4',
     i: '#3a2414',
@@ -415,7 +431,7 @@ function buildNoteIcon() {
 }
 
 // A coat laid flat: sleeves out, collar and hem in its trim.
-function buildCoatIcon(c) {
+export function buildCoatIcon(c) {
   return pixmap(
     [
       '...TTTTTT...',
@@ -435,7 +451,7 @@ function buildCoatIcon(c) {
 }
 
 // The hero's own tunic, in `colour`.
-function buildTunicIcon(colour) {
+export function buildTunicIcon(colour) {
   return pixmap(
     [
       '...CCCCCC...',
@@ -453,7 +469,7 @@ function buildTunicIcon(colour) {
 
 // A horse saddle seen from the side: the horn up front, the cantle behind, the skirt over a red blanket, and the
 // fender hanging down to its stirrup.
-function buildSaddleIcon() {
+export function buildSaddleIcon() {
   return pixmap(
     [
       '..........KKK.',
@@ -474,7 +490,7 @@ function buildSaddleIcon() {
   );
 }
 
-function buildToolBelt() {
+export function buildToolBelt() {
   return pixmap(
     [
       '..LL.....GGGG.LL',
@@ -488,7 +504,7 @@ function buildToolBelt() {
   );
 }
 
-function buildUiIcons() {
+export function buildUiIcons() {
   const ink = { '#': '#e8f4ff' };
   const speaker = ['.....#', '....##', '...###', '######', '######', '######', '...###', '....##', '.....#'];
   const withSide = (side) => ['............', ...speaker.map((r, i) => r + side[i]), '............', '............'];
@@ -678,7 +694,7 @@ function buildUiIcons() {
   };
 }
 
-function buildChest(open = false) {
+export function buildChest(open = false) {
   return sprite(20, 16, (g) => {
     if (open) {
       // The lid tipped back against the wall, its underside showing, over the dark inside.
@@ -698,7 +714,7 @@ function buildChest(open = false) {
   });
 }
 
-function buildThrone() {
+export function buildThrone() {
   return sprite(28, 36, (g) => {
     rect(g, 4, 3, 20, 26, PAL.woodDark);
     rect(g, 6, 5, 16, 20, PAL.red);
@@ -716,7 +732,7 @@ function buildThrone() {
   });
 }
 
-function buildBackpack(s = 1) {
+export function buildBackpack(s = 1) {
   const { rect, px } = scaledPen(s);
   return sprite(14 * s, 15 * s, (g) => {
     rect(g, 2, 3, 10, 11, '#8a5530');

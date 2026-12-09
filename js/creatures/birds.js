@@ -1,6 +1,30 @@
 // Birds up above the sea of cloud, flying at the dragon's height with their shadows on the cloud deck below:
 // geese and cranes in a V, darting swifts, and an eagle wheeling on the high winds.
 
+import {
+  FLY_ALT,
+  SHADE_SUN,
+  aloft,
+  cam,
+  ctx,
+  ellipse,
+  line,
+  mirror,
+  nightness,
+  onScreen,
+  poly,
+  px,
+  rand,
+  rect,
+  seasonNow,
+  shade,
+  skyFade,
+  sprite,
+  started,
+  state,
+  weather,
+} from '../game.js';
+
 // Each kind side on and facing right: `len` and `h` the body, `neck` and `rise` how far the head sits out and up,
 // `span` how far the wings reach, `wing` the stretch of the body the wings grow from.
 const BIRD_LOOKS = {
@@ -276,7 +300,7 @@ function updateFlocks(dt) {
   }
 }
 
-function updateBirds(dt) {
+export function updateBirds(dt) {
   if (!started || state.indoors || !skyFade()) {
     skyBirds.flocks.length = 0;
     return;
@@ -334,7 +358,7 @@ const birdShadow = (x, y, alt) => [
 ];
 
 // The birds up above the clouds, with their shadows on the cloud deck beneath them.
-function drawBirds(cx, cy) {
+export function drawBirds(cx, cy) {
   const fade = skyFade();
   if (state.indoors || !fade || !skyBirds.flocks.length) return;
   const shadow = 0.16 * (1 - nightness() * 0.7);

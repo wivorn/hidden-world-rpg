@@ -1,8 +1,30 @@
 // The menu of toggles down the side (sound, hints, auto pick up, and the panels' buttons), folding it away, and
 // fitting the HUD's pixel art to the screen.
 
+import {
+  Sfx,
+  bagBtn,
+  dpr,
+  dragonLogBtn,
+  equipBtn,
+  fishLogBtn,
+  hotbarFold,
+  hudScale,
+  iconOf,
+  journalBtn,
+  mapBtn,
+  promptEl,
+  promptText,
+  renderInventory,
+  state,
+  toast,
+  toggleIcon,
+  touchPrompt,
+  touchScreen,
+} from '../game.js';
+
 // Turning a phone or tablet can change the button size; the pixel art is blown up again to match.
-function fitHud() {
+export function fitHud() {
   const art = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-art')) || 36;
   const pixel = art < 36 ? dpr : 1;
   if (art === state.hudArt && pixel === state.hudPixel) return;
@@ -28,14 +50,14 @@ function renderMenu() {
   menuBtn.setAttribute('aria-label', menuFolded ? 'Open the menu' : 'Fold the menu away');
 }
 
-function toggleMenu() {
+export function toggleMenu() {
   menuFolded = !menuFolded;
   localStorage.setItem('hw-menu-folded', menuFolded ? '1' : '0');
   renderMenu();
   Sfx.drop();
 }
 
-function flashMenu() {
+export function flashMenu() {
   if (!menuFolded) return;
   menuBtn.classList.remove('bump');
   void menuBtn.offsetWidth;
@@ -48,7 +70,7 @@ menuBtn.addEventListener('click', () => {
 });
 renderMenu();
 
-function toggleSound() {
+export function toggleSound() {
   Sfx.init();
   const muted = Sfx.toggleMute();
   toggleIcon(soundBtn, muted ? 'soundOff' : 'soundOn');
@@ -60,12 +82,12 @@ soundBtn.addEventListener('click', () => {
   soundBtn.blur();
 });
 
-const hintsBtn = document.getElementById('hints');
+export const hintsBtn = document.getElementById('hints');
 hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
 // a touch screen has the action buttons instead, so no hints and no button for them
 hintsBtn.hidden = touchScreen.matches;
 
-function toggleHints() {
+export function toggleHints() {
   state.hintsOn = !state.hintsOn;
   hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
   promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && state.hintsOn);
@@ -73,7 +95,7 @@ function toggleHints() {
 
 const autoPickBtn = document.getElementById('autopick');
 
-function toggleAutoPick() {
+export function toggleAutoPick() {
   state.autoPick = !state.autoPick;
   autoPickBtn.setAttribute('aria-pressed', String(state.autoPick));
   try {

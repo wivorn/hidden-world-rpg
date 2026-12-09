@@ -1,8 +1,10 @@
 // Night animals (hedgehogs, badgers, wolves, owls, bats), and the vine tree, meat, the pickaxe, string and iron,
 // ores, the dog, and tools held out in front.
 
+import { PAL, ellipse, hash, line, mirror, poly, px, rect, shade, sides, sprite } from '../game.js';
+
 // Frames: snuffling along, mid-step, curled up in a ball of spines.
-function buildHedgehog() {
+export function buildHedgehog() {
   const SPINE = '#6a5440';
   const TIP = '#cbb89a';
   const FACE = '#c9a47a';
@@ -38,7 +40,7 @@ function buildHedgehog() {
 }
 
 // Frames: standing, mid-step, digging nose-down, running.
-function buildBadger() {
+export function buildBadger() {
   const COAT = '#8b8b90';
   const BACK = '#a6a6ac';
   const DARK = '#34343a';
@@ -77,7 +79,7 @@ function buildBadger() {
 }
 
 // Frames: standing, mid-step, sitting, running, and sitting with its muzzle raised in a howl.
-function buildWolf() {
+export function buildWolf() {
   const FUR = '#7c8088';
   const LIGHT = '#c8ccd2';
   const DARK = '#474b53';
@@ -214,7 +216,7 @@ function buildWolf() {
 }
 
 // Frames: perched, blinking, and two wingbeats in flight.
-function buildOwl() {
+export function buildOwl() {
   const FEATHER = '#8a6a44';
   const LIGHT = '#dccaa6';
   const DARK = '#4a3624';
@@ -279,7 +281,7 @@ function buildOwl() {
 }
 
 // Frames: wings up, wings down.
-function buildBat() {
+export function buildBat() {
   const WING = '#3a2e40';
   const BODY = '#5c4858';
   const frame = (up) =>
@@ -315,7 +317,7 @@ function buildBat() {
 }
 
 // A squat, vine-hung jungle tree, too tangled to chop; packed in rows they make the walls of the jungle maze.
-function buildVineTree(seed) {
+export function buildVineTree(seed) {
   return sprite(30, 40, (g) => {
     rect(g, 12, 22, 6, 17, '#5a4026');
     rect(g, 13, 22, 2, 17, '#7a5a34');
@@ -350,7 +352,7 @@ function buildVineTree(seed) {
   });
 }
 
-function buildMeat(cooked) {
+export function buildMeat(cooked) {
   const [flesh, light, dark] = cooked ? ['#9a4a1e', '#d8823a', '#6a2e12'] : ['#c84a3a', '#f4c8b8', '#8a2a22'];
   return sprite(14, 11, (g) => {
     ellipse(g, 5, 5, 4.5, 3.5, flesh);
@@ -369,7 +371,7 @@ function buildMeat(cooked) {
   });
 }
 
-function buildPickaxe() {
+export function buildPickaxe() {
   return sprite(15, 15, (g) => {
     line(g, 2, 13, 10, 5, PAL.woodLight, 2);
     line(g, 3, 13, 10, 6, PAL.wood);
@@ -382,7 +384,7 @@ function buildPickaxe() {
 }
 
 // A spool wound with string, plain or dyed `yarn`.
-function buildString(yarn = '#e8dcc0') {
+export function buildString(yarn = '#e8dcc0') {
   const plain = yarn === '#e8dcc0';
   return sprite(14, 14, (g) => {
     rect(g, 2, 1, 9, 2, PAL.wood);
@@ -396,7 +398,7 @@ function buildString(yarn = '#e8dcc0') {
   });
 }
 
-function buildIron() {
+export function buildIron() {
   return sprite(13, 9, (g) => {
     poly(
       g,
@@ -428,7 +430,7 @@ const ORE_KINDS = {
 };
 
 // A lump of rock shot through with veins of ore.
-function buildOre(spent, kind = 'iron') {
+export function buildOre(spent, kind = 'iron') {
   const [base, light, mid, top, edge, rubble, rubbleLight] = ORE_KINDS[kind].rock;
   const [vein, glint, nugget, dull] = ORE_KINDS[kind].vein;
   return sprite(24, 16, (g) => {
@@ -485,7 +487,7 @@ function buildOre(spent, kind = 'iron') {
 const DOG = { fur: '#c8955a', dark: '#9a6a3a', light: '#ecd2a4', ear: '#7a4a28', nose: '#22160f' };
 
 // Facing right: two trotting frames, then two sitting frames with the tail swishing.
-function buildDog() {
+export function buildDog() {
   const head = (g, x, y) => {
     rect(g, x, y, 5, 5, DOG.fur);
     rect(g, x + 4, y + 2, 3, 3, DOG.light);
@@ -520,7 +522,7 @@ function buildDog() {
 }
 
 // Front view, paws dangling, for carrying overhead.
-function buildDogHeld() {
+export function buildDogHeld() {
   return sprite(12, 13, (g) => {
     rect(g, 1, 1, 2, 5, DOG.ear);
     rect(g, 9, 1, 2, 5, DOG.ear);
@@ -538,7 +540,7 @@ function buildDogHeld() {
 }
 
 // Upright versions of the tools for swinging; the grip sits 2px above the bottom.
-function buildHeldPickaxe() {
+export function buildHeldPickaxe() {
   const c = sprite(14, 15, (g) => {
     rect(g, 6, 3, 2, 11, PAL.woodLight);
     rect(g, 7, 3, 1, 11, PAL.wood);
@@ -554,7 +556,7 @@ function buildHeldPickaxe() {
 }
 
 // Swung toward or away from the camera the axe head is seen edge-on, its edge in line with the handle.
-function buildAxeFront() {
+export function buildAxeFront() {
   return sprite(8, 15, (g) => {
     rect(g, 3, 4, 2, 10, PAL.woodLight);
     rect(g, 4, 4, 1, 10, PAL.wood);

@@ -1,8 +1,66 @@
 // A young dragon: following the player (one at a time) or pottering about at home, facing where it goes, drawn at
 // its size, eating what it's fed, and growing up.
 
+import {
+  BABY_REACH,
+  DIR_VEC,
+  DRAGON_RING,
+  DRAGON_SCALES,
+  DRAGON_SPECIES,
+  FLY_PAD,
+  FOOD_KIND,
+  SNACK_CHANCE,
+  SPR,
+  Sfx,
+  blocked,
+  burst,
+  canStand,
+  colliders,
+  ctx,
+  dragonEats,
+  drawHeldLog,
+  drops,
+  earshot,
+  ellipse,
+  faceToward,
+  feedDragon,
+  growInNursery,
+  growsOn,
+  hungerHint,
+  idleNow,
+  jumpLift,
+  moodEmote,
+  move,
+  muse,
+  nursery,
+  nurseryKeeps,
+  nurserySpot,
+  objects,
+  particles,
+  placeCollider,
+  player,
+  px,
+  rand,
+  rect,
+  roostSlotFor,
+  sameSpace,
+  seaSplash,
+  setStage,
+  snackSpot,
+  standSpotNear,
+  startSnack,
+  state,
+  sternPos,
+  takeOff,
+  tickSnack,
+  updateFetch,
+  updateGrown,
+  updateJump,
+  villageFire,
+} from '../game.js';
+
 // Only one dragon comes along at a time; the one it replaces settles where it is.
-function setFollower(d) {
+export function setFollower(d) {
   const prev = state.follower;
   state.follower = d;
   if (d) Object.assign(d, { roost: null, nursery: false });
@@ -61,7 +119,7 @@ function homeLeader(b, dt) {
 }
 
 // Where the follower heads: the player on foot, or a spot trailing them in the air.
-function babyLeader() {
+export function babyLeader() {
   if (state.flight) {
     const [vx, vy] = DIR_VEC[state.flight.dir];
     return { x: state.flight.x - vx * 40 - vy * 16, y: state.flight.y - vy * 30, alt: state.flight.alt + 6, air: true };
@@ -79,7 +137,7 @@ function babyLeader() {
 
 // The follower walks after the player, and flutters along when they leave the ground or it gets stuck
 // or left behind. Out at sea it dives for the fish you reel in; every fish makes it grow.
-function updateBaby(b, dt) {
+export function updateBaby(b, dt) {
   if (b.emoteT > 0) b.emoteT -= dt;
   if (b.stage === GROWN) {
     updateGrown(b, dt);
@@ -159,7 +217,7 @@ const DRAGON_FACE_SIDES = { se: ['down', 'right'], sw: ['down', 'left'], ne: ['u
 // A dragon is drawn in one of eight facings (`face`), separate from its four-way `dir`: the heading
 // of its smoothed movement, changed only once it is well past an octant edge so it doesn't flicker.
 // Standing still it keeps a diagonal that agrees with `dir`, or else falls back to `dir`.
-function updateDragonFace(b, dt) {
+export function updateDragonFace(b, dt) {
   const mx = b.x - (b.lastX ?? b.x);
   const my = b.y - (b.lastY ?? b.y);
   b.lastX = b.x;
@@ -176,7 +234,7 @@ function updateDragonFace(b, dt) {
 }
 
 // The octant a heading of (vx, vy) falls in, keeping `face` until the heading is well past its edge.
-function octantFace(vx, vy, face) {
+export function octantFace(vx, vy, face) {
   const a = Math.atan2(vy, vx);
   const i = DRAGON_OCTANTS.indexOf(face);
   const off = i < 0 ? Infinity : Math.abs(Math.atan2(Math.sin(a - (i * Math.PI) / 4), Math.cos(a - (i * Math.PI) / 4)));
@@ -184,13 +242,13 @@ function octantFace(vx, vy, face) {
 }
 
 // The grown dragon's flying frames, with its saddle on once it has one.
-const flySet = (d) => (d.saddled ? SPR.flyDragonSaddled : SPR.flyDragon)[d.species];
+export const flySet = (d) => (d.saddled ? SPR.flyDragonSaddled : SPR.flyDragon)[d.species];
 
 // Which of the sixteen views `o` is drawn in: its heading swung round toward `face` a little each frame, so it
 // turns through the views in between rather than snapping to the new one. Turning right round, it comes round
 // through the views facing the viewer.
 const DRAGON_TURN = 9;
-function dragonView(o, face) {
+export function dragonView(o, face) {
   const to = (DRAGON_OCTANTS.indexOf(face) * Math.PI) / 4;
   const dt = Math.max(0, Math.min(0.1, state.time - (o.turnAt ?? state.time)));
   o.turnAt = state.time;
@@ -200,16 +258,16 @@ function dragonView(o, face) {
   return DRAGON_RING[((Math.round(o.turn / (Math.PI / 8)) % 16) + 16) % 16];
 }
 
-function babyLift(b) {
+export function babyLift(b) {
   if (b.stage === GROWN) return b.alt + Math.sin(state.time * 3) * 1.5;
   if (b.flying) return b.alt + 2 + Math.sin(state.time * 6) * 1.5;
   return jumpLift(b) + Math.abs(Math.sin(b.anim * Math.PI)) * 2;
 }
 
 // Hidden while it sits in the world as its `obj` or carries the player as `flight`.
-const babyShown = (b) => !(b.stage === GROWN && (b.perched || (state.flight && state.flight.dragon === b)));
+export const babyShown = (b) => !(b.stage === GROWN && (b.perched || (state.flight && state.flight.dragon === b)));
 
-function drawBaby(b, cx, cy) {
+export function drawBaby(b, cx, cy) {
   const x = Math.round(b.x) - cx;
   const y = Math.round(b.y - babyLift(b)) - cy;
   const face = dragonView(b, b.face || b.dir);
@@ -256,7 +314,7 @@ function drawBaby(b, cx, cy) {
   }
 }
 
-const GROWN = DRAGON_SCALES.length;
+export const GROWN = DRAGON_SCALES.length;
 const BIG_FISH = new Set([
   'cod',
   'salmon',
@@ -269,13 +327,13 @@ const BIG_FISH = new Set([
 ]);
 
 // The young follower out at sea, free to take a fish reeled in from the longship.
-const hungryDragon = () =>
+export const hungryDragon = () =>
   state.sail && state.follower && state.follower.stage < GROWN && !state.follower.swoop && state.follower.catchT <= 0
     ? state.follower
     : null;
 
 // The fish flips off the hook and the dragon dives to snatch it before it hits the water.
-function feedFromLine(b, id, x, y) {
+export function feedFromLine(b, id, x, y) {
   b.swoop = { x, y, id, big: BIG_FISH.has(id), t: 0 };
   b.flying = true;
   Sfx.flap(0.5 * earshot(b.x, b.y));
@@ -283,8 +341,8 @@ function feedFromLine(b, id, x, y) {
 
 // Told to eat, a dragon makes for the nearest food lying on the ground and gobbles it up; fish and meat make a young
 // one grow. A grown one walks over to it if it has landed.
-const EAT_WORDS = /\b(eat|eats|eating|feed|food|dinner|hungry)\b/i;
-function askToEat(b) {
+export const EAT_WORDS = /\b(eat|eats|eating|feed|food|dinner|hungry)\b/i;
+export function askToEat(b) {
   b.emoteT = 1.8;
   Sfx.chirp(earshot(b.x, b.y));
   if (b.swoop || b.meal || b.catchT > 0 || b.fetch) {
@@ -311,7 +369,7 @@ function askToEat(b) {
 }
 
 // Something a young dragon has in its mouth for a moment before it's swallowed (see updateBaby).
-function chew(b, id) {
+export function chew(b, id) {
   Object.assign(b, { chew: id, catchT: BIG_FISH.has(id) ? 1.4 : 0.9, catchBig: BIG_FISH.has(id) });
 }
 
@@ -374,7 +432,7 @@ function updateSwoop(b, dt) {
   }
 }
 
-function feedBaby(b) {
+export function feedBaby(b) {
   b.stage++;
   const lift = babyLift(b);
   burst(b.x, b.y - lift - 10, ['#ffffff', '#fff27a', DRAGON_SPECIES[b.species].eye], 12, 40);
@@ -427,4 +485,4 @@ function growUp(b) {
   setStage('grown');
 }
 
-const dragonFits = (x, y) => !blocked(x - 23, y - 12, x + 23, y, null);
+export const dragonFits = (x, y) => !blocked(x - 23, y - 12, x + 23, y, null);

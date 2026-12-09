@@ -1,15 +1,50 @@
 // Fred, the girl's lost dog: hiding somewhere on the island until found, then carried home to her (or petted, once
 // he's home).
 
+import {
+  CLEARING,
+  DIR_VEC,
+  OX,
+  OY,
+  SPR,
+  Sfx,
+  TILE,
+  aloft,
+  blocked,
+  carrying,
+  ctx,
+  defineFeature,
+  drawEmote,
+  drawShadow,
+  dust,
+  earshot,
+  faceToward,
+  ghostReply,
+  give,
+  grounded,
+  move,
+  nearNpc,
+  npcSay,
+  npcs,
+  objects,
+  onScreen,
+  player,
+  popIcon,
+  rand,
+  standSpotNear,
+  state,
+  unseen,
+} from '../game.js';
+
 // The girl's dog is lost in the forest. Carrying him home is how the player gets their first iron.
-const dogOwner = npcs.find((n) => n.look.id === 'girl');
+export const dogOwner = npcs.find((n) => n.look.id === 'girl');
 
 const DOG_ASK =
   'Have you seen my dog Fred? He chased a squirrel into the forest, past the west gate! Please find him and carry him home.';
 
 const DOG_THANKS = ["Fred hasn't left my side since you brought him home!", 'Thank you for finding Fred, {name}!'];
 
-const dog = {
+export const dog = {
   dir: 'left',
   anim: 0,
   state: 'lost',
@@ -41,7 +76,7 @@ function dogHideout() {
   return standSpotNear(dog, cx, cy);
 }
 
-const dogName = () => (dog.asked ? 'Fred' : 'the dog');
+export const dogName = () => (dog.asked ? 'Fred' : 'the dog');
 
 function nearDog() {
   if (carrying() || !grounded() || state.indoors) return false;
@@ -49,26 +84,26 @@ function nearDog() {
 }
 
 // Space goes to the dog unless someone to talk to is closer.
-function dogFirst() {
+export function dogFirst() {
   if (!nearDog()) return false;
   const n = nearNpc();
   return !n || Math.hypot(dog.x - player.x, dog.y - player.y) < Math.hypot(n.x - player.x, n.y - player.y);
 }
 
-function pickUpDog() {
+export function pickUpDog() {
   dog.state = 'carried';
   faceToward(player, dog.x - player.x, dog.y - player.y);
   Sfx.bark(1);
   Sfx.pickup();
 }
 
-function petDog() {
+export function petDog() {
   Object.assign(dog, { emote: 'heart', emoteT: 1.8, dir: player.x > dog.x ? 'right' : 'left', barkT: 6 });
   Sfx.bark(0.8);
 }
 
 // The owner asks for her dog until he's back, and takes him when he's carried up to her.
-function dogTalk(n) {
+export function dogTalk(n) {
   if (n !== dogOwner || dog.state === 'home') return false;
   if (dog.state === 'carried') bringDogHome();
   else {

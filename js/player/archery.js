@@ -1,5 +1,38 @@
 // The archer's challenges, and the farmyard hens whose feathers fletch the arrows.
 
+import {
+  OX,
+  OY,
+  PAL,
+  SPR,
+  Sfx,
+  TILE,
+  arrows,
+  blocked,
+  burst,
+  coinWords,
+  ctx,
+  drawShadow,
+  drops,
+  earshot,
+  faceMoving,
+  faceToward,
+  give,
+  has,
+  mulberry32,
+  npcBy,
+  npcSay,
+  pay,
+  player,
+  popIcon,
+  rand,
+  sameSpace,
+  spawnDrop,
+  state,
+  toast,
+  unseen,
+} from '../game.js';
+
 // ---------- hens ----------
 
 // The yard between the sheep pen and the fields.
@@ -7,12 +40,12 @@ const HEN_YARD = { x0: (102 + OX) * TILE, x1: (124 + OX) * TILE, y0: (58.4 + OY)
 const FEATHER_WAIT = 25;
 // how often a startled hen that's grown a feather back actually loses it
 const FEATHER_CHANCE = 0.3;
-const hens = [];
+export const hens = [];
 
 const henFree = (x, y) =>
   x > HEN_YARD.x0 && x < HEN_YARD.x1 && y > HEN_YARD.y0 && y < HEN_YARD.y1 && !blocked(x - 4, y - 3, x + 4, y, null);
 
-function initHens() {
+export function initHens() {
   const rng = mulberry32(77);
   for (let i = 0; i < 5; i++) {
     for (let k = 0; k < 60; k++) {
@@ -43,7 +76,7 @@ function stepHen(h, dx, dy, dt) {
 }
 
 // Pecking about, strolling a few steps, and flapping off in a flurry when someone comes too close.
-function updateHens(dt) {
+export function updateHens(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   for (const h of hens) {
     if (h.featherT > 0) h.featherT -= dt;
@@ -84,7 +117,7 @@ function updateHens(dt) {
   }
 }
 
-function drawHen(h, cx, cy) {
+export function drawHen(h, cx, cy) {
   const frames = SPR.hen[h.dir];
   const f =
     h.state === 'flee'
@@ -105,7 +138,7 @@ function drawHen(h, cx, cy) {
 // ---------- the archer's challenges ----------
 
 // `stage` is the next challenge to finish (4 when all are done); `active` once he has set it.
-const archery = { stage: 0, active: false, intro: false, hits: 0, first: null, firstT: 0, streak: 0 };
+export const archery = { stage: 0, active: false, intro: false, hits: 0, first: null, firstT: 0, streak: 0 };
 const FAR_SHOT = 6.5 * TILE;
 const BOTH_TIME = 6;
 const STREAK = 5;
@@ -114,7 +147,7 @@ let cheerT = 0;
 const archerNpc = () => npcBy('archer');
 
 // `reward` is arrows and coins (in copper); `progress` is for the journal.
-const CHALLENGES = [
+export const CHALLENGES = [
   {
     title: 'Hit a target three times',
     set: 'First challenge: three hits on either target. Stand where you like.',
@@ -168,7 +201,7 @@ const CHALLENGES = [
 
 // While the long shot is set, a chalk line on the grass marks seven paces back, with a cross under each target.
 const LONG_SHOT = 2;
-function drawShootingLine(cx, cy) {
+export function drawShootingLine(cx, cy) {
   if (!archery.active || archery.stage !== LONG_SHOT || state.indoors) return;
   const ts = state.hittables.filter((o) => o.axe === 'target');
   if (!ts.length) return;
@@ -194,7 +227,7 @@ function archerCall(text) {
   if (a) npcSay(a, text);
 }
 
-function arrowHit(o, a) {
+export function arrowHit(o, a) {
   const archer = archerNpc();
   if (!archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 260) return;
   if (!archery.active) {
@@ -209,7 +242,7 @@ function arrowHit(o, a) {
 }
 
 // Only a miss out on the range spoils a streak.
-function arrowMiss(a) {
+export function arrowMiss(a) {
   if (!archery.active || archery.stage !== 3 || !archery.streak) return;
   const archer = archerNpc();
   if (!archer || Math.hypot(archer.x - a.x, archer.y - a.y) > 220) return;
@@ -250,7 +283,7 @@ function setChallenge(n) {
 }
 
 // With a bow in hand the archer hands out his challenges; the first time, a few arrows to go with it.
-function archerTalk(n) {
+export function archerTalk(n) {
   if (n.look.id !== 'archer' || !has('bow') || n.craft) return false;
   faceToward(n, player.x - n.x, player.y - n.y);
   if (!archery.intro) {
@@ -284,7 +317,7 @@ function archerTalk(n) {
   return true;
 }
 
-function updateArcherLines() {
+export function updateArcherLines() {
   const n = archerNpc();
   if (!n || archery.stage < CHALLENGES.length) return;
   n.lines = [

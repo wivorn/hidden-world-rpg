@@ -1,15 +1,36 @@
 // Sitting down indoors: SPACE right beside a stool hops the player up onto it, facing the table if there's one at
 // hand. SPACE again, or any step, hops them back down. Stools are only ever furniture in the houses.
 
+import {
+  Sfx,
+  boxDist,
+  carrying,
+  charSprite,
+  ctx,
+  faceToward,
+  grounded,
+  inRoom,
+  objects,
+  player,
+  readInput,
+  rect,
+  standSpotNear,
+  startHop,
+  state,
+  stowPack,
+  toolHint,
+  updateStamina,
+} from '../game.js';
+
 // How close to a stool's footprint SPACE has to be pressed.
-const STOOL_REACH = 8;
+export const STOOL_REACH = 8;
 // The hop up: its height above the floor at the end, how high it arcs, and how long it takes.
 const SEAT_LIFT = 7;
 const SEAT_ARC = 6;
 const SEAT_HOP = 0.32;
 const TABLES = ['table', 'bareTable', 'longTable'];
 
-function nearStool() {
+export function nearStool() {
   if (!state.indoors || player.seat || state.hop || state.fade || carrying() || !grounded() || player.jumpT >= 0)
     return null;
   let best = null;
@@ -35,7 +56,7 @@ function seatFacing(stool) {
   return table.x > stool.x ? 'right' : 'left';
 }
 
-function sitOnStool(stool) {
+export function sitOnStool(stool) {
   stowPack();
   // just in front of the stool in the drawing order, so they're drawn over it
   startHop(stool.x, stool.y + 0.5, 0, SEAT_LIFT, () => {
@@ -47,7 +68,7 @@ function sitOnStool(stool) {
 }
 
 // Down off the stool, the way they pressed to go, or else out in front of it.
-function standUp(ix = 0, iy = 0) {
+export function standUp(ix = 0, iy = 0) {
   const stool = player.seat;
   if (!stool || state.hop) return;
   const [dx, dy] = ix || iy ? [Math.sign(ix), Math.sign(iy)] : [0, 1];
@@ -61,16 +82,16 @@ function standUp(ix = 0, iy = 0) {
 }
 
 // Sitting still: a rest for the legs, and any step gets them up.
-function updateSeat(dt) {
+export function updateSeat(dt) {
   updateStamina(dt, false, false);
   const [ix, iy] = readInput();
   if (ix || iy) standUp(ix, iy);
 }
 
-const seatPrompt = () => ['SPACE  Get up', toolHint()].filter(Boolean).join('   ·   ');
+export const seatPrompt = () => ['SPACE  Get up', toolHint()].filter(Boolean).join('   ·   ');
 
 // The top half of their usual sprite, with the hips on the seat, and the legs bent over the front of it.
-function drawSeated(e, cx, cy) {
+export function drawSeated(e, cx, cy) {
   const stool = e.seat;
   const x = Math.round(stool.x) - cx;
   const hip = Math.round(stool.y) - 6 - cy;

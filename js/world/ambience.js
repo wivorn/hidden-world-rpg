@@ -1,10 +1,36 @@
 // The sound of where the player is: the sea and wind in the background, and which music plays for the area.
 
+import {
+  FLY_ALT,
+  MAP_W,
+  OX,
+  OY,
+  PLAZA,
+  ROOMS,
+  Sfx,
+  T,
+  TILE,
+  aloft,
+  cam,
+  clamp01,
+  deep,
+  festivalOn,
+  isWet,
+  isle,
+  player,
+  seaDist,
+  shipObj,
+  sky,
+  started,
+  state,
+  tileAt,
+} from '../game.js';
+
 let seaShare = 0;
 let seaShareT = 0;
 
 // Waves get louder the more sea is on screen; wind rises with flight speed.
-function updateAmbience(dt) {
+export function updateAmbience(dt) {
   seaShareT -= dt;
   if (seaShareT <= 0) {
     seaShareT = 0.5;
@@ -35,7 +61,7 @@ function updateAmbience(dt) {
 // the fire mountain's round the volcano isle, and the snow's on snow and ice, the frozen isle and in the ice cave.
 // Anywhere else, the last one carries on.
 state.musicHere = 'village';
-const OPEN_SEA = 6;
+export const OPEN_SEA = 6;
 function musicArea() {
   if (state.level) return state.level.music(); // the level editor (js/dev/level.js)
   if (state.indoors) {

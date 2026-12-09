@@ -5,6 +5,54 @@
 //   { id, on() {}, update(dt) {}, act() {}, prompt() { return text, or null for the on-foot prompt },
 //     throughFade: true if it keeps going while the screen fades }
 
+import {
+  GROWN,
+  aloft,
+  bellHint,
+  canRise,
+  deep,
+  deepAct,
+  deepPrompt,
+  diveAct,
+  dropInCrater,
+  has,
+  interact,
+  interactionPrompt,
+  jump,
+  land,
+  landingSpot,
+  leapOff,
+  nearSkyEgg,
+  overCrater,
+  overWater,
+  petSheep,
+  pirateFlightAct,
+  pirateFlightPrompt,
+  player,
+  plunderAct,
+  plunderPrompt,
+  scoopSkyEgg,
+  seatPrompt,
+  shipAct,
+  shipSpaceHint,
+  sky,
+  skySpacePrompt,
+  splashDive,
+  standUp,
+  state,
+  swoopLabel,
+  swoopable,
+  talk,
+  toolHint,
+  updateDeep,
+  updateFlight,
+  updateHop,
+  updatePlayer,
+  updateSail,
+  updateSeat,
+  wreckBelow,
+} from '../game.js';
+
 /** @typedef {{ id: string, on: () => boolean, update: (dt: number) => void, act: () => void,
  *   prompt: () => string | null, throughFade?: boolean }} PlayerMode */
 
@@ -56,11 +104,11 @@ const PLAYER_MODES = [
   },
 ];
 
-const playerMode = () => PLAYER_MODES.find((m) => m.on());
+export const playerMode = () => PLAYER_MODES.find((m) => m.on());
 
 // Moving the player this frame: a hop under way takes over, and a fade freezes them unless the mode goes on through
 // it (the ship and the dragon keep moving).
-function updatePlayerMode(dt) {
+export function updatePlayerMode(dt) {
   if (state.hop) return updateHop(dt);
   const m = playerMode();
   if (state.fade && !m.throughFade) player.anim = player.frame = 0;
@@ -71,7 +119,7 @@ function updatePlayerMode(dt) {
 const footPrompt = () =>
   player.downT > 0 ? "Bitten! You can't move until the venom wears off..." : interactionPrompt();
 
-const modePrompt = () => playerMode().prompt() ?? footPrompt();
+export const modePrompt = () => playerMode().prompt() ?? footPrompt();
 
 // SPACE on the wing: scoop a sky egg, a pirate ship's tricks, dive for a wreck, drop the egg into the volcano, a swoop,
 // or land. Nothing while taking off, landing or passing through the clouds.

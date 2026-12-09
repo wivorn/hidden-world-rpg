@@ -1,5 +1,7 @@
 // Stamina: sprinting wears it down and resting brings it back, shown as the ring round the player's portrait.
 
+import { boosting, muse, player } from '../game.js';
+
 // Sprinting with SHIFT, on foot or in the water, wears the player out: a full bar lasts STAMINA_RUN seconds.
 // Walking gets the breath back slowly and standing still faster. Run it right down and there's no more sprinting
 // until the bar is back to WINDED. A soak in the hot spring fills a second bar on top, spent first, that resting
@@ -11,10 +13,10 @@ const WINDED = 0.35;
 const staminaEl = document.getElementById('stamina');
 const staminaLine = document.getElementById('stamina-line');
 const staminaExtra = document.getElementById('stamina-extra');
-const canSprint = () => boosting() && !player.winded;
+export const canSprint = () => boosting() && !player.winded;
 let staminaShown = -1;
 
-function updateStamina(dt, sprinting, moving) {
+export function updateStamina(dt, sprinting, moving) {
   if (sprinting) player.stamina = Math.max(0, player.stamina - dt / STAMINA_RUN);
   else if (player.stamina < 1)
     player.stamina = Math.min(1, player.stamina + dt / (moving ? STAMINA_WALK : STAMINA_REST));
@@ -27,7 +29,7 @@ function updateStamina(dt, sprinting, moving) {
 }
 
 // Up by `k`, as far as `cap`: the one bar, or with the hot spring's second, two.
-function restStamina(k, cap = 1) {
+export function restStamina(k, cap = 1) {
   player.stamina = Math.max(player.stamina, Math.min(cap, player.stamina + k));
   if (player.stamina >= WINDED) player.winded = false;
   renderStamina();
@@ -52,7 +54,7 @@ function staminaColor(s) {
   return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k))})`;
 }
 
-function renderStamina() {
+export function renderStamina() {
   const v = Math.round(player.stamina * 100);
   if (v === staminaShown && staminaEl.classList.contains('winded') === player.winded) return;
   staminaShown = v;

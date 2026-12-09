@@ -1,7 +1,54 @@
 // The player on foot and in the water: walking and running, jumping (and over fences and logs), swimming strokes,
 // sliding on ice, and stepping into lava.
 
-function jump() {
+import {
+  DIR_VEC,
+  GROWN,
+  JUMP_HEIGHT,
+  JUMP_TIME,
+  Sfx,
+  T,
+  TILE,
+  blocked,
+  canSprint,
+  canStand,
+  carrying,
+  dust,
+  earshot,
+  faceToward,
+  fedBoost,
+  groundAt,
+  has,
+  inWater,
+  isWet,
+  move,
+  muse,
+  npcs,
+  objects,
+  onLand,
+  pal,
+  particles,
+  player,
+  rand,
+  readInput,
+  solidAt,
+  startHop,
+  state,
+  stats,
+  surfaceUnder,
+  sweptAlong,
+  tierAt,
+  tileAt,
+  tileX,
+  tileY,
+  updateDoors,
+  updateDown,
+  updateStamina,
+  updateSurf,
+  wadeIn,
+} from '../game.js';
+
+export function jump() {
   if (player.swimming || player.jumpT >= 0) return;
   Sfx.jump();
   const over = fenceHopSpot();
@@ -40,7 +87,7 @@ function jump() {
 // Where a jump from the shore edge would land in the sea, or null when not at an edge.
 // A fence right in front of the player, and clear ground just beyond it to land on.
 const FENCES = new Set(['fenceH', 'fenceV', 'post', 'fallenLog']);
-function fenceHopSpot() {
+export function fenceHopSpot() {
   if (state.indoors || player.swimming || player.flying || state.hop || state.sail) return null;
   const [vx, vy] = DIR_VEC[player.dir];
   const near = objects.filter(
@@ -157,7 +204,7 @@ function lavaSplash(x, y) {
 }
 
 // A singed player trails smoke for a little while after a dip in the lava.
-function updateSinged(dt) {
+export function updateSinged(dt) {
   if (!(player.smokeT > 0)) return;
   player.smokeT -= dt;
   if (rand() < dt * 20) {
@@ -174,7 +221,7 @@ function updateSinged(dt) {
   }
 }
 
-function splash(x, y) {
+export function splash(x, y) {
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     particles.push({
@@ -203,7 +250,7 @@ function splash(x, y) {
 
 // Freestyle arm as [shoulder dx, dy, hand dx, dy] from the swimmer's waterline anchor;
 // u runs 0..1 as the hand comes out of the water, arcs overhead and goes back in.
-function strokeArm(dir, side, u) {
+export function strokeArm(dir, side, u) {
   const [fx, fy] = DIR_VEC[dir];
   const arc = Math.sin(Math.PI * u);
   const reach = -Math.cos(Math.PI * u);
@@ -215,7 +262,7 @@ function strokeArm(dir, side, u) {
   return [sx, -3, sx + side * arc * 2, -3 + fy * reach * 3 - arc * 9];
 }
 
-function strokeSplash(side) {
+export function strokeSplash(side) {
   const [, , hx, hy] = strokeArm(player.dir, side, 1);
   const x = player.x + hx;
   const y = player.y - 3 + hy;
@@ -273,11 +320,11 @@ function updateSwim(dt) {
   if (onLand(player.x, player.y)) player.swimming = false;
 }
 
-function jumpLift(e) {
+export function jumpLift(e) {
   return e.jumpT < 0 ? 0 : Math.sin((e.jumpT / JUMP_TIME) * Math.PI) * JUMP_HEIGHT;
 }
 
-function updateJump(e, dt) {
+export function updateJump(e, dt) {
   if (e.jumpDelay > 0) {
     e.jumpDelay -= dt;
     if (e.jumpDelay <= 0) e.jumpT = 0;
@@ -293,7 +340,7 @@ function updateJump(e, dt) {
   }
 }
 
-function updatePlayer(dt) {
+export function updatePlayer(dt) {
   if (player.swimming) return updateSwim(dt);
   if (player.downT > 0 || player.grapple) updateStamina(dt, false, false);
   if (player.downT > 0) return updateDown(dt);

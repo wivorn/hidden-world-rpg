@@ -4,6 +4,122 @@
 // from a swim or off the stopped ship, the ship's diving bell, and the fin of a friendly orca. How long a dive lasts
 // and how deep it goes is down to the gear bought from Ottar.
 
+import {
+  BREACH_TIME,
+  DIR_VEC,
+  EYE,
+  FISH_IDS,
+  ITEMS,
+  MAP_H,
+  MAP_W,
+  ORCA_DEEP_LEN,
+  ORCA_FRAMES,
+  ORCA_LEFT,
+  ORCA_RIGHT,
+  ORCA_SEA_K,
+  ORCA_SEA_LEN,
+  PACK,
+  PACK_D,
+  PAL,
+  POIS,
+  SEA_ART,
+  SHARK_RUSH,
+  SPY_TIME,
+  Sfx,
+  T,
+  TILE,
+  boardPirate,
+  boosting,
+  buffer,
+  burst,
+  busy,
+  callDown,
+  cam,
+  canStand,
+  carrying,
+  charSprite,
+  climbOutOfWater,
+  clockEl,
+  coinWords,
+  ctx,
+  deckPos,
+  disembark,
+  dragonOverhead,
+  drawBreach,
+  drawHeldEgg,
+  drawJellies,
+  drawOrcaBack,
+  earshot,
+  ellipse,
+  faceToward,
+  gameDays,
+  give,
+  grabFloater,
+  has,
+  hash,
+  inBounds,
+  inland,
+  isReef,
+  learnPlace,
+  line,
+  makeCanvas,
+  map,
+  mirror,
+  mulberry32,
+  muse,
+  nightness,
+  onLand,
+  onScreen,
+  orcaAhead,
+  orcaAngle,
+  orcaDir,
+  orcaFacing,
+  orcaFin,
+  orcaGirth,
+  orcaGrip,
+  orcaLook,
+  orcaMirror,
+  orcaTurn,
+  orcaUp,
+  orcaUpright,
+  orcaView,
+  particles,
+  pay,
+  pirateToBoard,
+  pirateWrecks,
+  player,
+  poly,
+  popIcon,
+  px,
+  ramShark,
+  rand,
+  readInput,
+  rect,
+  renderStamina,
+  seaDist,
+  seaLife,
+  seaSplash,
+  shade,
+  shipBox,
+  shipObj,
+  shipStill,
+  shoreSpot,
+  splash,
+  sprite,
+  startHop,
+  started,
+  state,
+  stats,
+  swimClimb,
+  swimFloater,
+  swimGrabLabel,
+  toast,
+  updateStamina,
+  upgrades,
+  useUp,
+  weatherNow,
+} from '../game.js';
+
 // How far out from land each zone reaches, in tiles, and what it takes to dive there.
 const DEEP_ZONES = [
   { id: 'shallows', to: 3 },
@@ -12,7 +128,7 @@ const DEEP_ZONES = [
   { id: 'abyss', to: 255, needs: 'the diving bell' },
 ];
 // The places worth finding down there, in tiles as on the map.
-const DEEP_SITES = {
+export const DEEP_SITES = {
   kelp: { x: 256, y: 236, r: 6, found: 'A whole forest of kelp, swaying like trees in a wind!' },
   wreck: { x: 253, y: 249, r: 4, found: 'A longship, lying on the bottom! She must have gone down years ago.' },
   trench: {
@@ -51,7 +167,7 @@ POIS.push(
   },
 );
 // Clams, shells and chests near home, so the first dives off the harbour find something.
-const HARBOUR_BOX = [226, 226, 290, 262];
+export const HARBOUR_BOX = [226, 226, 290, 262];
 // The orca never comes in shallower than this, so it waits just beyond the shallows for a swimmer.
 const PAL_DEPTH = 3;
 // How far from the bell a diver can swim, however deep the water.
@@ -67,7 +183,7 @@ const SURF_DASH = 1.6;
 const SURF_LEN = ORCA_SEA_LEN;
 const SURF_WATERLINE = 0.025;
 
-const deep = {
+export const deep = {
   on: false,
   air: 10,
   ship: false,
@@ -87,7 +203,7 @@ const deep = {
 // after the way it's going, and `dir` which of the ORCA_DIRS ways it's drawn; `m.look` is the one it was in its pod,
 // and `surf` whether the player's standing on its back.
 const PAL_LOOK = [1, 'cow'];
-const pal = {
+export const pal = {
   friend: false,
   fed: 0,
   shown: false,
@@ -107,7 +223,7 @@ const pal = {
 };
 
 // The open sea's depth at a spot, in tiles from land; 0 on land, on a reef or in a lake.
-function seaDepth(x, y) {
+export function seaDepth(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   if (!inBounds(tx, ty) || ty >= MAP_H) return 0;
@@ -201,7 +317,7 @@ function startDive(how = {}) {
 }
 
 // `why`: 'gasp' out of air, 'orca' carried up by it.
-function swimUp(why = '') {
+export function swimUp(why = '') {
   if (!deep.on || state.fade) return;
   state.fade = {
     t: 0,
@@ -245,11 +361,11 @@ function darkFor(d) {
   return Math.min(0.94, 0.72 + (d - 25) * 0.004);
 }
 // How dark it is down here, with the night on top of the depth.
-const deepShade = () => Math.min(0.97, deep.dark + nightness() * 0.65 * (1 - deep.dark));
+export const deepShade = () => Math.min(0.97, deep.dark + nightness() * 0.65 * (1 - deep.dark));
 
 // ---------- underwater ----------
 
-function updateDeep(dt) {
+export function updateDeep(dt) {
   const max = airMax();
   if (inBell()) deep.air = Math.min(max, deep.air + dt * 6);
   else deep.air -= dt * (deep.ride ? 0.6 : player.sprinting ? 1.5 : 1);
@@ -380,7 +496,7 @@ let bedThings = null;
 
 // Shells in the shallows, giant clams on the reef and sunken chests in the deep, the same every game. A taken shell
 // washes back up the next day; a clam grows a new pearl in PEARL_REGROW days.
-function seabed() {
+export function seabed() {
   if (bedThings) return bedThings;
   const rng = mulberry32(41);
   const spots = (n, lo, hi, box = [0, 0, MAP_W, MAP_H]) => {
@@ -486,7 +602,7 @@ function takeDeepPearl(t) {
 
 // ---------- SPACE and U underwater ----------
 
-function deepAct() {
+export function deepAct() {
   if (state.fade) return;
   const n = deepNear();
   if (n) ({ chest: openSunkChest, trench: takeDeepPearl, clam: openClam, shell: takeShell })[n.kind](n.o);
@@ -506,7 +622,7 @@ function letGoOfFin() {
   deep.ride = false;
 }
 
-function deepPrompt() {
+export function deepPrompt() {
   if (state.fade) return '';
   const n = deepNear();
   const space = n
@@ -539,7 +655,7 @@ function spyNear() {
 const orcaFeedable = () => (!!state.sail || player.swimming) && !deep.on && !!fishInBag() && !!spyNear();
 
 // Orcas come up for a look far more often at someone out on the water with a fish to spare.
-function orcaCurious(p) {
+export function orcaCurious(p) {
   if (pal.friend || deep.on || !(state.sail || player.swimming) || !fishInBag()) return false;
   const at = state.sail ? shipMid() : player;
   return Math.hypot(p.x - at.x, p.y - at.y) < 240;
@@ -608,16 +724,16 @@ function shipDiveOk() {
   const d = seaDepth(m.x, m.y);
   return d > 0 && d <= DEEP_ZONES[gearZone()].to;
 }
-const canLowerBell = () =>
+export const canLowerBell = () =>
   upgrades.bell && shipStopped() && !player.fishing && !state.fade && seaDepth(shipMid().x, shipMid().y) >= 4;
 
-function lowerBell() {
+export function lowerBell() {
   Sfx.clang(0.5);
   startDive({ ship: true, bell: true });
 }
 
 // SPACE on the ship: the orca first, then going ashore, then over the side into the sea.
-function shipAct() {
+export function shipAct() {
   if (pirateToBoard()) boardPirate(pirateToBoard());
   else if (orcaFeedable()) feedOrca();
   else if (player.fishing) return;
@@ -625,7 +741,7 @@ function shipAct() {
   else if (overboardSpot()) jumpOverboard();
 }
 
-function shipSpaceHint() {
+export function shipSpaceHint() {
   if (pirateToBoard()) return 'SPACE  Board the pirate ship';
   if (orcaFeedable()) return 'SPACE  Toss a fish to the orca';
   if (player.fishing) return '';
@@ -669,7 +785,7 @@ function jumpOverboard() {
 }
 
 // What U does on the water, as [label, do it]: down with the orca, or a dive of your own (off the ship once it's stopped).
-function diveAct() {
+export function diveAct() {
   if (deep.on || state.indoors || state.fade || state.hop || state.flight) return null;
   if (state.sail) {
     if (player.fishing) return null;
@@ -681,18 +797,18 @@ function diveAct() {
   const d = seaDepth(player.x, player.y);
   return d >= 1 && d <= DEEP_ZONES[gearZone()].to ? ['Dive', () => startDive()] : null;
 }
-const diveHint = () => (diveAct() ? `   ·   U  ${diveAct()[0]}` : tooDeep() ? `   ·   ${tooDeep()}` : '');
+export const diveHint = () => (diveAct() ? `   ·   U  ${diveAct()[0]}` : tooDeep() ? `   ·   ${tooDeep()}` : '');
 
 function tooDeep() {
   const d = seaDepth(player.x, player.y);
   const z = d ? zoneAt(d) : 0;
   return z > gearZone() ? `Too deep to dive here without ${DEEP_ZONES[z].needs}` : '';
 }
-const bellHint = () => (canLowerBell() ? '   ·   B  Lower the diving bell' : '');
+export const bellHint = () => (canLowerBell() ? '   ·   B  Lower the diving bell' : '');
 
 // What SPACE does for a swimmer out at sea, as [label, do it]: the orca first, then a rock to climb, then the
 // dragon overhead to call down.
-function swimAct() {
+export function swimAct() {
   if (!player.swimming || deep.on || state.indoors || state.fade) return null;
   if (pal.surf) return ['Jump off the orca', hopOffOrca];
   if (swimFloater()) return [swimGrabLabel(swimFloater()), grabFloater];
@@ -703,7 +819,7 @@ function swimAct() {
   return b ? [`Call ${b.name} down`, () => callDown(b)] : null;
 }
 
-function swimHint() {
+export function swimHint() {
   const dive = diveAct() ? `U  ${diveAct()[0]}` : '';
   return [tooDeep(), dive, 'Swim to a beach or a low rock face to climb out'].filter(Boolean).join('   ·   ');
 }
@@ -799,7 +915,7 @@ function hopOffOrca() {
 }
 
 // In place of swimming while on its back: it goes where the player steers, with a burst at SHIFT that doesn't tire.
-function updateSurf(dt) {
+export function updateSurf(dt) {
   const [ix, iy] = readInput();
   const moving = !!(ix || iy);
   const dashing = moving && boosting();
@@ -931,7 +1047,7 @@ function drawSurf(cx, cy) {
 
 // ---------- the orca ----------
 
-function updateUnderwater(dt) {
+export function updateUnderwater(dt) {
   if (started) updatePal(dt);
 }
 
@@ -1196,7 +1312,7 @@ function spawnPal() {
 }
 
 // At the surface: its back and fin rolling up now and then, a breach, and its shape under the water between.
-function palSprites(cx, cy) {
+export function palSprites(cx, cy) {
   if (!pal.shown || deep.on || !onScreen(pal.x, pal.y, cx, cy, 80 * ORCA_SEA_K)) return [];
   if (pal.surf) return [{ y: pal.y, draw: () => drawSurf(cx, cy) }];
   const p = { x: pal.x, y: pal.y, face: pal.face, breach: pal.breach };
@@ -1207,7 +1323,7 @@ function palSprites(cx, cy) {
   return [];
 }
 
-function drawPalUnder(cx, cy) {
+export function drawPalUnder(cx, cy) {
   if (
     !pal.shown ||
     deep.on ||
@@ -2634,7 +2750,7 @@ function diverPose() {
   };
 }
 
-const diverTop = () => [player.x, player.y + diverPose().top];
+export const diverTop = () => [player.x, player.y + diverPose().top];
 const diverHead = () => {
   const {
     head: [hx, hy],
@@ -2673,7 +2789,7 @@ function drawBubbles(cx, cy) {
 }
 
 // The whole world pass while underwater; drawNight darkens it after, cutting holes for the lights below.
-function drawDeep(cx, cy) {
+export function drawDeep(cx, cy) {
   drawSeabed(cx, cy);
   drawCaustics(cx, cy);
   drawHullShadow(cx, cy);
@@ -2704,7 +2820,7 @@ function drawDeep(cx, cy) {
 
 // The lights that cut through the dark down here: the glow lantern (or what little the diver can make out without
 // one), the bell's lamp, glowing jellies and the pearl in the trench.
-function deepLights() {
+export function deepLights() {
   const [hx, hy] = diverHead();
   const out = [
     has('glowLantern')
@@ -2723,7 +2839,7 @@ function deepLights() {
 }
 
 // Air left, as a row of bubbles just under the clock: one for every five seconds, drawn over the dark.
-function drawDeepHud() {
+export function drawDeepHud() {
   if (!deep.on || state.fade) return;
   const max = airMax();
   const n = Math.ceil(max / 5);
@@ -2749,7 +2865,7 @@ function drawDeepHud() {
 
 // ---------- saving ----------
 
-function saveDeep() {
+export function saveDeep() {
   const b = seabed();
   return {
     pal: { friend: pal.friend, fed: pal.fed, look: [pal.m.look.seed, pal.m.look.role] },
@@ -2761,7 +2877,7 @@ function saveDeep() {
   };
 }
 
-function restoreDeep(s) {
+export function restoreDeep(s) {
   if (!s) return;
   const { look, ...rest } = s.pal || {};
   Object.assign(pal, rest);

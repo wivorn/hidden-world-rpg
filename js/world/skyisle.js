@@ -7,6 +7,51 @@
 // the cloud over the nest of a cloud dragon's egg. From the east side the colours come out back to front, and the
 // crystals only flicker and fizzle.
 
+import {
+  FLY_ALT,
+  POIS,
+  RAINBOW,
+  SKY_ISLE,
+  SKY_MAZE,
+  SPR,
+  Sfx,
+  TILE,
+  WEATHER,
+  blob,
+  buffer,
+  burst,
+  carrying,
+  ctx,
+  dragonBody,
+  earshot,
+  eggs,
+  ellipse,
+  flightLook,
+  glowSprite,
+  hash,
+  learnPlace,
+  line,
+  loopPose,
+  makeCanvas,
+  mulberry32,
+  muse,
+  paintFlight,
+  particles,
+  pickUpEgg,
+  player,
+  poly,
+  px,
+  rand,
+  rect,
+  shade,
+  sprite,
+  state,
+  stats,
+  strokePath,
+  weather,
+  weatherNow,
+} from '../game.js';
+
 const SKY_INTO = 1.2; // seconds surging up (or falling) into the cloud deck
 const SKY_OUT = 1.1; // seconds coasting out the other side and levelling off
 const SKY_LIFT = 50; // px up the screen the dragon surges ahead of the camera at the top of the climb
@@ -64,7 +109,7 @@ SKY_MAZE.rows.forEach((row, r) =>
   }),
 );
 
-const sky = {
+export const sky = {
   on: false,
   shift: null,
   facings: [...SKY_MAZE.facings],
@@ -75,13 +120,13 @@ const sky = {
   fizzleT: 0,
   told: {},
 };
-const aloft = () => sky.on;
-const skyEgg = () => eggs.find((e) => e.species === 'cloudDragon');
+export const aloft = () => sky.on;
+export const skyEgg = () => eggs.find((e) => e.species === 'cloudDragon');
 const ease = (u) => u * u * (3 - 2 * u);
 // the island and everything on it rise and fall together on their cloud
 const isleBob = () => Math.round(Math.sin(state.time * 0.7) * 2);
 
-function initSkyIsle() {
+export function initSkyIsle() {
   const e = skyEgg();
   if (e && e.state === 'wild') {
     e.hidden = true;
@@ -91,7 +136,7 @@ function initSkyIsle() {
 
 // ---------- going up and coming down ----------
 
-const canRise = () =>
+export const canRise = () =>
   !!state.flight &&
   state.flight.mode === 'fly' &&
   !state.flight.warp &&
@@ -99,14 +144,14 @@ const canRise = () =>
   !sky.shift &&
   state.flight.loop < 0;
 
-function toggleAloft() {
+export function toggleAloft() {
   if (!canRise()) return;
   sky.shift = { up: !sky.on, t: 0, flipped: false };
   Sfx.cloudPass(!sky.on);
   Sfx.flap(1.2);
 }
 
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
+export const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // How far through its half of the shift it is: into the deck, or (once flipped) out the other side.
 const shiftU = (s) => clamp01(s.t / (s.flipped ? SKY_OUT : SKY_INTO));
 // How far through the whole shift it is, and where in that it goes through the deck.
@@ -141,7 +186,7 @@ function skyPitch(s) {
 // How the dragon goes through the deck, keeping its heading both ways. Up, it beats hard and then coasts on
 // still wings over the top; down, it falls on folded wings, then flares them wide. `alt` is its height,
 // `scale` how near the eye it looks, `pitch` how far its nose is tipped up.
-function skyPose() {
+export function skyPose() {
   const s = sky.shift;
   if (!s || !state.flight) return null;
   const u = shiftU(s);
@@ -161,14 +206,14 @@ const NOSE_SIDE = { right: 1, se: 1, ne: 1, left: -1, sw: -1, nw: -1 };
 
 // Tips the dragon's nose up (pitch > 0) or down about its body. Side on that turns the sprite; head on or tail on
 // it can't be turned without rolling, so its body foreshortens instead.
-function tiltNose(g, face, pitch) {
+export function tiltNose(g, face, pitch) {
   const side = NOSE_SIDE[face];
   if (side) g.rotate(-pitch * side);
   else g.scale(1, 1 - 0.35 * Math.abs(pitch));
 }
 
 // How fast its wings beat going through the deck: hard on the climb and in the flare at the bottom of the fall.
-function skyFlap() {
+export function skyFlap() {
   const s = sky.shift;
   if (s.up) return s.flipped ? 6 : 15;
   return s.flipped && shiftU(s) < 0.6 ? 13 : 6;
@@ -182,7 +227,7 @@ function shadowShown() {
 // How big the world below looks: it falls away smaller and smaller as the dragon climbs, faster the higher it
 // gets, and stays small under the clouds; dropping back down it swells up to meet the dragon, then slows as it
 // levels off.
-function worldScale() {
+export function worldScale() {
   if (!state.flight || state.indoors) return 1;
   const s = sky.shift;
   if (!s) return sky.on ? WORLD_FAR : 1;
@@ -193,7 +238,7 @@ function worldScale() {
 // Draws the world below as small as it looks, shrunk about the ground under the dragon, with the view widened to
 // match so all of it that shows is drawn. Returns the camera to draw it from; endWorldView puts things back.
 let worldSaved = null;
-function beginWorldView(cx, cy) {
+export function beginWorldView(cx, cy) {
   const s = worldScale();
   if (s === 1) return [cx, cy];
   worldSaved = [state.viewW, state.viewH];
@@ -209,7 +254,7 @@ function beginWorldView(cx, cy) {
 }
 
 // Where a light on the ground shows, and how far it reaches, with the world below shrunk away.
-function shrinkLight(L) {
+export function shrinkLight(L) {
   const s = worldScale();
   if (s === 1) return L;
   return {
@@ -221,7 +266,7 @@ function shrinkLight(L) {
   };
 }
 
-function endWorldView() {
+export function endWorldView() {
   if (!worldSaved) return;
   [state.viewW, state.viewH] = worldSaved;
   worldSaved = null;
@@ -256,7 +301,7 @@ function updateRush(dt) {
 
 // Thin streaks of wind whipping past the screen, down it on the climb and up it in the fall.
 const rushLines = [];
-function drawRushLines() {
+export function drawRushLines() {
   if (!rushLines.length) return;
   const r = Math.min(1, Math.abs(sky.rush) * 1.5);
   ctx.fillStyle = '#ffffff';
@@ -268,7 +313,7 @@ function drawRushLines() {
 }
 
 // A tremor in the view at the height of the rush.
-const rushShake = () => {
+export const rushShake = () => {
   const a = Math.max(0, Math.abs(sky.rush || 0) - 0.55) * 3;
   return a ? [Math.round((rand() - 0.5) * 2 * a), Math.round((rand() - 0.5) * 2 * a)] : [0, 0];
 };
@@ -278,7 +323,7 @@ const rushShake = () => {
 const skyDrift = () => (sky.shift ? SKY_DRIFT * (1 - skyFade()) : 0);
 
 // Draws the dragon (and a baby tagging along) as big as it looks going through the deck.
-function inSkyPose(cx, cy, draw) {
+export function inSkyPose(cx, cy, draw) {
   const p = state.flight && skyPose();
   if (!p || p.scale === 1) return draw();
   const [bx, by] = dragonBody(state.flight);
@@ -293,7 +338,7 @@ function inSkyPose(cx, cy, draw) {
 // How much of the sea of cloud shows: it gathers in under a dragon climbing up into it, all cloud by the time
 // it's through, and melts away round one falling down through it. Until it's all cloud the world below is still
 // the one in play.
-function skyFade() {
+export function skyFade() {
   const s = sky.shift;
   if (!s) return sky.on ? 1 : 0;
   const p = shiftP(s);
@@ -340,7 +385,7 @@ const bankNear = (x, y) =>
     [1, 1],
   ].some(([sx, sy]) => bankAt(x + sx * BANK_PAD, y + sy * BANK_PAD * 0.6));
 
-function skyBlocked(x, y) {
+export function skyBlocked(x, y) {
   return aloft() && bankNear(x, y) && !bankNear(state.flight.x, state.flight.y);
 }
 
@@ -396,7 +441,7 @@ const crystalsLit = () => Math.min(7, Math.floor(sky.lightT / LIGHT_EACH));
 // ---------- breath up here ----------
 
 // Breath aloft lands on cloud: a puff where it lands, and a prism near enough turns a quarter.
-function skyHit(x, y, el, pal, big) {
+export function skyHit(x, y, el, pal, big) {
   const n = big ? 6 : rand() < 0.4 ? 1 : 0;
   for (let i = 0; i < n; i++) {
     particles.push({
@@ -446,7 +491,7 @@ function turnPrism(p, pal) {
 
 // ---------- each frame ----------
 
-function updateSkyIsle(dt) {
+export function updateSkyIsle(dt) {
   if (!state.flight) {
     sky.on = false;
     sky.shift = null;
@@ -531,7 +576,7 @@ function fizzle(dt, near) {
 
 // ---------- the egg ----------
 
-function nearSkyEgg() {
+export function nearSkyEgg() {
   const e = skyEgg();
   if (
     !aloft() ||
@@ -547,14 +592,14 @@ function nearSkyEgg() {
   return Math.hypot(state.flight.x - e.x, state.flight.y - e.y) < SKY_SCOOP ? e : null;
 }
 
-function scoopSkyEgg(e) {
+export function scoopSkyEgg(e) {
   pickUpEgg(e);
   Sfx.flap(1);
   muse('Got it! Now down through the clouds and off to the fire mountain to warm it.');
 }
 
 // Prompt for SPACE up here, where there's nowhere to land.
-function skySpacePrompt() {
+export function skySpacePrompt() {
   if (nearSkyEgg()) return 'SPACE  Scoop up the egg  ·  U  Drop below the clouds';
   const down = 'U  Drop below the clouds';
   return skyPrisms.some((p) => Math.hypot(state.flight.x - p.x, state.flight.y - p.y) < 70)
@@ -563,7 +608,7 @@ function skySpacePrompt() {
 }
 
 // A grown dragon left to follow while its rider is above the clouds circles below until they come back down.
-function skyWait() {
+export function skyWait() {
   return {
     x: player.x + Math.cos(state.time * 0.6) * 60,
     y: player.y + 30 + Math.sin(state.time * 0.6) * 24,
@@ -580,7 +625,7 @@ function cloudBlobs(g, blobs) {
 }
 
 // Shadowed rim, shade, body and sunlit top of the clouds of the open sky.
-const CLOUD_TONES = {
+export const CLOUD_TONES = {
   white: ['#9fb0d6', '#c8d3ec', '#e8eef9', '#ffffff'],
   warm: ['#aca6cf', '#d4cee6', '#f2ecf4', '#fffaf0'],
   grey: ['#8794bb', '#adb8d6', '#d0d9ec', '#f0f4fb'],
@@ -745,7 +790,7 @@ function cloudKind(kind) {
 const anchored = (s, w, h) => Object.assign(s, { ox: Math.round(w / 2), oy: Math.round(h / 2) });
 
 // A cloud sprite, with the soft shadow its billows cast on the world below.
-function cloudSprite(w, h, blobs, tones, paint = (g) => paintCloud(g, blobs, tones)) {
+export function cloudSprite(w, h, blobs, tones, paint = (g) => paintCloud(g, blobs, tones)) {
   const s = anchored(sprite(w, h, paint, false), w, h);
   s.shadow = makeCanvas(w, h);
   const g = s.shadow.getContext('2d');
@@ -763,7 +808,7 @@ function cloudSprite(w, h, blobs, tones, paint = (g) => paintCloud(g, blobs, ton
 }
 
 // Billows heaped round a few cores inside a w by h oval: big and tall at each core, smaller out towards the edge.
-function clump(r, w, h, n, small, big, cores) {
+export function clump(r, w, h, n, small, big, cores) {
   const pad = small * 1.3 + 3;
   const ax = w / 2 - pad;
   const ay = h / 2 - pad;
@@ -975,7 +1020,7 @@ const inMazeArea = (x, y, img) =>
 
 // How dark the cloud up here has grown with the rain falling out of it below, 0 to 1; and how stormy, for the
 // lightning flickering in the thunderheads.
-const skyRain = () => clamp01(weatherNow('rain') / WEATHER.rain.rain);
+export const skyRain = () => clamp01(weatherNow('rain') / WEATHER.rain.rain);
 const skyThunder = () => clamp01((weatherNow('rain') - WEATHER.rain.rain) / (1 - WEATHER.rain.rain));
 
 // A cloud dimmed to the slate of rain cloud, its shading kept.
@@ -995,7 +1040,7 @@ function rainTwin(img) {
 }
 
 // A deck of cloud, `dark` of the way to rain cloud.
-function drawDeck(list, alpha, dark = 0) {
+export function drawDeck(list, alpha, dark = 0) {
   for (const [img, x, y] of list) {
     const [ix, iy] = [Math.round(x - (img.ox ?? 0)), Math.round(y - (img.oy ?? 0))];
     if (dark < 1) {
@@ -1128,7 +1173,7 @@ function drawCrawler(x, y, k) {
 
 // The dragon's shadow is its own outline, wings beating, cast down and away from the sun like the clouds' own
 // shadows. `SHADE_SUN` is how far off it falls at flying height.
-const SHADE_SUN = [9, 13];
+export const SHADE_SUN = [9, 13];
 const SHADE_MID = [80, 70];
 const shadeOutline = makeCanvas(160, 140);
 const shadeOnCloud = makeCanvas(160, 140);
@@ -1165,7 +1210,7 @@ function shadeAt(h, cx, cy) {
 
 // The dragon's shadow on the ground: its outline right under it as it lifts off or touches down, sliding away,
 // softening and paling as it climbs.
-function drawGroundShade(cx, cy) {
+export function drawGroundShade(cx, cy) {
   const k = shadowShown();
   if (!k) return;
   const h = clamp01(state.flight.alt / FLY_ALT);
@@ -1215,7 +1260,7 @@ function drawDragonShade(under, cx, cy) {
 // The world as it was drawn before the cloud went over it, laid back on top to fade the cloud in or out.
 const skyUnder = makeCanvas(1, 1);
 
-function drawSkyLayer(cx, cy) {
+export function drawSkyLayer(cx, cy) {
   const k = skyFade();
   if (!k) return;
   if (k < 1) {
@@ -1253,7 +1298,7 @@ function drawSkyLayer(cx, cy) {
 
 // Wisps of cirrus high over the dragon, nearer the eye, sliding by faster than the deck below.
 // Under a rainy sky the light up here goes dull and grey too.
-function drawSkyHigh(cx, cy) {
+export function drawSkyHigh(cx, cy) {
   const k = skyFade();
   if (!k) return;
   const wet = skyRain();
@@ -1473,7 +1518,7 @@ function drawSunbeam(cx, cy) {
 }
 
 // Lights up here at night: the sun gap, the beam, and whatever the beam or the rainbow lights.
-function skyLights() {
+export function skyLights() {
   const out = [];
   const [sx] = cellMid(...SUN_CELL);
   out.push({ x: sx, y: SKY_Y0 - 20, r: 60, k: 0.9 });
@@ -1490,7 +1535,7 @@ function skyLights() {
 
 // From under the clouds, the knot of cloud the island sits on drifts high over the eastern sea, and once the
 // rainbow is lit, a rainbow arches over it.
-function drawSkyHint(cx, cy) {
+export function drawSkyHint(cx, cy) {
   if (aloft() || state.indoors) return;
   const P = 1.35;
   const x = (SKY_MID.x - cx - state.viewW / 2) * P + state.viewW / 2;
@@ -1519,11 +1564,11 @@ function drawSkyHint(cx, cy) {
 
 // ---------- saving ----------
 
-function saveSkyIsle() {
+export function saveSkyIsle() {
   return { facings: [...sky.facings], solved: sky.solved };
 }
 
-function restoreSkyIsle(s) {
+export function restoreSkyIsle(s) {
   Object.assign(sky, { on: false, shift: null });
   if (!s) return;
   if (Array.isArray(s.facings) && s.facings.length === skyPrisms.length)

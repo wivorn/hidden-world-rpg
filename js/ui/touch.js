@@ -1,6 +1,60 @@
 // Touch screens have no keys, so along the bottom right there's a button for every key that would do something right
 // now (made from the prompt), RUN standing in for SHIFT, the chat button, the joystick setting, and taps on the world.
 
+import {
+  EDIBLE,
+  ITEMS,
+  PROMPT_KEY,
+  action,
+  aloft,
+  bag,
+  cam,
+  canBreathe,
+  canRise,
+  carriedOut,
+  chatForm,
+  chatInput,
+  closePile,
+  clutched,
+  dropAt,
+  endStick,
+  hotbar,
+  itemName,
+  keys,
+  landingSpot,
+  moveStick,
+  nearSkyEgg,
+  openBoard,
+  overCrater,
+  overWater,
+  pickUp,
+  pileOpen,
+  pirateFlightPrompt,
+  player,
+  pointerPos,
+  pressKey,
+  primary,
+  promptText,
+  releaseKey,
+  screenCanvas,
+  signAt,
+  sky,
+  snatchable,
+  startStick,
+  started,
+  state,
+  stick,
+  swoopLabel,
+  swoopable,
+  takeable,
+  throwAllLabel,
+  toast,
+  toggleIcon,
+  touchScreen,
+  touchWords,
+  wreckBelow,
+} from '../game.js';
+
 // Touch screens have no keys, so along the bottom right, beside the chat button, there's a button for every key that
 // would do something right now: RUN, standing in for SHIFT, and whatever else the player could do where they are.
 // With the joystick on, a thumb anywhere on the world steers.
@@ -122,7 +176,7 @@ function touchActions() {
   return acts;
 }
 
-function updateActions() {
+export function updateActions() {
   if (!touchScreen.matches || !started) return;
   const run = state.flight ? 'BOOST' : state.sail ? 'FULL SAIL' : 'RUN';
   const acts = touchActions();

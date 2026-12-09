@@ -1,11 +1,13 @@
 // The world map: the tile kinds, the map arrays, and generating the islands and the sea from seeded noise.
 
-const MAP_W = 640;
-const MAP_H = 480;
+import { JUNGLE_MAZE, TILE, buildRooms, hash, lavaShore, springTiles, terraceMountain } from '../game.js';
+
+export const MAP_W = 640;
+export const MAP_H = 480;
 // The village island is authored in its own 136x112 coordinate space, placed here in the world.
-const OX = 172;
-const OY = 124;
-const T = {
+export const OX = 172;
+export const OY = 124;
+export const T = {
   WATER: 0,
   GRASS: 1,
   PATH: 2,
@@ -34,20 +36,20 @@ const T = {
   MUD: 25,
 };
 // Building interiors live in a strip of rows below the outdoor map; the ice cave is the tallest.
-const ROOM_Y = MAP_H + 2;
-const ROWS = MAP_H + 68;
+export const ROOM_Y = MAP_H + 2;
+export const ROWS = MAP_H + 68;
 
-const map = new Uint8Array(MAP_W * ROWS);
-const woodNS = new Uint8Array(MAP_W * ROWS);
-const seaDist = new Uint8Array(MAP_W * ROWS);
+export const map = new Uint8Array(MAP_W * ROWS);
+export const woodNS = new Uint8Array(MAP_W * ROWS);
+export const seaDist = new Uint8Array(MAP_W * ROWS);
 // Lakes, rivers and pools: water that gets no sea cliffs.
-const inland = new Uint8Array(MAP_W * MAP_H);
+export const inland = new Uint8Array(MAP_W * MAP_H);
 // Steps into the mountain mass, for its snow; 255 marks the volcano's black rock.
-const elev = new Uint8Array(MAP_W * MAP_H);
+export const elev = new Uint8Array(MAP_W * MAP_H);
 
-const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
-const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
-const setTile = (x, y, t) => {
+export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
+export const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
+export const setTile = (x, y, t) => {
   if (inBounds(x, y)) map[y * MAP_W + x] = t;
 };
 const WALKABLE = new Set([
@@ -66,8 +68,8 @@ const WALKABLE = new Set([
   T.CAVE,
   T.MUD,
 ]);
-const isLand = (t) => WALKABLE.has(t);
-const isSolidTile = (t) =>
+export const isLand = (t) => WALKABLE.has(t);
+export const isSolidTile = (t) =>
   t === T.WATER ||
   t === T.CLIFF ||
   t === T.FALL ||
@@ -77,16 +79,16 @@ const isSolidTile = (t) =>
   t === T.LAVA ||
   t === T.SPRING ||
   t === T.HOLE;
-const isWet = (t) => t === T.WATER || t === T.SPRING;
+export const isWet = (t) => t === T.WATER || t === T.SPRING;
 // An ice-fishing hole takes a line but is too small to swim or dive into, so it isn't wet.
-const isFishable = (t) => isWet(t) || t === T.HOLE;
+export const isFishable = (t) => isWet(t) || t === T.HOLE;
 
 // village-local tile access
-const lt = (x, y) => tileAt(x + OX, y + OY);
+export const lt = (x, y) => tileAt(x + OX, y + OY);
 const ls = (x, y, t) => setTile(x + OX, y + OY, t);
 
 // Smooth value noise in 0..1 with features about `s` tiles across.
-function vnoise(x, y, s, seed) {
+export function vnoise(x, y, s, seed) {
   const fx = x / s;
   const fy = y / s;
   const ix = Math.floor(fx);
@@ -143,7 +145,7 @@ function bridge(x0, y0, x1, y1) {
 }
 
 // Calls fn for every tile within `r` of the polyline.
-function alongLine(pts, r, fn) {
+export function alongLine(pts, r, fn) {
   const seen = new Set();
   for (let k = 0; k + 1 < pts.length; k++) {
     const [ax, ay] = pts[k];
@@ -163,7 +165,7 @@ function alongLine(pts, r, fn) {
 }
 
 // Calls fn for every tile inside an ellipse whose edge is roughened by noise.
-function inBlob(cx, cy, rx, ry, seed, rough, fn) {
+export function inBlob(cx, cy, rx, ry, seed, rough, fn) {
   for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) {
     for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
       const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
@@ -172,7 +174,7 @@ function inBlob(cx, cy, rx, ry, seed, rough, fn) {
   }
 }
 
-const wetL = (x, y) => {
+export const wetL = (x, y) => {
   ls(x, y, T.WATER);
   if (inBounds(x + OX, y + OY)) inland[(y + OY) * MAP_W + x + OX] = 1;
 };
@@ -181,7 +183,7 @@ const wetA = (x, y) => {
   if (inBounds(x, y)) inland[y * MAP_W + x] = 1;
 };
 
-const ISLANDS = [
+export const ISLANDS = [
   { id: 'hermit', x: 396, y: 70, rx: 28, ry: 18, ground: T.GRASS, beach: 1, seed: 11 },
   { id: 'jungle', x: 410, y: 280, rx: 22, ry: 15, ground: T.JUNGLE, beach: 2, seed: 12 },
   // the swamp: a lobe of mud and murky pools joined to the jungle isle's south-east corner, where the crocodiles live
@@ -250,26 +252,26 @@ const ISLANDS = [
   },
   { id: 'tor', x: 560, y: 128, rx: 22, ry: 15, ground: T.GRASS, beach: 0, seed: 23 },
 ];
-const isle = (id) => ISLANDS.find((i) => i.id === id);
+export const isle = (id) => ISLANDS.find((i) => i.id === id);
 
 // The barrow on top of Stormcrown Tor, in tiles; the skrill's egg lies on its crown. `sockets` are the six stone
 // sockets for lightning rods at the corners of a hexagon round it, east first and going clockwise.
-const TOR_AT = {
+export const TOR_AT = {
   x: isle('tor').x + 1,
   y: isle('tor').y - 1,
   sockets: [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i * Math.PI) / 3) * 3.6, Math.sin((i * Math.PI) / 3) * 2.4 + 0.2]),
 };
 
 // The maelstrom's eye, in tiles, out in the open sea to the far south-east.
-const MAELSTROM = { x: 520, y: 395 };
+export const MAELSTROM = { x: 520, y: 395 };
 
 // The sky island, in tiles: the middle of its maze, high over the open sea east of the jungle isle (see skyisle.js).
-const SKY_ISLE = { x: 520, y: 250 };
+export const SKY_ISLE = { x: 520, y: 250 };
 // Its maze of cloud banks, `cell` pixels to a square: `#` is cloud bank, `S` the gap the sun shines in through,
 // `P` a prism, `G` the great prism and `i` the island round it. The sunbeam comes in through `S` heading south.
 // `facings` are where the prisms start, in reading order. Each prism turns the beam between two sides: facing 0
 // joins north and east, 1 east and south, 2 south and west, 3 west and north.
-const SKY_MAZE = {
+export const SKY_MAZE = {
   cell: 56,
   rows: [
     '#####S#####',
@@ -286,36 +288,45 @@ const SKY_MAZE = {
 };
 
 // The dragon roost's ground point on the hermit's isle, and the box of tiles cleared around it.
-const ROOST_AT = { x: isle('hermit').x + 14, y: isle('hermit').y - 1 };
-const inRoostSite = (x, y) => Math.abs(x - ROOST_AT.x) < 7 && y > ROOST_AT.y - 3.5 && y < ROOST_AT.y + 6.5;
+export const ROOST_AT = { x: isle('hermit').x + 14, y: isle('hermit').y - 1 };
+export const inRoostSite = (x, y) => Math.abs(x - ROOST_AT.x) < 7 && y > ROOST_AT.y - 3.5 && y < ROOST_AT.y + 6.5;
 // The dragon nursery's, west of the hut, with its fence's lines in tiles from that point.
-const NURSERY_AT = { x: isle('hermit').x - 14, y: isle('hermit').y + 0.5 };
-const NURSERY_PEN = { x: 4.6, top: -2.4, bottom: 4.2 };
-const inNurserySite = (x, y) => Math.abs(x - NURSERY_AT.x) < 5.4 && y > NURSERY_AT.y - 3.2 && y < NURSERY_AT.y + 5;
+export const NURSERY_AT = { x: isle('hermit').x - 14, y: isle('hermit').y + 0.5 };
+export const NURSERY_PEN = { x: 4.6, top: -2.4, bottom: 4.2 };
+export const inNurserySite = (x, y) =>
+  Math.abs(x - NURSERY_AT.x) < 5.4 && y > NURSERY_AT.y - 3.2 && y < NURSERY_AT.y + 5;
 
 // The rune stones that wake the ruin's egg, in order; each broken wall carves one of them.
 // All nine stones wake in this order. The ruin's broken walls only remember the first four; a sailor's note in a
 // skerry chest has the whole of it.
-const RUIN_ORDER = [6, 1, 8, 3, 0, 5, 2, 7, 4];
+export const RUIN_ORDER = [6, 1, 8, 3, 0, 5, 2, 7, 4];
 // Two rings of reef round the ruin isle, each with a single gap: in from the east, round by the north, in from the west.
-const REEF_RINGS = [
+export const REEF_RINGS = [
   { grow: [8, 7], gap: Math.PI },
   { grow: [17, 15], gap: 0 },
 ];
 const REEF_GAP = 3.5;
-const reef = new Uint8Array(MAP_W * MAP_H);
-const isReef = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && reef[ty * MAP_W + tx] === 1;
+export const reef = new Uint8Array(MAP_W * MAP_H);
+export const isReef = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && reef[ty * MAP_W + tx] === 1;
 // Hawk Rock, in rows and columns from the isle's middle: the plateau above row `strip` (two rows lower over the `low`
 // columns) is ringed by cliff; the bluff runs down to row `bluff`; the rapids cross the plateau along the `stream` rows,
 // pouring off its east rim; a rock spur splits the lowland at the `spur` columns, but for a gap at the `gap` rows.
-const HAWK = { strip: 3, bluff: 7, low: [-14, -10], stream: [-1, 1], spur: [-5, -4], gap: [11, 12], cache: [2, -8] };
-const rapids = new Uint8Array(MAP_W * MAP_H);
-const isRapids = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && rapids[ty * MAP_W + tx] === 1;
+export const HAWK = {
+  strip: 3,
+  bluff: 7,
+  low: [-14, -10],
+  stream: [-1, 1],
+  spur: [-5, -4],
+  gap: [11, 12],
+  cache: [2, -8],
+};
+export const rapids = new Uint8Array(MAP_W * MAP_H);
+export const isRapids = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && rapids[ty * MAP_W + tx] === 1;
 // Swamp water: lake water that touches mud, and all the water joined to it. It's drawn murky green-brown and still.
-const murk = new Uint8Array(MAP_W * MAP_H);
-const isMurk = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && murk[ty * MAP_W + tx] === 1;
+export const murk = new Uint8Array(MAP_W * MAP_H);
+export const isMurk = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && murk[ty * MAP_W + tx] === 1;
 // The volcano's cone stands on the black-rock tiles of its foot; x, y is the middle of its base.
-const VOLCANO = { x: 250, y: 53 };
+export const VOLCANO = { x: 250, y: 53 };
 
 // village landmarks, in village tiles
 const mtnEdge = (x) =>
@@ -325,10 +336,10 @@ const SPRINGS = [
   [112.2, 35.2, 3.6, 2.5],
   [118.2, 38.4, 2.5, 1.7],
 ];
-const CLEARING = { x: 20, y: 57, rx: 6.5, ry: 4.5 };
-const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
+export const CLEARING = { x: 20, y: 57, rx: 6.5, ry: 4.5 };
+export const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
 
-function computeSeaDist() {
+export function computeSeaDist() {
   const q = [];
   for (let i = 0; i < map.length; i++) {
     if (map[i] === T.WATER || map[i] === T.WOOD || i >= MAP_W * MAP_H) seaDist[i] = 255;
@@ -355,7 +366,7 @@ function computeSeaDist() {
 }
 
 // Lake water touching mud is swamp water, and so is all the lake water joined to it.
-function markMurk() {
+export function markMurk() {
   murk.fill(0);
   const q = [];
   const spread = (j) => {
@@ -403,7 +414,7 @@ function markReefs() {
   }
 }
 
-function computeElev() {
+export function computeElev() {
   const q = [];
   for (let i = 0; i < MAP_W * MAP_H; i++) {
     if (elev[i] === 255) continue;
@@ -424,7 +435,7 @@ function computeElev() {
   }
 }
 
-function generateMap() {
+export function generateMap() {
   // the village island
   for (let y = -3; y < 115; y++) {
     for (let x = -3; x < 139; x++) {

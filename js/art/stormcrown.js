@@ -1,6 +1,22 @@
 // Stormcrown Tor and the old places: the barrow, lightning rods, glass, split trees, the lookout, ruins, nests,
 // cairns, log piles, the ice wall, the scarecrow; and the dragon species with their eggs.
 
+import {
+  PAL,
+  ellipse,
+  line,
+  makeCanvas,
+  mirror,
+  mulberry32,
+  pixelsOf,
+  poly,
+  px,
+  rect,
+  shade,
+  sprite,
+  stoneBlocks,
+} from '../game.js';
+
 const GLASS = ['#d8f4ff', '#8fd0e8', '#5a8aa0'];
 
 // Branching lines of fused glass from (x, y) out along `a` radians, `len` long, forking `forks` times.
@@ -19,7 +35,7 @@ function glassVein(g, x, y, a, len, forks, r) {
 }
 
 // The barrow: a low dome of turf ringed with old kerb stones, its crown burnt bare and veined with glass.
-function buildTorMound() {
+export function buildTorMound() {
   return sprite(
     80,
     34,
@@ -53,7 +69,7 @@ function buildTorMound() {
 }
 
 // A six-sided stone socket set in the turf round the barrow, a rusty hole in the middle for a lightning rod.
-function buildRodSocket() {
+export function buildRodSocket() {
   const hex = (cx, cy, rx, ry) =>
     [0, 1, 2, 3, 4, 5].map((i) => [cx + Math.cos((i * Math.PI) / 3) * rx, cy + Math.sin((i * Math.PI) / 3) * ry]);
   return sprite(
@@ -79,7 +95,7 @@ function buildRodSocket() {
 }
 
 // A lightning rod standing in its socket: a pointed iron spike with a copper collar.
-function buildRodSet() {
+export function buildRodSet() {
   return sprite(9, 33, (g) => {
     poly(
       g,
@@ -100,7 +116,7 @@ function buildRodSet() {
   });
 }
 
-function buildRodIcon() {
+export function buildRodIcon() {
   return sprite(8, 16, (g) => {
     poly(
       g,
@@ -119,7 +135,7 @@ function buildRodIcon() {
 }
 
 // Sand and soil fused to glass along a strike's path, forking as it ran.
-function buildGlassStreak() {
+export function buildGlassStreak() {
   return sprite(
     36,
     14,
@@ -135,7 +151,7 @@ function buildGlassStreak() {
 }
 
 // A pine that lightning split down the middle, both halves charred and leaning apart.
-function buildSplitTree() {
+export function buildSplitTree() {
   return sprite(26, 40, (g) => {
     const bark = '#3a2e28';
     const char = '#1e1814';
@@ -178,7 +194,7 @@ function buildSplitTree() {
 }
 
 // What's left of the weather-watcher's lookout: two posts, one snapped, a fallen platform and a rusted vane.
-function buildLookout() {
+export function buildLookout() {
   return sprite(34, 42, (g) => {
     rect(g, 6, 6, 3, 35, PAL.woodDark);
     rect(g, 6, 6, 1, 35, PAL.wood);
@@ -226,7 +242,7 @@ function buildLookout() {
   });
 }
 
-function buildColumn() {
+export function buildColumn() {
   return sprite(16, 34, (g) => {
     rect(g, 2, 28, 12, 5, PAL.rockDark);
     rect(g, 2, 28, 12, 1, PAL.rockLight);
@@ -250,7 +266,7 @@ function buildColumn() {
   });
 }
 
-function buildRuinWall() {
+export function buildRuinWall() {
   return sprite(34, 20, (g) => {
     stoneBlocks(g, 1, 6, 32, 13, 70);
     poly(
@@ -277,7 +293,7 @@ function buildRuinWall() {
   });
 }
 
-function buildNest() {
+export function buildNest() {
   return sprite(26, 12, (g) => {
     ellipse(g, 13, 7, 11, 4, '#6a4a2a');
     ellipse(g, 13, 6, 8, 2, '#3a2414');
@@ -290,7 +306,7 @@ function buildNest() {
   });
 }
 
-function buildCairn() {
+export function buildCairn() {
   return sprite(16, 22, (g) => {
     for (const [y, rx, ry] of [
       [18, 6, 2.5],
@@ -305,7 +321,7 @@ function buildCairn() {
   });
 }
 
-function buildLogPile() {
+export function buildLogPile() {
   return sprite(32, 18, (g) => {
     for (const [x, y] of [
       [6, 13],
@@ -322,7 +338,7 @@ function buildLogPile() {
   });
 }
 
-function buildIceCrystal() {
+export function buildIceCrystal() {
   return sprite(20, 26, (g) => {
     for (const [x, top, w] of [
       [5, 10, 4],
@@ -355,7 +371,7 @@ function buildIceCrystal() {
 }
 
 // A jagged block of glacier ice; `melting`, it has slumped into a puddle.
-function buildIceWall(melting) {
+export function buildIceWall(melting) {
   return sprite(20, 24, (g) => {
     ellipse(g, 10, 21, 9, 2.5, PAL.iceLight);
     const t = melting ? 12 : 1;
@@ -393,7 +409,7 @@ function buildIceWall(melting) {
   });
 }
 
-function buildScarecrow() {
+export function buildScarecrow() {
   return sprite(20, 30, (g) => {
     rect(g, 9, 8, 2, 21, PAL.woodDark);
     rect(g, 2, 11, 16, 2, PAL.woodDark);
@@ -447,7 +463,7 @@ const EGG_CRACKS = [
 
 // Dragon kinds: scale colours (body, dark, light, wing, eye, fin, glint), egg shell
 // (base, light, speck, speckDark, shine, gloss, glow) and breath (core, bright, edge).
-const DRAGON_SPECIES = {
+export const DRAGON_SPECIES = {
   nightFury: {
     name: 'Shadow Fang',
     defaultName: 'Soot',
@@ -638,7 +654,7 @@ const SADDLE = {
 };
 
 // Speckled dragon egg in a twig nest; `cracks` (0-3) adds glowing hatching cracks.
-function buildDragonEgg(ep, cracks = 0) {
+export function buildDragonEgg(ep, cracks = 0) {
   const egg = sprite(
     13,
     16,
@@ -694,7 +710,7 @@ function buildDragonEgg(ep, cracks = 0) {
 }
 
 // Smaller egg held overhead.
-function buildHeldEgg(ep) {
+export function buildHeldEgg(ep) {
   return sprite(12, 14, (g) => {
     ellipse(g, 6, 7, 4, 5, ep.base);
     ellipse(g, 5, 6, 2.5, 3.5, ep.light);
@@ -716,23 +732,23 @@ function buildHeldEgg(ep) {
 // Proportions of the young dragon after eating 0, 1 and 2 fish, then of the grown dragon (the third
 // fish): overall size, then head, wing, tail, neck and snout length and body depth relative to it.
 // `eye` and `ew` are the eye's height and width in pixels.
-const DRAGON_AGES = [
+export const DRAGON_AGES = [
   { size: 0.35, head: 2.4, wing: 0.7, tail: 0.6, neck: 0.2, snout: 0.35, chub: 1.4, eye: 4, ew: 3 },
   { size: 0.55, head: 1.6, wing: 0.8, tail: 0.8, neck: 0.5, snout: 0.6, chub: 1.2, eye: 3, ew: 2 },
   { size: 0.78, head: 1.22, wing: 0.9, tail: 0.92, neck: 0.8, snout: 0.85, chub: 1.08, eye: 2, ew: 2 },
   { size: 1, head: 1, wing: 1, tail: 1, neck: 1, snout: 1, chub: 1, eye: 3, ew: 3 },
 ];
 // How far each pose of the landed grown dragon lowers its body, in body points, and how much a sitting one leans back.
-const DRAGON_POSES = {
+export const DRAGON_POSES = {
   stand: { sink: 0, tilt: 0 },
   crouch: { sink: 1.5, tilt: 0 },
   sit: { sink: 2, tilt: 0.22 },
   lie: { sink: 3, tilt: 0 },
 };
 // Size of the young dragon after eating 0-2 fish, as a fraction of the grown dragon's.
-const DRAGON_SCALES = DRAGON_AGES.slice(0, -1).map((a) => a.size);
+export const DRAGON_SCALES = DRAGON_AGES.slice(0, -1).map((a) => a.size);
 // Wing beat of the flying dragon: wingtip height, span and tail sway per frame.
-const DRAGON_FLAP = { tip: [-13, -4, 8, -4], span: [0.85, 1, 0.8, 1], sway: [0, 1, 0, -1] };
+export const DRAGON_FLAP = { tip: [-13, -4, 8, -4], span: [0.85, 1, 0.8, 1], sway: [0, 1, 0, -1] };
 
 // Draws a dragon in proportions `a` (see DRAGON_AGES), laid out like the grown flying dragon scaled
 // by a.size, with its ground point at (gx, gy). `view` is 'down', 'up', 'right', 'se' or 'ne'; `f` is
@@ -743,7 +759,7 @@ const DRAGON_FLAP = { tip: [-13, -4, 8, -4], span: [0.85, 1, 0.8, 1], sway: [0, 
 // make them 'happy' (shut in smiling arcs), 'shut' or 'sad' (heavy-lidded and drooping). Side on, `opts.pose` is one of
 // DRAGON_POSES and `opts.wag` (1 or -1) swings the tail.
 // Returns where its mouth is, or null when it faces away.
-function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
+export function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
   const { body: B, wing: M, light: L, dark: D, eye: E, fin: FIN, glint: GLINT } = pal;
   const pose = opts.pose || 'stand';
   const { sink, tilt } = view === 'right' ? DRAGON_POSES[pose] : DRAGON_POSES.stand;
@@ -1906,8 +1922,8 @@ function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
   return null;
 }
 
-const DRAGON_VIEWS = ['down', 'up', 'right', 'se', 'ne', 'ese', 'sse', 'ene', 'nne'];
-const DRAGON_MIRRORS = [
+export const DRAGON_VIEWS = ['down', 'up', 'right', 'se', 'ne', 'ese', 'sse', 'ene', 'nne'];
+export const DRAGON_MIRRORS = [
   ['right', 'left'],
   ['se', 'sw'],
   ['ne', 'nw'],
@@ -1917,7 +1933,7 @@ const DRAGON_MIRRORS = [
   ['nne', 'nnw'],
 ];
 // All sixteen views round from facing right, a sixteenth of a turn apart clockwise on screen.
-const DRAGON_RING = [
+export const DRAGON_RING = [
   'right',
   'ese',
   'se',
@@ -1937,7 +1953,7 @@ const DRAGON_RING = [
 ];
 
 // Mouth positions relative to the ground point for each of the sixteen views (null: facing away).
-function dragonMouths(pal, a, stand) {
+export function dragonMouths(pal, a, stand) {
   const g = makeCanvas(1, 1).getContext('2d');
   const m = {};
   for (const view of DRAGON_VIEWS) {
@@ -1968,7 +1984,7 @@ function opaqueBox(...cs) {
 // frames: standing, standing with raised wings, and two wing beats in the air. `ox`/`oy` give the
 // ground point, `top` how far its front views reach above it, `mouth` where it holds a catch and
 // `box` the bounds of the standing front view.
-function buildBabyDragon(pal, stage) {
+export function buildBabyDragon(pal, stage) {
   const a = DRAGON_AGES[stage];
   // room to spare for bred kinds' big wings, heads and long tails
   const pad = Math.ceil(10 * a.size);
@@ -1986,7 +2002,7 @@ function buildBabyDragon(pal, stage) {
 }
 
 // Sheep, 24x17 with the ground point at (12, 16). Frames: standing, mid-step, grazing.
-function buildSheep() {
+export function buildSheep() {
   const WOOL = '#f4f1ea';
   const SHADE = '#d6cfc2';
   const FACE = '#3a3030';
@@ -2029,7 +2045,7 @@ function buildSheep() {
   return { right, left: right.map(mirror) };
 }
 
-function buildMenhir() {
+export function buildMenhir() {
   return sprite(14, 28, (g) => {
     poly(
       g,
@@ -2050,7 +2066,7 @@ function buildMenhir() {
 }
 
 // The flat stone in the middle of the ring; open, it shows the hollow the egg rises from.
-function buildAltar(open) {
+export function buildAltar(open) {
   return sprite(26, 12, (g) => {
     ellipse(g, 13, 7, 12, 4, PAL.rockDeep);
     ellipse(g, 13, 6, 12, 4, PAL.rock);
@@ -2067,7 +2083,7 @@ function buildAltar(open) {
 }
 
 // A wet rock breaking the surface, foam slapping round its foot; two frames for the swell.
-function buildReefRock(v, swell) {
+export function buildReefRock(v, swell) {
   const w = [12, 16, 10][v];
   const h = [8, 10, 7][v];
   return sprite(w + 6, h + 3, (g) => {
@@ -2081,7 +2097,7 @@ function buildReefRock(v, swell) {
   });
 }
 
-function buildRock(big) {
+export function buildRock(big) {
   const w = big ? 26 : 14;
   const h = big ? 18 : 10;
   return sprite(w + 2, h + 1, (g) => {

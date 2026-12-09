@@ -3,6 +3,39 @@
 // hates it spits it straight back out. Its mood (0-100) rises with pats, meals, games of fetch and flying, and sinks
 // while it's left on its own, goes hungry or sits out in the rain.
 
+import {
+  DRAGON_SPECIES,
+  EDIBLE,
+  FISH,
+  FISH_IDS,
+  GROWN,
+  Sfx,
+  bag,
+  boxDist,
+  burst,
+  carriedOut,
+  chew,
+  dragons,
+  drops,
+  earshot,
+  faceToward,
+  gameDays,
+  has,
+  idleNow,
+  itemName,
+  mulberry32,
+  muse,
+  particles,
+  player,
+  putAwayItem,
+  rand,
+  renderInventory,
+  roosting,
+  spawnDrop,
+  state,
+  weather,
+} from '../game.js';
+
 const DRAGON_FRUIT = [
   'apple',
   'pear',
@@ -17,9 +50,11 @@ const DRAGON_FRUIT = [
   'coconut',
 ];
 const DRAGON_FOODS = { fish: [...FISH_IDS, 'grilledFish'], meat: ['meat', 'roast'], fruit: DRAGON_FRUIT };
-const FOOD_KIND = Object.fromEntries(Object.entries(DRAGON_FOODS).flatMap(([k, ids]) => ids.map((id) => [id, k])));
-const dragonEats = (id) => !!FOOD_KIND[id];
-const growsOn = (id) => FOOD_KIND[id] === 'fish' || FOOD_KIND[id] === 'meat';
+export const FOOD_KIND = Object.fromEntries(
+  Object.entries(DRAGON_FOODS).flatMap(([k, ids]) => ids.map((id) => [id, k])),
+);
+export const dragonEats = (id) => !!FOOD_KIND[id];
+export const growsOn = (id) => FOOD_KIND[id] === 'fish' || FOOD_KIND[id] === 'meat';
 
 // What each wild kind loves and won't touch. Bred kinds get theirs in the egg (see bredTastes).
 const KIND_TASTES = {
@@ -41,7 +76,7 @@ const TASTE_POOL = [
 ];
 
 // Half the time a parent's favourite, now and then a parent's dislike too; otherwise anything at all.
-function bredTastes(id1, id2, r) {
+export function bredTastes(id1, id2, r) {
   const [t1, t2] = [tastesOf(id1), tastesOf(id2)];
   const pick = (list) => list[Math.floor(r() * list.length)];
   const favorite = r() < 0.5 ? (r() < 0.5 ? t1 : t2).favorite : pick(TASTE_POOL);
@@ -50,7 +85,7 @@ function bredTastes(id1, id2, r) {
   return { favorite, dislike };
 }
 
-function tastesOf(species) {
+export function tastesOf(species) {
   if (KIND_TASTES[species]) return KIND_TASTES[species];
   const pal = DRAGON_SPECIES[species];
   if (pal?.favorite) return { favorite: pal.favorite, dislike: pal.dislike };
@@ -71,14 +106,14 @@ function tasteOf(d, id) {
 
 // ---------- mood ----------
 
-const MOOD_START = 70;
+export const MOOD_START = 70;
 const MOOD_HAPPY = 70;
 const MOOD_SAD = 40;
-const moodOf = (d) => d.mood ?? MOOD_START;
-const moodBand = (d) => (moodOf(d) >= MOOD_HAPPY ? 'happy' : moodOf(d) >= MOOD_SAD ? 'okay' : 'sad');
-const MOOD_WORDS = { happy: 'Happy', okay: 'Content', sad: 'Glum' };
-const dragonHungry = (d) => gameDays() - (d.fedAt ?? gameDays()) > 1;
-const cheer = (d, n) => {
+export const moodOf = (d) => d.mood ?? MOOD_START;
+export const moodBand = (d) => (moodOf(d) >= MOOD_HAPPY ? 'happy' : moodOf(d) >= MOOD_SAD ? 'okay' : 'sad');
+export const MOOD_WORDS = { happy: 'Happy', okay: 'Content', sad: 'Glum' };
+export const dragonHungry = (d) => gameDays() - (d.fedAt ?? gameDays()) > 1;
+export const cheer = (d, n) => {
   d.mood = Math.max(0, Math.min(100, moodOf(d) + n));
 };
 
@@ -91,7 +126,7 @@ const RIDE_CHEER = 3;
 const wetOut = (d) =>
   (weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5 && d.roost == null && !d.nursery;
 
-function updateMood(d, dt) {
+export function updateMood(d, dt) {
   const now = gameDays();
   const days = Math.min(1, Math.max(0, now - (d.moodDay ?? now)));
   d.moodDay = now;
@@ -112,7 +147,7 @@ function updateMood(d, dt) {
 }
 
 // What a dragon's mood puts over its head now and then, or null for a happy one's usual heart or note.
-function moodEmote(d) {
+export function moodEmote(d) {
   if (dragonHungry(d)) return 'question';
   const band = moodBand(d);
   if (band === 'sad') return rand() < 0.6 ? 'sad' : 'dots';
@@ -121,7 +156,7 @@ function moodEmote(d) {
 }
 
 // Once a day a hungry dragon by the player gets noticed.
-function hungerHint(d) {
+export function hungerHint(d) {
   if (!dragonHungry(d) || (d.hungerTold ?? -1) >= state.dayCount || Math.hypot(d.x - player.x, d.y - player.y) > 80)
     return;
   d.hungerTold = state.dayCount;
@@ -134,7 +169,7 @@ const FEED_CHEER = { love: 25, like: 8, dislike: -6 };
 
 // `d` is offered `id`: true if it eats it. The first time it gets what it loves or hates, the player notices, if
 // they `saw` it.
-function feedDragon(d, id, saw = true) {
+export function feedDragon(d, id, saw = true) {
   const taste = tasteOf(d, id);
   const food = itemName(id);
   cheer(d, FEED_CHEER[taste]);
@@ -180,13 +215,13 @@ const PAT_GAP = 8;
 const PAT_CHEER = 6;
 const PAT_REACH = 30;
 // The hand reaches out over PAT_EXTEND seconds, pats PAT_BOBS times and comes back, PAT_ANIM seconds in all.
-const PAT_ANIM = 0.9;
-const PAT_EXTEND = 0.12;
-const PAT_BOBS = 3;
-const patting = (e) => e.patAt != null && state.time - e.patAt < PAT_ANIM;
+export const PAT_ANIM = 0.9;
+export const PAT_EXTEND = 0.12;
+export const PAT_BOBS = 3;
+export const patting = (e) => e.patAt != null && state.time - e.patAt < PAT_ANIM;
 
 // The dragon close enough to pat: a young one on the ground, or a grown one that's landed.
-function nearPet() {
+export function nearPet() {
   if (state.flight || state.sail || state.hop || state.indoors || player.swimming) return null;
   let best = null;
   let bd = PAT_REACH;
@@ -199,7 +234,7 @@ function nearPet() {
   return best;
 }
 
-function patDragon(d) {
+export function patDragon(d) {
   faceToward(player, d.x - player.x, d.y - player.y);
   player.patAt = state.time;
   const counts = state.time - (d.patAt ?? -PAT_GAP) >= PAT_GAP;
@@ -223,12 +258,12 @@ function patDragon(d) {
 }
 
 // Holding food out by a dragon: SPACE offers it.
-function feedTarget() {
+export function feedTarget() {
   const id = carriedOut();
   return id && dragonEats(id) ? nearPet() : null;
 }
 
-function feedByHand(d) {
+export function feedByHand(d) {
   const id = carriedOut();
   bag[id]--;
   if (!has(id)) putAwayItem();

@@ -1,17 +1,36 @@
 // The first morning at home: the backpack and the tool belt by the bed, Mom's lines about them, and Mom stopping
 // them at the door until they've taken the backpack, the belt and their breakfast.
 
-const backpack = objects.find((o) => o.key === 'backpack');
-const homeBelt = objects.find((o) => o.key === 'toolBelt');
+import {
+  ROOMS,
+  Sfx,
+  TILE,
+  bag,
+  breakfastWaiting,
+  faceToward,
+  give,
+  has,
+  npcSay,
+  npcs,
+  objects,
+  player,
+  renderInventory,
+  state,
+  toast,
+  touchScreen,
+} from '../game.js';
+
+export const backpack = objects.find((o) => o.key === 'backpack');
+export const homeBelt = objects.find((o) => o.key === 'toolBelt');
 let beltNagged = false;
-const mom = npcs.find((n) => n.look.id === 'mom');
+export const mom = npcs.find((n) => n.look.id === 'mom');
 state.momNagT = 0;
 
-function nearBackpack() {
+export function nearBackpack() {
   return state.indoors && !backpack.hidden && Math.hypot(backpack.x - player.x, backpack.y - player.y) < 22;
 }
 
-function pickUpBackpack() {
+export function pickUpBackpack() {
   wearBackpack();
   Sfx.pickup();
   toast(
@@ -31,11 +50,11 @@ function pickUpBackpack() {
   );
 }
 
-function nearHomeBelt() {
+export function nearHomeBelt() {
   return state.indoors && !homeBelt.hidden && Math.hypot(homeBelt.x - player.x, homeBelt.y - player.y) < 22;
 }
 
-function pickUpBelt() {
+export function pickUpBelt() {
   homeBelt.hidden = true;
   give('toolBelt');
   Sfx.pickup();
@@ -52,7 +71,7 @@ function pickUpBelt() {
   setMomLines();
 }
 
-function wearBackpack() {
+export function wearBackpack() {
   backpack.hidden = true;
   bag.backpack = 1;
   renderInventory();
@@ -61,7 +80,7 @@ function wearBackpack() {
 }
 
 // What mom says depends on what's still lying by the bed.
-function setMomLines() {
+export function setMomLines() {
   const belt = !has('toolBelt') && !homeBelt.hidden;
   const food = breakfastWaiting()
     ? "Your stew's on the table, {name}. Eat before you go."
@@ -105,7 +124,7 @@ function setMomLines() {
 
 // At the door of the house on the first morning: she won't let them out without the backpack or their breakfast stew,
 // and calls them back for the belt the first time. True if she stopped them.
-function momStopsLeaving() {
+export function momStopsLeaving() {
   const belt = !has('toolBelt') && !homeBelt.hidden && (!beltNagged || state.momNagT > 0);
   const stew = breakfastWaiting();
   if (state.indoors !== ROOMS.home || (has('backpack') && !belt && !stew)) return false;

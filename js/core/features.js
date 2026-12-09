@@ -1,11 +1,11 @@
 // Features: each part of the game registers itself once with defineFeature, and the game's loop, drawing and saving
 // call it through the hooks it gives, instead of every part being wired into main.js and save.js by hand. And the
-// event bus, which features use to hear about things without the code that does them knowing they exist. Loaded
-// first, so any script can register as it loads.
+// event bus, which features use to hear about things without the code that does them knowing they exist. First in
+// js/game.js, so any file can register as it loads.
 //
 //   defineFeature({
 //     id: 'stew',                          // unique, and its key in the save
-//     update(dt) {},                       // every frame, features in the order they're defined (load order)
+//     update(dt) {},                       // every frame, features in the order they're defined (js/game.js's)
 //     worldShadows(cx, cy) {},             // shadows on the ground, under everything standing
 //     worldItems(cx, cy) { return []; },   // things to draw in the world, sorted by y with everything else
 //     worldOver(cx, cy) {},                // over the world: emotes (in the view's coordinates)
@@ -22,35 +22,35 @@
 const FEATURES = [];
 
 /** @param {Feature} f */
-function defineFeature(f) {
+export function defineFeature(f) {
   if (FEATURES.some((g) => g.id === f.id)) throw new Error(`The feature "${f.id}" is defined twice`);
   FEATURES.push(f);
   for (const [name, fn] of Object.entries(f.on || {})) onEvent(name, fn);
   return f;
 }
 
-function updateFeatures(dt) {
+export function updateFeatures(dt) {
   for (const f of FEATURES) f.update?.(dt);
 }
 
-function featureWorldItems(cx, cy) {
+export function featureWorldItems(cx, cy) {
   return FEATURES.flatMap((f) => f.worldItems?.(cx, cy) || []);
 }
 
-function drawFeatureShadows(cx, cy) {
+export function drawFeatureShadows(cx, cy) {
   for (const f of FEATURES) f.worldShadows?.(cx, cy);
 }
 
-function drawFeaturesOver(cx, cy) {
+export function drawFeaturesOver(cx, cy) {
   for (const f of FEATURES) f.worldOver?.(cx, cy);
 }
 
 // Each feature's save data, by its id, for the save file.
-function saveFeatures() {
+export function saveFeatures() {
   return Object.fromEntries(FEATURES.filter((f) => f.save).map((f) => [f.id, f.save()]));
 }
 
-function loadFeatures(saved = {}) {
+export function loadFeatures(saved = {}) {
   for (const f of FEATURES) f.load?.(saved[f.id]);
 }
 
@@ -62,12 +62,12 @@ function loadFeatures(saved = {}) {
 //   storyFlag the flag's name: a story flag was just set                         setStoryFlag (js/story/flags.js)
 const EVENT_LISTENERS = new Map();
 
-function onEvent(name, fn) {
+export function onEvent(name, fn) {
   if (!EVENT_LISTENERS.has(name)) EVENT_LISTENERS.set(name, []);
   EVENT_LISTENERS.get(name).push(fn);
 }
 
 // Tells every listener, in the order they started listening.
-function emitEvent(name, detail) {
+export function emitEvent(name, detail) {
   for (const fn of EVENT_LISTENERS.get(name) || []) fn(detail);
 }

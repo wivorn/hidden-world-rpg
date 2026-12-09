@@ -1,6 +1,8 @@
 // What smokes, steams and glows in the world each frame: the forge, ovens, vats and fires, and dragon eggs.
 
-function emitParticles(dt) {
+import { BLAZE_FADE, eggs, emitWorld, objects, particles, rand } from '../game.js';
+
+export function emitParticles(dt) {
   for (const o of objects) {
     if (o.key !== 'forge' && o.key !== 'bonfire' && o.key !== 'campfire' && o.key !== 'oven' && o.key !== 'vat')
       continue;

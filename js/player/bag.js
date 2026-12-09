@@ -4,35 +4,89 @@
 // press on a slot, carries another, F throws one, and folding the slots away puts it back. The equipments (E) show
 // everything carried: what's worn, the tools and the backpack, and use what's in it.
 
-const hotbar = [];
+import {
+  COOKS,
+  COOK_VERB,
+  EDIBLE,
+  EGG_MARKS,
+  ITEMS,
+  LURES,
+  OUTFIT_NOTE,
+  PLACE,
+  SPR,
+  Sfx,
+  TOOLS,
+  bag,
+  canUseTool,
+  carrying,
+  charSprite,
+  chestOpen,
+  coinWords,
+  coinsEl,
+  dragonLogOpen,
+  dropAll,
+  dropItem,
+  eat,
+  fireNear,
+  fishLogOpen,
+  has,
+  held,
+  inPack,
+  journalOpen,
+  keys,
+  loose,
+  lureControl,
+  mapOpen,
+  mendWithWood,
+  nearDragon,
+  nearTarget,
+  packSize,
+  pileOpen,
+  placeThing,
+  player,
+  releaseCast,
+  saddleUp,
+  startCook,
+  state,
+  throwItem,
+  tinkerOpen,
+  toggleNote,
+  touchScreen,
+  touchWords,
+  tradeOpen,
+  useTool,
+  wear,
+} from '../game.js';
+
+export const hotbar = [];
 // The tool F works with.
 state.hand = null;
 // What the player has out of the backpack, held up over their head.
 let carriedItem = null;
 
-const hotbarEl = document.getElementById('hotbar');
+export const hotbarEl = document.getElementById('hotbar');
 const hotbarSlots = document.getElementById('hotbar-slots');
-const bagBtn = document.getElementById('bag-btn');
-const packEl = document.getElementById('pack');
+export const bagBtn = document.getElementById('bag-btn');
+export const packEl = document.getElementById('pack');
 const packTray = document.getElementById('pack-tray');
 const packSlotsEl = document.getElementById('pack-slots');
 const packRoom = document.getElementById('pack-room');
-const equipBtn = document.getElementById('equip-btn');
-const hotbarFold = document.getElementById('hotbar-fold');
-let trayOpen = false;
+export const equipBtn = document.getElementById('equip-btn');
+export const hotbarFold = document.getElementById('hotbar-fold');
+export let trayOpen = false;
 let toolsFolded = localStorage.getItem('hw-tools-folded') === '1';
-const iconUrls = {};
-const iconOf = (id) => SPR.icon[id] || SPR.ui[id];
+export const iconUrls = {};
+export const iconOf = (id) => SPR.icon[id] || SPR.ui[id];
 const iconUrl = (id) => (iconUrls[id] ||= iconOf(id).toDataURL());
 // Every button round the screen is the same size, its pixel art blown up a whole number of times to about hudArt px
 // (--hud-art). Phones blow it up a whole number of screen pixels instead, as whole CSS pixels are too coarse a step
 // at their size.
 state.hudArt = 36;
 state.hudPixel = 1;
-const hudScale = (s) =>
+export const hudScale = (s) =>
   Math.max(1, Math.floor((state.hudArt * state.hudPixel) / Math.max(s.width, s.height))) / state.hudPixel;
 const keyOf = (i) => String(i + 1);
-const primary = () => (state.hand && has(state.hand) ? state.hand : null);
+export const primary = () => (state.hand && has(state.hand) ? state.hand : null);
 
 // With the tool in hand gone, the first one left is picked up instead.
 function syncHotbar() {
@@ -41,32 +95,32 @@ function syncHotbar() {
 }
 
 // The key that readies `id`.
-const slotKey = (id) => keyOf(hotbar.indexOf(id));
+export const slotKey = (id) => keyOf(hotbar.indexOf(id));
 
-function selectHand(i) {
+export function selectHand(i) {
   if (!hotbar[i] || hotbar[i] === state.hand || !has('backpack')) return;
   state.hand = hotbar[i];
   renderInventory();
   Sfx.drop();
 }
 
-const pickTool = (n) => n >= 1 && selectHand(n - 1);
+export const pickTool = (n) => n >= 1 && selectHand(n - 1);
 
 // Tab steps to the next tool, Shift+Tab back, wrapping round.
-function cycleSelection(step) {
+export function cycleSelection(step) {
   const n = hotbar.length;
   if (n) selectHand((hotbar.indexOf(state.hand) + step + n) % n);
 }
 
 // Arrows show as a count on the bow, wherever it is.
 const shownCount = (id) => (ITEMS[id].stack ? bag[id] : id === 'bow' ? bag.arrow || 0 : null);
-function itemLabel(id) {
+export function itemLabel(id) {
   const n = shownCount(id);
   if (n === null) return ITEMS[id].name;
   return id === 'bow' ? `${ITEMS[id].name}, ${n} ${n === 1 ? 'arrow' : 'arrows'}` : `${ITEMS[id].name} (${n})`;
 }
 
-function iconImg(id, scale = 3) {
+export function iconImg(id, scale = 3) {
   const img = document.createElement('img');
   img.src = iconUrl(id);
   img.alt = '';
@@ -74,7 +128,7 @@ function iconImg(id, scale = 3) {
   return img;
 }
 
-function countTag(id) {
+export function countTag(id) {
   const n = shownCount(id);
   if (n === null) return null;
   const span = document.createElement('span');
@@ -83,7 +137,7 @@ function countTag(id) {
 }
 
 // The bar and the backpack button only appear once there's a backpack to keep things in.
-function renderInventory(changed) {
+export function renderInventory(changed) {
   const worn = has('backpack');
   packEl.hidden = !worn;
   equipBtn.hidden = !worn;
@@ -138,7 +192,7 @@ function renderInventory(changed) {
 }
 
 // A well-upgraded pack lays its slots out wider, so they don't run off the bottom of the screen.
-const packCols = () => (packSize() > 16 ? 6 : 4);
+export const packCols = () => (packSize() > 16 ? 6 : 4);
 
 // Every slot of the backpack, the empty ones too; picking a thing takes it out to carry instead.
 function renderTray(changed) {
@@ -171,7 +225,7 @@ function renderTray(changed) {
   );
 }
 
-function toggleTray(open = !trayOpen) {
+export function toggleTray(open = !trayOpen) {
   trayOpen = open;
   syncPack();
   carriedItem = open ? packSlots.find(Boolean) || null : null;
@@ -184,9 +238,9 @@ function toggleTray(open = !trayOpen) {
 // Only shown, and only dropped, while the hands are free on solid ground.
 const handsFree = () =>
   !carrying() && !state.sail && !state.flight && !player.swimming && !player.chop && !player.fishing && !player.cook;
-const carriedOut = () => (carriedItem && has(carriedItem) && handsFree() ? carriedItem : null);
+export const carriedOut = () => (carriedItem && has(carriedItem) && handsFree() ? carriedItem : null);
 
-function carryItem(id) {
+export function carryItem(id) {
   if (id === carriedItem) return;
   carriedItem = id;
   renderInventory();
@@ -195,18 +249,18 @@ function carryItem(id) {
 
 // Folds the backpack's slots away, putting back what's carried: once the last of it's thrown, or on climbing onto a
 // dragon or the ship.
-function stowPack() {
+export function stowPack() {
   if (trayOpen) toggleTray(false);
 }
 
-function putAwayItem() {
+export function putAwayItem() {
   if (!carriedItem) return;
   carriedItem = null;
   renderInventory();
 }
 
 // With the backpack's slots out, Tab carries the next thing in them, Shift+Tab the one before, wrapping round.
-function cycleCarried(step) {
+export function cycleCarried(step) {
   const items = packSlots.filter(Boolean);
   if (!items.length) return cycleSelection(step);
   const i = items.indexOf(carriedItem);
@@ -221,7 +275,7 @@ function renderFold() {
   hotbarFold.setAttribute('aria-label', toolsFolded ? 'Show every tool' : 'Show only the tool in hand');
 }
 
-function toggleToolsFold(folded = !toolsFolded) {
+export function toggleToolsFold(folded = !toolsFolded) {
   toolsFolded = folded;
   localStorage.setItem('hw-tools-folded', toolsFolded ? '1' : '0');
   renderInventory();
@@ -230,7 +284,7 @@ function toggleToolsFold(folded = !toolsFolded) {
 
 // Unfolded, pressing a tool's slot takes it in hand and folds the rest away. Folded, pressing the one left uses it,
 // as F does, and letting go looses the arrow or the cast, as letting go of F does.
-const picking = () => !toolsFolded && hotbar.length > 1;
+export const picking = () => !toolsFolded && hotbar.length > 1;
 
 function pickSlot(btn) {
   state.hand = hotbar[+btn.dataset.slot] || state.hand;
@@ -305,12 +359,12 @@ const bagRoom = document.getElementById('bag-room');
 const bagPurse = document.getElementById('bag-purse');
 const bagWhat = document.getElementById('bag-what');
 const bagActions = document.getElementById('bag-actions');
-let bagOpen = false;
+export let bagOpen = false;
 // The thing picked in the bag, for the buttons under the columns.
 let bagPick = null;
 
-const OUTFIT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].outfit);
-const GEAR = [
+export const OUTFIT_IDS = Object.keys(ITEMS).filter((id) => ITEMS[id].outfit);
+export const GEAR = [
   'backpack',
   'toolBelt',
   'satchel',
@@ -338,7 +392,7 @@ const GEAR = [
 const tunicId = () => `tunic_${player.look.id}`;
 
 // Opens on `pick` if given, else on the first tool or item.
-function toggleBag(open = !bagOpen, pick = null) {
+export function toggleBag(open = !bagOpen, pick = null) {
   if (
     open &&
     (!has('backpack') ||
@@ -396,9 +450,9 @@ function dropPicked(all) {
 }
 
 // The backpack's slots: each thing keeps its slot, new things take the first free one, null is an empty slot.
-const packSlots = [];
+export const packSlots = [];
 
-function syncPack() {
+export function syncPack() {
   const items = held();
   packSlots.forEach((id, i) => {
     if (id && !items.includes(id)) packSlots[i] = null;
@@ -438,7 +492,7 @@ function bagTile(id, note = '') {
   return li;
 }
 
-function emptySlot() {
+export function emptySlot() {
   const li = document.createElement('li');
   li.className = 'empty';
   li.setAttribute('aria-hidden', 'true');

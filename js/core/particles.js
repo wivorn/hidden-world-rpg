@@ -2,9 +2,11 @@
 // `particles` (type, layer, position, velocity, colour, life and max); each frame updateParticles moves and expires
 // them and drawParticles draws one layer of them. Which fires smoke and what glows is decided elsewhere.
 
-const particles = [];
+import { PAL, ctx, ellipse, glowSprite, line, px, rand, rect, state, strokeRing } from '../game.js';
 
-function updateParticles(dt) {
+export const particles = [];
+
+export function updateParticles(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.life += dt;
@@ -36,7 +38,7 @@ function updateParticles(dt) {
   }
 }
 
-function drawParticles(cx, cy, layer) {
+export function drawParticles(cx, cy, layer) {
   for (const p of particles) {
     if ((p.layer || 'world') !== layer || p.life < 0) continue;
     const t = p.life / p.max;
@@ -154,7 +156,7 @@ function drawParticles(cx, cy, layer) {
   ctx.globalAlpha = 1;
 }
 
-function dust(x, y) {
+export function dust(x, y) {
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     particles.push({
@@ -169,7 +171,7 @@ function dust(x, y) {
   }
 }
 
-function burst(x, y, colors, n, speed) {
+export function burst(x, y, colors, n, speed) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rand() * 0.2;
     const sp = speed * (0.6 + rand() * 0.4);

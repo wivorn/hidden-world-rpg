@@ -1,8 +1,68 @@
 // The merchant: his ship lies at anchor in the bay and he buys what you've gathered for coin.
 
+import {
+  BOWS,
+  DYES,
+  FURS,
+  ITEMS,
+  LURES,
+  MERCHANT_DOCK,
+  MERCHANT_STAND,
+  RECIPES,
+  SPR,
+  STRINGS,
+  Sfx,
+  TIER_NOTE,
+  TILE,
+  TOOL_TIERS,
+  addAbs,
+  aloft,
+  askCraft,
+  bag,
+  bagFull,
+  cam,
+  deep,
+  dragonLogOpen,
+  faceToward,
+  fishLogOpen,
+  freedBy,
+  give,
+  has,
+  haveOf,
+  held,
+  iconImg,
+  iconUrls,
+  journalOpen,
+  keys,
+  mapOpen,
+  maxTier,
+  nearNpc,
+  npcSay,
+  npcs,
+  objects,
+  onScreen,
+  packSize,
+  player,
+  recipeFor,
+  renderInventory,
+  sameSpace,
+  setStoryFlag,
+  setTier,
+  shipBox,
+  spook,
+  started,
+  state,
+  stats,
+  story,
+  tierName,
+  tierOf,
+  toast,
+  unseen,
+} from '../game.js';
+
 // All money is counted in copper: ten copper to the silver, ten silver to the gold.
 state.coins = 0;
-const upgrades = { sail: false, bow: 0, tools: {}, bell: false };
+export const upgrades = { sail: false, bow: 0, tools: {}, bell: false };
 const purseEl = document.getElementById('purse');
 const COIN_KINDS = [
   ['goldCoin', 'gold', 100],
@@ -11,7 +71,7 @@ const COIN_KINDS = [
 ];
 const coinParts = (c) =>
   COIN_KINDS.map(([icon, name, v]) => ({ icon, name, n: v === 100 ? Math.floor(c / v) : Math.floor(c / v) % 10 }));
-function coinWords(c) {
+export function coinWords(c) {
   const words = coinParts(c)
     .filter((p) => p.n)
     .map((p) => `${p.n} ${p.name}`);
@@ -134,7 +194,7 @@ const WARE_NAMES = { sail: 'Silk sail', divingBell: 'Diving bell' };
 // Each craftsperson's board: what they make and from what, and once the player has had any coin, for how much. The
 // sign by their stall opens it (Space, or a click), and so does B beside them once there's coin. Its SELL side
 // lists what they `buy` from the player, `wants` says what that is when there's none of it, and `took` thanks them.
-const coinShown = () => state.coins > 0 || stats.sold > 0;
+export const coinShown = () => state.coins > 0 || stats.sold > 0;
 const shopWare = (id, price, text, more) => ({ id, price, text, owned: () => has(id), ...more });
 const TIER_PRICE = { bow: [120, 250, 450], tool: [0, 200, 500] };
 // One step up a tool: buyable once the tool (and the step before) is in hand.
@@ -164,7 +224,7 @@ function tierWare(id, tier) {
 const nextTierWare = (id) => tierWare(id, Math.min(maxTier(id), tierOf(id) + 1));
 const LURE_WARE = (id, price) => ({ id, n: 3, price, text: `Three of them. ${LURES[id].note}` });
 
-const SHOPS = {
+export const SHOPS = {
   smith: {
     title: 'THE SMITHY',
     who: 'the smith',
@@ -391,7 +451,7 @@ let shopTab = 'make';
 const shopOf = () => SHOPS[shopKey];
 const homeTab = () => (shopOf().wares ? 'make' : 'tiers');
 
-function openBoard(key) {
+export function openBoard(key) {
   const n = npcs.find((q) => q.look.id === key);
   shopKey = key;
   shopTab = homeTab();
@@ -414,7 +474,7 @@ const SIGN_REACH = 26;
 let shopSigns = null;
 const allSigns = () => (shopSigns ||= objects.filter((o) => o.key === 'shopSign'));
 
-function nearSign() {
+export function nearSign() {
   if (state.indoors || state.flight || state.sail || state.hop) return null;
   let best = null;
   let bd = SIGN_REACH;
@@ -426,14 +486,14 @@ function nearSign() {
 }
 
 // Space reads the sign unless its keeper is the nearer one to talk to.
-function signFirst() {
+export function signFirst() {
   const o = nearSign();
   const n = o && nearNpc();
   return !!o && (!n || Math.hypot(o.x - player.x, o.y - player.y) < Math.hypot(n.x - player.x, n.y - player.y));
 }
 
 // The sign under a click on the world, if any.
-function signAt(x, y) {
+export function signAt(x, y) {
   if (state.indoors) return null;
   const s = SPR.shopSign;
   return (
@@ -445,9 +505,9 @@ function signAt(x, y) {
 // ---------- the ship at anchor ----------
 
 // Ottar's ship lies at anchor in the bay for good, and he keeps to the beach beside it, day and night.
-const merchant = { state: 'away', ship: null, npc: null };
+export const merchant = { state: 'away', ship: null, npc: null };
 
-function initTrade() {
+export function initTrade() {
   merchant.npc = npcs.find((n) => n.look.id === 'merchant');
   merchant.ship = Object.assign(addAbs('merchantShip', MERCHANT_DOCK.x, MERCHANT_DOCK.y), {
     facing: 'up',
@@ -460,7 +520,7 @@ function initTrade() {
 const merchantHere = () => merchant.state === 'docked';
 
 // Once the game's under way he's put in port, ship moored and him on the beach.
-function updateMerchant() {
+export function updateMerchant() {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started) return;
   if (merchantHere()) return noticeMerchant();
@@ -481,22 +541,22 @@ function noticeMerchant() {
 }
 
 // Box of water the merchant's hull takes up, for the longship to bump into.
-function merchantHull() {
+export function merchantHull() {
   const o = merchant.ship;
   return o && !o.hidden ? shipBox(o.facing, o.x, o.y) : null;
 }
 
-const hullsMeet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+export const hullsMeet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 // Where to find him, for the villagers to mention.
-function merchantNews() {
+export function merchantNews() {
   return "Ottar's ship is anchored in the bay. He's on the beach past the longship, buying fish, wool and ore for good coin.";
 }
 
 // ---------- coins ----------
 
 // A gold, silver and copper coin, each with its count; `small` for prices in the trade panel.
-function coinsEl(c, small = false) {
+export function coinsEl(c, small = false) {
   const el = Object.assign(document.createElement('span'), { className: small ? 'coins small' : 'coins' });
   const parts = coinParts(c);
   for (const p of small ? parts.filter((q, i) => q.n || (!c && i === 2)) : parts) {
@@ -507,22 +567,22 @@ function coinsEl(c, small = false) {
   return el;
 }
 
-function renderPurse() {
+export function renderPurse() {
   purseEl.hidden = !state.coins && !stats.sold;
   purseEl.replaceChildren(coinsEl(state.coins));
   purseEl.setAttribute('aria-label', coinWords(state.coins));
 }
 
-function pay(c) {
+export function pay(c) {
   state.coins += c;
   renderPurse();
 }
 
-function applySail() {
+export function applySail() {
   SPR.ship.dirs = upgrades.sail ? SPR.silkSail : SPR.plainSail;
 }
 
-const sailBoost = () => (upgrades.sail ? 1.3 : 1);
+export const sailBoost = () => (upgrades.sail ? 1.3 : 1);
 
 // ---------- the trade screen ----------
 
@@ -538,9 +598,9 @@ const tradeBuyTitle = document.getElementById('trade-buy-title');
 const tradeHint = document.getElementById('trade-hint');
 const tradePurse = document.getElementById('trade-purse');
 const tradeClose = document.getElementById('trade-close');
-let tradeOpen = false;
+export let tradeOpen = false;
 
-function tradeTalk(n) {
+export function tradeTalk(n) {
   if (n.look.id !== 'merchant') return false;
   const goods = Object.keys(PRICES).some(has);
   npcSay(
@@ -554,7 +614,7 @@ function tradeTalk(n) {
   return true;
 }
 
-function icon(id) {
+export function icon(id) {
   const img = document.createElement('img');
   img.src = iconUrls[id] ||= SPR.icon[id].toDataURL();
   img.alt = '';
@@ -562,7 +622,7 @@ function icon(id) {
   return img;
 }
 
-function tradeButton(label, aria, key, on, fn) {
+export function tradeButton(label, aria, key, on, fn) {
   const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, disabled: !on });
   b.setAttribute('aria-label', aria);
   b.dataset.key = key;

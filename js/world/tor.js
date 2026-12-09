@@ -4,8 +4,45 @@
 // the storm brings down a bolt that does. The watcher's fallen lookout says as much, and metal in the pack crackles
 // in the rain.
 
+import {
+  ITEMS,
+  Sfx,
+  TILE,
+  TOR_AT,
+  addMark,
+  blob,
+  boxDist,
+  burst,
+  cam,
+  carrying,
+  ctx,
+  eggs,
+  faceToward,
+  glowSprite,
+  grounded,
+  has,
+  hatch,
+  isle,
+  line,
+  muse,
+  objects,
+  onScreen,
+  particles,
+  player,
+  rand,
+  setStoryFlag,
+  smooth,
+  standSpotNear,
+  started,
+  state,
+  stats,
+  story,
+  useUp,
+  weather,
+} from '../game.js';
+
 // How the Tor's own rain looks and sounds where the player is, at its heaviest.
-const TOR_SKY = { rain: 0.8, grey: 0.28, fog: 0, clouds: 1, wind: 0.7 };
+export const TOR_SKY = { rain: 0.8, grey: 0.28, fog: 0, clouds: 1, wind: 0.7 };
 // How long its wet and dry spells last, in seconds, and how long it takes to come on or clear.
 const TOR_WET = [130, 220];
 const TOR_DRY = [45, 80];
@@ -17,13 +54,13 @@ const STRIKE = { arcs: 0.7, spokes: 2.1, bolt: 2.6, cracks: [2.6, 3.2, 3.8], hat
 // How high above its foot a standing rod's tip is, in pixels.
 const ROD_TIP = 31;
 const tor = { wet: true, level: 1, left: 120, boltT: 6, strike: null, buzzT: 0 };
-let torEgg = null;
+export let torEgg = null;
 let torLookout = null;
 let torMid = null;
 let torSockets = [];
 let torRods = [];
 
-function initTor() {
+export function initTor() {
   torEgg = eggs.find((e) => e.species === 'skrill');
   torLookout = objects.find((o) => o.key === 'lookout');
   torMid = { x: TOR_AT.x * TILE, y: TOR_AT.y * TILE };
@@ -43,7 +80,7 @@ function torReach(x, y) {
 }
 
 // How much of it is over the middle of the view.
-const torSky = () =>
+export const torSky = () =>
   !started || state.indoors ? 0 : torReach(cam.x + state.viewW / 2, cam.y + state.viewH / 2) * smooth(tor.level);
 
 const torRaining = () =>
@@ -56,7 +93,7 @@ const onTor = () => {
 
 const nearBarrow = (r = 16) => !state.indoors && Math.hypot(player.x - torMid.x, player.y - torMid.y) < r * TILE;
 
-function updateTor(dt) {
+export function updateTor(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!torEgg) return;
   if ((tor.left -= dt) <= 0) {
@@ -103,7 +140,7 @@ function syncTorEgg(quiet = false) {
 
 // Which sockets have a rod in them is kept as a bitmask in stats.torRods, so it saves with the rest of the stats.
 const rodSet = (i) => (stats.torRods >> i) & 1;
-const rodCount = () => torRods.filter((o) => rodSet(o.socket)).length;
+export const rodCount = () => torRods.filter((o) => rodSet(o.socket)).length;
 
 function syncRods() {
   for (const o of torRods) {
@@ -112,7 +149,7 @@ function syncRods() {
   }
 }
 
-const nearRodSocket = () => {
+export const nearRodSocket = () => {
   if (state.indoors || state.sail || state.flight || !grounded() || carrying() || !torSockets.length) return null;
   let best = null;
   let bd = 15;
@@ -123,10 +160,10 @@ const nearRodSocket = () => {
   return best;
 };
 
-const rodSocketPrompt = () =>
+export const rodSocketPrompt = () =>
   has('lightningRod') ? 'SPACE  Set a lightning rod in the socket' : 'SPACE  Look at the socket';
 
-function useRodSocket(o) {
+export function useRodSocket(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   if (!has('lightningRod')) {
     muse(
@@ -270,7 +307,7 @@ const TOUCH_LINES = [
   'It hums like a struck bell. Somewhere up in that cloud is a jolt big enough to crack it.',
 ];
 
-const nearTorEgg = () =>
+export const nearTorEgg = () =>
   torEgg &&
   torEgg.state === 'wild' &&
   !torEgg.hidden &&
@@ -282,19 +319,19 @@ const nearTorEgg = () =>
     ? torEgg
     : null;
 
-function touchTorEgg() {
+export function touchTorEgg() {
   faceToward(player, torEgg.x - player.x, torEgg.y - player.y);
   Sfx.zap(0.7);
   burst(torEgg.x, torEgg.y - 8, ['#ffffff', '#9fdcff'], 10, 40);
   muse(tor.strike ? 'Better stand back!' : TOUCH_LINES[stats.torTouch++ % TOUCH_LINES.length]);
 }
 
-const nearLookout = () =>
+export const nearLookout = () =>
   torLookout && !state.indoors && !state.sail && !state.flight && grounded() && boxDist(torLookout.col) < 12
     ? torLookout
     : null;
 
-function readLookout() {
+export function readLookout() {
   faceToward(player, torLookout.x - player.x, torLookout.y - player.y);
   muse(
     'Scratched into the post: "The sky strikes iron. Raise six rods round the hill, one in every socket, and the hammer falls."',
@@ -304,7 +341,7 @@ function readLookout() {
 // ---------- drawing ----------
 
 // The cloud's shadow lying over the Tor, darker while it rains, and the sky closing in as a strike gathers.
-function drawTorCloud(cx, cy) {
+export function drawTorCloud(cx, cy) {
   const t = isle('tor');
   const X = t.x * TILE;
   const Y = t.y * TILE;
@@ -327,7 +364,7 @@ function drawTorCloud(cx, cy) {
 }
 
 // A jagged path from (x0, y0) to (x1, y1) in `n` steps, each knocked up to `wob` pixels sideways.
-function jag(x0, y0, x1, y1, n, wob) {
+export function jag(x0, y0, x1, y1, n, wob) {
   const pts = [[x0, y0]];
   const len = Math.hypot(x1 - x0, y1 - y0) || 1;
   const nx = -(y1 - y0) / len;
@@ -341,7 +378,7 @@ function jag(x0, y0, x1, y1, n, wob) {
   return pts;
 }
 
-function strokeJag(pts, cx, cy, bright = 1) {
+export function strokeJag(pts, cx, cy, bright = 1) {
   for (const [w, c, a] of [
     [3, '#5fb8ff', 0.35],
     [2, '#cfeaff', 0.8],
@@ -355,7 +392,7 @@ function strokeJag(pts, cx, cy, bright = 1) {
 }
 
 // Arcs running rod tip to rod tip round the hexagon, then in from each to the egg; then the bolt itself.
-function drawTorBolts(cx, cy) {
+export function drawTorBolts(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   const s = tor.strike;
   if (!s || state.indoors) return;

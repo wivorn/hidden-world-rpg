@@ -1,7 +1,9 @@
 // A HUD button's icon: the pixel art drawn at the size the button shows it (fitHud redraws them all when that changes).
 
+import { SPR, hudScale, iconUrls } from '../game.js';
+
 // `scale`, if given, stays fixed; otherwise the art follows the button size.
-function toggleIcon(btn, key, scale) {
+export function toggleIcon(btn, key, scale) {
   btn.dataset.icon = key;
   if (scale) btn.dataset.iconScale = scale;
   const img = btn.querySelector('img');

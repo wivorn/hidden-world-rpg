@@ -1,12 +1,14 @@
 // Wild animals: deer, boar, rabbits, foxes, goats, frogs, snakes, crocodiles and gharials, javelinas,
 // scorpions and penguins.
 
+import { ellipse, line, mirror, poly, px, rect, sprite } from '../game.js';
+
 // All face right with the ground point at the bottom middle; `left` is the mirror image.
 
-const sides = (right) => ({ right, left: right.map(mirror) });
+export const sides = (right) => ({ right, left: right.map(mirror) });
 
 // Frames: standing, mid-step, grazing, galloping. Stags carry antlers.
-function buildDeer(stag) {
+export function buildDeer(stag) {
   const FUR = '#a8703c';
   const DARK = '#7a4e28';
   const BELLY = '#d8b080';
@@ -93,7 +95,7 @@ function buildDeer(stag) {
 }
 
 // Frames: standing, mid-step, rooting about with the snout, charging.
-function buildBoar() {
+export function buildBoar() {
   const HIDE = '#74482e';
   const BRISTLE = '#43291b';
   const BELLY = '#946244';
@@ -165,7 +167,7 @@ function buildBoar() {
 }
 
 // Frames: sitting up, mid-hop, nibbling.
-function buildRabbit() {
+export function buildRabbit() {
   const FUR = '#9a8470';
   const LIGHT = '#c8b8a4';
   const EAR = '#e8a8a8';
@@ -203,7 +205,7 @@ function buildRabbit() {
 }
 
 // Frames: standing, mid-step, sitting, mid-leap. `c` is the coat: fur, light chest and tail tip, legs.
-function buildFox(c) {
+export function buildFox(c) {
   const frame = (pose) =>
     sprite(22, 15, (g) => {
       g.translate(1, 2);
@@ -312,7 +314,7 @@ function buildFox(c) {
 }
 
 // Frames: standing, mid-step, grazing.
-function buildGoat() {
+export function buildGoat() {
   const COAT = '#e8e2d6';
   const SHADE = '#c8c0b0';
   const HORN = '#8a7a64';
@@ -380,7 +382,7 @@ function buildGoat() {
 }
 
 // Frames: sitting, mid-hop, croaking with the throat puffed out.
-function buildFrog() {
+export function buildFrog() {
   const GREEN = '#5aa83a';
   const LIGHT = '#a8d860';
   const DARK = '#2e6a24';
@@ -409,7 +411,7 @@ function buildFrog() {
 }
 
 // A jungle snake facing right: two slithering frames, coiled to strike, and the strike itself.
-function buildSnake() {
+export function buildSnake() {
   const BODY = '#4f8f2c';
   const DARK = '#2a4f18';
   const BAND = '#e2c040';
@@ -454,7 +456,7 @@ function buildSnake() {
 // skull that drops straight down to a thin snout, and `knob` for the bulb on an old male gharial's nose. Frames: lying
 // still, mid-crawl, basking with the jaws agape, lunging with them wide, swimming with just the back and head above
 // the water, and lurking with only the eyes and nostrils showing.
-function buildCrocodilian(o) {
+export function buildCrocodilian(o) {
   const { len, thick, snout, slim, skin, dark, belly, light } = o;
   const W = len + 4;
   const H = thick * 2 + 11;
@@ -580,7 +582,7 @@ function buildCrocodilian(o) {
 }
 
 // A javelina: a small, bristly brown desert pig with a pale collar, in the boar's frames.
-function buildJavelina() {
+export function buildJavelina() {
   const HIDE = '#6e4a32';
   const BRISTLE = '#3e2a1c';
   const BELLY = '#8a6448';
@@ -661,7 +663,7 @@ function buildJavelina() {
 }
 
 // A desert scorpion facing right, in the snake's frames: two scuttling, tail reared to sting, and the sting.
-function buildScorpion() {
+export function buildScorpion() {
   const SHELL = '#b0702e';
   const DARK = '#6e3e18';
   const LIGHT = '#dca05a';
@@ -725,7 +727,7 @@ function buildScorpion() {
 }
 
 // Frames: standing, mid-waddle, and flat on its belly for sliding over the ice.
-function buildPenguin() {
+export function buildPenguin() {
   const BACK = '#1d2230';
   const BELLY = '#f4f6fa';
   const BEAK = '#f0a030';

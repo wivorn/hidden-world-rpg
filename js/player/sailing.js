@@ -1,9 +1,39 @@
 // Sailing the longship: boarding and going ashore, steering through the sixteen points of the compass, the ship's
 // hull against the land and anything in the water, and the sail itself.
 
-const isHorizontal = (dir) => dir === 'left' || dir === 'right';
+import {
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  boosting,
+  boxDist,
+  canStand,
+  hullsMeet,
+  inBounds,
+  isReef,
+  merchantHull,
+  nearDragon,
+  nearTreasure,
+  particles,
+  pirateHulls,
+  player,
+  rand,
+  readInput,
+  sailBoost,
+  seaCurrent,
+  shipObj,
+  startHop,
+  state,
+  stowPack,
+  tileStops,
+  whirl,
+  whirlSail,
+} from '../game.js';
+
+export const isHorizontal = (dir) => dir === 'left' || dir === 'right';
 // shipObj.facing is 16-way (clockwise from east in 22.5° steps); shipObj.dir stays 4-way for the rider.
-const SHIP_FACINGS = [
+export const SHIP_FACINGS = [
   'right',
   'ese',
   'se',
@@ -21,8 +51,8 @@ const SHIP_FACINGS = [
   'ne',
   'ene',
 ];
-const FACING_STEP = Math.PI / 8;
-const FACING_DIR = {
+export const FACING_STEP = Math.PI / 8;
+export const FACING_DIR = {
   ene: 'right',
   ne: 'right',
   ese: 'right',
@@ -36,10 +66,10 @@ const FACING_DIR = {
   nne: 'up',
   nnw: 'up',
 };
-const shipAngle = (f) => SHIP_FACINGS.indexOf(f) * FACING_STEP;
-const onAxis = (f) => isHorizontal(f) || f === 'up' || f === 'down';
+export const shipAngle = (f) => SHIP_FACINGS.indexOf(f) * FACING_STEP;
+export const onAxis = (f) => isHorizontal(f) || f === 'up' || f === 'down';
 
-function faceShip(o, f) {
+export function faceShip(o, f) {
   o.facing = f;
   o.dir = FACING_DIR[f] || f;
 }
@@ -50,7 +80,7 @@ function keelStep(facing) {
   return [27 * Math.cos(a), 16.3 * Math.sin(a)];
 }
 
-function shipBox(facing, x, y) {
+export function shipBox(facing, x, y) {
   if (isHorizontal(facing)) return [x - 44, y - 12, x + 44, y + 2];
   if (onAxis(facing)) return [x - 16, y - 50, x + 16, y + 2];
   const [dx, dy] = keelStep(facing).map(Math.abs);
@@ -58,7 +88,7 @@ function shipBox(facing, x, y) {
 }
 
 // A slanted hull is covered by three boxes stepped along the keel instead of its loose bounding box.
-function shipBoxes(facing, x, y) {
+export function shipBoxes(facing, x, y) {
   if (onAxis(facing)) return [shipBox(facing, x, y)];
   const [dx, dy] = keelStep(facing);
   return [-1, 0, 1].map((k) => [x + k * dx - 16, y - 24 + k * dy, x + k * dx + 16, y - 10 + k * dy]);
@@ -67,7 +97,7 @@ function shipBoxes(facing, x, y) {
 // Ships come round a point at a time toward heading `a` rather than snapping to it, so going about takes a
 // moment; `free(f)` says whether the hull has room to swing to facing f.
 const SHIP_TURN = 0.075; // seconds per point of the compass
-function steerShip(o, a, dt, free) {
+export function steerShip(o, a, dt, free) {
   const i = SHIP_FACINGS.indexOf(o.facing);
   // points still to turn, -8..8, held a little past each sector's edge so near-boundary courses don't flicker
   const off = ((((a / FACING_STEP - i) % 16) + 24) % 16) - 8;
@@ -85,7 +115,7 @@ function steerShip(o, a, dt, free) {
 }
 
 // `self` is a pirate ship testing its own way, which mustn't run into itself.
-function shipBlocked(facing, x, y, self = null) {
+export function shipBlocked(facing, x, y, self = null) {
   const hulls = [merchantHull(), ...pirateHulls(self)].filter(Boolean);
   for (const [x0, y0, x1, y1] of shipBoxes(facing, x, y)) {
     if (hulls.some((h) => hullsMeet(h, [x0, y0, x1, y1]))) return true;
@@ -102,7 +132,7 @@ function shipBlocked(facing, x, y, self = null) {
   return false;
 }
 
-function deckPos() {
+export function deckPos() {
   const d = SPR.ship.dirs[shipObj.facing];
   return { x: shipObj.x + d.seat[0] - d.ox, lift: d.oy - d.seat[1] - 5 };
 }
@@ -117,14 +147,14 @@ function shipDist() {
 const nearShip = () => !state.sail && !state.flight && !state.hop && shipDist() < 56;
 
 // What SPACE climbs aboard: the ship or a perched dragon, whichever is closer when both are in reach.
-function nearMount() {
+export function nearMount() {
   const d = nearDragon();
   if (!nearShip()) return d;
   return d && boxDist(d.obj.col) < shipDist() ? d : 'ship';
 }
 
 // A treasure chest in reach as well: SPACE goes to whichever is closer, the chest on a tie.
-function treasureFirst() {
+export function treasureFirst() {
   const t = nearTreasure();
   const m = t && nearMount();
   if (!m) return !!t;
@@ -132,7 +162,7 @@ function treasureFirst() {
   return td <= (m === 'ship' ? shipDist() : boxDist(m.obj.col));
 }
 
-function board() {
+export function board() {
   const deck = deckPos();
   player.swimming = false;
   stowPack();
@@ -145,7 +175,7 @@ function board() {
 }
 
 // Nearest walkable spot just off the hull, or null when out at sea.
-function shoreSpot() {
+export function shoreSpot() {
   const [x0, y0, x1, y1] = shipBox(shipObj.facing, shipObj.x, shipObj.y);
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
@@ -167,7 +197,7 @@ function shoreSpot() {
   return best;
 }
 
-function disembark() {
+export function disembark() {
   const spot = shoreSpot();
   if (!spot) return;
   const deck = deckPos();
@@ -181,7 +211,7 @@ function disembark() {
   });
 }
 
-function sternPos() {
+export function sternPos() {
   const { x, y, facing } = shipObj;
   if (facing === 'right') return [x - 44, y - 2];
   if (facing === 'left') return [x + 44, y - 2];
@@ -193,7 +223,7 @@ function sternPos() {
 
 // The ship goes where it's sailed plus wherever the water under it is running (see seaCurrent), and turns to face
 // the way it's going.
-function updateSail(dt) {
+export function updateSail(dt) {
   if (whirlSail(dt)) return;
   const s = state.sail;
   const o = shipObj;

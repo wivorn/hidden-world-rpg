@@ -1,36 +1,48 @@
-// The build for deploying: the game's deferred scripts joined, in index.html's order, into one minified file named
-// by a hash of its contents (js/game-<hash>.js), and style.css the same way, written with everything else the
-// server serves into dist/. Joined rather than bundled: the scripts share one global scope, which a single script
-// keeps. A hashed name never changes for different contents, so the server lets browsers keep it for a year.
+// The build for deploying: the game's modules bundled (from js/boot.js) into one minified file named by a hash of its
+// contents (js/game-<hash>.js), the dev tools into files of their own that load only when asked for, and style.css
+// hashed the same way, written with everything else the server serves into dist/. A hashed name never changes for
+// different contents, so the server lets browsers keep it for a year.
 // `npm run build [folder]` (dist by default); the server serves the build when SERVE_DIST names its folder.
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { minifySync } from 'rolldown/utils';
+import { rolldown } from 'rolldown';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, process.argv[2] || 'dist');
 const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
-let html = await readFile(join(root, 'index.html'), 'utf8');
-const tag = /^( *)<script defer src="(js\/[\w/-]+\.js)"><\/script>\n/gm;
-const scripts = [...html.matchAll(tag)].map((m) => m[2]);
-if (scripts.length < 50) throw new Error(`Only ${scripts.length} deferred scripts found in index.html`);
-
-// each file ends its own statements, so joining them needs only a line between
-const joined = (await Promise.all(scripts.map((f) => readFile(join(root, f), 'utf8')))).join('\n;\n');
-const { code, errors } = minifySync('game.js', joined, { compress: true, mangle: { toplevel: false } });
-if (errors?.length) throw new Error(`Minifying failed: ${errors.map((e) => e.message).join('; ')}`);
-const game = `js/game-${hash(code)}.js`;
+const bundle = await rolldown({
+  input: join(root, 'js/boot.js'),
+  onLog(level, log) {
+    if (level === 'warn') throw new Error(`Bundling: ${log.message}`);
+  },
+});
+const { output } = await bundle.generate({
+  format: 'esm',
+  minify: !process.env.NO_MINIFY,
+  hashCharacters: 'hex',
+  entryFileNames: 'js/game-[hash:12].js',
+  chunkFileNames: 'js/[name]-[hash:12].js',
+});
+const [main, ...devTools] = output.filter((o) => o.type === 'chunk');
+const code = main.code;
+const game = main.fileName;
+// The files have to run in game.js's order, as they do from the source: check the bundle keeps it.
+const barrel = join(root, 'js/game.js');
+const listed = [...(await readFile(barrel, 'utf8')).matchAll(/^export \* from '\.\/([\w/-]+\.js)';$/gm)].map((m) =>
+  join(root, 'js', m[1]),
+);
+const bundled = main.moduleIds.filter((id) => id.startsWith(root)).slice(0, listed.length);
+if (bundled.join() !== listed.join()) throw new Error("The bundle doesn't run the game's files in js/game.js's order");
 const css = await readFile(join(root, 'style.css'), 'utf8');
 const style = `style-${hash(css)}.css`;
 
-// one script tag where the first one was, none for the rest
-let first = true;
-html = html.replace(tag, (m, indent) =>
-  first ? ((first = false), `${indent}<script defer src="${game}"></script>\n`) : '',
-);
+let html = await readFile(join(root, 'index.html'), 'utf8');
+const tag = '<script type="module" src="js/boot.js"></script>';
+if (!html.includes(tag)) throw new Error(`index.html has no ${tag}`);
+html = html.replace(tag, `<script type="module" src="${game}"></script>`);
 html = html.replace('<link rel="stylesheet" href="style.css" />', `<link rel="stylesheet" href="${style}" />`);
 
 // Offline play: a service worker that keeps this build's files, so the game loads with no network (once it has loaded
@@ -41,6 +53,7 @@ const offline = [
   game,
   style,
   'js/core/crash.js',
+  ...devTools.map((c) => c.fileName),
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -56,16 +69,15 @@ html = html.replace(
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(join(dist, 'js'), { recursive: true });
-await writeFile(join(dist, game), code);
+for (const c of [main, ...devTools]) await writeFile(join(dist, c.fileName), c.code);
 await writeFile(join(dist, style), css);
 await writeFile(join(dist, 'index.html'), html);
 await writeFile(join(dist, 'sw.js'), sw);
-// served as they are: the crash screen (it runs before everything), analytics, the dev tools loaded on demand
-// (the dev tools find everything else in the joined script); tools/ only needs the level editor's redirect
+// served as they are: the crash screen (it runs before everything) and analytics; tools/ only needs the level
+// editor's redirect
 for (const p of [
   'js/core/crash.js',
   'js/analytics.js',
-  'js/dev',
   'icons',
   'tools/level-editor.html',
   'editor.css',
@@ -74,5 +86,5 @@ for (const p of [
   await cp(join(root, p), join(dist, p), { recursive: true });
 }
 console.log(
-  `${scripts.length} scripts, ${(joined.length / 1024).toFixed(0)} KB -> ${game} ${(code.length / 1024).toFixed(0)} KB; ${style}`,
+  `${bundled.length} files -> ${game} ${(code.length / 1024).toFixed(0)} KB, ${devTools.length} dev tools; ${style}`,
 );

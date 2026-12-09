@@ -1,23 +1,25 @@
 // The screen: the canvas on the page and the pixel buffer the world is drawn into, the zoom (closer indoors, further
 // out at sea and on the wing) and the camera following the player. Loaded just before main.js.
 
-const screenCanvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
-const screenCtx = screenCanvas.getContext('2d');
-const buffer = makeCanvas(1, 1);
-const ctx = buffer.getContext('2d');
+import { FLY_ALT, MAP_H, MAP_W, TILE, fitHud, makeCanvas, player, shipObj, sky, started, state } from '../game.js';
+
+export const screenCanvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
+export const screenCtx = screenCanvas.getContext('2d');
+export const buffer = makeCanvas(1, 1);
+export const ctx = buffer.getContext('2d');
 
 // the world's pixels shown per screen pixel, and how many world pixels the view spans
 let baseZoom = 3;
 let flyZoom = 2;
 state.zoom = 0;
-let dpr = 1;
+export let dpr = 1;
 state.viewW = 320;
 state.viewH = 240;
 // the top left of the view, in world pixels
-const cam = { x: 0, y: 0 };
+export const cam = { x: 0, y: 0 };
 
 // Sizes the canvases to the window and the screen's pixel density, and picks the zoom to match.
-function resize() {
+export function resize() {
   dpr = window.devicePixelRatio || 1;
   baseZoom = Math.max(2, Math.round(window.innerHeight / 300));
   flyZoom = Math.max(1.5, baseZoom - 1);
@@ -35,7 +37,7 @@ function resize() {
   fitHud();
 }
 
-function applyView() {
+export function applyView() {
   state.viewW = Math.min(buffer.width, Math.ceil(window.innerWidth / state.zoom));
   state.viewH = Math.min(buffer.height, Math.ceil(window.innerHeight / state.zoom));
 }
@@ -46,7 +48,7 @@ function roomZoom(r) {
   return Math.max(baseZoom, Math.min(baseZoom + 1, Math.floor(fit)));
 }
 
-function zoomTarget() {
+export function zoomTarget() {
   if (!started) return baseZoom;
   if (state.indoors) return roomZoom(state.indoors);
   return state.sail ||
@@ -57,14 +59,14 @@ function zoomTarget() {
     : baseZoom;
 }
 
-function updateZoom(dt) {
+export function updateZoom(dt) {
   const target = zoomTarget();
   state.zoom += (target - state.zoom) * (1 - Math.exp(-dt * 2.5));
   if (Math.abs(target - state.zoom) < 0.003) state.zoom = target;
   applyView();
 }
 
-function updateCamera(dt, snap) {
+export function updateCamera(dt, snap) {
   if (state.flight && state.flight.warp) {
     Object.assign(cam, state.flight.warp.cam);
     return;

@@ -1,9 +1,43 @@
 // Clothes: one outfit at a time over the tunic. The frozen isle is too cold to stay on without the fur coat, and the
 // volcano too hot without the fireproof jacket: a few seconds ashore and the player has to turn back.
 
+import {
+  FURS,
+  GROWN,
+  ITEMS,
+  OUTFIT_IDS,
+  RECIPES,
+  ROOMS,
+  Sfx,
+  TILE,
+  askCraft,
+  bag,
+  coatOf,
+  deckPos,
+  dragons,
+  dust,
+  fadeTo,
+  has,
+  isle,
+  listNeeds,
+  mount,
+  muse,
+  npcSay,
+  outsideDoor,
+  particles,
+  player,
+  rand,
+  renderInventory,
+  setStoryFlag,
+  shipObj,
+  standSpotNear,
+  state,
+  stowPack,
+} from '../game.js';
+
 // The worn outfit's item id, or null for the plain tunic.
 state.outfit = null;
-const OUTFIT_NOTE = {
+export const OUTFIT_NOTE = {
   furCoat: 'Warm enough for the frozen isle and the ice cave.',
   fireJacket: "Fire eel skin: the volcano's heat can't get through it.",
   woolCloak: 'Snug on a chilly night. No match for the frozen isle, mind.',
@@ -11,18 +45,18 @@ const OUTFIT_NOTE = {
   ...Object.fromEntries(Object.values(FURS).map((f) => [f.cloak, f.note])),
 };
 // The outfit worn, or else one in the bag, that keeps out the cold or the heat.
-const keeper = (kind) =>
+export const keeper = (kind) =>
   ITEMS[state.outfit]?.keeps === kind ? state.outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id));
 
 // In the invisible cloak no wild beast takes any notice of the player: none bolts, stares, strikes or charges.
-const unseen = () => state.outfit === 'veilCloak';
+export const unseen = () => state.outfit === 'veilCloak';
 
-function dress() {
+export function dress() {
   player.look = { ...player.look, coat: state.outfit ? coatOf(state.outfit) : undefined };
   if (state.sail) shipObj.rider = player.look;
 }
 
-function wear(id) {
+export function wear(id) {
   if (id && !has(id)) return;
   state.outfit = id;
   dress();
@@ -34,7 +68,7 @@ function wear(id) {
 
 // I slips the veil cloak on, and off again back into whatever was worn under it.
 let underVeil = null;
-function toggleVeil() {
+export function toggleVeil() {
   if (!has('veilCloak')) return muse('If only I had a cloak to vanish in. The seamstress might know how.');
   if (unseen()) {
     wear(underVeil && has(underVeil) ? underVeil : null);
@@ -52,7 +86,7 @@ const HEAT_WORDS = /\b(fire\w*|flames?|volcan\w*|lava|magma|craters?|heat|hot|bu
 const COLD_WORDS = /\b(cold|freez\w*|frozen|ice|icy|snow\w*|frost\w*|chill\w*|winter|blizzards?)\b/i;
 const MAKE_WORDS = /\b(make|sew|stitch|craft|need|want|get|give|buy|have|can i|could i|please)\b/i;
 
-function seamstressHears(n, text) {
+export function seamstressHears(n, text) {
   if (n.look.id !== 'seamstress') return false;
   const id = HEAT_WORDS.test(text) ? 'fireJacket' : COLD_WORDS.test(text) ? 'furCoat' : null;
   if (!id) return false;
@@ -84,7 +118,7 @@ function seamstressHears(n, text) {
 
 // Seconds ashore before the player has to turn back.
 const EXPOSE_T = 6;
-const EXPOSE = {
+export const EXPOSE = {
   cold: { outfit: 'furCoat', isle: 'frozen', label: 'FREEZING', back: 'Brrr! Too cold! Back I go to warm up.' },
   heat: {
     outfit: 'fireJacket',
@@ -93,7 +127,7 @@ const EXPOSE = {
     back: "Too hot! I can't breathe in this heat. Back I go!",
   },
 };
-const exposure = { kind: null, v: 0, warned: false, puffT: 0 };
+export const exposure = { kind: null, v: 0, warned: false, puffT: 0 };
 const exposureEl = document.getElementById('exposure');
 
 // The islands' coasts wander a little past their ellipses.
@@ -103,7 +137,7 @@ function onIsle(id) {
 }
 
 // Which weather the player is out in on foot, if any.
-function exposedTo() {
+export function exposedTo() {
   if (state.level) return state.level.exposure(); // the level editor (js/dev/level.js)
   if (state.sail || state.flight || state.hop || state.fade || player.swimming || player.flying) return null;
   if (state.indoors) return state.indoors === ROOMS.cave ? 'cold' : state.indoors === ROOMS.fireCave ? 'heat' : null;
@@ -137,7 +171,7 @@ function autoDress(kind) {
   }
 }
 
-function updateExposure(dt) {
+export function updateExposure(dt) {
   const kind = exposedTo();
   autoDress(kind);
   const e = EXPOSE[kind];

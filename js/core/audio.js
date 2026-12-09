@@ -1,5 +1,8 @@
 // Synthesized sound effects and ambience; no audio files needed.
-const Sfx = (() => {
+
+import { FUSED_FROM } from '../game.js';
+
+export const Sfx = (() => {
   let ac = null;
   let master = null;
   let noiseBuf = null;

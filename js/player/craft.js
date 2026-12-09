@@ -1,10 +1,149 @@
 // Crafting: villagers make tools when asked, and tools let you gather materials.
 
+import {
+  ARROW_DAMAGE,
+  COATS,
+  DIR_VEC,
+  DYES,
+  EXPOSE,
+  FISH_IDS,
+  GLOW_TIME,
+  ISLANDS,
+  LURES,
+  MAP_H,
+  MAP_W,
+  METAL_D,
+  PAL,
+  SEED_CROP,
+  SPR,
+  STRINGS,
+  Sfx,
+  T,
+  TILE,
+  WILD,
+  addAbs,
+  aimedPirate,
+  animalAt,
+  archery,
+  arrowAtPirates,
+  arrowHit,
+  arrowMiss,
+  askDye,
+  askToFetch,
+  blocked,
+  boxDist,
+  buildHint,
+  burnTarget,
+  burst,
+  carriedOut,
+  carrying,
+  catchFish,
+  chipIce,
+  colliders,
+  ctx,
+  deckPos,
+  deep,
+  dog,
+  dragons,
+  drawPour,
+  drawShadow,
+  dust,
+  dyeIn,
+  earshot,
+  entities,
+  exposedTo,
+  faceToward,
+  farmHint,
+  feedFromLine,
+  fireNear,
+  flame,
+  freedBy,
+  giveFishLog,
+  grounded,
+  haveOf,
+  headPos,
+  hungryDragon,
+  hurtAnimal,
+  iceAhead,
+  iconImg,
+  inCave,
+  isFishable,
+  isWet,
+  keys,
+  leafColors,
+  leaveSeeds,
+  lightBrambles,
+  line,
+  lureOn,
+  markEgg,
+  meltTarget,
+  move,
+  mulberry32,
+  muse,
+  nearPrey,
+  npcSay,
+  npcs,
+  nursery,
+  objects,
+  obstacleHint,
+  particles,
+  pickFish,
+  placeCollider,
+  placeLabel,
+  placeThing,
+  plantHint,
+  plantSeed,
+  plantSpot,
+  player,
+  pourCan,
+  primary,
+  px,
+  rand,
+  rect,
+  renderInventory,
+  restStamina,
+  roost,
+  sameSpace,
+  seaLife,
+  seaSplash,
+  seasonalImg,
+  shade,
+  sheep,
+  sheepLoose,
+  shipBoxes,
+  shipObj,
+  shotDir,
+  slotKey,
+  solidAt,
+  spend,
+  spinIn,
+  started,
+  state,
+  stitch,
+  stoke,
+  stowPack,
+  strikePrey,
+  throwGrapple,
+  tileAt,
+  tillSoil,
+  toast,
+  toggleNote,
+  toggleTorch,
+  torchHours,
+  torchIce,
+  torchLit,
+  tossLog,
+  updateHoles,
+  upgrades,
+  useHoe,
+  useLure,
+} from '../game.js';
+
 // `worn` things are carried about the person and take no backpack slot. `tool`s are the ones F swings, shoots, casts
 // or lights; they live on the hotbar and take no backpack slot either.
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
-const ITEMS = {
+export const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
   woolCloak: { name: "Traveller's cloak", worn: true, outfit: true },
@@ -128,7 +267,7 @@ const ITEMS = {
 // cloak in the fur's colours: `body`, `dark` and the `trim` at collar, toggles and hem, with `mark` the pelt's own
 // markings. A `warm` cloak keeps out the frozen isle's cold. `where` is her hint for finding the beast. White fox
 // comes before red so that "white fox cloak" doesn't stop at the "fox".
-const FURS = {
+export const FURS = {
   arcticFox: {
     pelt: 'arcticPelt',
     peltName: 'Arctic fox pelt',
@@ -215,11 +354,11 @@ for (const f of Object.values(FURS)) {
 }
 
 // The hotbar's order. Arrows show as a count on the bow.
-const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
-const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
+export const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
+export const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = {
+export const stats = {
   cooked: 0,
   ate: 0,
   ore: 0,
@@ -284,7 +423,7 @@ const stats = {
 };
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
-const RECIPES = [
+export const RECIPES = [
   // the carpenter reworks the bow you have into the bow of `tier`
   {
     item: 'bow',
@@ -618,21 +757,21 @@ RECIPES.splice(
 
 // What the smith can make of a tool you have. Each tier adds a blow's worth to every swing and swings faster:
 // fewer chops to fell a tree, fewer strikes to crack ore or bring down game.
-const TOOL_TIERS = {
+export const TOOL_TIERS = {
   axe: ['Axe', 'Steel axe', 'Runed axe'],
   pickaxe: ['Pickaxe', 'Steel pickaxe', 'Runed pickaxe'],
 };
 const TIER_NEEDS = [null, { iron: 2, wood: 1 }, { iron: 2, gold: 2 }];
 const TIER_WORDS = { axe: '(?<!pick[ -]?)axes?', pickaxe: 'pick[ -]?axes?' };
-const TIER_NOTE = { axe: 'Fells trees and game in fewer blows', pickaxe: 'Cracks ore and rock in fewer blows' };
+export const TIER_NOTE = { axe: 'Fells trees and game in fewer blows', pickaxe: 'Cracks ore and rock in fewer blows' };
 const UPGRADE_ASK = /\b(upgrade\w*|improve\w*|better|stronger|sharper|steel|run(ed|ic))\b/;
-const tierOf = (id) => (id === 'bow' ? upgrades.bow : upgrades.tools[id] || 0);
-const maxTier = (id) => (id === 'bow' ? BOWS : TOOL_TIERS[id]).length - 1;
-const tierName = (id, t) => (id === 'bow' ? BOWS[t] : { name: TOOL_TIERS[id][t] }).name;
+export const tierOf = (id) => (id === 'bow' ? upgrades.bow : upgrades.tools[id] || 0);
+export const maxTier = (id) => (id === 'bow' ? BOWS : TOOL_TIERS[id]).length - 1;
+export const tierName = (id, t) => (id === 'bow' ? BOWS[t] : { name: TOOL_TIERS[id][t] }).name;
 const toolName = (id) => tierName(id, tierOf(id));
 const nextTier = (id) => RECIPES.find((r) => r.item === id && r.tier === Math.min(maxTier(id), tierOf(id) + 1));
 // How many blows' worth one swing does (the pickaxe hits rock twice as hard as the axe), and how long it takes.
-const toolPower = (id) => (id === 'pickaxe' ? 2 : 1) + tierOf(id);
+export const toolPower = (id) => (id === 'pickaxe' ? 2 : 1) + tierOf(id);
 const swingTime = (id) => CHOP_TIME / (1 + 0.25 * tierOf(id));
 RECIPES.unshift(
   ...Object.entries(TOOL_TIERS).flatMap(([id, names]) =>
@@ -669,19 +808,19 @@ function ironHint(n) {
   return 'No pickaxe and no iron? Here, a scrap from my own pile. Make a pickaxe with it this time!';
 }
 
-const bag = {};
-const has = (item) => (bag[item] || 0) > 0;
-const recipeFor = (text) => RECIPES.find((r) => r.words.test(text.toLowerCase()));
+export const bag = {};
+export const has = (item) => (bag[item] || 0) > 0;
+export const recipeFor = (text) => RECIPES.find((r) => r.words.test(text.toLowerCase()));
 // Asked about a bow, the carpenter offers the next one up from the bow you carry.
 const BOW_ASK = /\b(bows?|upgrade\w*|improve\w*|better|farther|further)\b/;
 const nextBow = () => nextTier('bow');
 // What's in the backpack itself: one slot for each kind of thing, however many of it.
-const held = () => Object.keys(ITEMS).filter((id) => has(id) && inPack(id));
-const packSize = () => 8 + Object.keys(ITEMS).reduce((n, id) => n + ((has(id) && ITEMS[id].slots) || 0), 0);
-const bagFull = (item) => inPack(item) && !has(item) && held().length >= packSize();
+export const held = () => Object.keys(ITEMS).filter((id) => has(id) && inPack(id));
+export const packSize = () => 8 + Object.keys(ITEMS).reduce((n, id) => n + ((has(id) && ITEMS[id].slots) || 0), 0);
+export const bagFull = (item) => inPack(item) && !has(item) && held().length >= packSize();
 
 // With no room in the pack the item lands at the player's feet instead.
-function give(item, n = 1) {
+export function give(item, n = 1) {
   if (bagFull(item)) {
     for (let i = 0; i < n; i++) {
       spawnDrop(item, player.x + (i - (n - 1) / 2) * 7, player.y + 3, 0, 8, 40);
@@ -693,24 +832,24 @@ function give(item, n = 1) {
   renderInventory(item);
 }
 
-const listNeeds = (needs) =>
+export const listNeeds = (needs) =>
   Object.entries(needs)
     .map(([id, n]) => `${n} ${(n > 1 && ITEMS[id].plural) || ITEMS[id].name.toLowerCase()}`)
     .join(' and ');
 
 // ---------- items on the ground ----------
 
-const drops = [];
+export const drops = [];
 const REACH = 48;
 const DROP_GRAVITY = 320;
 
 // Starts `z` above the ground and tossed up at `vz`; lands at `y`.
-function spawnDrop(item, x, y, vx = 0, z = 0, vz = 70, vy = 0) {
+export function spawnDrop(item, x, y, vx = 0, z = 0, vz = 70, vy = 0) {
   drops.push({ item, x, y, z, vz, vx, vy, phase: rand() * 6 });
 }
 
 // The `i`th of several dropped at once lands a little to the side of the last, in a heap of three across.
-function dropItem(id, i = 0) {
+export function dropItem(id, i = 0) {
   if (!has(id) || !started || state.naming || state.flight || state.sail || state.hop || player.swimming) return;
   if (!i && SEED_CROP[id] && plantSpot()) return plantSeed(id, plantSpot());
   bag[id]--;
@@ -728,7 +867,7 @@ function dropItem(id, i = 0) {
   if (!i) Sfx.drop();
 }
 
-function dropAll(id) {
+export function dropAll(id) {
   const n = bag[id] || 0;
   for (let i = 0; i < n; i++) dropItem(id, i);
 }
@@ -736,7 +875,7 @@ function dropAll(id) {
 const canReach = (d) =>
   !state.flight && !state.sail && !state.hop && Math.hypot(d.x - player.x, d.y - player.y) < REACH && sameSpace(d);
 
-function nearDrop() {
+export function nearDrop() {
   if (state.flight || state.sail || state.hop || player.swimming) return null;
   let best = null;
   let bd = 18;
@@ -751,7 +890,7 @@ function nearDrop() {
 }
 
 // The item whose sprite is under a world point, if the player can reach it.
-function dropAt(wx, wy) {
+export function dropAt(wx, wy) {
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
     const img = SPR.icon[d.item];
@@ -765,7 +904,7 @@ function dropAt(wx, wy) {
 
 // What's on the ground within reach of Space, a kind at a time: [{ item, drops }].
 const PILE_REACH = 26;
-function pileNear() {
+export function pileNear() {
   if (state.flight || state.sail || state.hop || player.swimming) return [];
   const kinds = new Map();
   for (const d of drops) {
@@ -777,7 +916,7 @@ function pileNear() {
 }
 
 // Space by one kind of thing picks it all up; by a mix, a little menu asks which.
-function takeFromPile() {
+export function takeFromPile() {
   const pile = pileNear();
   if (pile.length > 1) return openPile();
   if (pile.length) pickAll(pile[0]);
@@ -791,7 +930,7 @@ function pickAll({ item, drops: ds }) {
 
 const pileEl = document.getElementById('pile');
 const pileList = document.getElementById('pile-list');
-let pileOpen = false;
+export let pileOpen = false;
 
 function openPile() {
   pileOpen = true;
@@ -801,7 +940,7 @@ function openPile() {
   Sfx.drop();
 }
 
-function closePile() {
+export function closePile() {
   pileOpen = false;
   pileEl.hidden = true;
   keys.clear();
@@ -866,7 +1005,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-function pickUp(d, auto = false, quiet = false) {
+export function pickUp(d, auto = false, quiet = false) {
   if (bagFull(d.item)) return;
   drops.splice(drops.indexOf(d), 1);
   give(d.item);
@@ -914,7 +1053,7 @@ function autoPickUp() {
   }
 }
 
-function updateDrops(dt) {
+export function updateDrops(dt) {
   autoPickUp();
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
@@ -996,9 +1135,10 @@ function moveDrop(d, dx, dy) {
 }
 
 // Lying on the water, floating or not (one saved out at sea comes back just lying there).
-const onSea = (d) => d.z <= 0 && (d.floating || wetAt(d.x, d.y));
+export const onSea = (d) => d.z <= 0 && (d.floating || wetAt(d.x, d.y));
 
-const wetAt = (x, y) => y >= 0 && y < MAP_H * TILE && tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
+export const wetAt = (x, y) =>
+  y >= 0 && y < MAP_H * TILE && tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
 
 // A floating log bobs about and drifts slowly, until it washes up on a shore.
 function driftLog(d, dt) {
@@ -1011,7 +1151,7 @@ function driftLog(d, dt) {
   if (rand() < dt * 0.6) skipRipple(d.x, d.y);
 }
 
-function skipRipple(x, y) {
+export function skipRipple(x, y) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     particles.push({
@@ -1038,7 +1178,7 @@ function skipRipple(x, y) {
   }
 }
 
-function drawDrop(d, cx, cy) {
+export function drawDrop(d, cx, cy) {
   const img = SPR.icon[d.item];
   if (d.floating) {
     // the bottom of it under the water, with foam round the waterline
@@ -1054,7 +1194,7 @@ function drawDrop(d, cx, cy) {
 }
 
 // Floats an item icon up from a spot in the world.
-function popIcon(item, x, y, delay = 0) {
+export function popIcon(item, x, y, delay = 0) {
   particles.push({ type: 'icon', layer: 'sky', img: SPR.icon[item], x, y, vx: 0, vy: -14, life: -delay, max: 1.2 });
 }
 
@@ -1072,7 +1212,7 @@ const MADE_AT = {
 };
 
 // Returns true when `n` makes what was asked for and has answered.
-function askCraft(n, text) {
+export function askCraft(n, text) {
   let r = recipeFor(text);
   if (n.look.id === 'carpenter' && (!r || (r.item === 'bow' && !r.tier)) && BOW_ASK.test(text.toLowerCase()))
     r = nextBow();
@@ -1192,7 +1332,7 @@ function batchOf(r, text) {
 
 // The weaver spins whatever wool the player brings into string, one length per wool, in the colour they pick
 // (see askDye); named in the asking, as in "spin me red string", she needs no picking.
-function spinWool(n, text = '') {
+export function spinWool(n, text = '') {
   if (n.look.id !== 'weaver' || !has('wool')) return false;
   faceToward(n, player.x - n.x, player.y - n.y);
   const dye =
@@ -1269,7 +1409,7 @@ function welcomeRod(n) {
   return true;
 }
 
-function setTier(id, tier) {
+export function setTier(id, tier) {
   if (id === 'bow') upgrades.bow = tier;
   else upgrades.tools[id] = tier;
   renderInventory(id);
@@ -1281,9 +1421,9 @@ function setTier(id, tier) {
   );
 }
 
-const welcomeGift = (n) => welcomeAxe(n) || welcomeRod(n);
+export const welcomeGift = (n) => welcomeAxe(n) || welcomeRod(n);
 
-function updateCraft(n, dt) {
+export function updateCraft(n, dt) {
   const c = n.craft;
   const smith = c.r.maker === 'smith';
   const dx = anvil.x - n.x;
@@ -1365,7 +1505,7 @@ function updateCraft(n, dt) {
 // ---------- the axe ----------
 
 // `fruit` falls when the tree is shaken (by a sonic roar, or the first knock of an axe), `crop` of them at most.
-const TREES = {
+export const TREES = {
   pine: { stump: 'stump', hits: 3, wood: 2 },
   pine2: { stump: 'stump', hits: 3, wood: 2 },
   oak: { stump: 'stumpOak', hits: 4, wood: 3 },
@@ -1399,7 +1539,7 @@ const AXE = {
   bramble: { prompt: 'Hack through the brambles', hits: 2, chips: [PAL.leafDark, '#5a3a22'], done: cutBramble },
   log: { prompt: 'Chop up the fallen log', hits: 4, chips: [PAL.woodLight, '#d9b07a'], done: chopLog },
 };
-const AXE_KINDS = {
+export const AXE_KINDS = {
   barrel: 'barrel',
   bushPink: 'bush',
   bushYellow: 'bush',
@@ -1420,10 +1560,10 @@ const AXE_KINDS = {
 const CHOP_TIME = 0.36;
 const CHOP_HIT = 0.55;
 const FALL_TIME = 0.7;
-const REGROW_TIME = 240;
+export const REGROW_TIME = 240;
 state.hittables = [];
 
-function initCrafting() {
+export function initCrafting() {
   anvil = objects.find((o) => o.key === 'anvil');
   placeOre();
   state.hittables = objects.filter((o) => {
@@ -1471,7 +1611,7 @@ function placeOre() {
 }
 
 // Pebbles lying about on grass and sand, out of the way of anything solid.
-function scatterStones() {
+export function scatterStones() {
   const rng = mulberry32(31);
   let n = 0;
   for (let i = 0; i < 24000 && n < 140; i++) {
@@ -1489,7 +1629,7 @@ function scatterStones() {
 }
 
 // What the axe would do to `o` right now, or null if there's nothing left to hit.
-function kindOf(o) {
+export function kindOf(o) {
   if (o.hidden || o.fall || o.broken) return null;
   if (o.tree) return o.key === o.tree ? 'tree' : 'stump';
   return o.axe || null;
@@ -1513,7 +1653,7 @@ const TOOL_FOR = {
 // Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
 const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
 const SWUNG = new Set(Object.values(TOOL_FOR).flat());
-const EDIBLE = {
+export const EDIBLE = {
   apple: '#c8322a',
   pear: '#b5c94a',
   banana: '#f2d24a',
@@ -1545,17 +1685,17 @@ const EDIBLE = {
   cabbage: '#9ad468',
 };
 
-const canUseTool = () =>
+export const canUseTool = () =>
   !state.flight && !state.sail && !state.hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
-const shipStill = () => Math.hypot(state.sail.vx, state.sail.vy) < 20;
+export const shipStill = () => Math.hypot(state.sail.vx, state.sail.vy) < 20;
 const canCast = () => (state.sail ? !state.hop && !carrying() && shipStill() : canUseTool());
 // The bow works from the deck too, under way or not.
 const canShoot = () => (state.sail ? !state.hop && !carrying() : canUseTool());
 const mendable = (o) => o.broken && o.axe === 'fence' && !o.mendNow;
 
 // The closest thing within arm's length that `tool` can deal with. A log patches a broken fence.
-function nearTarget(tool) {
+export function nearTarget(tool) {
   if (!has(tool) || !canUseTool()) return null;
   let best = null;
   let bd = 9;
@@ -1580,7 +1720,7 @@ function swingAt(tool) {
   return prey ? { prey } : { o };
 }
 
-function mendWithWood(o) {
+export function mendWithWood(o) {
   faceToward(player, o.x - player.x, o.y - 2 - player.y);
   bag.wood--;
   renderInventory();
@@ -1589,10 +1729,10 @@ function mendWithWood(o) {
   chips(o, [PAL.wood, PAL.woodLight], 3, 6);
 }
 
-const itemName = (id) => ITEMS[id].name.toLowerCase();
+export const itemName = (id) => ITEMS[id].name.toLowerCase();
 
 // F: uses the selected tool. At sea only the rod works.
-function useTool() {
+export function useTool() {
   if (state.hop || state.fade || state.naming || player.cook) return;
   const id = primary();
   if (state.sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
@@ -1615,7 +1755,7 @@ function useTool() {
 }
 
 // What could be done here with something from the pack. Only the bag's buttons do it; the prompt just says so.
-function bagHint() {
+export function bagHint() {
   if (!canUseTool() || player.cook || player.chop) return '';
   const fire = fireNear(player.x, player.y);
   const raw = fire && Object.keys(COOKS).find(has);
@@ -1626,7 +1766,7 @@ function bagHint() {
   return kit ? placeLabel(kit).toLowerCase() : '';
 }
 
-function swing(tool, o, prey = null, hole = null) {
+export function swing(tool, o, prey = null, hole = null) {
   if (player.chop) return;
   const at = prey || o;
   if (at) faceToward(player, at.x - player.x, at.y - 2 - player.y);
@@ -1643,7 +1783,7 @@ function toolHit(c) {
 }
 
 // The prompt for what F does with the selection, or a nudge to pick the thing that would help here.
-function toolHint() {
+export function toolHint() {
   const out = carriedOut();
   if (out && EDIBLE[out])
     return [plantHint(out), `F  Eat the ${itemName(out)}`, `SHIFT+F  Throw the ${itemName(out)}`]
@@ -1811,7 +1951,7 @@ function useRod() {
 const castPower = () => (player.windup ? Math.min(1, player.windup.t / CAST_TIME) : 0);
 
 // Letting go of F.
-function releaseCast() {
+export function releaseCast() {
   if (!player.windup) return;
   const power = castPower();
   player.windup = null;
@@ -1930,19 +2070,19 @@ function updateFishing(dt) {
 
 // ---------- bow, shield, food, stones ----------
 
-const arrows = [];
+export const arrows = [];
 
 // Holding F draws the bow; the longer the draw, up to DRAW_TIME, the farther the arrow flies before it comes down.
 const DRAW_TIME = 1;
 // What the carpenter can make of a bow: how far a full draw carries, and how fast the arrow flies.
-const BOWS = [
+export const BOWS = [
   { name: 'Bow', reach: 200, speed: 260 },
   { name: 'Longbow', reach: 300, speed: 310 },
   { name: 'Horn bow', reach: 400, speed: 360 },
 ];
-const bowTier = () => BOWS[upgrades.bow] || BOWS[0];
-const ARROW_MIN = 40;
-const drawPower = () => (player.nock ? Math.min(1, player.nock.t / DRAW_TIME) : 0);
+export const bowTier = () => BOWS[upgrades.bow] || BOWS[0];
+export const ARROW_MIN = 40;
+export const drawPower = () => (player.nock ? Math.min(1, player.nock.t / DRAW_TIME) : 0);
 
 function drawBow() {
   if (player.bowT > 0 || player.throwT > 0 || player.nock) return;
@@ -1956,7 +2096,7 @@ function drawBow() {
 }
 
 // Letting go of F.
-function loose() {
+export function loose() {
   if (!player.nock) return;
   const power = drawPower();
   player.nock = null;
@@ -1997,7 +2137,7 @@ function updateDraw(dt) {
 
 // A little bar over the player's head that fills as the bowstring comes back or the cast winds up. Fighting a big
 // fish it's a wider green bar to tap full, with the time it stays on the hook running out in red beneath.
-function drawDrawMeter(cx, cy) {
+export function drawDrawMeter(cx, cy) {
   const g = player.fishing && player.fishing.fight;
   if (!player.nock && !player.windup && !g) return;
   const [hx, hy] = headPos();
@@ -2093,7 +2233,7 @@ function updateArrows(dt) {
   }
 }
 
-function drawArrows(cx, cy) {
+export function drawArrows(cx, cy) {
   for (const a of arrows) {
     if (!sameSpace(a)) continue;
     ctx.globalAlpha = a.stuck > 1.2 ? (1.6 - a.stuck) / 0.4 : 1;
@@ -2104,7 +2244,7 @@ function drawArrows(cx, cy) {
 }
 
 // An arrow with its tip at x, y pointing along the unit vector ux, uy.
-function drawShaft(x, y, ux, uy, fletch) {
+export function drawShaft(x, y, ux, uy, fletch) {
   const tx = Math.round(x - ux * 6);
   const ty = Math.round(y - uy * 6);
   const [nx, ny] = [Math.round(-uy), Math.round(ux)];
@@ -2120,7 +2260,7 @@ function raiseShield() {
   Sfx.thunk(0.4);
 }
 
-function eat(id) {
+export function eat(id) {
   bag[id]--;
   renderInventory();
   Sfx.munch();
@@ -2155,7 +2295,7 @@ function eat(id) {
 }
 
 // F with food carried out of the pack eats one; eating the last of it folds the pack away, as throwing it would.
-function eatCarried(id) {
+export function eatCarried(id) {
   eat(id);
   if (!has(id)) stowPack();
 }
@@ -2179,8 +2319,12 @@ const GRILLED = [
   'frostPike',
   'runeCarp',
 ];
-const COOKS = { ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])), apple: 'bakedApple', meat: 'roast' };
-const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
+export const COOKS = {
+  ...Object.fromEntries(GRILLED.map((id) => [id, 'grilledFish'])),
+  apple: 'bakedApple',
+  meat: 'roast',
+};
+export const COOK_VERB = { ...Object.fromEntries(GRILLED.map((id) => [id, 'Grill'])), apple: 'Bake', meat: 'Roast' };
 const MEALS = {
   grilledFish: 90,
   bakedApple: 45,
@@ -2209,9 +2353,9 @@ const TREAT_SAYS = {
 };
 const COOK_TIME = 2.6;
 const FED_SPEED = 1.3;
-const fedBoost = () => (player.fedT > 0 ? FED_SPEED : 1);
+export const fedBoost = () => (player.fedT > 0 ? FED_SPEED : 1);
 
-function startCook(id) {
+export function startCook(id) {
   if (player.cook || player.chop) return;
   const fire = fireNear(player.x, player.y);
   bag[id]--;
@@ -2221,7 +2365,7 @@ function startCook(id) {
   Sfx.swish(0.6);
 }
 
-function updateCooking(dt) {
+export function updateCooking(dt) {
   if (player.fedT > 0) {
     player.fedT -= dt;
     if (rand() < dt * 6 && !player.flying) {
@@ -2273,7 +2417,7 @@ function cookSpot(c) {
   return [c.fire.x + (player.x - c.fire.x) * 0.25, c.fire.y - 14 - (c.fire.blaze || 0) * 4];
 }
 
-function drawCooking(cx, cy) {
+export function drawCooking(cx, cy) {
   const c = player.cook;
   if (!c || !sameSpace(player)) return;
   const [fx, fy] = cookSpot(c);
@@ -2285,7 +2429,7 @@ function drawCooking(cx, cy) {
 }
 
 // Metal and gold sink for good, so they're never thrown where they'd come down in water.
-const SINKS = new Set(['iron', 'gold', 'ruby', 'emerald', 'goblet', 'crown', 'lightningRod']);
+export const SINKS = new Set(['iron', 'gold', 'ruby', 'emerald', 'goblet', 'crown', 'lightningRod']);
 const THROW_SPEED = 140;
 const THROW_Z = 14;
 const THROW_VZ = 90;
@@ -2295,7 +2439,8 @@ const THROW_SPLASH = 8;
 const THROW_FAN = 0.35;
 const THROW_SHORT = 0.3;
 
-const throwAllLabel = (id) => `Throw all ${bag[id]} ${id === 'wood' ? 'logs' : ITEMS[id].plural || itemName(id)}`;
+export const throwAllLabel = (id) =>
+  `Throw all ${bag[id]} ${id === 'wood' ? 'logs' : ITEMS[id].plural || itemName(id)}`;
 
 const turnVec = ([vx, vy], a) => [vx * Math.cos(a) - vy * Math.sin(a), vx * Math.sin(a) + vy * Math.cos(a)];
 
@@ -2322,7 +2467,7 @@ function throwsWet(x, y, dir, all) {
 // One of `id` goes flying ahead, landing about THROW_SPEED * THROW_FLIGHT away, or with `all` every one of them in a
 // spread. Wood by a fire goes on the fire instead; thrown anywhere else, the dragon following goes after it (see
 // askToFetch). Throwing the last of it folds the backpack's slots away.
-function throwItem(id, all = false) {
+export function throwItem(id, all = false) {
   if (
     player.chop ||
     player.bowT > 0 ||
@@ -2368,7 +2513,7 @@ function updateTools(dt) {
   updateArrows(dt);
 }
 
-function chips(o, colors, n, y = 5) {
+export function chips(o, colors, n, y = 5) {
   const side = Math.sign(player.x - o.x) || 1;
   for (let i = 0; i < n; i++) {
     particles.push({
@@ -2413,7 +2558,7 @@ function hitTree(o) {
 }
 
 // A fruit tree's fruit drops round its trunk, and it's bare until it ripens again.
-function shakeFruit(o) {
+export function shakeFruit(o) {
   const t = TREES[o.tree];
   if (!t?.fruit || o.shaken || o.key !== o.tree) return 0;
   o.shaken = true;
@@ -2437,7 +2582,7 @@ function ripen(o) {
   o.shaken = false;
 }
 
-function shedLeaves(o, n) {
+export function shedLeaves(o, n) {
   const img = SPR[o.tree || o.key].img;
   const colors = leafColors(o);
   for (let i = 0; i < n; i++) {
@@ -2455,7 +2600,7 @@ function shedLeaves(o, n) {
 }
 
 // The trunk tips away from the player, leaving a stump that slowly grows back.
-function fell(o) {
+export function fell(o) {
   o.fall = { t: 0, dir: player.x <= o.x ? 1 : -1, landed: false };
   o.key = TREES[o.tree].stump;
   o.hp = undefined;
@@ -2521,7 +2666,7 @@ function mineGold(o) {
   for (let i = 0; i < n; i++) spawnDrop('gold', o.x + (i - (n - 1) / 2) * 9, o.y + 4, (i - (n - 1) / 2) * 24, 6, 60);
 }
 
-function breakBoulder(o) {
+export function breakBoulder(o) {
   Object.assign(o, { hidden: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.smash(earshot(o.x, o.y));
@@ -2530,7 +2675,7 @@ function breakBoulder(o) {
 }
 
 // The crystal shatters into glittering shards, and a few ice cubes skitter out.
-function breakCrystal(o) {
+export function breakCrystal(o) {
   Object.assign(o, { hidden: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.smash(earshot(o.x, o.y));
@@ -2539,7 +2684,7 @@ function breakCrystal(o) {
 }
 
 // The barrel bursts into staves and hoops, and out rolls something to eat.
-function smash(o) {
+export function smash(o) {
   o.hidden = true;
   o.col.off = true;
   o.regrowT = REGROW_TIME;
@@ -2569,7 +2714,7 @@ function digStump(o) {
   spawnDrop('wood', o.x, o.y + 3, (rand() - 0.5) * 20);
 }
 
-function cutBush(o) {
+export function cutBush(o) {
   Object.assign(o, { key: 'bushCut', broken: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.swish();
@@ -2578,14 +2723,14 @@ function cutBush(o) {
   for (let i = 0; i < n; i++) spawnDrop('berries', o.x + (i ? 6 : -4), o.y + 3, (i ? 1 : -1) * 15);
 }
 
-function cutBramble(o) {
+export function cutBramble(o) {
   Object.assign(o, { key: 'brambleCut', broken: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.swish();
   chips(o, [PAL.leafDark, PAL.leaf, '#5a3a22'], 8, 6);
 }
 
-function chopLog(o) {
+export function chopLog(o) {
   Object.assign(o, { hidden: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.crash(0.6 * earshot(o.x, o.y));
@@ -2593,7 +2738,7 @@ function chopLog(o) {
   for (let i = 0; i < 2; i++) spawnDrop('wood', o.x + (i - 0.5) * 12, o.y - 10 + i * 10, (i - 0.5) * 30, 6, 60);
 }
 
-function breakFence(o) {
+export function breakFence(o) {
   Object.assign(o, { key: o.base === 'fenceV' ? 'fenceVBroken' : 'fenceHBroken', broken: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.smash(0.6 * earshot(o.x, o.y));
@@ -2613,7 +2758,7 @@ const ARCHER_QUIPS = [
 ];
 let quipT = 0;
 
-function hitTarget(o) {
+export function hitTarget(o) {
   Sfx.thunk(earshot(o.x, o.y));
   const archer = npcs.find((n) => n.look.id === 'archer');
   if (state.time < quipT || !archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 200) return;
@@ -2621,7 +2766,7 @@ function hitTarget(o) {
   npcSay(archer, ARCHER_QUIPS[Math.floor(rand() * ARCHER_QUIPS.length)]);
 }
 
-function updateChopping(dt) {
+export function updateChopping(dt) {
   const c = player.chop;
   if (c) {
     c.t += dt;
@@ -2645,7 +2790,7 @@ function updateChopping(dt) {
   }
 }
 
-function drawFallingTree(o, cx, cy) {
+export function drawFallingTree(o, cx, cy) {
   const f = o.fall;
   const s = SPR[o.tree];
   const u = Math.min(1, f.t / FALL_TIME);
@@ -2666,7 +2811,7 @@ function swingPose(t, len = CHOP_TIME) {
 }
 
 // Whatever the player is doing with a tool, drawn behind them when they face away.
-function drawHeldTool(e, x, top, behind) {
+export function drawHeldTool(e, x, top, behind) {
   if (behind !== (e.dir === 'up')) return;
   if (e.pour) drawPour(e, x, top);
   if (e.chop) drawSwing(e, x, top);
@@ -2707,7 +2852,7 @@ function drawHeldTorch(e, x, top) {
 const ROD = { right: [5, 13, 16, 1], left: [-5, 13, -16, 1], down: [4, 14, 8, 25], up: [4, 12, 7, -3] };
 
 // (rx, ry) is where the bobber floats on screen; by default measured from the angler's feet.
-function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + e.fishing.y - e.y) {
+export function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + e.fishing.y - e.y) {
   const f = e.fishing;
   const [hx, hy, tx, ty] = ROD[e.dir];
   line(ctx, x + hx, top + hy, x + tx, top + ty, PAL.woodDark, 2);
@@ -2760,7 +2905,7 @@ function drawSwing(e, x, top) {
 }
 
 // The smith faces the player across the anvil: the hammer rises over his shoulder and drops on each clang.
-function drawSmithHammer(e, x, top) {
+export function drawSmithHammer(e, x, top) {
   const c = e.craft;
   if (!c || !c.atAnvil) return;
   const r = c.next - c.t;

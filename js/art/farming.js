@@ -1,7 +1,42 @@
 // Farming (the hoe, watering can, crops and seed packets, soil, planters), and the archery target, pillars,
 // banners, torches, the bonfire and the grown dragon's frames.
 
-function buildHoe() {
+import {
+  CLOUD_TONES,
+  DRAGON_AGES,
+  DRAGON_FLAP,
+  DRAGON_MIRRORS,
+  DRAGON_RING,
+  DRAGON_SCALES,
+  DRAGON_VIEWS,
+  EMBLEM,
+  PAL,
+  SPR,
+  buildBabyDragon,
+  buildDragonEgg,
+  buildHeldEgg,
+  cloudSprite,
+  clump,
+  def,
+  dragonMouths,
+  drawDragon,
+  drawShield,
+  ellipse,
+  glyph,
+  hash,
+  line,
+  makeCanvas,
+  mirror,
+  mulberry32,
+  outline,
+  poly,
+  px,
+  rect,
+  shade,
+  sprite,
+} from '../game.js';
+
+export function buildHoe() {
   return sprite(14, 15, (g) => {
     line(g, 2, 13, 10, 4, PAL.woodLight, 2);
     line(g, 3, 13, 10, 5, PAL.wood);
@@ -21,7 +56,7 @@ function buildHoe() {
 }
 
 // Upright in the hand, the blade jutting forward off the top of the handle, as the swing draws it.
-function buildHeldHoe() {
+export function buildHeldHoe() {
   const c = sprite(10, 16, (g) => {
     rect(g, 2, 2, 2, 13, PAL.woodLight);
     rect(g, 3, 2, 1, 13, PAL.wood);
@@ -43,7 +78,7 @@ function buildHeldHoe() {
   return c;
 }
 
-function buildWateringCan() {
+export function buildWateringCan() {
   return sprite(16, 12, (g) => {
     line(g, 10, 7, 14, 3, '#4f6e82', 2);
     rect(g, 13, 1, 3, 3, '#4f6e82');
@@ -58,7 +93,7 @@ function buildWateringCan() {
   });
 }
 
-function buildCarrot() {
+export function buildCarrot() {
   return sprite(11, 13, (g) => {
     poly(
       g,
@@ -78,7 +113,7 @@ function buildCarrot() {
   });
 }
 
-function buildPotato() {
+export function buildPotato() {
   return sprite(11, 10, (g) => {
     ellipse(g, 5, 5, 4, 3, '#b88a50');
     ellipse(g, 4, 4, 2.5, 1.5, '#d4aa70');
@@ -91,7 +126,7 @@ function buildPotato() {
   });
 }
 
-function buildTurnip() {
+export function buildTurnip() {
   return sprite(11, 13, (g) => {
     ellipse(g, 5, 8, 4, 3.5, '#f0e8f0');
     ellipse(g, 5, 6, 4, 2, '#a04a9a');
@@ -102,7 +137,7 @@ function buildTurnip() {
   });
 }
 
-function buildCabbage() {
+export function buildCabbage() {
   return sprite(12, 11, (g) => {
     ellipse(g, 6, 6, 5, 4, '#4e9a3a');
     ellipse(g, 6, 5, 3.5, 3, '#9ad468');
@@ -114,7 +149,7 @@ function buildCabbage() {
 }
 
 // A sheaf of wheat, bound at the waist with twine.
-function buildWheat() {
+export function buildWheat() {
   return sprite(11, 14, (g) => {
     for (const [dx, top] of [
       [-3, 3],
@@ -133,7 +168,7 @@ function buildWheat() {
 }
 
 // A paper packet of seeds with the crop painted on the front.
-function buildSeedPacket(crop) {
+export function buildSeedPacket(crop) {
   return sprite(10, 12, (g) => {
     rect(g, 1, 2, 8, 9, '#ecdcb4');
     rect(g, 1, 2, 8, 1, '#c8b488');
@@ -147,7 +182,7 @@ function buildSeedPacket(crop) {
 }
 
 // A few pips spat out of a fruit, with a dab of the fruit's colour to tell them apart.
-function buildFruitSeeds(fruit, pip) {
+export function buildFruitSeeds(fruit, pip) {
   return sprite(10, 9, (g) => {
     for (const [x, y] of [
       [2, 5],
@@ -165,7 +200,7 @@ function buildFruitSeeds(fruit, pip) {
 // A dug tile of soil, its furrows dark and glistening once it's been watered. It fills the whole tile, furrows
 // running edge to edge, so dug tiles side by side join into one bed; `open` (bits N 1, E 2, S 4, W 8) are the
 // sides with grass beyond, which get a dark lip and lose their corners where two meet.
-function buildSoil(wet, open) {
+export function buildSoil(wet, open) {
   return sprite(
     16,
     16,
@@ -213,7 +248,7 @@ function buildSoil(wet, open) {
 }
 
 // What grows from a seed: [seeded, sprout, young, ripe]; the seeds themselves are drawn on the soil.
-function buildCropStages(c) {
+export function buildCropStages(c) {
   const sprout = sprite(9, 8, (g) => {
     line(g, 4, 7, 4, 4, shade(c.leaf, -0.2));
     ellipse(g, 2.5, 3.5, 1.5, 1, c.leaf);
@@ -326,7 +361,7 @@ function drawCrop(g, c, ripe) {
 }
 
 // The gardener's: sacks of seed and a basket of greens on the counter, carrots hanging under the awning.
-function seedGoods(g) {
+export function seedGoods(g) {
   for (const [x, c] of [
     [12, '#ee8a2a'],
     [22, '#c8a060'],
@@ -365,7 +400,7 @@ function seedGoods(g) {
 }
 
 // A raised bed of greens by the stall, that the gardener waters.
-function buildPlanter() {
+export function buildPlanter() {
   return sprite(28, 16, (g) => {
     rect(g, 1, 8, 26, 7, PAL.wood);
     rect(g, 1, 8, 26, 1, PAL.woodLight);
@@ -382,7 +417,7 @@ function buildPlanter() {
   });
 }
 
-function buildTarget() {
+export function buildTarget() {
   return sprite(22, 30, (g) => {
     line(g, 6, 28, 9, 14, PAL.woodDark, 2);
     line(g, 16, 28, 13, 14, PAL.woodDark, 2);
@@ -394,7 +429,7 @@ function buildTarget() {
   });
 }
 
-function buildPillar() {
+export function buildPillar() {
   return sprite(30, 71, (g) => {
     g.translate(0, 1);
     rect(g, 9, 22, 12, 46, PAL.wood);
@@ -440,7 +475,7 @@ function buildPillar() {
   });
 }
 
-function buildBannerFrames(color) {
+export function buildBannerFrames(color) {
   const dark = shade(color, -0.3);
   return [0, 1, 0, -1].map((sway) =>
     sprite(14, 46, (g) => {
@@ -468,7 +503,7 @@ function buildBannerFrames(color) {
   );
 }
 
-function buildTorchFrames() {
+export function buildTorchFrames() {
   const base = sprite(10, 28, (g) => {
     rect(g, 4, 11, 2, 16, PAL.woodDark);
     rect(g, 2, 8, 6, 3, PAL.rockDark);
@@ -487,7 +522,7 @@ function buildTorchFrames() {
   });
 }
 
-function buildBonfireFrames() {
+export function buildBonfireFrames() {
   const ring = (front) =>
     sprite(36, 29, (g) => {
       g.translate(1, 0);
@@ -642,7 +677,7 @@ const DRAGON_FRONTS = new Set(['down', 'se', 'ese', 'sse']);
 // beats, drawn onto canvases FLY_PAD bigger all round so raised wingtips and bred kinds' big wings and long tails
 // fit. Each frame has an `under` layer, an `over` layer (or null) drawn on top of the rider, and a seat (in the
 // unpadded 72x60). `mouth` gives where its mouth is in each facing. With `saddle` it wears its saddle.
-const FLY_PAD = 16;
+export const FLY_PAD = 16;
 function buildFlyingDragon(pal, saddle) {
   const a = DRAGON_AGES[DRAGON_AGES.length - 1];
   const [w, h] = [72 + FLY_PAD * 2, 60 + FLY_PAD * 2];
@@ -673,7 +708,7 @@ function buildFlyingDragon(pal, saddle) {
 
 // Every sprite for one kind of dragon: its egg, the young one at each age, and the grown one sitting and flying,
 // with and without a saddle. Kinds bred at the roost are added this way while the game runs.
-function buildSpecies(id, pal) {
+export function buildSpecies(id, pal) {
   const { pick, still } = dragonPicker(pal);
   def(`dragon_${id}`, {
     frames: [still],
@@ -697,12 +732,12 @@ function buildSpecies(id, pal) {
   SPR.babyDragon[id] = DRAGON_SCALES.map((_, stage) => buildBabyDragon(pal, stage));
 }
 
-function buildCloud(seed) {
+export function buildCloud(seed) {
   return cloudSprite(96, 48, clump(mulberry32(seed), 96, 48, 12, 7, 15, 2), CLOUD_TONES.white);
 }
 
 // Bow-on (down) and stern-on (up) views of the longship, 64x94, waterline at y=86.
-function buildShipVertical(down) {
+export function buildShipVertical(down) {
   return sprite(64, 94, (g) => {
     const hull = down
       ? [
@@ -798,7 +833,7 @@ function buildShipVertical(down) {
 }
 
 // The ship's views drawn by buildShipView, by heading; the left-hand ones are mirrored from these.
-const SHIP_TURNS = {
+export const SHIP_TURNS = {
   ene: -Math.PI / 8,
   ne: -Math.PI / 4,
   nne: (-3 * Math.PI) / 8,
@@ -806,7 +841,7 @@ const SHIP_TURNS = {
   se: Math.PI / 4,
   sse: (3 * Math.PI) / 8,
 };
-const SHIP_MIRRORS = [
+export const SHIP_MIRRORS = [
   ['ese', 'wsw'],
   ['sse', 'ssw'],
   ['ene', 'wnw'],
@@ -816,7 +851,7 @@ const SHIP_MIRRORS = [
 // Three-quarter views of the longship heading off to the right at angle `a` (clockwise from east, between
 // straight up and straight down), 104x100. Ship-local u runs stern->bow, v across toward the viewer, z up; (cx, cy)
 // is mid-deck.
-function buildShipView(a) {
+export function buildShipView(a) {
   return sprite(104, 100, (g) => {
     const cx = 52;
     const cy = 64;
@@ -932,7 +967,7 @@ function buildShipView(a) {
   });
 }
 
-function buildShip() {
+export function buildShip() {
   return sprite(104, 94, (g) => {
     rect(g, 50, 4, 4, 60, PAL.woodDark);
     line(g, 52, 5, 95, 61, '#3a2a1c');

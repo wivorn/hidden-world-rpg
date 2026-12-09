@@ -4,6 +4,69 @@
 //
 // Dev mode saves like the game does, so cheats end up in this browser's save. Start a new game to be rid of them.
 
+import {
+  CHESTS,
+  CHEST_REACH,
+  GROWN,
+  ITEMS,
+  POIS,
+  ROOMS,
+  STEW_REACH,
+  STOOL_REACH,
+  STORY_FLAGS,
+  TILE,
+  advanceClock,
+  applyView,
+  backpack,
+  bag,
+  beginGame,
+  boxDist,
+  bringAlong,
+  chestObjOf,
+  clearSave,
+  ctx,
+  deep,
+  dragons,
+  drops,
+  eggs,
+  emitEvent,
+  endMomSession,
+  feedBaby,
+  give,
+  has,
+  hatch,
+  inRoom,
+  namingForm,
+  objects,
+  outsideDoor,
+  pickUpBackpack,
+  pickUpBelt,
+  player,
+  randomSeed,
+  renderClock,
+  roomId,
+  ruin,
+  seedRandom,
+  setStage,
+  setStoryFlag,
+  setWeather,
+  standSpotNear,
+  started,
+  state,
+  stats,
+  stew,
+  stewBowlAt,
+  stewFurniture,
+  stewTable,
+  stewWaiting,
+  story,
+  syncRuin,
+  timeOfDay,
+  updateCamera,
+  worldScale,
+  zoomTarget,
+} from '../game.js';
+
 // Story points to jump to, each from a fresh game, in order: each one starts from the one before it.
 const DEV_SCENARIOS = {
   // the very start: at home, with Mom, the backpack, the belt and breakfast waiting
@@ -74,7 +137,7 @@ function devTeleport(place, y) {
   updateCamera(0, true);
 }
 
-const dev = {
+export const dev = {
   help() {
     console.table({
       'dev.give(id, n)': 'put n of an item in the backpack (dev.give() lists the ids)',

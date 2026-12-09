@@ -1,7 +1,24 @@
 // Buildings and their wares: the longhouse, forge, stalls and shop houses with their goods, the oven, loom and
 // workbench, and the dragon roost and nursery.
 
-function drawLonghouse(g, w, h, o = {}) {
+import {
+  EMBLEM,
+  PAL,
+  drawShield,
+  ellipse,
+  glyph,
+  hash,
+  line,
+  makeCanvas,
+  poly,
+  px,
+  rect,
+  shade,
+  sprite,
+  stoneBlocks,
+} from '../game.js';
+
+export function drawLonghouse(g, w, h, o = {}) {
   const cx = Math.floor(w / 2);
   const roofTop = o.roofTop ?? Math.round(h * 0.22);
   const wallTop = o.wallTop ?? Math.round(h * 0.58);
@@ -154,7 +171,7 @@ function drawLonghouse(g, w, h, o = {}) {
   if (o.shieldL) drawShield(g, wl + 4, wallBot - 7, 5, PAL.blue, PAL.cream);
 }
 
-function buildForge() {
+export function buildForge() {
   return sprite(100, 80, (g) => {
     const house = makeCanvas(62, 62);
     drawLonghouse(house.getContext('2d'), 62, 62, {
@@ -182,7 +199,7 @@ function buildForge() {
 }
 
 // A market stall: `goods` draws what hangs under the awning and sits on the counter.
-function buildStall(stripe, goods, outlined = true) {
+export function buildStall(stripe, goods, outlined = true) {
   return sprite(
     68,
     60,
@@ -214,10 +231,10 @@ function buildStall(stripe, goods, outlined = true) {
 // A trader's house with their stall built onto one side, like the forge: SHOP_W wide, the house's door
 // SHOP_DOOR px off the middle on its own side and the stall's middle SHOP_STALL px off the other way.
 // `left` puts the house on the left.
-const SHOP_W = 124;
-const SHOP_DOOR = 29;
-const SHOP_STALL = 28;
-function buildShopHouse(stripe, goods, left) {
+export const SHOP_W = 124;
+export const SHOP_DOOR = 29;
+export const SHOP_STALL = 28;
+export function buildShopHouse(stripe, goods, left) {
   return sprite(SHOP_W, 80, (g) => {
     const house = makeCanvas(66, 64);
     drawLonghouse(house.getContext('2d'), 66, 64, {
@@ -233,7 +250,7 @@ function buildShopHouse(stripe, goods, left) {
 }
 
 // The carpenter's: planks on the counter, a bow and a bowl or two hanging under the awning.
-function woodGoods(g) {
+export function woodGoods(g) {
   for (let i = 0; i < 3; i++) {
     rect(g, 8 + i * 2, 34 - i * 2, 26, 2, i % 2 ? '#d9b07a' : '#c49a62');
     rect(g, 8 + i * 2, 35 - i * 2, 26, 1, PAL.woodDark);
@@ -261,7 +278,7 @@ function woodGoods(g) {
 }
 
 // The carpenter's workbench: a plank on trestles with a saw resting on it.
-function buildWorkbench() {
+export function buildWorkbench() {
   return sprite(30, 18, (g) => {
     for (const x of [4, 22]) {
       line(g, x, 7, x - 2, 16, PAL.woodDark, 2);
@@ -284,7 +301,7 @@ function buildWorkbench() {
   });
 }
 
-function breadGoods(g) {
+export function breadGoods(g) {
   for (let i = 0; i < 5; i++) {
     const bx = 12 + i * 11;
     ellipse(g, bx, 35, 4, 2, '#c98a3c');
@@ -299,7 +316,7 @@ function breadGoods(g) {
 
 const CLOTH_COLORS = ['#b04a6e', '#3d6ca3', '#d8a83a', '#4f8a3c', '#7a4a8c', '#c8553a'];
 
-function garmentGoods(g) {
+export function garmentGoods(g) {
   for (let i = 0; i < 5; i++) {
     const x = 8 + i * 11;
     const c = CLOTH_COLORS[i];
@@ -327,7 +344,7 @@ function garmentGoods(g) {
   }
 }
 
-function clothGoods(g) {
+export function clothGoods(g) {
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 5 - row; i++) {
       const x = 9 + i * 11 + row * 5;
@@ -345,7 +362,7 @@ function clothGoods(g) {
   }
 }
 
-function leatherGoods(g) {
+export function leatherGoods(g) {
   const L = '#8a5530';
   const LD = '#5e3618';
   for (const x of [9, 30, 47]) {
@@ -377,7 +394,7 @@ function leatherGoods(g) {
   px(g, 36, 27, '#a8804f');
 }
 
-function buildOven() {
+export function buildOven() {
   return sprite(32, 30, (g) => {
     rect(g, 2, 22, 28, 6, PAL.rockDark);
     rect(g, 2, 22, 28, 1, PAL.rockLight);
@@ -393,7 +410,7 @@ function buildOven() {
   });
 }
 
-function buildLoomFrames() {
+export function buildLoomFrames() {
   return [5, 9, 13, 17].map((sx) =>
     sprite(28, 34, (g) => {
       for (const x of [2, 23]) {
@@ -412,7 +429,7 @@ function buildLoomFrames() {
   );
 }
 
-function buildYarnBasket() {
+export function buildYarnBasket() {
   return sprite(18, 13, (g) => {
     ellipse(g, 6, 5, 3, 3, CLOTH_COLORS[0]);
     ellipse(g, 11, 4, 3, 3, CLOTH_COLORS[2]);
@@ -423,7 +440,7 @@ function buildYarnBasket() {
   });
 }
 
-function buildDressForm() {
+export function buildDressForm() {
   return sprite(16, 30, (g) => {
     rect(g, 7, 20, 2, 7, PAL.woodDark);
     ellipse(g, 8, 27, 5, 1.5, PAL.woodDark);
@@ -452,7 +469,7 @@ function buildDressForm() {
   });
 }
 
-function buildHideFrame() {
+export function buildHideFrame() {
   return sprite(28, 32, (g) => {
     for (const x of [2, 23]) rect(g, x, 3, 3, 28, PAL.woodDark);
     rect(g, 2, 3, 24, 3, PAL.woodDark);
@@ -482,7 +499,7 @@ function buildHideFrame() {
 
 // The dragon roost on the hermit's isle: a long thatched lean-to on carved posts, with a plank windbreak
 // behind and straw strewn in front for the dragons to settle on. 120x76, ground point at the foot of the wall.
-function buildRoost() {
+export function buildRoost() {
   return sprite(120, 76, (g) => {
     ellipse(g, 60, 66, 58, 9, PAL.hayDark);
     ellipse(g, 60, 65, 55, 7, PAL.hay);
@@ -551,7 +568,7 @@ function buildRoost() {
 
 // The dragon nursery on the hermit's isle: a low thatched shelter over two straw nests, with a painted egg on the
 // sign. 76x50, ground point at the foot of the wall.
-function buildNursery() {
+export function buildNursery() {
   return sprite(76, 50, (g) => {
     ellipse(g, 38, 44, 36, 5, PAL.hayDark);
     ellipse(g, 38, 43, 33, 4, PAL.hay);
@@ -609,7 +626,7 @@ function buildNursery() {
 }
 
 // A wooden platter for the fish set out at the roost and the nursery; `drawPlateFish` piles them on.
-function buildFishPlate() {
+export function buildFishPlate() {
   return sprite(30, 12, (g) => {
     ellipse(g, 15, 7, 14, 4.5, PAL.woodDeep);
     ellipse(g, 15, 6, 13, 3.5, PAL.woodDark);
@@ -619,7 +636,7 @@ function buildFishPlate() {
 }
 
 // A drinking pool ringed with stones, its water glinting in a different place each frame. 40x20.
-function buildDragonPool(f) {
+export function buildDragonPool(f) {
   return sprite(40, 20, (g) => {
     ellipse(g, 20, 11, 19, 8.5, PAL.rockDeep);
     ellipse(g, 20, 10, 18, 7.5, PAL.rockDark);
@@ -640,7 +657,7 @@ function buildDragonPool(f) {
 }
 
 // A marker stake with a red rag tied round the top.
-function buildStake() {
+export function buildStake() {
   return sprite(8, 18, (g) => {
     rect(g, 3, 2, 2, 16, PAL.woodDark);
     rect(g, 3, 2, 1, 16, PAL.wood);
@@ -667,7 +684,7 @@ function buildStake() {
   });
 }
 
-function buildVat() {
+export function buildVat() {
   return sprite(22, 15, (g) => {
     rect(g, 2, 5, 18, 8, PAL.woodDark);
     for (let x = 4; x < 20; x += 4) rect(g, x, 5, 1, 8, PAL.wood);

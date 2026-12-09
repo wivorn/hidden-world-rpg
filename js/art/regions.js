@@ -1,9 +1,11 @@
 // The islands' own plants and landmarks: the volcano, jungle trees and ferns, boulders, dead trees, mangroves,
 // reeds and lily pads.
 
+import { PAL, ellipse, hash, line, poly, px, rect, sprite } from '../game.js';
+
 // A smoking cone of black rock with a glowing crater and lava running down the south face.
 
-function buildVolcano() {
+export function buildVolcano() {
   const w = 168;
   const h = 118;
   return sprite(w, h, (g) => {
@@ -73,7 +75,7 @@ function buildVolcano() {
   });
 }
 
-function buildJungleTree() {
+export function buildJungleTree() {
   return sprite(44, 58, (g) => {
     for (let y = 26; y < 56; y++) {
       const x = 20 + Math.sin(y * 0.12) * 2;
@@ -105,7 +107,7 @@ function buildJungleTree() {
   });
 }
 
-function buildFern() {
+export function buildFern() {
   return sprite(26, 16, (g) => {
     for (const [a, len] of [
       [-2.8, 11],
@@ -125,7 +127,7 @@ function buildFern() {
 }
 
 // `kind`: grey, snow (capped) or dark (volcanic).
-function buildBoulder(kind) {
+export function buildBoulder(kind) {
   const [base, light, dark] =
     kind === 'dark' ? [PAL.ash, '#6a6163', PAL.basalt] : [PAL.rock, PAL.rockLight, PAL.rockDark];
   return sprite(30, 22, (g) => {
@@ -147,7 +149,7 @@ function buildBoulder(kind) {
 }
 
 // Charred black on the volcano's ash; bleached grey in the swamp, with moss on the bark.
-function buildDeadTree(wood = PAL.basalt, light = '#5a5052', mark = PAL.lavaDark) {
+export function buildDeadTree(wood = PAL.basalt, light = '#5a5052', mark = PAL.lavaDark) {
   return sprite(30, 44, (g) => {
     rect(g, 13, 14, 4, 29, wood);
     rect(g, 13, 14, 1, 29, light);
@@ -168,7 +170,7 @@ function buildDeadTree(wood = PAL.basalt, light = '#5a5052', mark = PAL.lavaDark
 }
 
 // A mangrove: a round dark crown on a short trunk that splits into arching stilt roots, standing up out of the mud.
-function buildMangrove() {
+export function buildMangrove() {
   const BARK = '#7a6446';
   const DARK = '#4e3e2a';
   return sprite(34, 44, (g) => {
@@ -209,7 +211,7 @@ function buildMangrove() {
 }
 
 // Reeds and bulrushes at the water's edge, in three clumps.
-function buildReeds(v) {
+export function buildReeds(v) {
   const n = [5, 7, 4][v];
   return sprite(16, 22, (g) => {
     for (let i = 0; i < n; i++) {
@@ -228,7 +230,7 @@ function buildReeds(v) {
 }
 
 // A lily pad floating flat on swamp water, notched to the middle; some carry a flower.
-function buildLilyPad(flower) {
+export function buildLilyPad(flower) {
   return sprite(12, 7, (g) => {
     ellipse(g, 6, 3, 5, 2.5, '#3e7a32');
     ellipse(g, 6, 3, 4, 1.5, '#5a9a3e');

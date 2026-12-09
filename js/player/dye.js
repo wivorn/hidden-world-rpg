@@ -2,9 +2,29 @@
 // recipe wants string, but each takes its own backpack slot. Clothes sewn with dyed string are stitched in its colour:
 // the collar, toggles and hem take it on.
 
+import {
+  COATS,
+  ITEMS,
+  SPR,
+  Sfx,
+  bag,
+  buildCoatIcon,
+  dress,
+  faceToward,
+  give,
+  has,
+  iconImg,
+  iconUrls,
+  keys,
+  npcSay,
+  player,
+  popIcon,
+  state,
+} from '../game.js';
+
 // Plain string is the undyed `string` every recipe asks for; the rest are dyed. `words` are what the player can say to
 // ask for it, as in "a red fox cloak with blue string".
-const DYES = {
+export const DYES = {
   string: { name: 'Plain', words: 'plain|natural|undyed|white', yarn: '#e8dcc0' },
   redString: { name: 'Red', words: 'red', yarn: '#d0402e' },
   orangeString: { name: 'Orange', words: 'orange', yarn: '#e8802a' },
@@ -15,7 +35,7 @@ const DYES = {
   pinkString: { name: 'Pink', words: 'pink', yarn: '#ec82b0' },
   blackString: { name: 'Black', words: 'black', yarn: '#2e2a2a' },
 };
-const STRINGS = Object.keys(DYES);
+export const STRINGS = Object.keys(DYES);
 for (const id of STRINGS.slice(1)) {
   const name = DYES[id].name.toLowerCase();
   ITEMS[id] = { name: `${DYES[id].name} string`, stack: true, plural: `lengths of ${name} string` };
@@ -23,12 +43,12 @@ for (const id of STRINGS.slice(1)) {
 
 // ---------- counting string of every colour as string ----------
 
-const isString = (id) => id in DYES;
+export const isString = (id) => id in DYES;
 // How many of `id` the bag holds towards a recipe.
-const haveOf = (id) => (id === 'string' ? STRINGS.reduce((n, s) => n + (bag[s] || 0), 0) : bag[id] || 0);
+export const haveOf = (id) => (id === 'string' ? STRINGS.reduce((n, s) => n + (bag[s] || 0), 0) : bag[id] || 0);
 
 // The last colour picked at the dye pots, which they open on next time and recipes reach for first.
-const dyes = { last: 'string' };
+export const dyes = { last: 'string' };
 
 // What handing over `needs` takes out of the bag, { bag id: how many }: string of colour `dye` first if there's any
 // (or else of the last colour picked), then plain, then the other colours in turn.
@@ -51,17 +71,17 @@ function takings(needs, dye) {
 }
 
 // How many backpack slots handing over `needs` would empty.
-const freedBy = (needs, dye) => Object.entries(takings(needs, dye)).filter(([id, k]) => bag[id] === k).length;
+export const freedBy = (needs, dye) => Object.entries(takings(needs, dye)).filter(([id, k]) => bag[id] === k).length;
 
 // Hands `needs` over; returns the colour of the first string spent, if any was.
-function spend(needs, dye) {
+export function spend(needs, dye) {
   const t = takings(needs, dye);
   for (const [id, k] of Object.entries(t)) bag[id] -= k;
   return STRINGS.find((s) => t[s]);
 }
 
 // The string colour named in what the player said, as in "with blue string" or "stitched in red".
-function dyeIn(text) {
+export function dyeIn(text) {
   const words = text.toLowerCase();
   const near =
     /\b(\w+) (?:string|thread|twine|stitch\w*)\b|\b(?:string|thread|twine|stitch\w*|sewn) (?:in |with |of )?(\w+)/g;
@@ -76,24 +96,24 @@ function dyeIn(text) {
 // ---------- stitching ----------
 
 // The colour each outfit was stitched in, by its id; outfits not in here keep their own trim.
-const stitches = {};
+export const stitches = {};
 
 // The coat as it's drawn: in its stitching colour, if it was sewn with dyed string.
-function coatOf(id) {
+export function coatOf(id) {
   const c = COATS[id];
   const yarn = stitches[id];
   return yarn ? { ...c, id: `${c.id}-${yarn}`, trim: yarn } : c;
 }
 
 // Sewn with string of colour `dye`; plain string leaves the outfit its own trim. Its bag icon follows suit.
-function stitch(id, dye) {
+export function stitch(id, dye) {
   if (!ITEMS[id]?.outfit || !COATS[id]) return;
   if (dye && dye !== 'string') stitches[id] = DYES[dye].yarn;
   else delete stitches[id];
   restitch(id);
 }
 
-function restitch(id) {
+export function restitch(id) {
   SPR.icon[id] = buildCoatIcon(coatOf(id));
   delete iconUrls[id];
   if (id === state.outfit) dress();
@@ -104,10 +124,10 @@ function restitch(id) {
 // Brought wool, the weaver asks which colour to dye it before she spins.
 const dyePickEl = document.getElementById('dyepick');
 const dyePickList = document.getElementById('dyepick-list');
-let dyePickOpen = false;
+export let dyePickOpen = false;
 state.dyeFor = null;
 
-function askDye(n) {
+export function askDye(n) {
   state.dyeFor = n;
   dyePickOpen = true;
   keys.clear();
@@ -132,14 +152,14 @@ function askDye(n) {
   (dyePickList.querySelector(`[data-dye="${dyes.last}"]`) || dyePickList.querySelector('button')).focus();
 }
 
-function closeDyePick() {
+export function closeDyePick() {
   dyePickOpen = false;
   dyePickEl.hidden = true;
   state.dyeFor = null;
   keys.clear();
 }
 
-function spinIn(id) {
+export function spinIn(id) {
   const n = state.dyeFor;
   closeDyePick();
   if (!n || !has('wool')) return;

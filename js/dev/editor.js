@@ -4,6 +4,116 @@
 // edit leaves the game as it stands, edits and all, to carry on with; Restart starts it afresh. Palettes are read off the game's own tables, so a new dragon,
 // animal, tree or kind of ground shows up here without the editor being touched.
 
+import {
+  AXE_KINDS,
+  BREATH_NAMES,
+  CH,
+  CHUNK,
+  CW,
+  DIR_VEC,
+  DRAGON_SPECIES,
+  FUSED_FROM,
+  GROWN,
+  HATCH_TIME,
+  MAP_H,
+  MAP_W,
+  PAL,
+  SEA_KINDS,
+  SHIP_FACINGS,
+  SOIL,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  TREES,
+  WILD,
+  applyView,
+  breathOf,
+  breedSpecies,
+  buffer,
+  buildMapBase,
+  burst,
+  cam,
+  canStand,
+  charSprite,
+  chatInput,
+  chunkSea,
+  chunks,
+  clockLabel,
+  ctx,
+  decorTile,
+  dpr,
+  dragons,
+  drawSeaSky,
+  drawSeaUnder,
+  earshot,
+  eggs,
+  emitParticles,
+  feedBaby,
+  genesOf,
+  groundTile,
+  hexToRgb,
+  imageDataOf,
+  isLand,
+  keys,
+  loop,
+  makeCanvas,
+  map,
+  mulberry32,
+  objects,
+  particles,
+  pirates,
+  pixelsOf,
+  placeCollider,
+  player,
+  rand,
+  registerSpecies,
+  renderClock,
+  retile,
+  screenCanvas,
+  screenCtx,
+  seaLife,
+  seaSprites,
+  setDownEgg,
+  shipObj,
+  shownTrait,
+  state,
+  tileAt,
+  toast,
+  tradeButton,
+  updateCamera,
+  updateParticles,
+  villageFire,
+  zoomTarget,
+} from '../game.js';
+import {
+  GAME_SPECIES,
+  LEVEL_SOIL,
+  LEVEL_TILES,
+  TERRAINS,
+  applyLevel,
+  blankLevel,
+  calmPlayer,
+  cloneLevel,
+  closeMenus,
+  decodeLevel,
+  defaultLevel,
+  deriveTiles,
+  despawnThing,
+  encodeLevel,
+  live,
+  newThing,
+  placeProblem,
+  placeShip,
+  placeable,
+  spawnThing,
+  spliceOut,
+  stageName,
+  standableNear,
+  startPlay,
+  terrainName,
+} from './level.js';
+
 const ED_SAVE_KEY = 'hw-editor-level';
 const ED_ZOOMS = [1, 1.5, 2, 3, 4, 5, 6];
 const ED_UNDO = 40;
@@ -11,7 +121,7 @@ const ED_SNAP = 8;
 const ED_SAVE_DELAY = 0.8;
 const ED_HATCH_RANGE = 260;
 
-const ed = {
+export const ed = {
   L: null,
   mode: 'edit',
   tool: 'paint',
@@ -63,7 +173,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 // Buttons give focus back to the game screen, so the keys go on working the map and not the button.
-function button(label, title, onclick, props = {}) {
+export function button(label, title, onclick, props = {}) {
   return el(
     'button',
     {
@@ -232,7 +342,7 @@ const SEA_POSE = {
   },
 };
 const seaArts = new Map();
-function seaArt(kind) {
+export function seaArt(kind) {
   if (seaArts.has(kind)) return seaArts.get(kind);
   const W = 56;
   const H = 40;
@@ -730,7 +840,7 @@ function pick(p) {
 // ---------- modes ----------
 
 // Back into the game as it was left, or a fresh one from the start if there's none to go back to.
-function toPlay(here) {
+export function toPlay(here) {
   if (ed.mode === 'play') return;
   endDrag();
   const at = here ? { x: ed.cx, y: ed.cy } : null;
@@ -1683,7 +1793,7 @@ function newLevel(kind) {
 
 // In play mode: crack open the egg nearest the player (the one in hand, if any, set down first) and let the game
 // hatch it.
-function hatchNearest() {
+export function hatchNearest() {
   if (state.carried) {
     const e = state.carried;
     setDownEgg();

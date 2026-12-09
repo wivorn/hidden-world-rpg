@@ -2,12 +2,90 @@
 // builds (and takes up again with G), the grappling hook, and the obstacles of Hawk Rock: its bluff, the rapids,
 // the brambles round Old Bjorn's cache, the fallen log in the spur and the boulder stopping the cache's mouth.
 
+import {
+  CHUNK,
+  CW,
+  DIR_VEC,
+  HAWK,
+  MAP_H,
+  MAP_W,
+  REGROW_TIME,
+  ROOMS,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  TREES,
+  bag,
+  bagFull,
+  blocked,
+  boxDist,
+  buildings,
+  canStand,
+  canUseTool,
+  carriedOut,
+  carryItem,
+  chunkSea,
+  chunks,
+  colGrid,
+  colliders,
+  ctx,
+  dust,
+  earshot,
+  faceToward,
+  give,
+  hash,
+  inCave,
+  inland,
+  isLand,
+  isRapids,
+  isReef,
+  isWet,
+  isle,
+  itemName,
+  kindOf,
+  line,
+  makeCanvas,
+  map,
+  move,
+  muse,
+  objects,
+  onLand,
+  particles,
+  pay,
+  pixelsOf,
+  placeCollider,
+  player,
+  poly,
+  popIcon,
+  px,
+  rand,
+  rapids,
+  readInput,
+  rect,
+  renderInventory,
+  seaSplash,
+  setTile,
+  smooth,
+  spawnDrop,
+  splash,
+  startHop,
+  state,
+  stats,
+  tierAt,
+  tileAt,
+  toast,
+  torchLit,
+  trayOpen,
+  woodNS,
+} from '../game.js';
+
 // Things the player has put down: { kind: 'ladder', o, x, base, k } leans on a cliff `k` rows high;
 // { kind: 'bridge' or 'ladderBridge', tiles, ns, ends } lies over water; { kind: 'campfire' or 'tent', o }. A level's
 // own tents are `fixed`: slept in like the player's, but never packed up or moved.
-const placed = [];
-const hawk = { opened: false };
-const PLACE = { ladder: true, bridge: true, campfire: true };
+export const placed = [];
+export const hawk = { opened: false };
+export const PLACE = { ladder: true, bridge: true, campfire: true };
 const LADDER_REACH = 2;
 const HOOK_REACH = 4;
 const HOOK_RANGE = 6 * TILE;
@@ -19,19 +97,19 @@ const BURN_TIME = 1.8;
 const BUSH_BURN_TIME = 2.6;
 const TREE_BURN_TIME = 4.5;
 const THROW_TIME = 0.4;
-const burning = [];
+export const burning = [];
 // Stumps and ashes still glowing after a fire: { x, y, t, max, seed }.
-const smoulder = [];
+export const smoulder = [];
 let looseRock = null;
 let cacheObj = null;
 let pushT = 0;
 
-const tileX = (x) => Math.floor(x / TILE);
-const tileY = (y) => Math.floor((y - 1) / TILE);
+export const tileX = (x) => Math.floor(x / TILE);
+export const tileY = (y) => Math.floor((y - 1) / TILE);
 const firm = (t) => isLand(t) || t === T.WOOD;
 const outsideOrCave = () => !state.indoors || inCave();
 
-function initBuild() {
+export function initBuild() {
   looseRock = objects.find((o) => o.key === 'looseRock');
   cacheObj = objects.find((o) => o.key === 'stoneCache');
 }
@@ -39,7 +117,7 @@ function initBuild() {
 // ---------- reading the ground ahead ----------
 
 // The cliff just in front of the player, facing up or down it, with the spots to stand at its foot and its top.
-function cliffAhead() {
+export function cliffAhead() {
   if ((player.dir !== 'up' && player.dir !== 'down') || !outsideOrCave()) return null;
   const s = player.dir === 'up' ? -1 : 1;
   const tx = tileX(player.x);
@@ -112,7 +190,7 @@ function tentSpot() {
 }
 
 // Repaints the ground round tiles that changed, out to the tiles across their corners, which split by them.
-function retile(tiles) {
+export function retile(tiles) {
   for (const [x, y] of tiles) {
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
@@ -148,12 +226,12 @@ function removePlacedObject(o) {
 
 // ---------- putting things down ----------
 
-function useUp(id) {
+export function useUp(id) {
   bag[id]--;
   renderInventory();
 }
 
-function placeThing(id) {
+export function placeThing(id) {
   if (player.chop) return;
   if (id === 'campfire') {
     const spot = campfireSpot();
@@ -213,7 +291,7 @@ function pitchTent(x, y) {
 }
 
 // The pitched tent whose open flap the player is standing at.
-function nearTent() {
+export function nearTent() {
   if (!canUseTool()) return null;
   const p = placed.find(
     (q) => q.kind === 'tent' && Math.abs(player.x - q.o.x) < 12 && player.y > q.o.y && player.y - q.o.y < 18,
@@ -222,7 +300,7 @@ function nearTent() {
 }
 
 // The pitched tent close enough for F to pack it up.
-function tentNear() {
+export function tentNear() {
   if (!canUseTool()) return null;
   return placed.find((q) => q.kind === 'tent' && !q.fixed && boxDist(q.o.col) < 14) || null;
 }
@@ -272,7 +350,7 @@ function setBridge(b) {
 // ---------- taking them up again ----------
 
 // The placed thing within reach that G would take up, and what doing so is called. The tent packs up with F.
-function takeable() {
+export function takeable() {
   if (!canUseTool()) return null;
   const onWood = tileAt(tileX(player.x), tileY(player.y)) === T.WOOD;
   for (const p of placed) {
@@ -289,9 +367,9 @@ function takeable() {
   return null;
 }
 
-const takeHint = () => (takeable() ? `G  ${takeable().label}` : '');
+export const takeHint = () => (takeable() ? `G  ${takeable().label}` : '');
 
-function takeBack() {
+export function takeBack() {
   if (state.hop || state.fade || state.naming) return;
   const t = takeable();
   if (t) takeUp(t.p);
@@ -333,11 +411,11 @@ function takeUp(p) {
 }
 
 // The cliff ahead that the ladder carried out of the backpack would go up or down.
-const ladderCliff = () => (carriedOut() === 'ladder' && canUseTool() ? cliffAhead() : null);
+export const ladderCliff = () => (carriedOut() === 'ladder' && canUseTool() ? cliffAhead() : null);
 
 // F at either end of a placed ladder takes it down, back into the hands if the backpack's slots are out; F carrying
 // one at a cliff leans it there. Whether F went to the ladder.
-function ladderKey() {
+export function ladderKey() {
   if (state.hop || state.fade || state.naming || player.chop) return false;
   const l = nearLadder();
   if (l) {
@@ -360,7 +438,7 @@ function ladderEnd(p) {
   return null;
 }
 
-function nearLadder() {
+export function nearLadder() {
   if (!canUseTool()) return null;
   for (const p of placed) {
     if (p.kind !== 'ladder') continue;
@@ -370,10 +448,11 @@ function nearLadder() {
   return null;
 }
 
-const ladderPrompt = (l) => `SPACE  Climb ${l.from === 'bottom' ? 'up' : 'down'} the ladder   ·   F  Take it down`;
+export const ladderPrompt = (l) =>
+  `SPACE  Climb ${l.from === 'bottom' ? 'up' : 'down'} the ladder   ·   F  Take it down`;
 
 // Hand over hand to `to`, facing the cliff the whole way, two holds to a row.
-function climbTo(to, rows, done) {
+export function climbTo(to, rows, done) {
   const up = to.y < player.y;
   startHop(to.x, to.y, 0, 0, () => {
     player.flying = false;
@@ -389,7 +468,7 @@ function climbTo(to, rows, done) {
 // Where a climb `t` (0..1) of the way through has got to. Each move one hand reaches for the next hold while the
 // body hangs still (`reach` 0..1), then the body pulls up after it (`pull` 0..1); `rise` is how far up it is.
 const CLIMB_REACH_PART = 0.45;
-function climbPhase(t, moves) {
+export function climbPhase(t, moves) {
   const m = Math.min(moves - 1, Math.floor(t * moves));
   const f = t * moves - m;
   const reach = f < CLIMB_REACH_PART ? smooth(f / CLIMB_REACH_PART) : 1;
@@ -397,7 +476,7 @@ function climbPhase(t, moves) {
   return { m, reach, pull, rise: (m + pull) / moves };
 }
 
-function climbLadder(l) {
+export function climbLadder(l) {
   climbTo(l.to, l.p.k);
   Sfx.thunk(0.5);
 }
@@ -434,7 +513,7 @@ function hookAnchor() {
 
 // The hook flies up (or is set at the lip) for THROW_TIME, then the player climbs the rope. Hooked on a tree or a
 // building, the rope pulls them in to it instead.
-function throwGrapple() {
+export function throwGrapple() {
   if (player.chop || player.grapple) return;
   const from = { x: player.x, y: player.y - 12 };
   const c = cliffAhead();
@@ -487,7 +566,7 @@ function pullTo(to, done) {
   Object.assign(state.hop, { dur, arc: 4 });
 }
 
-function drawGrapple(cx, cy) {
+export function drawGrapple(cx, cy) {
   const g = player.grapple;
   if (!g) return;
   const u = Math.min(1, g.t / THROW_TIME);
@@ -505,7 +584,7 @@ function drawGrapple(cx, cy) {
 // ---------- the rapids ----------
 
 // In the rapids the current takes the swimmer, whatever they do, and carries them over the falls. True while it has them.
-function sweptAlong(dt) {
+export function sweptAlong(dt) {
   const tx = tileX(player.x);
   const ty = tileY(player.y);
   if (!isRapids(tx, ty) || !isWet(tileAt(tx, ty))) return false;
@@ -557,7 +636,7 @@ function overTheFalls() {
 }
 
 // White water racing east over the rapids.
-function drawRapids(cx, cy) {
+export function drawRapids(cx, cy) {
   const x0 = Math.max(0, tileX(cx));
   const y0 = Math.max(0, tileY(cy + 1));
   const x1 = Math.min(MAP_W - 1, tileX(cx + state.viewW));
@@ -588,14 +667,14 @@ function drawRapids(cx, cy) {
 const burns = (o) => o.axe === 'bramble' || o.axe === 'log';
 
 // `any` lets dragon fire catch trees and bushes too, though they don't spread it.
-function ignite(o, delay = 0, any = false) {
+export function ignite(o, delay = 0, any = false) {
   if (o.burnT !== undefined || !(burns(o) || (any && (kindOf(o) === 'tree' || o.axe === 'bush'))) || !kindOf(o)) return;
   o.burnT = -delay;
   burning.push(o);
 }
 
 // Brambles within a torch's reach, if the player holds a lit one.
-function burnTarget() {
+export function burnTarget() {
   if (!torchLit() || !canUseTool()) return null;
   return (
     state.hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) ||
@@ -603,7 +682,7 @@ function burnTarget() {
   );
 }
 
-function lightBrambles(o) {
+export function lightBrambles(o) {
   faceToward(player, o.x - player.x, o.y - 4 - player.y);
   ignite(o);
   Sfx.stoke(1);
@@ -755,14 +834,14 @@ function burnOut(o, big) {
   smoulder.push({ x: o.x, y: o.y, t: 0, max: big ? 9 : 3, seed: rand() * 9 });
 }
 
-const FLAME_LAYERS = [
+export const FLAME_LAYERS = [
   ['#b8361a', 1],
   ['#ff7a24', 0.68],
   ['#ffd85a', 0.36],
 ];
 
 // A flickering tongue of flame standing on (x, y), `k` how hard it burns.
-function tongue(x, y, k, seed, color, s) {
+export function tongue(x, y, k, seed, color, s) {
   const flick = 0.8 + 0.2 * Math.sin(state.time * 13 + seed * 2.3) + 0.12 * Math.sin(state.time * 31 + seed * 5);
   const w = (1.5 + 2.5 * k) * s;
   const h = (4 + 10 * k) * s * flick;
@@ -781,7 +860,7 @@ function tongue(x, y, k, seed, color, s) {
   );
 }
 
-function drawBurning(cx, cy) {
+export function drawBurning(cx, cy) {
   for (const s of smoulder) {
     const k = 1 - s.t / s.max;
     for (let i = 0; i < 3; i++) {
@@ -819,7 +898,7 @@ function drawBurning(cx, cy) {
 
 // Charred black from the foot up, as far as the fire has climbed; a burnt-out stump stays scorched till it regrows.
 const charImgs = new WeakMap();
-function charImg(img) {
+export function charImg(img) {
   let c = charImgs.get(img);
   if (c) return c;
   c = makeCanvas(img.width, img.height);
@@ -839,7 +918,7 @@ function charImg(img) {
   return c;
 }
 
-function drawCharred(o, img, sx, sy) {
+export function drawCharred(o, img, sx, sy) {
   const { front, char } = o.burnT >= 0 ? burnState(o) : { front: 1, char: 0.8 };
   const c = charImg(img);
   const cut = Math.round(c.height * (1 - Math.min(1, front)));
@@ -851,7 +930,7 @@ function drawCharred(o, img, sx, sy) {
 }
 
 // The light a fire throws into the night: none until it's caught.
-function burnLight(o) {
+export function burnLight(o) {
   if (o.burnT < 0) return null;
   const { front, fade } = burnState(o);
   const heat = Math.min(1, front) * fade;
@@ -919,14 +998,14 @@ function updatePush(dt) {
 const cacheStopped = () =>
   !looseRock.hidden && Math.abs(looseRock.x - cacheObj.x) < 14 && Math.abs(looseRock.y - cacheObj.y - 8) < 10;
 
-function nearCache() {
+export function nearCache() {
   if (!cacheObj || hawk.opened || !canUseTool() || cacheStopped()) return null;
   return Math.hypot(player.x - cacheObj.x, player.y - cacheObj.y - 6) < 13 ? cacheObj : null;
 }
 
 const HAWK_LOOT = ['gold', 'gold', 'iron', 'iron', 'emerald', 'ruby'];
 
-function openCache(c) {
+export function openCache(c) {
   hawk.opened = true;
   c.key = 'stoneCacheEmpty';
   pay(300);
@@ -941,7 +1020,7 @@ function openCache(c) {
 // ---------- prompts and hints ----------
 
 // What a ladder or bridge kit would do, facing what's in front, if it would do anything.
-function placeLabel(id) {
+export function placeLabel(id) {
   if (id === 'ladder') {
     const c = cliffAhead();
     if (c) return c.k <= LADDER_REACH ? 'Lean the ladder against the cliff' : '';
@@ -951,7 +1030,7 @@ function placeLabel(id) {
 }
 
 // What F would do with the hook, facing what's in front.
-function buildHint(id) {
+export function buildHint(id) {
   if (!canUseTool()) return '';
   if (id === 'grapple') {
     const c = cliffAhead();
@@ -974,7 +1053,7 @@ function buildHint(id) {
 }
 
 // A word about what's in the way when nothing in the pack is ready for it.
-function obstacleHint() {
+export function obstacleHint() {
   if (!canUseTool()) return '';
   if (state.hittables.some((o) => kindOf(o) === 'bramble' && boxDist(o.col) < 10))
     return 'Thorny brambles. Something sharp could cut a way through... or something burning';
@@ -1001,7 +1080,7 @@ const onHawk = (tx, ty) => {
   return Math.abs(tx - k.x) <= k.rx + 2 && Math.abs(ty - k.y) <= k.ry + 2;
 };
 
-function updateBuild(dt) {
+export function updateBuild(dt) {
   updateGrapple(dt);
   updateBurning(dt);
   updatePush(dt);
@@ -1018,7 +1097,7 @@ function updateBuild(dt) {
 
 // ---------- saving ----------
 
-function saveBuild() {
+export function saveBuild() {
   return {
     opened: hawk.opened,
     placed: placed.map((p) =>
@@ -1031,7 +1110,7 @@ function saveBuild() {
   };
 }
 
-function restoreBuild(s) {
+export function restoreBuild(s) {
   if (!s) return;
   hawk.opened = !!s.opened;
   if (hawk.opened && cacheObj) cacheObj.key = 'stoneCacheEmpty';

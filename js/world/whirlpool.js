@@ -4,9 +4,49 @@
 // egg lies on the islet in the far basin; once it's lifted, a spring bursts open in the basin below and its jet
 // throws the ship back up out of the sea.
 
+import {
+  FACING_STEP,
+  GROTTO,
+  GROWN,
+  MAELSTROM,
+  PAL,
+  ROOMS,
+  SHIP_FACINGS,
+  Sfx,
+  T,
+  TILE,
+  cam,
+  ctx,
+  drawShadow,
+  earshot,
+  eggs,
+  ellipse,
+  faceShip,
+  hash,
+  inRoom,
+  line,
+  move,
+  muse,
+  particles,
+  player,
+  px,
+  rand,
+  rect,
+  schedule,
+  seaSplash,
+  shipBox,
+  shipObj,
+  splash,
+  started,
+  state,
+  stats,
+  tileAt,
+  villageFire,
+} from '../game.js';
+
 // In pixels: the whirl's pull reaches `pull` out from the eye, and at `eye` the ship goes under. `spin` and `suck`
 // are how hard it pulls round and in; a ship at full sail can still get away until it's a little under halfway in.
-const WHIRL = { x: MAELSTROM.x * TILE, y: MAELSTROM.y * TILE, pull: 260, eye: 30, spin: 120, suck: 70 };
+export const WHIRL = { x: MAELSTROM.x * TILE, y: MAELSTROM.y * TILE, pull: 260, eye: 30, spin: 120, suck: 70 };
 const SINK_TIME = 1.1;
 // A channel's current, and how much of the ship's own sailing still counts in one.
 const CHANNEL_SPEED = 130;
@@ -19,10 +59,10 @@ const JET_FALL = 1.3;
 const JET_THROW = 340;
 const JET_LIFT = 150;
 
-const whirl = { warned: false, sink: null, jet: null, churnT: 0, ventTold: false, dripT: 0 };
-const grottoEgg = () => eggs.find((e) => e.species === 'tideGlider');
+export const whirl = { warned: false, sink: null, jet: null, churnT: 0, ventTold: false, dripT: 0 };
+export const grottoEgg = () => eggs.find((e) => e.species === 'tideGlider');
 const jetAwake = () => grottoEgg().state !== 'wild';
-const inGrotto = () => state.indoors === ROOMS.grotto;
+export const inGrotto = () => state.indoors === ROOMS.grotto;
 const grottoPx = (x, y) => [(ROOMS.grotto.rx + x) * TILE, (ROOMS.grotto.ry + y) * TILE];
 
 // ---------- the currents ----------
@@ -82,7 +122,7 @@ const hullMid = (o) => {
 
 // Eases the ship's drift `s.cx, s.cy` towards whatever the water's doing under it, and returns how much of its own
 // sailing still counts.
-function seaCurrent(s, o, dt) {
+export function seaCurrent(s, o, dt) {
   let tx = 0;
   let ty = 0;
   let grip = 1;
@@ -173,7 +213,7 @@ function shipAlong() {
 }
 
 // While the player's down in the grotto, a grown follower circles over the maelstrom, waiting.
-const maelstromWait = () => ({
+export const maelstromWait = () => ({
   x: WHIRL.x + Math.cos(state.time * 0.6) * 110,
   y: WHIRL.y + Math.sin(state.time * 0.6) * 60,
   alt: 60,
@@ -182,7 +222,7 @@ const maelstromWait = () => ({
 // ---------- the jet ----------
 
 // Lifting the egg off its nest frees the spring under the next basin down.
-function wakeJet() {
+export function wakeJet() {
   Sfx.churn(1);
   Sfx.thunk();
   schedule(0.7, () => {
@@ -211,7 +251,7 @@ function leaveGrotto() {
 }
 
 // Takes the helm from the player while the ship goes down the maelstrom or rides the jet. True while it has it.
-function whirlSail(dt) {
+export function whirlSail(dt) {
   const o = shipObj;
   if (whirl.sink) {
     const s = whirl.sink;
@@ -284,7 +324,7 @@ function whirlSail(dt) {
 
 // ---------- every frame ----------
 
-function updateWhirlpool(dt) {
+export function updateWhirlpool(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started) return;
   const near = !state.indoors && Math.hypot(player.x - WHIRL.x, player.y - WHIRL.y) < WHIRL.pull * 2;
@@ -343,7 +383,7 @@ function updateWhirlpool(dt) {
 // ---------- the light down there ----------
 
 // The light falling through the maelstrom's eye, the glowing egg on its islet, and the jet's spring once it's open.
-function grottoLights() {
+export function grottoLights() {
   const out = [];
   const [ax, ay] = grottoPx(GROTTO.basins.arrive[0], GROTTO.basins.arrive[1]);
   out.push({ x: ax, y: ay, r: 110, k: 0.9, glow: 30, color: '#9fe8ff' });
@@ -379,7 +419,7 @@ function channelGlows() {
 
 // ---------- drawing ----------
 
-function drawWhirlpool(cx, cy) {
+export function drawWhirlpool(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (inGrotto()) return drawGrotto(cx, cy);
   if (state.indoors) return;
@@ -437,7 +477,7 @@ function drawSpout(x, y, h, k = 1) {
 
 // Glowing streaks racing along every channel, drawn over the dark so the way each current runs shows at a glance:
 // a bright head with its tail trailing behind it.
-function drawCurrents(cx, cy) {
+export function drawCurrents(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!inGrotto()) return;
   const r = ROOMS.grotto;

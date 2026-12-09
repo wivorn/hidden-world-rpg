@@ -1,11 +1,56 @@
 // Everything placed in the world (trees, rocks, buildings, props), and the villagers with their homes and lines.
 
-const objects = [];
+import {
+  BAY,
+  CLEARING,
+  FIRE_POOL,
+  GROTTO,
+  HAWK,
+  ISLANDS,
+  MAP_H,
+  MAP_W,
+  NURSERY_AT,
+  NURSERY_PEN,
+  OX,
+  OY,
+  ROOMS,
+  ROOST_AT,
+  ROWS,
+  RUIN_ORDER,
+  SKY_ISLE,
+  SKY_MAZE,
+  SPR,
+  T,
+  TILE,
+  TOR_AT,
+  VOLCANO,
+  caveSpot,
+  fireSpot,
+  grottoSpot,
+  hash,
+  inNurserySite,
+  inRoostSite,
+  isLand,
+  isMurk,
+  isReef,
+  isle,
+  lt,
+  merchantNews,
+  mulberry32,
+  placeMountain,
+  roomSpot,
+  sandSpot,
+  setTile,
+  tileAt,
+  vnoise,
+} from '../game.js';
+
+export const objects = [];
 // Tiles taken by something placed, so trees don't grow through it.
-const occ = new Uint8Array(MAP_W * MAP_H);
+export const occ = new Uint8Array(MAP_W * MAP_H);
 const occAt = (x, y) => (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? occ[y * MAP_W + x] : 1);
 
-function addAbs(key, tx, ty) {
+export function addAbs(key, tx, ty) {
   const o = {
     key,
     x: Math.round(tx * TILE),
@@ -37,7 +82,7 @@ const signBy = (shop, x, y) => {
   addObj('shopSign', x, y).shop = shop;
 };
 
-const SOIL = {
+export const SOIL = {
   snowPine: [T.SNOW, T.ROCK],
   palm: [T.SAND, T.GRASS, T.JUNGLE],
   fern: [T.GRASS, T.SAND, T.JUNGLE],
@@ -62,7 +107,7 @@ const SOIL = {
 let homes = [];
 
 // Puts a tree (or the like) at absolute tile coords if the ground suits it and nothing's in the way.
-function plant(key, x, y) {
+export function plant(key, x, y) {
   const tx = Math.floor(x);
   const ty = Math.floor(y - 0.01);
   const soil = SOIL[key] || [T.GRASS];
@@ -75,7 +120,7 @@ function plant(key, x, y) {
 const plantL = (key, x, y) => plant(key, x + OX, y + OY);
 
 // Trees on a jittered grid over a box of absolute tiles, clumped by noise; `inside` gets local village coords.
-function woods(x0, y0, x1, y1, step, seed, density, pick, inside = () => true) {
+export function woods(x0, y0, x1, y1, step, seed, density, pick, inside = () => true) {
   const rng = mulberry32(seed);
   for (let gy = y0; gy < y1; gy += step) {
     for (let gx = x0; gx < x1; gx += step) {
@@ -110,7 +155,7 @@ const fruity = (pick, fruits, odds) => (r, x, y) =>
     ? fruits[Math.floor(((r - 1 + odds) / odds) * fruits.length) % fruits.length]
     : pick(r / (1 - odds), x, y);
 
-const VILLAGE_NPCS = [
+export const VILLAGE_NPCS = [
   {
     look: 'chief',
     x: 78,
@@ -339,7 +384,7 @@ const VILLAGE_NPCS = [
 ];
 
 const HERMIT = isle('hermit');
-const NPCS = [
+export const NPCS = [
   ...VILLAGE_NPCS.map((n) => ({
     ...n,
     x: n.x + OX,
@@ -437,8 +482,8 @@ const NPCS = [
   },
 ];
 // Where the merchant's ship ties up in the bay, east of the longship, and where he stands on the beach beside it.
-const MERCHANT_DOCK = { x: 93 + OX, y: 106.2 + OY };
-const MERCHANT_STAND = { x: 96.4 + OX, y: 104.4 + OY };
+export const MERCHANT_DOCK = { x: 93 + OX, y: 106.2 + OY };
+export const MERCHANT_STAND = { x: 96.4 + OX, y: 104.4 + OY };
 
 function xy([x, y]) {
   return { x, y };
@@ -446,20 +491,25 @@ function xy([x, y]) {
 
 // Sheep wander inside the pen's fences, but they start out scattered round it.
 // Everything inside the fence lines; a sheep is in once its feet are past the south rail's collider.
-const PEN = { x0: (111.25 + OX) * TILE, y0: (52 + OY) * TILE, x1: (120.25 + OX) * TILE, y1: (56.75 + OY) * TILE };
-const SHEEP = [
+export const PEN = {
+  x0: (111.25 + OX) * TILE,
+  y0: (52 + OY) * TILE,
+  x1: (120.25 + OX) * TILE,
+  y1: (56.75 + OY) * TILE,
+};
+export const SHEEP = [
   [122, 54],
   [117.5, 59.8],
   [108.5, 58.2],
   [122.5, 57.8],
 ].map(([x, y]) => ({ x: x + OX, y: y + OY }));
 // The broken stretch of the pen's south fence the sheep got out through.
-const PEN_GAP = [115];
+export const PEN_GAP = [115];
 
-const PLAZA = { x: 78.5 + OX, y: 64 + OY };
-const PLAYER_START = xy(roomSpot(ROOMS.home, 3.5, 4.2));
+export const PLAZA = { x: 78.5 + OX, y: 64 + OY };
+export const PLAYER_START = xy(roomSpot(ROOMS.home, 3.5, 4.2));
 
-function placeObjects() {
+export function placeObjects() {
   // the great hall on the shelf under the mountains
   addObj('hall', 78, 41).room = 'hall';
   addObj('torch', 76, 41.9);
@@ -652,7 +702,7 @@ function placeObjects() {
 // The heart of the jungle isle is a maze walled with vine trees: cells `pitch` tiles apart inside an oval, carved
 // by a seeded walk out from the clearing in the middle, where the thunderdrum nests. One way in from the west, one
 // from the east.
-const JUNGLE_MAZE = { cols: 11, rows: 7, pitch: 3, seed: 77 };
+export const JUNGLE_MAZE = { cols: 11, rows: 7, pitch: 3, seed: 77 };
 
 function jungleMaze(j) {
   const { cols, rows, pitch } = JUNGLE_MAZE;

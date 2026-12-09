@@ -4,14 +4,44 @@
 // The chest screen shows the backpack's slots beside the chest's, laid out like the backpack tray. Clicking a stack
 // moves the whole of it across. A chest holds CHEST_SLOTS kinds of thing, CHEST_PAGE to a page.
 
-const chestStore = {};
+import {
+  ITEMS,
+  ROOMS,
+  Sfx,
+  bag,
+  bagFull,
+  boxDist,
+  carrying,
+  defineFeature,
+  dragonLogOpen,
+  emptySlot,
+  fishLogOpen,
+  give,
+  has,
+  held,
+  iconImg,
+  inRoom,
+  journalOpen,
+  keys,
+  mapOpen,
+  objects,
+  packCols,
+  packSize,
+  packSlots,
+  renderInventory,
+  state,
+  syncPack,
+  tradeOpen,
+} from '../game.js';
+
+export const chestStore = {};
 const HERMIT_SADDLES = 10;
-const hermitStore = { saddle: HERMIT_SADDLES };
+export const hermitStore = { saddle: HERMIT_SADDLES };
 const CHEST_SLOTS = 60;
 const CHEST_PAGE = 12;
 // `slots` is where each thing sits in the chest (null for an empty slot), kept so things stay put; `page` is the
 // page being looked at.
-const CHESTS = [
+export const CHESTS = [
   { room: 'home', store: chestStore, title: 'STORAGE CHEST', slots: [], page: 0 },
   { room: 'hut', store: hermitStore, title: "THE HERMIT'S CHEST", slots: [], page: 0 },
 ];
@@ -26,19 +56,19 @@ const chestPrev = document.getElementById('chest-prev');
 const chestNext = document.getElementById('chest-next');
 const chestSay = document.getElementById('chest-say');
 const chestClose = document.getElementById('chest-close');
-let chestOpen = false;
+export let chestOpen = false;
 // The chest being looked in.
 let chestAt = CHESTS[0];
 let chestSayT = null;
 
-const chestObjOf = (c) =>
+export const chestObjOf = (c) =>
   (c.obj ||= objects.find((o) => (o.key === 'chest' || o.key === 'chestOpen') && inRoom(ROOMS[c.room], o)));
 
 // Within this many pixels of the chest's footprint, from any side; right up against it, the gap is about 5.
-const CHEST_REACH = 12;
+export const CHEST_REACH = 12;
 
 // The chest in this room, if the player is standing right at it.
-function nearChest() {
+export function nearChest() {
   if (!has('backpack') || carrying()) return null;
   const c = CHESTS.find((k) => state.indoors === ROOMS[k.room]);
   const o = c && chestObjOf(c);
@@ -50,7 +80,7 @@ const chestPages = (c = chestAt) => Math.ceil(c.slots.length / CHEST_PAGE);
 
 // Like the backpack's: each thing keeps its slot and anything new takes the first free one. An old save with more
 // kinds of thing than slots gets extra pages rather than losing any.
-function syncChest(c = chestAt) {
+export function syncChest(c = chestAt) {
   const kept = chestKept(c);
   c.slots.forEach((id, i) => {
     if (id && !kept.includes(id)) c.slots[i] = null;
@@ -74,7 +104,7 @@ function freeChestSlot(c = chestAt) {
 }
 
 // A row saying there's nothing to show; the craft screen uses it too.
-const noneRow = (text) => Object.assign(document.createElement('li'), { className: 'none', textContent: text });
+export const noneRow = (text) => Object.assign(document.createElement('li'), { className: 'none', textContent: text });
 
 function chestSlot(id, n, label, fn) {
   const li = document.createElement('li');
@@ -184,7 +214,7 @@ function turnChestPage(step) {
 }
 
 // Opens the chest `c` (the one the player is at), or shuts whichever is open.
-function toggleChest(open = !chestOpen, c = chestAt) {
+export function toggleChest(open = !chestOpen, c = chestAt) {
   if (open && (!c || state.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen)) return;
   if (open) chestAt = c;
   chestOpen = open;

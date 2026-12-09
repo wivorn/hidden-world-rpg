@@ -6,7 +6,9 @@
 // and sets the flag (so rewording the line can't break the quest). Mom's live replies, written by the model, can't
 // carry tags, so for those storyHeard matches the topic instead.
 
-const STORY_FLAGS = {
+import { defineFeature, emitEvent, mom, player, sameSpace, withinMomEarshot } from '../game.js';
+
+export const STORY_FLAGS = {
   momBag: 'Mom told them to take their backpack. Starts "Off You Go" (journal.js)',
   momAxe: 'Mom sent them to the smith for an axe. Starts "Every Viking Needs an Axe" (journal.js)',
   craftTold: 'The smith told them they can craft things themselves. Opens the craft menu (tinker.js)',
@@ -21,9 +23,9 @@ const STORY_FLAGS = {
 };
 
 /** @type {Record<string, number>} */
-const story = Object.fromEntries(Object.keys(STORY_FLAGS).map((f) => [f, 0]));
+export const story = Object.fromEntries(Object.keys(STORY_FLAGS).map((f) => [f, 0]));
 
-function setStoryFlag(name) {
+export function setStoryFlag(name) {
   if (!(name in STORY_FLAGS)) throw new Error(`No story flag "${name}". Add it to STORY_FLAGS in js/story/flags.js`);
   if (story[name]) return;
   story[name] = 1;
@@ -32,14 +34,14 @@ function setStoryFlag(name) {
 
 // Mom's live replies can't carry tags: a reply mentioning the backpack or the axe, said where the player hears it,
 // starts that quest just as the scripted lines do.
-function storyHeard(n, text, generated) {
+export function storyHeard(n, text, generated) {
   if (!generated || n !== mom || !withinMomEarshot()) return;
   if (/\bback ?pack\b/i.test(text)) setStoryFlag('momBag');
   if (/\baxe\b/i.test(text)) setStoryFlag('momAxe');
 }
 
 // Whether the player hears what an NPC says: Mom from anywhere in the house, anyone else close by.
-const hearsNpc = (n) =>
+export const hearsNpc = (n) =>
   n === mom ? withinMomEarshot() : sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 80;
 
 defineFeature({

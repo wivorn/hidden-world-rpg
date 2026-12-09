@@ -2,13 +2,35 @@
 // someone standing there or a ship's hull, and moving and facing anything that walks. Loaded right after js/world/,
 // since the grid is sized from the map, and before main.js, which builds it.
 
-const colliders = [];
-// Colliders bucketed by 64px cells, so lookups only check what's nearby.
-const COL_CELL = 64;
-const COL_W = Math.ceil((MAP_W * TILE) / COL_CELL);
-const colGrid = new Map();
+import {
+  MAP_W,
+  SPR,
+  TILE,
+  acrossTiers,
+  entities,
+  groundAt,
+  hullsMeet,
+  inBounds,
+  isReef,
+  isSolidTile,
+  isWet,
+  merchantHull,
+  objects,
+  player,
+  riding,
+  shipBoxes,
+  shipObj,
+  state,
+  tileStops,
+} from '../game.js';
 
-function placeCollider(o) {
+export const colliders = [];
+// Colliders bucketed by 64px cells, so lookups only check what's nearby.
+export const COL_CELL = 64;
+export const COL_W = Math.ceil((MAP_W * TILE) / COL_CELL);
+export const colGrid = new Map();
+
+export function placeCollider(o) {
   const f = SPR[o.key].foot;
   const c = o.col;
   Object.assign(c, { x0: o.x - f.w / 2, y0: o.y - f.h, x1: o.x + f.w / 2, y1: o.y });
@@ -30,7 +52,7 @@ function placeCollider(o) {
 }
 
 // Whether any switched-on collider overlaps the box.
-function solidAt(x0, y0, x1, y1) {
+export function solidAt(x0, y0, x1, y1) {
   for (let j = Math.floor(y0 / COL_CELL); j <= Math.floor(y1 / COL_CELL); j++) {
     for (let i = Math.floor(x0 / COL_CELL); i <= Math.floor(x1 / COL_CELL); i++) {
       const a = colGrid.get(j * COL_W + i);
@@ -40,7 +62,7 @@ function solidAt(x0, y0, x1, y1) {
   return false;
 }
 
-function buildColliders() {
+export function buildColliders() {
   for (const o of objects) {
     if (!SPR[o.key].foot) continue;
     o.col = { off: false };
@@ -49,7 +71,7 @@ function buildColliders() {
   }
 }
 
-function blocked(x0, y0, x1, y1, self, swim = false) {
+export function blocked(x0, y0, x1, y1, self, swim = false) {
   for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
     for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
       if (!inBounds(tx, ty)) return true;
@@ -72,9 +94,9 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
   return !!hull && hullsMeet(hull, [x0, y0, x1, y1]);
 }
 
-const canStand = (e, x, y) => !blocked(x - 5, y - 4, x + 5, y, e, e.swimming);
-const onLand = (x, y) => !blocked(x - 5, y - 4, x + 5, y, player);
-const inWater = (x, y) => isWet(groundAt(x, y - 1));
+export const canStand = (e, x, y) => !blocked(x - 5, y - 4, x + 5, y, e, e.swimming);
+export const onLand = (x, y) => !blocked(x - 5, y - 4, x + 5, y, player);
+export const inWater = (x, y) => isWet(groundAt(x, y - 1));
 
 // Slides the entity sideways when it pushes straight into a corner.
 function nudge(e, dx, dy) {
@@ -93,7 +115,7 @@ function nudge(e, dx, dy) {
   return false;
 }
 
-function move(e, dx, dy) {
+export function move(e, dx, dy) {
   let moved = false;
   if (dx) {
     if (canStand(e, e.x + dx, e.y)) {
@@ -110,18 +132,18 @@ function move(e, dx, dy) {
   return moved;
 }
 
-function faceToward(e, dx, dy) {
+export function faceToward(e, dx, dy) {
   e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 }
 
 // Distance from the player to the nearest edge of a collider box.
-function boxDist(c) {
+export function boxDist(c) {
   const dx = Math.max(c.x0 - player.x, 0, player.x - c.x1);
   const dy = Math.max(c.y0 - player.y, 0, player.y - c.y1);
   return Math.hypot(dx, dy);
 }
 
-function standSpotNear(e, x, y) {
+export function standSpotNear(e, x, y) {
   for (let r = 0; r <= 72; r += 12) {
     for (let i = 0; i < (r ? 12 : 1); i++) {
       const a = (i / 12) * Math.PI * 2;

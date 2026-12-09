@@ -1,7 +1,37 @@
 // The runaway sheep: the shepherd's flock, broken out through a gap in the pen fence, to be herded back in (walk at
 // them and they scatter away), and petted. When they're all back, the shepherd mends the fence.
 
-const sheep = SHEEP.map((s) => ({
+import {
+  OX,
+  PEN,
+  PEN_GAP,
+  SHEEP,
+  SPR,
+  Sfx,
+  TILE,
+  aloft,
+  ctx,
+  defineFeature,
+  drawEmote,
+  drawShadow,
+  earshot,
+  faceMoving,
+  faceToward,
+  give,
+  grounded,
+  move,
+  npcSay,
+  npcs,
+  placeCollider,
+  player,
+  popIcon,
+  rand,
+  spawnDrop,
+  state,
+  unseen,
+} from '../game.js';
+
+export const sheep = SHEEP.map((s) => ({
   x: s.x * TILE,
   y: s.y * TILE,
   dir: rand() < 0.5 ? 'left' : 'right',
@@ -16,9 +46,9 @@ const sheep = SHEEP.map((s) => ({
   emoteT: 0,
 }));
 
-const inPen = (s) => s.x > PEN.x0 && s.x < PEN.x1 && s.y > PEN.y0 && s.y < PEN.y1;
+export const inPen = (s) => s.x > PEN.x0 && s.x < PEN.x1 && s.y > PEN.y0 && s.y < PEN.y1;
 
-const sheepLoose = () => sheep.some((s) => !inPen(s));
+export const sheepLoose = () => sheep.some((s) => !inPen(s));
 
 const penOpen = () => state.hittables.some((o) => o.pen && o.broken && !o.mendNow);
 
@@ -31,9 +61,9 @@ const FLOCK_ASK = 'My sheep broke through the fence and scattered! Could you her
 
 let looseCount = 0;
 
-let flockAsked = false;
+export let flockAsked = false;
 
-let flockDone = false;
+export let flockDone = false;
 
 for (const o of state.hittables) {
   if (!o.gap) continue;
@@ -138,7 +168,7 @@ function updateSheep(s, dt) {
   s.anim += dt * 5;
 }
 
-function nearSheep() {
+export function nearSheep() {
   if (!grounded()) return null;
   let best = null;
   let bestD = 40;
@@ -152,7 +182,7 @@ function nearSheep() {
   return best;
 }
 
-function petSheep() {
+export function petSheep() {
   const s = nearSheep();
   if (!s) return false;
   Object.assign(s, { dir: player.x > s.x ? 'right' : 'left', state: 'idle', timer: 1.5, emote: 'heart', emoteT: 1.8 });

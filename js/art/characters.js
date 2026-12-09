@@ -1,11 +1,13 @@
 // Characters: the player and every villager, in every direction and pose.
 
-const PLAYER_LOOKS = {
+import { PAL, mirror, px, rect, shade, sprite } from '../game.js';
+
+export const PLAYER_LOOKS = {
   male: { id: 'male', hair: '#6b3e1e', hairStyle: 'short', tunic: '#3e6c99', pants: '#55402c', collar: '#c9ae84' },
   female: { id: 'female', hair: '#b5541f', hairStyle: 'braids', tunic: '#7a4a8c', pants: '#55402c', collar: '#c9ae84' },
 };
 
-const LOOKS = {
+export const LOOKS = {
   chief: { id: 'chief', hair: '#e9e5dc', hairStyle: 'short', beard: '#e9e5dc', tunic: '#7a4f2e', collar: '#d0b48a' },
   smith: { id: 'smith', hair: '#d8a13c', hairStyle: 'bald', beard: '#d8a13c', tunic: '#5c4636', pants: '#3a2c22' },
   baker: { id: 'baker', hair: '#b8452a', hairStyle: 'long', tunic: '#3f7a4a', apron: '#f4efe4', kerchief: '#f4efe4' },
@@ -56,12 +58,12 @@ const LOOKS = {
   },
 };
 
-const EYE = '#2a1a10';
+export const EYE = '#2a1a10';
 const METAL = '#8f9098';
-const METAL_D = '#66676e';
-const BONE = '#efe3c4';
-const PACK = '#8a5530';
-const PACK_D = '#5a3418';
+export const METAL_D = '#66676e';
+export const BONE = '#efe3c4';
+export const PACK = '#8a5530';
+export const PACK_D = '#5a3418';
 const PACK_ROLL = '#c9ae84';
 
 function drawBraid(g, x, y, len, hair, w = 1) {
@@ -361,7 +363,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
 
 const charCache = new Map();
 
-function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false) {
+export function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false) {
   const key = `${look.id}|${look.coat?.id || ''}|${!!look.pack}|${dir}|${frame}|${carry}|${run}|${climb}|${pat}`;
   let c = charCache.get(key);
   if (!c) {

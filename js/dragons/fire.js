@@ -1,16 +1,18 @@
 // Stoking a fire with logs: the bonfire, campfires and the forge blaze up, and fade.
 
-const BLAZE_PER_LOG = 0.34;
-const BLAZE_FADE = 1 / 160;
+import { Sfx, drops, earshot, faceToward, objects, particles, player, poly, rand } from '../game.js';
 
-function fireNear(x, y) {
+const BLAZE_PER_LOG = 0.34;
+export const BLAZE_FADE = 1 / 160;
+
+export function fireNear(x, y) {
   return (
     objects.find((o) => (o.key === 'bonfire' || o.key === 'campfire') && Math.hypot(o.x - x, o.y - 6 - y) < 46) || null
   );
 }
 
 // The log arcs from the player's hands into the flames, landing in `t` seconds.
-function tossLog(fire) {
+export function tossLog(fire) {
   const vz = 90;
   const z = 10;
   const t = (vz + Math.sqrt(vz * vz + 2 * 320 * z)) / 320;
@@ -29,7 +31,7 @@ function tossLog(fire) {
   Sfx.swish();
 }
 
-function stoke(o) {
+export function stoke(o) {
   o.blaze = Math.min(1, (o.blaze || 0) + BLAZE_PER_LOG);
   Sfx.stoke(earshot(o.x, o.y));
   for (let i = 0; i < 18; i++) {
@@ -47,7 +49,7 @@ function stoke(o) {
 }
 
 // Extra tongues of flame over the bonfire sprite, taller the more it's been fed.
-function drawBlaze(g, x, y, t, o) {
+export function drawBlaze(g, x, y, t, o) {
   const k = o.blaze || 0;
   if (k <= 0.02) return;
   const n = 3 + Math.round(k * 2);

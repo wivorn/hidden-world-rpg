@@ -2,9 +2,36 @@
 // pool of lava glows. A dragon egg thrown into the pool hatches in its heat. From dragonback the egg can instead be
 // dropped straight into the crater, where it sits in the lava cracking until it hatches.
 
+import {
+  FIRE_POOL,
+  PAL,
+  ROOMS,
+  SPR,
+  Sfx,
+  TILE,
+  aloft,
+  burst,
+  dragonBody,
+  eggs,
+  ellipse,
+  faceToward,
+  grounded,
+  muse,
+  objects,
+  outsideDoor,
+  particles,
+  player,
+  rand,
+  setStage,
+  sky,
+  standSpotNear,
+  state,
+  stats,
+} from '../game.js';
+
 const EGG_THROW = 0.5;
 const POOL_REACH = 26;
-let lavaPool = null;
+export let lavaPool = null;
 // The egg in the air between the player's hands and the lava.
 let eggThrow = null;
 const EGG_DROP = 0.7;
@@ -12,15 +39,15 @@ let volcanoObj = null;
 // The egg falling from dragonback into the crater.
 let eggDrop = null;
 
-function initPeak() {
+export function initPeak() {
   lavaPool = objects.find((o) => o.key === 'lavaPool');
   volcanoObj = objects.find((o) => o.key === 'volcano');
 }
 
-const craterSpot = () => ({ x: volcanoObj.x, y: volcanoObj.y + SPR.volcano.light.dy });
+export const craterSpot = () => ({ x: volcanoObj.x, y: volcanoObj.y + SPR.volcano.light.dy });
 
 // Riding with the egg, with the dragon right over the crater or a little above it.
-function overCrater() {
+export function overCrater() {
   if (state.level) return false; // the level editor (js/dev/level.js)
   if (!state.flight || state.flight.mode !== 'fly' || !state.carried || eggDrop || aloft() || sky.shift) return false;
   const [x, y] = dragonBody(state.flight);
@@ -28,7 +55,7 @@ function overCrater() {
   return Math.hypot((x - c.x) / 40, (y - c.y + 20) / 50) < 1;
 }
 
-function dropInCrater() {
+export function dropInCrater() {
   const [x, y] = dragonBody(state.flight);
   eggDrop = { e: state.carried, t: 0, x, y };
   state.carried = null;
@@ -58,7 +85,7 @@ function craterLand(e) {
 }
 
 // Falling from the dragon, faster and faster; then sitting in the crater's lava, rocking harder with every crack.
-function drawCraterEgg(g, x, y) {
+export function drawCraterEgg(g, x, y) {
   const e = eggDrop ? eggDrop.e : eggs.find((n) => n.crater && n.state === 'warming');
   if (!e) return;
   const s = SPR[`egg_${e.species}`];
@@ -86,11 +113,11 @@ const poolDist = (x, y) =>
     (y - lavaPool.y) / (FIRE_POOL.ry * TILE + POOL_REACH),
   );
 
-function nearPool() {
+export function nearPool() {
   return state.indoors === ROOMS.fireCave && !state.hop && !eggThrow && grounded() && poolDist(player.x, player.y) < 1;
 }
 
-function throwEgg() {
+export function throwEgg() {
   const e = state.carried;
   state.carried = null;
   faceToward(player, lavaPool.x - player.x, lavaPool.y - player.y);
@@ -120,7 +147,7 @@ function sinkEgg(e) {
 }
 
 // First sight of the pool, the first time the player climbs up to it.
-function updatePeak(dt) {
+export function updatePeak(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (state.indoors === ROOMS.fireCave && !stats.summits && !state.fade && poolDist(player.x, player.y) < 2.2) {
     stats.summits++;
@@ -135,7 +162,7 @@ function updatePeak(dt) {
 }
 
 // Up out of the player's hands in an arc; then, in the pool, only its top shows, glowing brighter as it cracks.
-function drawPoolEgg(g, x, y) {
+export function drawPoolEgg(g, x, y) {
   const e = eggThrow ? eggThrow.e : eggs.find((n) => n.pool && n.state === 'warming');
   if (!e) return;
   const s = SPR[`egg_${e.species}`];
@@ -165,7 +192,7 @@ function drawPoolEgg(g, x, y) {
 }
 
 // A hatchling climbs out onto the rim beside the player, or if the player has gone, waits outside the cave's mouth.
-function poolHatchSpot(d) {
+export function poolHatchSpot(d) {
   if (state.indoors !== ROOMS.fireCave) return outsideDoor(ROOMS.fireCave);
   const a = Math.atan2(player.y - lavaPool.y, player.x - lavaPool.x);
   return standSpotNear(

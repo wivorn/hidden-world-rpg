@@ -10,6 +10,136 @@
 //
 // Functions are called by name inside each entry rather than stored, so a test or the dev console can replace one.
 
+import {
+  DRAGON_SPECIES,
+  ITEMS,
+  ROOMS,
+  SHOPS,
+  bagFull,
+  bagHint,
+  board,
+  burnTarget,
+  carriedOut,
+  chillInHotSpring,
+  climbFace,
+  climbLadder,
+  coinShown,
+  diveHint,
+  dog,
+  dogFirst,
+  dogName,
+  dogOwner,
+  doorAhead,
+  eggs,
+  enterBuilding,
+  faceClimb,
+  feedByHand,
+  feedTarget,
+  fenceHopSpot,
+  harvest,
+  has,
+  hopDown,
+  iceBlocking,
+  inHotSpring,
+  inPen,
+  isNight,
+  itemName,
+  jump,
+  ladderCliff,
+  ladderPrompt,
+  landedChestNear,
+  leaveAtNursery,
+  leaveAtRoost,
+  ledgeDrop,
+  meltTarget,
+  mountPrompt,
+  napInTent,
+  nearBackpack,
+  nearBed,
+  nearCache,
+  nearCarving,
+  nearChest,
+  nearDrop,
+  nearEgg,
+  nearGlowcap,
+  nearHomeBelt,
+  nearLadder,
+  nearLookout,
+  nearMount,
+  nearNpc,
+  nearPool,
+  nearRodSocket,
+  nearRuneStone,
+  nearSheep,
+  nearSign,
+  nearSphinx,
+  nearStew,
+  nearStool,
+  nearTent,
+  nearTorEgg,
+  nearTreasure,
+  nearWallMap,
+  nurseryBuildable,
+  nurseryLeave,
+  nurseryPrompt,
+  nurserySite,
+  openBoard,
+  openCache,
+  openLandedChest,
+  packSlots,
+  pal,
+  petDog,
+  pickGlowcap,
+  pickUpBackpack,
+  pickUpBelt,
+  pickUpDog,
+  pickUpEgg,
+  pileNear,
+  placeLabel,
+  player,
+  playerMode,
+  primary,
+  raiseNursery,
+  raiseRoost,
+  readCarving,
+  readLookout,
+  rideDragon,
+  ripeHint,
+  ripePlot,
+  rodSocketPrompt,
+  roostBuildable,
+  roostFull,
+  roostLeave,
+  roostPrompt,
+  roostSite,
+  signFirst,
+  sitOnStool,
+  sleep,
+  sleepy,
+  slotKey,
+  speakToSphinx,
+  sphinxPrompt,
+  state,
+  swimAct,
+  swimHint,
+  takeFromPile,
+  takeHint,
+  takeMap,
+  takeStew,
+  takeTreasure,
+  tentNear,
+  throwEgg,
+  toggleChest,
+  toolHint,
+  touchScreen,
+  touchStone,
+  touchTorEgg,
+  treasureFirst,
+  treasurePrompt,
+  useRodSocket,
+  withPat,
+} from './game.js';
+
 /** @typedef {{ id: string, when: () => any, prompt: (target: any) => string, act?: (target: any) => void,
  *   can?: () => any }} Interaction */
 
@@ -306,13 +436,13 @@ function interactionHere() {
   return null;
 }
 
-function interactionPrompt() {
+export function interactionPrompt() {
   const here = interactionHere();
   return here ? here[0].prompt(here[1]) : withPat('');
 }
 
 // Does what SPACE does here, if anything in the list; false if nothing did.
-function interact() {
+export function interact() {
   for (const e of INTERACTIONS) {
     if (!e.act) continue;
     const target = (e.can || e.when)();
@@ -326,7 +456,7 @@ function interact() {
 
 // SPACE: nothing during a hop, a fade or a bite; otherwise whatever the player's mode does (js/player/modes.js), on
 // foot the first thing in INTERACTIONS.
-function action() {
+export function action() {
   if (state.hop || state.fade || player.downT > 0) return;
   playerMode().act();
 }

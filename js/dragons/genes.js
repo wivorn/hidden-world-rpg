@@ -3,6 +3,8 @@
 // a generation and turn up again in a grandchild. Horns, spines, tail tip, markings and wingtips set the kind's look;
 // the shape genes stretch or shrink its build; and breath sets what it breathes.
 
+import { DRAGON_SPECIES, ELEMENT_OF, dragons, hslOf } from '../game.js';
+
 // Each gene's alleles, most dominant first.
 const GENES = {
   horns: ['horns', 'crest', 'fins', 'frill', 'fury', 'antlers', 'none'],
@@ -42,7 +44,7 @@ const WILD_CARRIES = {
 // Pairs of breath alleles that, carried together, show neither: they fuse into a breath of their own. Neither
 // copy is hidden, so a fused breath doesn't breed true: two Steam dragons have fire, steam and water young.
 const BREATH_FUSIONS = { 'fire+water': 'steam', 'lightning+sonic': 'thunder', 'frost+plasma': 'moonbeam' };
-const FUSED_FROM = Object.fromEntries(Object.entries(BREATH_FUSIONS).map(([k, v]) => [v, k.split('+')]));
+export const FUSED_FROM = Object.fromEntries(Object.entries(BREATH_FUSIONS).map(([k, v]) => [v, k.split('+')]));
 const fusedBreath = ([a, b]) => BREATH_FUSIONS[[a, b].sort().join('+')] || null;
 // Breath colours bred dragons get for each element: a hue range round the wheel, and how strong the colour is.
 const BREATH_HUES = {
@@ -58,11 +60,11 @@ const BREATH_HUES = {
   moonbeam: [215, 255],
 };
 // The saturation and lightness of a breath's main colour, for the breaths paler than a vivid 0.9 and 0.58.
-const BREATH_TONE = { steam: [0.2, 0.8], moonbeam: [0.45, 0.74], rainbow: [0.8, 0.76] };
+export const BREATH_TONE = { steam: [0.2, 0.8], moonbeam: [0.45, 0.74], rainbow: [0.8, 0.76] };
 
 const shownAllele = (gene, [a, b]) => (GENES[gene].indexOf(a) <= GENES[gene].indexOf(b) ? a : b);
 const hiddenAllele = (gene, pair) => (pair[0] === shownAllele(gene, pair) ? pair[1] : pair[0]);
-const shownTrait = (gene, pair) => (gene === 'breath' && fusedBreath(pair)) || shownAllele(gene, pair);
+export const shownTrait = (gene, pair) => (gene === 'breath' && fusedBreath(pair)) || shownAllele(gene, pair);
 
 // The element a breath colour reads as, for bred kinds laid before breath was a gene.
 function hueElement(hex) {
@@ -95,7 +97,7 @@ function shownFromLooks(id, pal) {
 
 // A kind's two copies of every gene. Bred kinds keep theirs; the rest have them worked out from their looks, with
 // whatever the wild kinds carry hidden.
-function genesOf(id) {
+export function genesOf(id) {
   const pal = DRAGON_SPECIES[id];
   if (pal.genes) return pal.genes;
   const shown = shownFromLooks(id, pal);
@@ -103,24 +105,24 @@ function genesOf(id) {
   return Object.fromEntries(Object.keys(GENES).map((gene) => [gene, [shown[gene], carries[gene] || shown[gene]]]));
 }
 
-const traitsOf = (genes) =>
+export const traitsOf = (genes) =>
   Object.fromEntries(Object.entries(genes).map(([gene, pair]) => [gene, shownTrait(gene, pair)]));
 // How many genes hold a copy the dragon doesn't show.
-const hiddenCount = (genes) =>
+export const hiddenCount = (genes) =>
   Object.entries(genes).filter(
     ([gene, pair]) =>
       shownTrait(gene, pair) === shownAllele(gene, pair) && hiddenAllele(gene, pair) !== shownAllele(gene, pair),
   ).length;
 
 // One copy of each gene from each parent, picked at random, now and then changed into another.
-function inheritGenes(g1, g2, r) {
+export function inheritGenes(g1, g2, r) {
   const pass = (gene, pair) =>
     r() < MUTATION ? GENES[gene][Math.floor(r() * GENES[gene].length)] : pair[r() < 0.5 ? 0 : 1];
   return Object.fromEntries(Object.keys(GENES).map((gene) => [gene, [pass(gene, g1[gene]), pass(gene, g2[gene])]]));
 }
 
 // The look and build drawDragon wants for the alleles shown.
-function bodyOf(traits) {
+export function bodyOf(traits) {
   const look = {
     horns: traits.horns,
     spines: traits.spines === 'none' ? undefined : traits.spines,
@@ -134,7 +136,7 @@ function bodyOf(traits) {
 }
 
 // A breath hue for `element`: the hue of a parent breathing the same, nudged a little, or one from its range.
-function breathHue(element, parents, r) {
+export function breathHue(element, parents, r) {
   const [lo, hi] = BREATH_HUES[element];
   const span = (hi - lo + 360) % 360;
   const inRange = (h) => (h - lo + 360) % 360 <= span;
@@ -149,12 +151,12 @@ function breathHue(element, parents, r) {
 // ---------- the family tree ----------
 
 // A dragon by kind: the name the player gave it if it's hatched, else the kind's own.
-const kinName = (id) => dragons.find((d) => d.species === id)?.name || DRAGON_SPECIES[id].defaultName;
-const parentIdsOf = (id) => DRAGON_SPECIES[id]?.parentIds || [];
+export const kinName = (id) => dragons.find((d) => d.species === id)?.name || DRAGON_SPECIES[id].defaultName;
+export const parentIdsOf = (id) => DRAGON_SPECIES[id]?.parentIds || [];
 
 // Where a bred kind's shown `gene` came from: a parent showing it, a grandparent it skipped a generation from,
 // hidden in a parent's line, or nowhere at all (a mutation).
-function traitOrigin(id, gene) {
+export function traitOrigin(id, gene) {
   const allele = traitsOf(genesOf(id))[gene];
   const parents = parentIdsOf(id).filter((p) => DRAGON_SPECIES[p]);
   const showing = parents.filter((p) => traitsOf(genesOf(p))[gene] === allele);

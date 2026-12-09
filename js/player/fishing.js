@@ -1,8 +1,64 @@
 // What bites depends on where the line goes in. The fish log keeps tally, and the fisher has a word for each first catch.
 
+import {
+  DIR_VEC,
+  ISLANDS,
+  ITEMS,
+  MAP_H,
+  MAP_W,
+  PAL,
+  REEF_RINGS,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  bag,
+  burst,
+  canUseTool,
+  chips,
+  countTag,
+  dragonLogOpen,
+  earshot,
+  faceToward,
+  give,
+  has,
+  hudScale,
+  iced,
+  iconImg,
+  iconOf,
+  iconUrls,
+  inCave,
+  inland,
+  isle,
+  itemLabel,
+  journalOpen,
+  keys,
+  makeCanvas,
+  map,
+  mapOpen,
+  muse,
+  npcSay,
+  picking,
+  player,
+  primary,
+  rand,
+  renderInventory,
+  retile,
+  seaDist,
+  seaSplash,
+  solidAt,
+  standingOn,
+  state,
+  stats,
+  tileAt,
+  toast,
+  toolPower,
+  tradeOpen,
+} from '../game.js';
+
 // `size` is the range in cm and `where` fills the log once caught. Each water has its common fish and a rarer one or
 // two, which bite `RARITY` times as often.
-const FISH = {
+export const FISH = {
   fish: { zone: 'shallows', rarity: 'common', size: [18, 32], where: 'Shallow sea, close to shore' },
   mackerel: { zone: 'shallows', rarity: 'uncommon', size: [28, 46], where: 'Shallow sea, now and then' },
   pufferfish: { zone: 'shallows', rarity: 'rare', size: [14, 30], where: 'Shallow sea, very rarely' },
@@ -36,13 +92,13 @@ const FISH = {
   },
   goldenFish: { zone: 'any', rarity: 'legendary', size: [30, 48], where: 'Anywhere at all, once in a long while' },
 };
-const FISH_IDS = Object.keys(FISH);
+export const FISH_IDS = Object.keys(FISH);
 const RARITY = { common: 1, uncommon: 0.18, rare: 0.05, legendary: 0.012 };
 const GOLDEN_CHANCE = 0.025;
 
 // One lure goes on the hook per cast, and is used up when a fish is landed with it. Fish bite `bite` times as soon,
 // the rarer fish of each water come `boost` times as often, and a golden fish bites at the `golden` chance.
-const LURES = {
+export const LURES = {
   featherLure: {
     bite: 0.8,
     boost: { uncommon: 2, rare: 1.5 },
@@ -68,10 +124,10 @@ const LURES = {
     note: 'Golden fish bite five times as often, and rare fish far oftener.',
   },
 };
-const LURE_IDS = Object.keys(LURES);
+export const LURE_IDS = Object.keys(LURES);
 
 // `caught[id]` = { n, best }; `told[id]` once the fisher has had his say about it.
-const fishLog = { caught: {}, told: {} };
+export const fishLog = { caught: {}, told: {} };
 
 function fishZone(x, y) {
   if (inCave()) return state.indoors.sea ? 'deep' : 'cave';
@@ -89,7 +145,7 @@ function fishZone(x, y) {
 }
 
 // What takes the bait at the bobber's water.
-function pickFish(f) {
+export function pickFish(f) {
   const lure = LURES[f.lure];
   if (rand() < (lure ? lure.golden : GOLDEN_CHANCE)) return 'goldenFish';
   const zone = fishZone(f.x, f.y);
@@ -100,7 +156,7 @@ function pickFish(f) {
 }
 
 // Lands the fish on the line and logs it (into the pack unless `keep` is false); returns which kind.
-function catchFish(f, keep = true) {
+export function catchFish(f, keep = true) {
   const id = f.fish || pickFish(f);
   const golden = id === 'goldenFish';
   const legend = FISH[id].rarity === 'legendary';
@@ -137,7 +193,7 @@ function catchFish(f, keep = true) {
   return id;
 }
 
-const kindsCaught = () => FISH_IDS.filter((id) => fishLog.caught[id]).length;
+export const kindsCaught = () => FISH_IDS.filter((id) => fishLog.caught[id]).length;
 
 // ---------- ice fishing ----------
 
@@ -147,14 +203,14 @@ const kindsCaught = () => FISH_IDS.filter((id) => fishLog.caught[id]).length;
 const HOLE_HITS = 4;
 const HOLE_REACH = 10;
 const HOLE_FREEZE = 150;
-const holes = new Map();
+export const holes = new Map();
 let holeCut = null;
 
 const lakeIce = (tx, ty) => ty < MAP_H && tileAt(tx, ty) === T.ICE && !iced.has(ty * MAP_W + tx);
 
 // The tile just past the player's feet in the way they face, if it's lake ice the pickaxe could open; `near` marks
 // one beside another hole.
-function iceAhead() {
+export function iceAhead() {
   if (state.indoors || !has('pickaxe') || !canUseTool()) return null;
   const { x, y } = player;
   const [vx, vy] = DIR_VEC[player.dir];
@@ -171,7 +227,7 @@ function iceAhead() {
   return { tx, ty, near };
 }
 
-function chipIce({ tx, ty }, tool) {
+export function chipIce({ tx, ty }, tool) {
   if (!lakeIce(tx, ty) || standingOn(tx, ty)) return;
   const i = ty * MAP_W + tx;
   const at = { x: (tx + 0.5) * TILE, y: (ty + 0.8) * TILE };
@@ -188,7 +244,7 @@ function chipIce({ tx, ty }, tool) {
   if (!stats.iceHoles++) muse("Through the ice! There's dark water down there. Now for the rod...");
 }
 
-function updateHoles(dt) {
+export function updateHoles(dt) {
   const f = player.fishing;
   const fished = f && !f.boat ? Math.floor(f.y / TILE) * MAP_W + Math.floor(f.x / TILE) : -1;
   for (const [i, t] of holes) {
@@ -232,7 +288,7 @@ const FISHER_SAYS = {
 };
 
 // The first time the fisher sees a new kind in your bag (or your log), he has something to say.
-function fisherTalk(n) {
+export function fisherTalk(n) {
   if (n.look.id !== 'fisher' || !has('fishLog')) return false;
   const id = FISH_IDS.find((k) => fishLog.caught[k] && !fishLog.told[k]);
   if (!id) return false;
@@ -247,7 +303,7 @@ function fisherTalk(n) {
 }
 
 // The fisher's standing tip: where to find a fish the log is still missing.
-function fisherTip() {
+export function fisherTip() {
   const id = FISH_IDS.find((k) => !fishLog.caught[k]);
   return {
     fish: 'Start simple, {name}: cast off the jetty. The herring practically jump on the hook.',
@@ -281,12 +337,12 @@ function fisherTip() {
 
 // ---------- the fish log screen ----------
 
-const fishLogBtn = document.getElementById('fishlog-btn');
+export const fishLogBtn = document.getElementById('fishlog-btn');
 const fishLogEl = document.getElementById('fishlog');
 const fishLogSum = document.getElementById('fishlog-sum');
 const fishLogList = document.getElementById('fishlog-list');
 const fishLogClose = document.getElementById('fishlog-close');
-let fishLogOpen = false;
+export let fishLogOpen = false;
 const silhouettes = {};
 
 function silhouette(id) {
@@ -304,7 +360,7 @@ function silhouette(id) {
 const LOG_ORDER = ['common', 'uncommon', 'rare', 'legendary'];
 const byRarity = FISH_IDS.toSorted((a, b) => LOG_ORDER.indexOf(FISH[a].rarity) - LOG_ORDER.indexOf(FISH[b].rarity));
 
-function giveFishLog() {
+export function giveFishLog() {
   bag.fishLog = 1;
   fishLogBtn.hidden = false;
 }
@@ -342,7 +398,7 @@ function renderFishLog() {
   );
 }
 
-function toggleFishLog(open = !fishLogOpen) {
+export function toggleFishLog(open = !fishLogOpen) {
   if (open && (!has('fishLog') || state.naming || mapOpen || journalOpen || dragonLogOpen || tradeOpen)) return;
   fishLogOpen = open;
   fishLogEl.hidden = !open;
@@ -376,9 +432,9 @@ fishLogEl.addEventListener('pointerdown', (e) => {
 // that runs out, and then the first one left. A bare hook, once picked, holds too (`lureChoice` null; undefined is
 // unpicked). While the tools are spread out to pick from, it keeps out of the way.
 state.lureChoice = undefined;
-let lureTrayOpen = false;
+export let lureTrayOpen = false;
 
-const lureOn = () =>
+export const lureOn = () =>
   state.lureChoice === null ? null : has(state.lureChoice) ? state.lureChoice : LURE_IDS.find(has) || null;
 const lureShown = () => primary() === 'rod' && !picking() && LURE_IDS.some(has);
 const lureName = (id) => (id ? ITEMS[id].name : 'Bare hook');
@@ -392,21 +448,21 @@ function chooseLure(id) {
   Sfx.drop();
 }
 
-function toggleLureTray(open = !lureTrayOpen) {
+export function toggleLureTray(open = !lureTrayOpen) {
   lureTrayOpen = open;
   renderInventory();
   Sfx.drop();
 }
 
 // N: the next lure carried, then the bare hook, and round again.
-function nextLure() {
+export function nextLure() {
   if (!lureShown()) return;
   const ids = [...LURE_IDS.filter(has), null];
   chooseLure(ids[(ids.indexOf(lureOn()) + 1) % ids.length]);
 }
 
 // A lure is spent once a fish is landed on it.
-function useLure(id) {
+export function useLure(id) {
   if (!id || !has(id)) return;
   bag[id]--;
   renderInventory();
@@ -417,7 +473,7 @@ function useLure(id) {
 }
 
 // The button and its tray, for the rod's slot on the hotbar; null while it's not shown.
-function lureControl() {
+export function lureControl() {
   if (!lureShown()) {
     lureTrayOpen = false;
     return null;

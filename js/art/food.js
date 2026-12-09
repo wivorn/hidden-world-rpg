@@ -1,6 +1,8 @@
 // Fruit: apples, pears, bananas, berries, coconuts, cherries, plums, peaches, oranges, lemons and pineapples.
 
-function buildApple() {
+import { PAL, ellipse, line, poly, px, rect, sprite } from '../game.js';
+
+export function buildApple() {
   return sprite(11, 11, (g) => {
     ellipse(g, 5, 6, 4, 3.5, '#c8322a');
     ellipse(g, 4, 5, 2, 1.5, '#e2564a');
@@ -10,7 +12,7 @@ function buildApple() {
   });
 }
 
-function buildPear() {
+export function buildPear() {
   return sprite(11, 13, (g) => {
     ellipse(g, 5, 8, 4, 3.5, '#b6c23e');
     ellipse(g, 5, 4.5, 2.5, 2.5, '#b6c23e');
@@ -20,7 +22,7 @@ function buildPear() {
   });
 }
 
-function buildBanana() {
+export function buildBanana() {
   return sprite(13, 10, (g) => {
     poly(
       g,
@@ -53,7 +55,7 @@ function buildBanana() {
   });
 }
 
-function buildBerries() {
+export function buildBerries() {
   return sprite(12, 11, (g) => {
     for (const [x, y] of [
       [4, 6],
@@ -70,7 +72,7 @@ function buildBerries() {
   });
 }
 
-function buildCoconut() {
+export function buildCoconut() {
   return sprite(11, 11, (g) => {
     ellipse(g, 5, 5, 4, 4, '#6b4a2a');
     ellipse(g, 4, 4, 2, 2, '#8a6438');
@@ -83,7 +85,7 @@ function buildCoconut() {
   });
 }
 
-function buildCherries() {
+export function buildCherries() {
   return sprite(11, 12, (g) => {
     line(g, 6, 1, 3, 7, PAL.woodDark);
     line(g, 6, 1, 8, 8, PAL.woodDark);
@@ -98,7 +100,7 @@ function buildCherries() {
   });
 }
 
-function buildPlum() {
+export function buildPlum() {
   return sprite(11, 12, (g) => {
     ellipse(g, 5, 7, 3.5, 4, '#5a2466');
     ellipse(g, 4, 6, 1.5, 2, '#7a4288');
@@ -108,7 +110,7 @@ function buildPlum() {
   });
 }
 
-function buildPeach() {
+export function buildPeach() {
   return sprite(11, 11, (g) => {
     ellipse(g, 5, 6, 4, 3.5, '#f09a5a');
     ellipse(g, 6, 7, 2.5, 2, '#e0704a');
@@ -119,7 +121,7 @@ function buildPeach() {
   });
 }
 
-function buildOrange() {
+export function buildOrange() {
   return sprite(11, 11, (g) => {
     ellipse(g, 5, 6, 4, 4, '#ee8a1a');
     ellipse(g, 4, 5, 2, 2, '#f8a83a');
@@ -134,7 +136,7 @@ function buildOrange() {
   });
 }
 
-function buildLemon() {
+export function buildLemon() {
   return sprite(12, 9, (g) => {
     ellipse(g, 6, 5, 4.5, 3, '#e8d02a');
     px(g, 1, 5, '#d8bc1a');
@@ -143,7 +145,7 @@ function buildLemon() {
   });
 }
 
-function buildPineapple() {
+export function buildPineapple() {
   return sprite(11, 16, (g) => {
     poly(
       g,

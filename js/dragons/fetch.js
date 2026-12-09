@@ -1,12 +1,32 @@
 // Fetch: throw a log and a young dragon runs after it and brings it back.
 
+import {
+  GROWN,
+  PAL,
+  Sfx,
+  canStand,
+  cheer,
+  ctx,
+  drops,
+  earshot,
+  faceToward,
+  idleNow,
+  moodBand,
+  player,
+  rect,
+  seaSplash,
+  spawnDrop,
+  state,
+  updateJump,
+} from '../game.js';
+
 // A log the player throws: the dragon following watches it land, goes after it and brings it back, unless it's too
 // glum to play. It gives up after FETCH_TIME, or on a log further than FETCH_RANGE from it.
 const FETCH_RANGE = 220;
 const FETCH_TIME = 16;
 const FETCH_CHEER = 10;
 
-function askToFetch(log) {
+export function askToFetch(log) {
   const b = state.follower;
   if (!b || b.fetch || b.hunt || b.swoop || b.meal || b.rescue || b.catchT > 0) return;
   b.emoteT = 1.8;
@@ -20,7 +40,7 @@ function askToFetch(log) {
 }
 
 // Where the fetch stands: false once it's over, given up or the log gone (picked up, burnt, or the player away).
-function fetchGoing(b, dt) {
+export function fetchGoing(b, dt) {
   const f = b.fetch;
   f.t += dt;
   const log = f.drop;
@@ -36,7 +56,7 @@ function fetchGoing(b, dt) {
 }
 
 // Picks the log up in its mouth.
-function grabLog(b) {
+export function grabLog(b) {
   const log = b.fetch.drop;
   drops.splice(drops.indexOf(log), 1);
   if (log.floating) seaSplash(log.x, log.y, 0.5);
@@ -45,7 +65,7 @@ function grabLog(b) {
 }
 
 // Drops whatever it has at the player's feet: a heart for a game well played, or a puzzled look if it gave up.
-function endFetch(b, brought) {
+export function endFetch(b, brought) {
   b.fetch = null;
   if (b.holding) {
     b.holding = null;
@@ -62,7 +82,7 @@ function endFetch(b, brought) {
 }
 
 // A young dragon flutters low after the log, snatches it up, and comes back to land beside the player.
-function updateFetch(b, dt) {
+export function updateFetch(b, dt) {
   if (!fetchGoing(b, dt)) return;
   const f = b.fetch;
   if (f.phase === 'watch') {
@@ -95,7 +115,7 @@ function updateFetch(b, dt) {
 }
 
 // The log in a dragon's mouth at screen point (x, y).
-function drawHeldLog(x, y) {
+export function drawHeldLog(x, y) {
   rect(ctx, x - 5, y - 1, 10, 3, PAL.wood);
   rect(ctx, x - 5, y - 1, 10, 1, PAL.woodLight);
   rect(ctx, x - 5, y - 1, 1, 3, PAL.woodDark);

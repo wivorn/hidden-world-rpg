@@ -1,7 +1,9 @@
 // Trees, stumps, bushes, broken fences, palms and cacti.
 
+import { PAL, ellipse, hash, line, poly, px, rect, shade, sprite } from '../game.js';
+
 // `snowy` lays snow along the top of each tier's skirt, just below where the tier above ends.
-function buildPine(dark, snowy = false) {
+export function buildPine(dark, snowy = false) {
   const L = dark ? '#357d34' : PAL.leaf;
   const LL = dark ? '#4c9c3e' : PAL.leafLight;
   const LD = dark ? PAL.leafDeep : PAL.leafDark;
@@ -42,7 +44,7 @@ function buildPine(dark, snowy = false) {
   });
 }
 
-function buildOak() {
+export function buildOak() {
   return sprite(38, 42, (g) => {
     g.translate(1, 0);
     rect(g, 15, 28, 6, 12, PAL.woodDark);
@@ -64,7 +66,7 @@ function buildOak() {
 
 // How each orchard tree looks: its fruit's colour and highlight, the crown's half-width and half-height, and the
 // fruit's shape (round, a pear drop, or cherries hanging in pairs). Citrus keeps darker, glossier leaves.
-const FRUIT_LOOK = {
+export const FRUIT_LOOK = {
   apple: { c: ['#c8322a', '#f08070'], crown: [12, 10], shape: 'round' },
   pear: { c: ['#b6c23e', '#e4ea8a'], crown: [10, 12], shape: 'drop' },
   cherry: { c: ['#a01830', '#e05068'], crown: [12, 9], shape: 'pair' },
@@ -75,7 +77,7 @@ const FRUIT_LOOK = {
 };
 
 // A small orchard tree, 32x38, hung with fruit while `bearing`.
-function buildFruitTree(kind, bearing = true) {
+export function buildFruitTree(kind, bearing = true) {
   const L = FRUIT_LOOK[kind];
   const [rx, ry] = L.crown;
   const [leaf, light, deep] = L.glossy
@@ -133,7 +135,7 @@ function buildFruitTree(kind, bearing = true) {
 }
 
 // A banana plant, 34x40: a soft green stem under a fan of broad drooping leaves, with a bunch hanging below them.
-function buildBananaPlant(bearing = true) {
+export function buildBananaPlant(bearing = true) {
   return sprite(34, 40, (g) => {
     rect(g, 15, 14, 4, 24, '#6f8a36');
     rect(g, 15, 14, 1, 24, '#9ab84e');
@@ -182,7 +184,7 @@ function buildBananaPlant(bearing = true) {
   });
 }
 
-function buildStump(w) {
+export function buildStump(w) {
   return sprite(w + 6, 9, (g) => {
     const x = 3;
     rect(g, x - 1, 6, w + 2, 2, PAL.woodDeep);
@@ -193,7 +195,7 @@ function buildStump(w) {
   });
 }
 
-function buildBush(flower) {
+export function buildBush(flower) {
   return sprite(18, 14, (g) => {
     ellipse(g, 9, 8, 7, 4, PAL.leafDark);
     ellipse(g, 9, 7, 7, 4, PAL.leaf);
@@ -207,7 +209,7 @@ function buildBush(flower) {
   });
 }
 
-function buildBushCut() {
+export function buildBushCut() {
   return sprite(18, 14, (g) => {
     ellipse(g, 9, 11, 6, 2, PAL.leafDark);
     for (const [x, h] of [
@@ -221,7 +223,7 @@ function buildBushCut() {
   });
 }
 
-function buildBrokenFence(vertical) {
+export function buildBrokenFence(vertical) {
   return sprite(16, 16, (g) => {
     if (vertical) {
       rect(g, 6, 10, 4, 5, PAL.woodDark);
@@ -237,7 +239,7 @@ function buildBrokenFence(vertical) {
   });
 }
 
-function buildPalm(nuts = true) {
+export function buildPalm(nuts = true) {
   return sprite(36, 46, (g) => {
     for (let i = 0; i <= 10; i++) {
       const t = i / 10;
@@ -273,7 +275,7 @@ function cactusLimb(g, x, y, w, h) {
   }
 }
 
-function buildSaguaro(tall) {
+export function buildSaguaro(tall) {
   const H = tall ? 36 : 30;
   return sprite(22, H, (g) => {
     const top = tall ? 2 : 4;
@@ -300,7 +302,7 @@ function buildSaguaro(tall) {
   });
 }
 
-function buildBarrelCactus() {
+export function buildBarrelCactus() {
   return sprite(12, 11, (g) => {
     ellipse(g, 6, 6, 5, 4.5, CACTUS.green);
     ellipse(g, 4.5, 5.5, 2, 3.5, CACTUS.light);

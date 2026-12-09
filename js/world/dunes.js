@@ -1,6 +1,32 @@
 // The dune isle: a sphinx lies across the door of the sand cave and lets nobody by who can't answer its three riddles.
 // Behind it lies a hoard of silver, gold and jewels, and a terrible terror's egg on the dais at the very back.
 
+import {
+  POIS,
+  ROOMS,
+  Sfx,
+  boxDist,
+  bubbleLayer,
+  drops,
+  earshot,
+  faceToward,
+  grounded,
+  has,
+  muse,
+  objects,
+  particles,
+  pay,
+  placeCollider,
+  player,
+  popIcon,
+  rand,
+  rect,
+  sameSpace,
+  spawnDrop,
+  state,
+  stats,
+} from '../game.js';
+
 const RIDDLES = [
   {
     ask: 'First riddle: what walks on four legs in the morning, two legs at noon, and three legs in the evening?',
@@ -127,7 +153,7 @@ const RIDDLE_GOLD = 100;
 
 const SPHINX_ASIDE = 64;
 const SPHINX_VOICE = 90;
-const sphinx = { met: false, step: 0, misses: 0, solved: false, asking: false, bonus: [], extra: -1 };
+export const sphinx = { met: false, step: 0, misses: 0, solved: false, asking: false, bonus: [], extra: -1 };
 const riddleNow = () => (sphinx.solved ? BONUS_RIDDLES[sphinx.extra] : RIDDLES[sphinx.step]);
 let sphinxObj = null;
 let sphinxHome = 0;
@@ -178,7 +204,7 @@ const HOARD = {
 };
 let hoard = [];
 
-function initDunes() {
+export function initDunes() {
   sphinxObj = objects.find((o) => o.key === 'sphinx');
   sphinxHome = sphinxObj.x;
   hoard = objects.filter((o) => HOARD[o.key]);
@@ -198,7 +224,7 @@ function sphinxSay(text) {
 const later = (t, fn) => sphinxQueue.push({ t, fn });
 
 // Its eyes burn gold while it speaks.
-function drawSphinxEyes(g, x, y) {
+export function drawSphinxEyes(g, x, y) {
   if (sphinxTalkT <= 0) return;
   const k = Math.min(1, sphinxTalkT * 2);
   g.globalAlpha = k * (0.75 + 0.25 * Math.sin(state.time * 8));
@@ -207,18 +233,18 @@ function drawSphinxEyes(g, x, y) {
   g.globalAlpha = 1;
 }
 
-function nearSphinx() {
+export function nearSphinx() {
   if (!sphinxObj || state.indoors || state.sail || state.flight || state.hop || !grounded() || sphinxMove) return false;
   return boxDist(sphinxObj.col) < 18;
 }
 
-const sphinxPrompt = () => {
+export const sphinxPrompt = () => {
   if (sphinx.asking) return 'ENTER  Answer the riddle   ·   SPACE  Hear it again';
   const more = sphinx.solved && sphinxObj.x !== sphinxHome && sphinx.bonus.length < BONUS_RIDDLES.length;
   return more ? 'SPACE  Ask the sphinx for a riddle' : 'SPACE  Speak to the sphinx';
 };
 
-function speakToSphinx() {
+export function speakToSphinx() {
   faceToward(player, sphinxObj.x - player.x, sphinxObj.y - player.y);
   if (sphinx.solved && sphinxObj.x === sphinxHome) {
     sphinxSay('The treasure of the sands is yours, wise one. Enter.');
@@ -268,7 +294,7 @@ function nextBonus() {
 }
 
 // Anything said within earshot while a riddle hangs in the air is taken as an answer; returns true when it was.
-function sphinxHears(text) {
+export function sphinxHears(text) {
   if (!sphinxObj || !sphinx.asking || state.indoors) return false;
   if (Math.hypot(player.x - sphinxObj.x, player.y - sphinxObj.y) > 110) return false;
   const r = riddleNow();
@@ -344,7 +370,7 @@ function placeSphinx(k) {
   if (player.x > c.x0 - 4 && player.x < c.x1 + 4 && player.y > c.y0 && player.y < c.y1 + 3) player.y = c.y1 + 4;
 }
 
-function updateDunes(dt) {
+export function updateDunes(dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!sphinxObj) return;
   for (const q of sphinxQueue) q.t -= dt;
@@ -373,7 +399,7 @@ function updateDunes(dt) {
   }
 }
 
-function drawSphinxBubble(cx, cy) {
+export function drawSphinxBubble(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   sphinxBubble.hidden = !!state.indoors;
   if (state.indoors || sphinxTalkT <= 0) return;
@@ -381,7 +407,7 @@ function drawSphinxBubble(cx, cy) {
   sphinxBubble.style.top = `${(sphinxObj.y - cy - 46) * state.zoom}px`;
 }
 
-function nearTreasure() {
+export function nearTreasure() {
   if ((state.indoors && state.indoors !== ROOMS.sandCave) || player.chop || !grounded()) return null;
   let best = null;
   let bd = 14;
@@ -396,16 +422,16 @@ function nearTreasure() {
   return best;
 }
 
-const treasurePrompt = () => HOARD[nearTreasure().kind].prompt;
+export const treasurePrompt = () => HOARD[nearTreasure().kind].prompt;
 
-function takeTreasure(o) {
+export function takeTreasure(o) {
   faceToward(player, o.x - player.x, o.y - player.y);
   o.taken = true;
   stats.treasure++;
   HOARD[o.kind].take(o);
 }
 
-function restoreDunes(s) {
+export function restoreDunes(s) {
   if (!s) return;
   Object.assign(sphinx, s.sphinx, { asking: false });
   if (sphinx.solved) placeSphinx(1);
@@ -428,7 +454,7 @@ function dropSkerryPaper(o, vz) {
 }
 
 // Skerry chests opened before they held map pieces and the note leave them lying in front, still to pick up.
-function restoreSkerryPapers() {
+export function restoreSkerryPapers() {
   for (const o of hoard) {
     if (!o.taken || !(o.mark || o.note)) continue;
     const lying = drops.some((d) => (o.mark ? d.mark === o.mark : d.item === 'runeNote'));
@@ -437,4 +463,4 @@ function restoreSkerryPapers() {
   }
 }
 
-const saveDunes = () => ({ sphinx: { ...sphinx }, taken: hoard.flatMap((o, i) => (o.taken ? [i] : [])) });
+export const saveDunes = () => ({ sphinx: { ...sphinx }, taken: hoard.flatMap((o, i) => (o.taken ? [i] : [])) });

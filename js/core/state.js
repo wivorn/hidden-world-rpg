@@ -29,4 +29,4 @@
 //   world/sky.js           clock, dayCount
 
 /** @type {Record<string, any>} */
-const state = {};
+export const state = {};

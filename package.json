@@ -15,6 +15,7 @@
     "typecheck:baseline": "node test/typecheck.test.mjs --write-baseline",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "imports": "node scripts/imports.mjs",
     "build": "node scripts/build.mjs",
     "gcp-build": "echo 'Built in CI before deploying: dist/ is uploaded with the source.'",
     "predeploy": "if gcloud meta list-files-for-upload | grep -Eq '(^|/)\\.env$'; then echo 'Stopped: .env would be uploaded. Check .gcloudignore.' >&2; exit 1; fi",

@@ -1,19 +1,56 @@
 // The ground drawn in chunks as they come into view, and the world's running effects: waterfalls, hot springs and
 // lava steaming, mist and wading.
 
+import {
+  MAP_H,
+  MAP_W,
+  OX,
+  OY,
+  PAL,
+  ROOMS,
+  ROWS,
+  Sfx,
+  T,
+  TILE,
+  VOLCANO,
+  blocked,
+  cam,
+  caveTile,
+  ctx,
+  decorTile,
+  drawRoom,
+  ellipse,
+  fireCaveTile,
+  grottoTile,
+  groundAt,
+  groundTile,
+  hash,
+  makeCanvas,
+  map,
+  objects,
+  particles,
+  player,
+  rand,
+  rect,
+  sandCaveTile,
+  seaDist,
+  splash,
+  state,
+} from '../game.js';
+
 // The ground is drawn in chunks as they come into view, since one canvas the size of the world
 // is too big for some browsers. Open sea far from land looks alike everywhere, so those chunks
 // share a few canvases.
-const CHUNK = 16;
-const CHUNK_PX = CHUNK * TILE;
-const CW = Math.ceil(MAP_W / CHUNK);
-const CH = Math.ceil(ROWS / CHUNK);
+export const CHUNK = 16;
+export const CHUNK_PX = CHUNK * TILE;
+export const CW = Math.ceil(MAP_W / CHUNK);
+export const CH = Math.ceil(ROWS / CHUNK);
 const MAX_CHUNKS = 140;
-const chunks = new Map();
-const chunkSea = new Int8Array(CW * CH);
+export const chunks = new Map();
+export const chunkSea = new Int8Array(CW * CH);
 const seaChunks = [];
 
-function paintChunk(c, ci, cj) {
+export function paintChunk(c, ci, cj) {
   const g = c.getContext('2d');
   const x0 = ci * CHUNK;
   const y0 = cj * CHUNK;
@@ -69,7 +106,7 @@ function chunkCanvas(ci, cj) {
   return c;
 }
 
-function initGround() {
+export function initGround() {
   markSeaChunks();
   const home = objects.find((o) => o.room === 'home');
   const hi = Math.floor(home.x / CHUNK_PX);
@@ -79,7 +116,7 @@ function initGround() {
 }
 
 // Forgets every painted chunk and works out afresh which are open sea, as after the map has been redrawn.
-function markSeaChunks() {
+export function markSeaChunks() {
   chunks.clear();
   for (let cj = 0; cj < CH; cj++) {
     for (let ci = 0; ci < CW; ci++) {
@@ -102,7 +139,7 @@ function markSeaChunks() {
 }
 
 // Draws the ground under the view, then readies a couple of the chunks just outside it.
-function drawGround(g, cx, cy, w, h) {
+export function drawGround(g, cx, cy, w, h) {
   const i0 = Math.max(0, Math.floor(cx / CHUNK_PX));
   const j0 = Math.max(0, Math.floor(cy / CHUNK_PX));
   const i1 = Math.min(CW - 1, Math.floor((cx + w - 1) / CHUNK_PX));
@@ -125,7 +162,7 @@ function drawGround(g, cx, cy, w, h) {
 }
 
 // Bubbling springs and glowing lava, drawn over the ground every frame.
-function animTile(t, x, y, X, Y) {
+export function animTile(t, x, y, X, Y) {
   const h = hash(x, y, 24);
   if (t === T.SPRING) {
     if (h > 0.4) return;
@@ -153,12 +190,12 @@ function animTile(t, x, y, X, Y) {
 
 // The waterfall drops off the shelf in these columns, into the pool below.
 const FALLS = { x: 53 + OX, y: 45 + OY, w: 3 };
-const springTiles = [];
-const lavaShore = [];
+export const springTiles = [];
+export const lavaShore = [];
 let mistT = 0;
 let plumeT = 0;
 
-function emitWorld(dt) {
+export function emitWorld(dt) {
   if (state.level) return state.level.steam(dt); // the level editor (js/dev/level.js)
   mistT -= dt;
   if (mistT <= 0) {
@@ -234,7 +271,7 @@ function emitWorld(dt) {
 }
 
 // Walking into a warm pool lowers the player into it, swimming.
-function wadeIn(ix, iy) {
+export function wadeIn(ix, iy) {
   if (!ix && !iy) return false;
   const x = player.x + ix * 7;
   const y = player.y + iy * 7;

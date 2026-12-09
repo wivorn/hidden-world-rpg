@@ -2,11 +2,65 @@
 // FURS), goats, frogs and penguins that just live here, and the snakes of the jungle maze and scorpions of the dunes that lie in wait. Crocodiles
 // and gharials live in the jungle isle's swamp. Hedgehogs, badgers, wolves, owls and bats only come out at night.
 
+import {
+  FURS,
+  JUNGLE_MAZE,
+  MAP_H,
+  MAP_W,
+  OX,
+  OY,
+  SPR,
+  Sfx,
+  T,
+  TILE,
+  blocked,
+  burst,
+  cam,
+  canStand,
+  canUseTool,
+  ctx,
+  depthAt,
+  drawIceBlock,
+  drawShadow,
+  dust,
+  earshot,
+  faceToward,
+  grounded,
+  has,
+  inland,
+  isWet,
+  isle,
+  kindOf,
+  lionAlive,
+  move,
+  mulberry32,
+  muse,
+  nightness,
+  objects,
+  onScreen,
+  particles,
+  player,
+  px,
+  rand,
+  rect,
+  seaLife,
+  seaSplash,
+  setStoryFlag,
+  spawnDrop,
+  state,
+  stats,
+  story,
+  thaw,
+  tierOf,
+  tileAt,
+  unseen,
+} from '../game.js';
+
 // `hp`, `meat` and `hide` only for game animals; the bigger the beast, the more hides. Speeds in px/s; `shy` is how close the player can get before it bolts,
 // `range` how far from home it wanders, `box` the half-width an arrow or blade has to land within. A `pet` critter
 // lets the player walk right up and pet it (T); running at it still sends it off. A `croc` swims as well as it walks
 // (`swim` its speed in the water) and only lives in lake water, unless it's at home in the `sea` too.
-const WILD = {
+export const WILD = {
   deer: {
     name: 'deer',
     hp: 2,
@@ -263,7 +317,7 @@ const WILD = {
     croc: true,
   },
 };
-const huntable = (a) => !!WILD[a.kind].hp;
+export const huntable = (a) => !!WILD[a.kind].hp;
 
 // Where each lot lives: a box in village-local tiles, or a whole island.
 const local = (x0, y0, x1, y1) => ({ x0: x0 + OX, y0: y0 + OY, x1: x1 + OX, y1: y1 + OY });
@@ -321,13 +375,13 @@ const HERDS = [
 const NIGHT_OUT = 0.55;
 const nightOut = () => nightness() > NIGHT_OUT;
 const LEAVE_TIME = 3;
-const PERCHES = new Set(['oak', 'pine', 'pine2', 'snowPine']);
+export const PERCHES = new Set(['oak', 'pine', 'pine2', 'snowPine']);
 const RESPAWN = 240;
-const DOWN_TIME = 0.6;
+export const DOWN_TIME = 0.6;
 const ACTIVE_RANGE = 700;
-const animals = [];
+export const animals = [];
 
-function nearWet(tx, ty, r) {
+export function nearWet(tx, ty, r) {
   let best = null;
   let bd = Infinity;
   for (let j = -r; j <= r; j++) {
@@ -390,7 +444,7 @@ function spawnSpot(h, rng, probe) {
 
 // One of herd `h` at the spot `spawnSpot` found, looking like `look` (a stag, an arctic fox). The level editor makes
 // them this way too. Night animals start out of sight until dark.
-function makeAnimal(h, at, look, rng) {
+export function makeAnimal(h, at, look, rng) {
   const w = WILD[h.kind];
   return {
     kind: h.kind,
@@ -420,7 +474,7 @@ function makeAnimal(h, at, look, rng) {
   };
 }
 
-function initWildlife() {
+export function initWildlife() {
   const rng = mulberry32(2024);
   const probe = {};
   for (const h of HERDS) {
@@ -435,7 +489,7 @@ function initWildlife() {
 // ---------- behaviour ----------
 
 const playerAbout = () => !state.indoors && !state.sail && !player.flying && !state.flight && !state.hop;
-const awayFrom = (a, x, y) => {
+export const awayFrom = (a, x, y) => {
   const d = Math.hypot(a.x - x, a.y - y) || 1;
   return [(a.x - x) / d, (a.y - y) / d];
 };
@@ -508,13 +562,13 @@ const pinned = (a) => !!a.held;
 
 // Faces the way it has really been going, smoothed, so a blocked step or a heading near straight up or down
 // doesn't flip it back and forth.
-function faceMoving(e, mx, dt, sp) {
+export function faceMoving(e, mx, dt, sp) {
   if (dt <= 0) return;
   e.fvx = (e.fvx || 0) + (mx / dt - (e.fvx || 0)) * (1 - Math.exp(-dt * 5));
   if (Math.abs(e.fvx) > sp * 0.3) e.dir = e.fvx > 0 ? 'right' : 'left';
 }
 
-function startle(a) {
+export function startle(a) {
   if (WILD[a.kind].charge || a.kind === 'bat') return;
   for (const b of animals) {
     if (b.kind !== a.kind || b.state === 'down' || b.state === 'gone' || b.state === 'dive') continue;
@@ -996,7 +1050,7 @@ function bite(a) {
 }
 
 // Lying where the snake or scorpion left you until the venom wears off.
-function updateDown(dt) {
+export function updateDown(dt) {
   player.downT -= dt;
   player.anim = 0;
   player.frame = 0;
@@ -1216,7 +1270,7 @@ const PET_HOLD = 2.5;
 const PETTABLE = new Set(['idle', 'graze', 'walk', 'watch', 'sit', 'curl', 'petted']);
 
 // The small critter close enough to pet.
-function nearCritter() {
+export function nearCritter() {
   if (!playerAbout() || player.swimming) return null;
   let best = null;
   let bd = PET_REACH;
@@ -1229,7 +1283,7 @@ function nearCritter() {
 }
 
 // It holds still for a moment, turned to the player, and makes its noise; a rabbit, with none, purrs.
-function petCritter(a) {
+export function petCritter(a) {
   faceToward(player, a.x - player.x, a.y - player.y);
   player.patAt = state.time;
   Object.assign(a, {
@@ -1245,7 +1299,7 @@ function petCritter(a) {
   if (a.kind === 'frog') a.croakT = 0.5;
 }
 
-function updateWildlife(dt) {
+export function updateWildlife(dt) {
   if (player.clearT > 0) player.clearT -= dt;
   const k = player.knock;
   if (k) {
@@ -1261,17 +1315,17 @@ function updateWildlife(dt) {
 // ---------- hunting ----------
 
 const MELEE = { axe: 1 };
-const ARROW_DAMAGE = 2;
-const alive = (a) => a.state !== 'down' && a.state !== 'gone' && a.state !== 'dive';
+export const ARROW_DAMAGE = 2;
+export const alive = (a) => a.state !== 'down' && a.state !== 'gone' && a.state !== 'dive';
 
 // Sea lions are game too, but only while they're out of the water: one killed in the sea would take its meat down.
-function* prey() {
+export function* prey() {
   for (const a of animals) if (!a.under) yield a;
   for (const c of seaLife.lions) for (const s of c.members) if (lionAlive(s) && depthAt(s.x, s.y) <= 0) yield s;
 }
 
 // The game animal within reach of a swung axe, for whichever way the player is facing.
-function nearPrey(tool) {
+export function nearPrey(tool) {
   if (!MELEE[tool] || !has(tool) || !canUseTool() || state.indoors) return null;
   let best = null;
   let bd = 22;
@@ -1286,19 +1340,19 @@ function nearPrey(tool) {
   return best;
 }
 
-function animalAt(x, y) {
+export function animalAt(x, y) {
   if (state.indoors) return null;
   for (const a of prey())
     if (huntable(a) && alive(a) && Math.abs(a.x - x) < WILD[a.kind].box && y > a.y - 9 && y < a.y + 3) return a;
   return null;
 }
 
-function strikePrey(a, tool) {
+export function strikePrey(a, tool) {
   if (!alive(a) || Math.hypot(a.x - player.x, a.y - player.y) > 28) return;
   hurtAnimal(a, MELEE[tool] + tierOf(tool));
 }
 
-function hurtAnimal(a, dmg) {
+export function hurtAnimal(a, dmg) {
   a.hp -= dmg;
   a.hurtT = 0.35;
   a.sleepT = 0;
@@ -1344,7 +1398,7 @@ function startleLions(s) {
   }
 }
 
-function dropMeat(a) {
+export function dropMeat(a) {
   Object.assign(a, { state: 'gone', respawnT: RESPAWN });
   for (let i = 0; i < 8; i++) {
     particles.push({
@@ -1427,7 +1481,7 @@ function drawCrocRipple(x, y, wide, a) {
 }
 
 // Little z's drifting up and away from a sleeping animal's head, each fading as it goes.
-function drawSnores(x, y, t) {
+export function drawSnores(x, y, t) {
   for (let i = 0; i < 2; i++) {
     const u = (state.time * 0.7 + i * 0.5) % 1;
     const s = i ? 2 : 3;
@@ -1440,7 +1494,7 @@ function drawSnores(x, y, t) {
   }
 }
 
-function wildItems(cx, cy) {
+export function wildItems(cx, cy) {
   if (state.indoors) return [];
   return animals
     .filter((a) => a.state !== 'gone' && a.state !== 'dive' && onScreen(a.x, a.y, cx, cy, 30))

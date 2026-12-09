@@ -1,5 +1,79 @@
 // ---------- pirates ----------
 
+import {
+  ARROW_MIN,
+  FACING_DIR,
+  FLAME_LAYERS,
+  HARBOUR_BOX,
+  MAP_H,
+  MAP_W,
+  PAL,
+  SPR,
+  Sfx,
+  TILE,
+  aloft,
+  bag,
+  blocked,
+  bowTier,
+  bubbleLayer,
+  burst,
+  carrying,
+  charImg,
+  charSprite,
+  coinWords,
+  ctx,
+  deckPos,
+  deep,
+  drawEmote,
+  drawIceBlock,
+  drawObject,
+  drawPower,
+  drawShaft,
+  drawSnores,
+  drawSwimmer,
+  drops,
+  dust,
+  earshot,
+  ellipse,
+  faceToward,
+  flightBob,
+  give,
+  hash,
+  held,
+  hullsMeet,
+  itemName,
+  makeCanvas,
+  mulberry32,
+  muse,
+  onScreen,
+  particles,
+  pay,
+  pixelsOf,
+  player,
+  popIcon,
+  primary,
+  px,
+  rand,
+  rect,
+  renderInventory,
+  seaDepth,
+  seaSplash,
+  shipAngle,
+  shipBlocked,
+  shipBox,
+  shipBoxes,
+  shipObj,
+  spawnDrop,
+  startHop,
+  state,
+  stats,
+  steerShip,
+  toast,
+  tongue,
+  wetAt,
+  worldScale,
+} from '../game.js';
+
 // A few black-sailed longships out on the open sea. Their crews shoot at a passing ship or a low-flying dragon, and
 // every arrow that finds the player knocks something out of the pack. Shoot the whole crew down and the ship can be
 // boarded and its chest opened; a full beam of dragon breath sends it to the bottom instead, chest and all, for a
@@ -158,18 +232,18 @@ const HIT_SAYS = [
   'Not the {item}! Keep your distance from them...',
 ];
 
-const pirates = [];
+export const pirates = [];
 const pirateArrows = [];
 const castaways = [];
 // pirate chests a dragon has carried off and dropped on dry land
 const landedChests = [];
-const pirateWrecks = [];
+export const pirateWrecks = [];
 // the days new ships are due to join the fleet
 const pirateCalls = [];
 // the pirate ship the player is standing on, plundering it
 state.plunder = null;
 // the pirate in the dragon's claws, and the ship he was snatched off
-let clutched = null;
+export let clutched = null;
 // pirates (on deck or in the water) with a bubble up, and where each kind of line got to
 const pirateTalk = [];
 const sayNext = Object.fromEntries(Object.entries(PIRATE_SAYS).map(([k, v]) => [k, Math.floor(rand() * v.length)]));
@@ -245,7 +319,7 @@ function pirateWaters(rng, apart) {
 // Wrecks know their ship by `i`, so it's never handed out twice, even once a ship is taken off a level.
 let pirateIds = 0;
 
-function addPirate(home, size, rng = Math.random) {
+export function addPirate(home, size, rng = Math.random) {
   const p = { key: 'pirateShip', i: pirateIds++, home, size, phase: rng() * 6, circle: rng() < 0.5 ? -1 : 1, day: -1 };
   launchPirate(p);
   pirates.push(p);
@@ -282,7 +356,7 @@ function onHull(p, x, y, m = 0) {
 }
 
 // The hulls of the other pirate ships, for shipBlocked.
-const pirateHulls = (self) =>
+export const pirateHulls = (self) =>
   pirates.filter((p) => p !== self && afloat(p)).flatMap((p) => shipBoxes(p.facing, p.x, p.y));
 
 function hullGap(a, b) {
@@ -323,7 +397,7 @@ function pirateTarget() {
   return null;
 }
 
-function updatePirates(dt) {
+export function updatePirates(dt) {
   initPirates();
   if (pirateSayT > 0) pirateSayT -= dt;
   answerCalls();
@@ -406,7 +480,7 @@ const crewHead = (p, k) => () => {
 };
 const castawayHead = (c) => () => [c.x, c.y - 12];
 
-function drawPirateTalk(cx, cy) {
+export function drawPirateTalk(cx, cy) {
   const hide = !!state.indoors || deep.on || aloft() || worldScale() !== 1;
   for (const who of pirateTalk) {
     const { el, at } = who.talk;
@@ -579,7 +653,7 @@ function arrowStruck(tgt, a) {
 // ---------- shooting back ----------
 
 // The nearest pirate ship with a crew still standing, in bow range of the deck.
-function aimedPirate() {
+export function aimedPirate() {
   const reach = bowTier().reach + 60;
   let best = null;
   let bestD = reach;
@@ -592,7 +666,7 @@ function aimedPirate() {
 }
 
 // From the deck the bow turns itself to the pirates; how hard it's drawn is all the player decides.
-function shotDir() {
+export function shotDir() {
   const p = aimedPirate();
   if (!p) return [Math.cos(shipAngle(shipObj.facing)), Math.sin(shipAngle(shipObj.facing))];
   const [x, y] = leadPoint(p);
@@ -611,7 +685,7 @@ function leadPoint(p) {
 }
 
 // An arrow coming down onto a pirate deck knocks one of the crew over. One still climbing sails on over the top.
-function arrowAtPirates(a) {
+export function arrowAtPirates(a) {
   if (state.indoors || a.t < a.life * 0.7) return false;
   const p = pirates.find((q) => q.state === 'sail' && !(q.iceT > 0) && onHull(q, a.x, a.y, 8));
   if (!p) return false;
@@ -623,7 +697,7 @@ const wakeAt = (c) => (c.asleep ? PIRATE_SLEEP : PIRATE_WAKE);
 // Out cold or iced in, she's there for the taking: board her or swoop on her chest.
 const subdued = (p) => p.state === 'beaten' || (p.state === 'sail' && p.iceT > 0);
 
-// (Not called `fell`: craft.js's fell(o) topples a tree, and every script shares one global scope.)
+// (Not called `fell`: that's craft.js's fell(o), which topples a tree.)
 function knockDown(c, asleep) {
   Object.assign(c, { down: true, asleep, fallT: 0, downT: 0, emote: null, emoteT: 0 });
 }
@@ -786,7 +860,7 @@ function floodStep(p, dt) {
 // A plasma beam cuts a ship in two, and any other hot beam sets her alight; once she's burning every fiery touch
 // starts another blaze. Sonic knocks the whole crew flat, a rainbow or moonbeam sends them to sleep, frost freezes
 // ship and crew in ice and water floods her. Any other beam sinks her, and any other breath knocks one pirate over.
-function pirateBreath(x, y, el, beam) {
+export function pirateBreath(x, y, el, beam) {
   let hit = false;
   for (const p of pirates) {
     if (!afloat(p) || !onHull(p, x, y, beam ? 14 : 10)) continue;
@@ -805,7 +879,7 @@ function pirateBreath(x, y, el, beam) {
 }
 
 // A full-charge storm strikes whatever ships are under its ring, catching fire in several places at once.
-function stormPirates(x, y, r) {
+export function stormPirates(x, y, r) {
   for (const p of pirates) {
     if (!afloat(p) || Math.hypot(p.x - x, p.y - 6 - y) > r + 30) continue;
     if (p.state !== 'burning') setAlight(p);
@@ -1139,7 +1213,7 @@ function swimBack(c, dt, i) {
 
 // What the dragon is passing low enough over to swoop down on: a standing pirate, or the chest on a ship whose
 // crew are all out cold. Clutched, `c` is the pirate and `loot` the chest's.
-function snatchable() {
+export function snatchable() {
   const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched) return null;
   let best = null;
@@ -1167,7 +1241,7 @@ const overDryLand = () =>
 const dropSpot = () => (clutched.loot ? overDryLand() : overOpenSea());
 
 // SPACE on a dragon: swoop on a pirate or a chest, or let go of what's in its claws.
-function pirateFlightAct() {
+export function pirateFlightAct() {
   if (clutched) {
     if (!dropSpot())
       muse(clutched.loot ? 'Not in the sea! Somewhere on dry land.' : 'Not here. Out over the open sea!');
@@ -1182,7 +1256,7 @@ function pirateFlightAct() {
   return true;
 }
 
-function pirateFlightPrompt() {
+export function pirateFlightPrompt() {
   if (clutched?.loot) return dropSpot() ? 'SPACE  Drop the chest here' : 'Fly over dry land to drop the chest';
   if (clutched) return dropSpot() ? 'SPACE  Drop the pirate in the sea' : 'Fly out over the sea to drop him';
   const s = snatchable();
@@ -1190,7 +1264,7 @@ function pirateFlightPrompt() {
 }
 
 // A wreck still holding her treasure, under the dragon, for the rider to drop into the sea over and dive down to.
-function wreckBelow() {
+export function wreckBelow() {
   const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched || state.passenger || carrying()) return null;
   return (
@@ -1199,7 +1273,7 @@ function wreckBelow() {
 }
 
 // At the bottom of the swoop: the dragon's claws close on him, or the chest, if it's still there to take.
-function grabPirate(f) {
+export function grabPirate(f) {
   const s = f.snatch;
   if (!s) return;
   f.snatch = null;
@@ -1295,12 +1369,12 @@ function updateLandedChests(dt) {
 }
 
 // An unopened pirate chest the player's standing at, on foot.
-function landedChestNear() {
+export function landedChestNear() {
   if (state.indoors || state.flight || state.sail || player.swimming || state.hop || carrying()) return null;
   return landedChests.find((c) => !c.opened && c.h <= 0 && Math.hypot(c.x - player.x, c.y - 4 - player.y) < 20) || null;
 }
 
-function openLandedChest(c) {
+export function openLandedChest(c) {
   const { coins, items } = c.loot;
   c.opened = true;
   pay(coins);
@@ -1328,13 +1402,13 @@ function drawLandedChest(c, cx, cy) {
 
 // ---------- boarding ----------
 
-function pirateToBoard() {
+export function pirateToBoard() {
   if (!state.sail || state.hop) return null;
   const mine = shipBoxes(shipObj.facing, shipObj.x, shipObj.y);
   return pirates.find((p) => subdued(p) && hullGap(mine, shipBoxes(p.facing, p.x, p.y)) < BOARD_REACH) || null;
 }
 
-function boardPirate(p) {
+export function boardPirate(p) {
   const from = deckPos();
   const to = pirateDeck(p);
   shipObj.rider = null;
@@ -1383,17 +1457,17 @@ function openPirateChest(p) {
   muse("The pirates' plunder! They won't be needing it where they're lying.");
 }
 
-function plunderAct() {
+export function plunderAct() {
   if (!state.plunder.chest.opened) openPirateChest(state.plunder);
   else leavePirate();
 }
 
-const plunderPrompt = () =>
+export const plunderPrompt = () =>
   state.plunder.chest.opened ? 'SPACE  Hop back to your ship' : "SPACE  Open the pirates' chest";
 
 // ---------- drawing ----------
 
-function pirateSprites(cx, cy) {
+export function pirateSprites(cx, cy) {
   if (state.indoors || deep.on) return [];
   const out = [];
   for (const p of pirates) {
@@ -1637,7 +1711,7 @@ function drawCastaway(c, cx, cy) {
 }
 
 // Kicking and wriggling, or swinging heavily, held under the dragon's belly.
-function drawClutched(cx, cy) {
+export function drawClutched(cx, cy) {
   const f = state.flight;
   const x = Math.round(f.x) - cx;
   const y = Math.round(f.y - f.alt - flightBob(f)) - cy + 2;
@@ -1677,7 +1751,7 @@ function drawFlotsam(w, cx, cy) {
   ctx.globalAlpha = 1;
 }
 
-function drawPirateArrows(cx, cy) {
+export function drawPirateArrows(cx, cy) {
   for (const a of pirateArrows) {
     const u = Math.min(1, a.t / a.life);
     const dx = a.tx - a.x0;
@@ -1688,7 +1762,7 @@ function drawPirateArrows(cx, cy) {
 }
 
 // Where on the water a bow drawn this far will put the arrow down.
-function drawPirateAim(cx, cy) {
+export function drawPirateAim(cx, cy) {
   if (!state.sail || !player.nock || primary() !== 'bow') return;
   const [ux, uy] = shotDir();
   const d = ARROW_MIN + (bowTier().reach - ARROW_MIN) * drawPower();
@@ -1706,7 +1780,7 @@ function drawPirateAim(cx, cy) {
 // ---------- levels ----------
 
 // Every ship, wreck, castaway and stray chest cleared away, and none scattered about later: a level sets out its own.
-function clearPirates() {
+export function clearPirates() {
   for (const who of [...pirateTalk]) hush(who);
   for (const list of [pirates, pirateArrows, castaways, landedChests, pirateWrecks, pirateCalls]) list.length = 0;
   clutched = null;
@@ -1714,7 +1788,7 @@ function clearPirates() {
 }
 
 // A ship taken off the map: any of her crew swimming back to her give up and swim off instead.
-function removePirate(p) {
+export function removePirate(p) {
   const i = pirates.indexOf(p);
   if (i >= 0) pirates.splice(i, 1);
   for (const c of p.crew) hush(c);
@@ -1723,7 +1797,7 @@ function removePirate(p) {
 
 // ---------- saving ----------
 
-function savePirates() {
+export function savePirates() {
   // a chest still in the dragon's claws is saved back on its deck
   const held = clutched?.loot ? clutched.p : null;
   const doomed = (p) => p.state === 'sinking' || p.state === 'burning' || p.state === 'flooding';
@@ -1753,7 +1827,7 @@ function savePirates() {
   };
 }
 
-function restorePirates(s) {
+export function restorePirates(s) {
   if (!s) return;
   initPirates();
   (s.ships || []).forEach((q, i) => {

@@ -1,6 +1,8 @@
 // The palette, and the helpers every drawing uses: making a sprite canvas, mirroring one, shields and stone blocks.
 
-const PAL = {
+import { SHIP_TURNS, ellipse, glyph, hash, makeCanvas, outline, rect, shade } from '../game.js';
+
+export const PAL = {
   grass: '#5da83b',
   grassLight: '#78c246',
   grassDark: '#47892d',
@@ -76,7 +78,7 @@ const PAL = {
   murkDark: '#263a2e',
 };
 
-const EMBLEM = ['#.....#', '##...##', '.##.##.', '..###..', '...#...', '..#.#..'];
+export const EMBLEM = ['#.....#', '##...##', '.##.##.', '..###..', '...#...', '..#.#..'];
 
 const JOLLY_ROGER = [
   '...#####...',
@@ -94,7 +96,7 @@ const JOLLY_ROGER = [
 
 // The skull and crossbones on a pirate sail: full size on the broad views, and from behind (heading up) in shadow.
 // Side on, the sail's nearly edge-on, so it's drawn small.
-function drawJollyRoger(g, view) {
+export function drawJollyRoger(g, view) {
   const bone = view === 'up' || SHIP_TURNS[view] < 0 ? '#a8a296' : '#ece6d6';
   const at = { side: [49, 25, 1], down: [21, 20, 2], up: [21, 20, 2], ne: [41, 22, 2], se: [41, 22, 2] }[view] || [
     41, 24, 2,
@@ -102,15 +104,15 @@ function drawJollyRoger(g, view) {
   glyph(g, JOLLY_ROGER, at[0], at[1], bone, at[2]);
 }
 
-const SPR = {};
+export const SPR = {};
 
-function sprite(w, h, draw, outlined = true) {
+export function sprite(w, h, draw, outlined = true) {
   const c = makeCanvas(w, h);
   draw(c.getContext('2d'), w, h);
   return outlined ? outline(c) : c;
 }
 
-function mirror(src) {
+export function mirror(src) {
   const c = makeCanvas(src.width, src.height);
   const g = c.getContext('2d');
   g.translate(src.width, 0);
@@ -119,7 +121,7 @@ function mirror(src) {
   return c;
 }
 
-function drawShield(g, cx, cy, r, a, b) {
+export function drawShield(g, cx, cy, r, a, b) {
   ellipse(g, cx, cy, r, r, PAL.woodDeep);
   const ri = r - 1;
   for (let dy = -ri; dy <= ri; dy++) {
@@ -130,7 +132,7 @@ function drawShield(g, cx, cy, r, a, b) {
   rect(g, cx - 1, cy - 1, 2, 2, PAL.rockLight);
 }
 
-function stoneBlocks(g, x, y, w, h, seed) {
+export function stoneBlocks(g, x, y, w, h, seed) {
   rect(g, x, y, w, h, PAL.rockDark);
   for (let yy = y, row = 0; yy < y + h; yy += 5, row++) {
     for (let xx = x - (row % 2 ? 4 : 0); xx < x + w; xx += 8) {
