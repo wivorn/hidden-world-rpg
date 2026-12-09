@@ -1130,51 +1130,64 @@ body.title #toast {
 }
 
 #start-next,
-#start-pick-back,
 #start-new {
   width: 100%;
 }
 
-/* A returning player's way back in: their hero, name, day and season. */
-.panel button.continue-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-width: 260px;
-  margin-top: 0;
-  padding: 10px 18px;
-  text-align: left;
+/* A returning player's way back in: their hero big, as on the hero cards, with their name, the day and the season. */
+.hero.saved-hero {
+  border-color: #7cf05a;
+  background: rgba(20, 24, 40, 0.85);
+  color: #e8f4ff;
+  cursor: default;
 }
 
-.continue-card canvas {
-  width: 48px;
-  height: 72px;
+.hero.saved-hero small {
+  margin-top: -4px;
+  font-size: 8px;
+  color: rgba(232, 244, 255, 0.7);
+}
+
+#start-menu {
+  min-width: 232px;
+}
+
+#continue {
+  width: 100%;
+}
+
+/* The start screen's sound switch: just the speaker, at the top right where the game's own buttons go. */
+.start-sound {
+  position: fixed;
+  top: var(--top);
+  right: var(--right);
+  padding: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.start-sound img {
+  display: block;
   image-rendering: pixelated;
 }
 
-.continue-card b {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
+.start-sound:hover {
+  filter: brightness(1.25);
 }
 
-#continue-who {
-  font-size: 8px;
-  line-height: 1.6;
+.start-sound:focus-visible {
+  outline: 2px solid rgba(255, 236, 190, 0.6);
+  outline-offset: 2px;
 }
 
-.panel button.start-sound {
-  margin: 0;
-  padding: 2px 6px;
-  background: none;
-  border: none;
-  color: rgba(246, 231, 193, 0.7);
-  font-size: 8px;
+/* BACK and NEXT side by side, sharing the width. */
+.start-pick-buttons {
+  width: 100%;
 }
 
-.panel button.start-sound:hover {
-  color: #ffd36b;
+.start-pick-buttons button {
+  flex: 1;
 }
 
 .panel button.continue {

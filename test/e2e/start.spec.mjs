@@ -77,12 +77,16 @@ test('with a saved game the screen opens on CONTINUE, and NEW GAME leads to the 
   page,
 }) => {
   await game.at('leftHome');
-  await game.run(() => saveGame());
+  const name = await game.run(() => {
+    saveGame();
+    return player.name;
+  });
   await page.goto('/');
   await page.waitForFunction(() => gameRunning);
   await expect(page.locator('#start-menu')).toBeVisible();
   await expect(page.locator('#start-pick')).toBeHidden();
-  await expect(page.locator('#continue-who')).toHaveText(/^.+ · DAY \d+ · (SPRING|SUMMER|AUTUMN|WINTER)$/);
+  await expect(page.locator('#continue-name')).toHaveText(name.toUpperCase());
+  await expect(page.locator('#continue-when')).toHaveText(/^DAY \d+ · (SPRING|SUMMER|AUTUMN|WINTER)$/);
   await expect(page.locator('#continue')).toBeFocused();
 
   await game.press(page.locator('#start-new'));
@@ -100,6 +104,6 @@ test('a new player starts at the hero cards, and can turn the sound off there', 
   await expect(page.locator('#start-pick-back')).toBeHidden();
   await expect(page.locator('#hero-name')).toBeFocused();
   await game.press(page.locator('#start-sound'));
-  await expect(page.locator('#start-sound')).toHaveText('SOUND: OFF');
+  await expect(page.locator('#start-sound')).toHaveAttribute('aria-pressed', 'false');
   expect(await game.run(() => Sfx.muted)).toBe(true);
 });

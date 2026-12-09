@@ -22,6 +22,7 @@ import {
   savedGame,
   schedule,
   state,
+  toggleIcon,
   toggleSound,
   updateCamera,
   viewer,
@@ -37,7 +38,7 @@ const STEPS = {
   pick: document.getElementById('start-pick'),
   look: document.getElementById('start-look'),
 };
-const continueCard = /** @type {HTMLCanvasElement} */ (document.querySelector('#continue canvas'));
+const continueCard = /** @type {HTMLCanvasElement} */ (document.querySelector('#start-menu .hero canvas'));
 const DEFAULT_NAMES = { male: 'Hickory', female: 'Astra' };
 export let started = false;
 
@@ -82,7 +83,7 @@ for (const r of heroInputs) {
   });
 }
 
-// The saved game's hero, on the CONTINUE card (showReturning).
+// The saved game's hero, above CONTINUE (showReturning).
 let returning = null;
 
 // The cards' heroes, the chosen one walking, and the saved game's on its card.
@@ -113,24 +114,25 @@ document.getElementById('start-back').addEventListener('click', () => showStep('
 document.getElementById('start-new').addEventListener('click', () => showStep('pick'));
 document.getElementById('start-pick-back').addEventListener('click', () => showStep('menu'));
 
+// Sound on or off before the game starts: the same switch as the game's (P, or the menu, once it has).
+const soundToggle = document.getElementById('start-sound');
+toggleIcon(soundToggle, 'soundOn');
+soundToggle.addEventListener('click', () => {
+  toggleSound();
+  toggleIcon(soundToggle, Sfx.muted ? 'soundOff' : 'soundOn');
+  soundToggle.setAttribute('aria-pressed', String(!Sfx.muted));
+});
+
 // A saved game to go back to: the screen opens on it (save.js calls this as it loads), with NEW GAME under it.
 export function showReturning(save) {
   const { hero } = save.player;
   returning = heroLook(typeof hero.look === 'string' ? HERO_PRESETS[hero.look] : hero.look);
   const { season } = dateOf(save.world.dayCount);
-  document.getElementById('continue-who').textContent =
-    `${hero.name} · Day ${save.world.dayCount} · ${season.name}`.toUpperCase();
+  document.getElementById('continue-name').textContent = hero.name.toUpperCase();
+  document.getElementById('continue-when').textContent = `Day ${save.world.dayCount} · ${season.name}`.toUpperCase();
   document.getElementById('start-pick-back').hidden = false;
   showStep('menu');
 }
-
-// Sound on or off before the game starts (P, or the menu, once it has).
-const soundToggle = document.getElementById('start-sound');
-soundToggle.addEventListener('click', () => {
-  toggleSound();
-  soundToggle.textContent = Sfx.muted ? 'SOUND: OFF' : 'SOUND: ON';
-  soundToggle.setAttribute('aria-pressed', String(!Sfx.muted));
-});
 
 nameInput.focus();
 

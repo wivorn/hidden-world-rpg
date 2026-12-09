@@ -460,10 +460,12 @@
         <h1 id="start-title"><small>WELCOME TO</small> NUMINA</h1>
         <!-- a returning player first: carry on, or start again; then step 1, a hero and a name; step 2, their look -->
         <div id="start-menu" class="start-step" hidden>
-          <button id="continue" class="continue continue-card" type="button">
+          <div class="hero saved-hero">
             <canvas width="16" height="24" aria-hidden="true"></canvas>
-            <span><b>CONTINUE</b><span id="continue-who"></span></span>
-          </button>
+            <span id="continue-name"></span>
+            <small id="continue-when"></small>
+          </div>
+          <button id="continue" class="continue" type="button">CONTINUE</button>
           <button id="start-new" type="button">NEW GAME</button>
         </div>
         <div id="start-pick" class="start-step">
@@ -482,8 +484,10 @@
           </fieldset>
           <label class="name-label" for="hero-name">YOUR NAME</label>
           <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
-          <button id="start-next" type="submit">NEXT</button>
-          <button id="start-pick-back" type="button" hidden>BACK</button>
+          <div class="start-buttons start-pick-buttons">
+            <button id="start-pick-back" type="button" hidden>BACK</button>
+            <button id="start-next" type="submit">NEXT</button>
+          </div>
         </div>
         <div id="start-look" class="start-step" hidden>
           <h2>YOUR LOOK</h2>
@@ -493,12 +497,14 @@
             <button id="start-go" type="submit">START</button>
           </div>
         </div>
-        <button id="start-sound" class="start-sound" type="button" aria-pressed="true">SOUND: ON</button>
         <p class="feedback">
           Feedback? <a href="mailto:wivorn.c@gmail.com?subject=Numina%20feedback">wivorn.c@gmail.com</a>
         </p>
       </form>
       <p id="dialogue-notice" class="dialogue-notice" role="status" hidden></p>
+      <button id="start-sound" class="start-sound" type="button" aria-label="Sound" aria-pressed="true">
+        <img alt="" />
+      </button>
     </div>
     <div id="mirror" class="overlay" role="dialog" aria-modal="true" aria-labelledby="mirror-title" hidden>
       <div class="panel">
