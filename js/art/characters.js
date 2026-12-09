@@ -114,6 +114,33 @@ function capSide(g, hair, b, lx) {
   rect(g, 4 + lx, 3 + b, 8, 2, hair);
   rect(g, 4 + lx, 5 + b, 3, 3, hair);
 }
+// Long hair, as drawCharacter draws it for villagers: down past the shoulders.
+function longFront(g, hair, b) {
+  capFront(g, hair, b);
+  rect(g, 3, 4 + b, 1, 8, hair);
+  rect(g, 12, 4 + b, 1, 8, hair);
+  rect(g, 4, 5 + b, 1, 6, hair);
+  rect(g, 11, 5 + b, 1, 6, hair);
+}
+function longBack(g, hair, b) {
+  capBack(g, hair, b);
+  rect(g, 4, 9 + b, 8, 3, hair);
+}
+function longSide(g, hair, b, lx) {
+  capSide(g, hair, b, lx);
+  rect(g, 3 + lx, 4 + b, 3, 8, hair);
+}
+// close-cropped: the hair as a shadow on the scalp
+const cropOf = (sk, hair) => blend(sk, hair, 0.7);
+// a braid wound round the head, its strands crossing
+function crownBand(g, hair, b, lx = 0) {
+  rect(g, 4 + lx, 2 + b, 8, 2, hair);
+  for (let x = 4; x < 12; x += 2) {
+    px(g, x + lx, 2 + b, shade(hair, -0.3));
+    px(g, x + 1 + lx, 3 + b, shade(hair, -0.3));
+  }
+}
+
 const dots = (g, list, c, b, lx = 0) => {
   for (const [x, y] of list) px(g, x + lx, y + b, c);
 };
@@ -252,6 +279,108 @@ const HAIR_FRONT = {
     rect(g, 7, b, 2, 5, hair);
     rect(g, 8, b, 1, 5, shade(hair, -0.2));
   },
+  buzz(g, hair, sk, b) {
+    const c = cropOf(sk, hair);
+    rect(g, 5, 2 + b, 6, 1, c);
+    rect(g, 4, 3 + b, 8, 2, c);
+    for (const x of [4, 11]) px(g, x, 5 + b, c);
+  },
+  quiff(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 5, 1 + b, 6, 1, hair);
+    rect(g, 6, b, 4, 1, hair);
+    dots(
+      g,
+      [
+        [7, 1],
+        [8, 0],
+      ],
+      shade(hair, 0.25),
+      b,
+    );
+  },
+  slick(g, hair, sk, b) {
+    // combed straight back, with a shine along it
+    rect(g, 5, 2 + b, 6, 1, hair);
+    rect(g, 4, 3 + b, 8, 2, hair);
+    for (const x of [4, 11]) px(g, x, 5 + b, hair);
+    rect(g, 6, 3 + b, 4, 1, shade(hair, 0.3));
+  },
+
+  topknot(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 6, b, 4, 1, hair);
+    rect(g, 7, 1 + b, 2, 1, TIE);
+  },
+  warrior(g, hair, sk, b) {
+    const st = stubbleOf(sk, hair);
+    for (const x of [4, 10]) rect(g, x, 3 + b, 2, 2, st);
+    dots(
+      g,
+      [
+        [5, 2],
+        [10, 2],
+      ],
+      st,
+      b,
+    );
+    rect(g, 6, 1 + b, 4, 4, hair);
+    rect(g, 9, 1 + b, 1, 4, shade(hair, -0.2));
+  },
+  bob(g, hair, sk, b) {
+    capFront(g, hair, b);
+    for (const x of [3, 12]) rect(g, x, 4 + b, 1, 6, hair);
+    for (const x of [4, 11]) rect(g, x, 5 + b, 1, 4, hair);
+  },
+  sidebraid(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 3, 4 + b, 1, 4, hair);
+    drawBraid(g, 11, 7 + b, 7, hair, 2);
+  },
+  crown(g, hair, sk, b) {
+    capFront(g, hair, b);
+    crownBand(g, hair, b);
+  },
+  wavy(g, hair, sk, b) {
+    longFront(g, hair, b);
+    dots(
+      g,
+      [
+        [2, 6],
+        [2, 9],
+        [13, 7],
+        [13, 10],
+      ],
+      hair,
+      b,
+    );
+    dots(
+      g,
+      [
+        [3, 5],
+        [3, 8],
+        [12, 6],
+        [12, 9],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  bangs(g, hair, sk, b) {
+    longFront(g, hair, b);
+    rect(g, 4, 5 + b, 8, 1, hair);
+  },
+  spacebuns(g, hair, sk, b) {
+    capFront(g, hair, b);
+    for (const x of [3, 10]) {
+      rect(g, x, b, 3, 3, hair);
+      px(g, x + 1, 2 + b, shade(hair, -0.3));
+    }
+  },
+  shieldmaiden(g, hair, sk, b) {
+    longFront(g, hair, b);
+    for (const x of [3, 12]) drawBraid(g, x, 4 + b, 7, hair);
+  },
 };
 function drawHairFront(g, style, hair, sk, b) {
   HAIR_FRONT[style]?.(g, hair, sk, b);
@@ -386,6 +515,80 @@ const HAIR_BACK = {
     rect(g, 7, b, 2, 10, hair);
     rect(g, 8, b, 1, 10, shade(hair, -0.2));
   },
+  buzz(g, hair, sk, b) {
+    const c = cropOf(sk, hair);
+    rect(g, 5, 2 + b, 6, 1, c);
+    rect(g, 4, 3 + b, 8, 5, c);
+  },
+  quiff(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 6, 1 + b, 4, 1, hair);
+  },
+  slick(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 6, 3 + b, 4, 1, shade(hair, 0.3));
+  },
+
+  topknot(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 6, b, 4, 1, hair);
+    rect(g, 7, 1 + b, 2, 1, TIE);
+  },
+  warrior(g, hair, sk, b) {
+    rect(g, 4, 3 + b, 8, 5, stubbleOf(sk, hair));
+    rect(g, 6, 1 + b, 4, 7, hair);
+    drawBraid(g, 7, 8 + b, 6, hair, 2);
+  },
+  bob(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 4, 9 + b, 8, 1, hair);
+    for (const x of [3, 12]) rect(g, x, 4 + b, 1, 6, hair);
+  },
+  sidebraid(g, hair, sk, b) {
+    capBack(g, hair, b);
+    drawBraid(g, 10, 9 + b, 4, hair, 2);
+  },
+  crown(g, hair, sk, b) {
+    capBack(g, hair, b);
+    crownBand(g, hair, b);
+  },
+  wavy(g, hair, sk, b) {
+    longBack(g, hair, b);
+    dots(
+      g,
+      [
+        [4, 12],
+        [7, 12],
+        [10, 12],
+      ],
+      hair,
+      b,
+    );
+    dots(
+      g,
+      [
+        [5, 10],
+        [8, 11],
+        [10, 10],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  bangs(g, hair, sk, b) {
+    longBack(g, hair, b);
+  },
+  spacebuns(g, hair, sk, b) {
+    capBack(g, hair, b);
+    for (const x of [3, 10]) {
+      rect(g, x, b, 3, 3, hair);
+      px(g, x + 1, 2 + b, shade(hair, -0.3));
+    }
+  },
+  shieldmaiden(g, hair, sk, b) {
+    longBack(g, hair, b);
+    for (const x of [4, 11]) drawBraid(g, x, 9 + b, 3, hair);
+  },
 };
 
 // Facing right (left is mirrored).
@@ -513,6 +716,82 @@ const HAIR_SIDE = {
       b,
       lx,
     );
+  },
+  buzz(g, hair, sk, b, lx) {
+    const c = cropOf(sk, hair);
+    rect(g, 5 + lx, 2 + b, 6, 1, c);
+    rect(g, 4 + lx, 3 + b, 8, 2, c);
+    rect(g, 4 + lx, 5 + b, 3, 2, c);
+  },
+  quiff(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 8 + lx, 1 + b, 4, 1, hair);
+    rect(g, 9 + lx, b, 3, 1, hair);
+    px(g, 10 + lx, b, shade(hair, 0.25));
+  },
+  slick(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 3 + lx, 5 + b, 1, 2, hair);
+    rect(g, 6 + lx, 2 + b, 4, 1, shade(hair, 0.3));
+  },
+
+  topknot(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 6 + lx, b, 3, 1, hair);
+    px(g, 7 + lx, 1 + b, TIE);
+  },
+  warrior(g, hair, sk, b, lx) {
+    rect(g, 4 + lx, 3 + b, 6, 3, stubbleOf(sk, hair));
+    rect(g, 5 + lx, 1 + b, 6, 2, hair);
+    drawBraid(g, 3 + lx, 4 + b, 7, hair);
+  },
+  bob(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 3 + lx, 4 + b, 4, 6, hair);
+  },
+  sidebraid(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    drawBraid(g, 8 + lx, 8 + b, 6, hair);
+  },
+  crown(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    crownBand(g, hair, b, lx);
+  },
+  wavy(g, hair, sk, b, lx) {
+    longSide(g, hair, b, lx);
+    dots(
+      g,
+      [
+        [2, 6],
+        [2, 9],
+      ],
+      hair,
+      b,
+      lx,
+    );
+    dots(
+      g,
+      [
+        [4, 6],
+        [3, 9],
+      ],
+      shade(hair, -0.3),
+      b,
+      lx,
+    );
+  },
+  bangs(g, hair, sk, b, lx) {
+    longSide(g, hair, b, lx);
+    rect(g, 9 + lx, 5 + b, 3, 1, hair);
+  },
+  spacebuns(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 4 + lx, b, 3, 3, hair);
+    px(g, 5 + lx, 2 + b, shade(hair, -0.3));
+  },
+  shieldmaiden(g, hair, sk, b, lx) {
+    longSide(g, hair, b, lx);
+    drawBraid(g, 6 + lx, 5 + b, 6, hair);
   },
 };
 

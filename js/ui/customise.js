@@ -9,6 +9,7 @@ import {
   ROOMS,
   Sfx,
   charSprite,
+  choicesOf,
   faceToward,
   heroLook,
   heroParts,
@@ -70,7 +71,7 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
     onChange(cz.parts);
   };
   const step = (k, by) => {
-    const list = HERO_PARTS[k] ? Object.keys(HERO_PARTS[k]) : HERO_COLOURS[k];
+    const list = choicesOf(k, cz.parts);
     set(k, list[(list.indexOf(cz.parts[k]) + by + list.length) % list.length]);
   };
 

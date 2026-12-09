@@ -26,7 +26,7 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
   const chosen = await game.run(() => player.look.parts);
   expect(chosen).toMatchObject({
     sex: 'female',
-    hairStyle: 'bun',
+    hairStyle: 'bun', // two along the female list, from braids
     headwear: 'kerchief',
     build: 'broad',
   });
@@ -65,7 +65,8 @@ test('the arrow keys step through a row, and RANDOM makes a whole new hero of th
   await row(page, '#start', 'hairStyle').locator('button').first().focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  expect(await game.run(() => player.look.parts.hairStyle)).toBe('braids');
+  // two steps along the male hero's own list of styles
+  expect(await game.run(() => player.look.parts.hairStyle)).toBe(await game.run(() => HAIR_BY_SEX.male[2]));
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowLeft');
   expect(await game.run(() => player.look.parts.hair)).not.toBe(before.hair);
@@ -95,8 +96,9 @@ test('the mirror at home changes the look, keeping the backpack on; CANCEL puts 
   await game.press(next(page, '#mirror', 'hairStyle'));
   await game.press(page.locator('#mirror-done'));
   await expect(page.locator('#mirror')).toBeHidden();
+  const nextStyle = await game.run(() => HAIR_BY_SEX.male[1]);
   expect(await game.run(() => ({ style: player.look.parts.hairStyle, pack: !!player.look.pack }))).toEqual({
-    style: 'long',
+    style: nextStyle,
     pack: true,
   });
 
@@ -104,7 +106,7 @@ test('the mirror at home changes the look, keeping the backpack on; CANCEL puts 
   await game.press(next(page, '#mirror', 'hairStyle'));
   await page.keyboard.press('Escape');
   await expect(page.locator('#mirror')).toBeHidden();
-  expect(await game.run(() => player.look.parts)).toEqual({ ...first, hairStyle: 'long' });
+  expect(await game.run(() => player.look.parts)).toEqual({ ...first, hairStyle: nextStyle });
 });
 
 test('nothing moves as the choices change: the hat colour row stays, dimmed, without a cloth hat', async ({
@@ -120,4 +122,26 @@ test('nothing moves as the choices change: the hat colour row stays, dimmed, wit
   for (let i = 0; i < steps; i++) await game.press(next(page, '#start', 'headwear'));
   await expect(row(page, '#start', 'hat')).not.toHaveClass(/off/);
   expect(await at()).toEqual(before);
+});
+
+test('the male and female heroes each have their own 15 hair styles', async ({ game, page }) => {
+  await game.open();
+  const lists = await game.run(() => HAIR_BY_SEX);
+  expect(lists.male).toHaveLength(15);
+  expect(lists.female).toHaveLength(15);
+  for (const sex of ['male', 'female']) {
+    await game.press(page.locator(`.hero:has(input[value="${sex}"])`));
+    await game.press(page.locator('#start-next'));
+    const seen = new Set();
+    for (let i = 0; i < 15; i++) {
+      seen.add(await game.run(() => player.look.parts.hairStyle));
+      await game.press(next(page, '#start', 'hairStyle'));
+    }
+    expect([...seen].sort()).toEqual([...lists[sex]].sort());
+    for (let i = 0; i < 10; i++) {
+      await game.press(page.locator('#start .cz-random'));
+      expect(lists[sex]).toContain(await game.run(() => player.look.parts.hairStyle));
+    }
+    await game.press(page.locator('#start-back'));
+  }
 });

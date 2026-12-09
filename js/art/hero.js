@@ -42,20 +42,33 @@ const CLOTH_COLOURS = [
 export const HERO_PARTS = {
   sex: { male: 'Male', female: 'Female' },
   build: { slim: 'Slim', regular: 'Regular', broad: 'Broad' },
+  // every style; each hero chooses from their own list (HAIR_BY_SEX)
   hairStyle: {
     short: 'Short',
-    long: 'Long',
-    braids: 'Braids',
-    ponytail: 'Ponytail',
-    bun: 'Bun',
-    pigtails: 'Pigtails',
-    curly: 'Curly',
-    afro: 'Afro',
+    buzz: 'Buzz cut',
+    sweep: 'Side sweep',
+    quiff: 'Quiff',
+    slick: 'Slicked back',
     spiky: 'Spiky',
     shaggy: 'Shaggy',
-    sweep: 'Side sweep',
     sidecut: 'Side cut',
     mohawk: 'Mohawk',
+    curly: 'Curly',
+    afro: 'Afro',
+    topknot: 'Top knot',
+    long: 'Long',
+    ponytail: 'Ponytail',
+    warrior: 'Warrior braid',
+    braids: 'Braids',
+    bun: 'Bun',
+    pigtails: 'Pigtails',
+    bob: 'Bob',
+    sidebraid: 'Side braid',
+    crown: 'Crown braid',
+    wavy: 'Long waves',
+    bangs: 'Long with fringe',
+    spacebuns: 'Twin buns',
+    shieldmaiden: 'Shieldmaiden',
   },
   eyes: { round: 'Round', wide: 'Wide', narrow: 'Narrow', lashes: 'Lashes' },
   headwear: {
@@ -114,6 +127,48 @@ export const HERO_COLOURS = {
   pants: CLOTH_COLOURS,
 };
 
+// The hair styles each hero chooses from, 15 each; the plainer ones are in both.
+export const HAIR_BY_SEX = {
+  male: [
+    'short',
+    'buzz',
+    'sweep',
+    'quiff',
+    'slick',
+    'spiky',
+    'shaggy',
+    'sidecut',
+    'mohawk',
+    'curly',
+    'afro',
+    'topknot',
+    'long',
+    'ponytail',
+    'warrior',
+  ],
+  female: [
+    'long',
+    'braids',
+    'ponytail',
+    'bun',
+    'pigtails',
+    'curly',
+    'afro',
+    'shaggy',
+    'bob',
+    'sidebraid',
+    'crown',
+    'wavy',
+    'bangs',
+    'spacebuns',
+    'shieldmaiden',
+  ],
+};
+
+// The choices for a part, for a hero with these `parts` (their hair depends on whether they're male or female).
+export const choicesOf = (k, parts) =>
+  k === 'hairStyle' ? HAIR_BY_SEX[parts.sex] : HERO_PARTS[k] ? Object.keys(HERO_PARTS[k]) : HERO_COLOURS[k];
+
 // Choices as saved, made safe: anything missing or unknown (an older save, a choice since taken out) becomes the
 // male hero's.
 export function heroParts(saved) {
@@ -121,7 +176,8 @@ export function heroParts(saved) {
   const out = { ...base };
   for (const k of Object.keys(base)) {
     const v = saved?.[k];
-    if (HERO_PARTS[k] ? v in HERO_PARTS[k] : HERO_COLOURS[k].includes(v)) out[k] = v;
+    // (sex comes first, so the hair is checked against the right list)
+    if (choicesOf(k, out).includes(v)) out[k] = v;
   }
   return out;
 }
@@ -136,9 +192,29 @@ const HELMETS = {
   mail: 'mail',
 };
 // Big or tall hair is cut down to a plain crop under a helmet, which would otherwise sit on top of it.
-const UNDER_HAT = { bun: 'short', spiky: 'short', mohawk: 'short', afro: 'curly' };
+const UNDER_HAT = {
+  bun: 'short',
+  spiky: 'short',
+  mohawk: 'short',
+  quiff: 'short',
+  topknot: 'short',
+  afro: 'curly',
+  spacebuns: 'bob',
+  crown: 'bob',
+};
 // The diving and swimming poses (js/world/underwater.js) draw four hair shapes; each style is drawn as the nearest.
-const DIVE_HAIR = { ponytail: 'long', pigtails: 'braids', long: 'long', braids: 'braids' };
+const DIVE_HAIR = {
+  long: 'long',
+  ponytail: 'long',
+  wavy: 'long',
+  bangs: 'long',
+  shieldmaiden: 'long',
+  braids: 'braids',
+  pigtails: 'braids',
+  sidebraid: 'braids',
+  warrior: 'braids',
+  buzz: 'bald',
+};
 
 // The look drawCharacter draws, from the choices: villagers' looks have the same fields, less the player's own.
 export function heroLook(parts) {
@@ -172,10 +248,9 @@ export function heroLook(parts) {
 // A hero picked at random: any choice of each part, of the given sex if there is one.
 export function randomHero(pick, sex) {
   const any = (list) => list[Math.floor(pick() * list.length)];
-  const p = {};
-  for (const [k, names] of Object.entries(HERO_PARTS)) p[k] = any(Object.keys(names));
-  if (sex) p.sex = sex;
-  for (const [k, list] of Object.entries(HERO_COLOURS)) p[k] = any(list);
+  const p = { sex: sex || any(Object.keys(HERO_PARTS.sex)) };
+  for (const k of [...Object.keys(HERO_PARTS), ...Object.keys(HERO_COLOURS)])
+    if (k !== 'sex') p[k] = any(choicesOf(k, p));
   if (pick() < 0.5) p.headwear = 'none';
   return heroParts(p);
 }

@@ -7,6 +7,7 @@
 import {
   CHUNK,
   CHUNK_PX,
+  HAIR_BY_SEX,
   HERO_PARTS,
   HERO_PRESETS,
   LOOKS,
@@ -82,7 +83,10 @@ function galleryHero() {
     ];
   };
   return [
-    ['hero-hair', each('hairStyle', { hair: '#c46a2a' })],
+    ...Object.entries(HAIR_BY_SEX).map(([sex, styles]) => [
+      `hero-hair-${sex}`,
+      styles.flatMap((hairStyle) => views(hairStyle, { ...HERO_PRESETS[sex], hair: '#c46a2a', hairStyle })),
+    ]),
     [
       'hero-headwear',
       [
