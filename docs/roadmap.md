@@ -144,19 +144,31 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 
 ### 3d. State, modes and rendering
 
-- [ ] **One game state.** The 30 top-level `let`s that other files assign (`fade` from 6 files, `sail` from 4, `indoors`
-  and `hand` from 3) and the other loose globals become fields of state objects. ES module imports are read-only, so
-  this has to come before 3e. [PR D3](production-readiness.md#d3-one-game-state)
-- [ ] **Player modes.** One `actor.mode` (walk, swim, hop, seat, sail, fly, dive) with `update`, `act`, `prompt`,
-  `draw`, `canSave` and `canInteract`, replacing the `hop / plunder / sail / flight / fade / deep / seat` chain and the
-  seven-flag guards in the `near…()` checks. [EN#14](engineering.md#14-the-players-mode-as-one-value)
-- [ ] **Render layers.** Each feature registers what it draws in each layer (ground, world, sky, HUD) instead of
-  `drawWorld` stitching about 12 lists together; prompts and speech bubbles move out of `render()`, which only reads
-  state. [EN#16](engineering.md#16-keep-updating-drawing-and-the-page-separate)
-- [ ] **Fixed time step and seeded random.** A fixed 60 Hz update with interpolated rendering, and a seedable random
-  number generator replacing `Math.random`, so bugs can be replayed. [PR D5](production-readiness.md#d5-fixed-time-step)
-- [ ] **Split `sprites.js`** along its sections: buildings, furniture, nature, characters, animals, Stormcrown Tor,
-  farming, tinkering, the registry. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
+- [x] **One game state.** The 44 top-level `let`s that other scripts assign (`fade`, `sail`, `indoors`, `zoom`, the
+  clock, the time...) are fields of `state` (`js/core/state.js`, listed by owner), done by a scope-aware codemod over
+  1,907 references. ES module imports are read-only, so this had to come before 3e. [PR D3](production-readiness.md#d3-one-game-state)
+- [x] **Player modes.** `js/player/modes.js`: diving, flying, sitting, plundering, sailing and on foot, each with its
+  update, SPACE and prompt, replacing the three chains in `update()`, `action()` and `render()`. Not done: the
+  guards in the `near…()` checks, which differ check by check (some allow swimming, some don't), so a shared
+  `canInteract` would change what's possible where; they go as each check is next touched.
+  [EN#14](engineering.md#14-the-players-mode-as-one-value)
+- [x] **Render layers.** Features draw through `worldShadows`, `worldItems` and `worldOver`; the sheep and the dog do.
+  The prompt is worked out at the end of `update()`, so `render()` only draws. The speech bubbles are still placed
+  there: they follow the camera, which is drawing. The other lists in `drawWorld` (drops, hens, wildlife, crops, sea
+  life, pirates, dragons) move over when those systems register as features.
+  [EN#16](engineering.md#16-keep-updating-drawing-and-the-page-separate)
+- [x] **Seeded random.** `rand()` (`js/core/random.js`) replaces `Math.random()` in the game; `?seed=n` replays a run
+  from the start and `dev.seed(n)` restarts the numbers. [PR D5](production-readiness.md#d5-fixed-time-step)
+- [x] **A cap on the step.** A slow frame runs as several steps of at most 1/60 s, so the game plays the same at 30
+  frames a second as at 60. [PR D5](production-readiness.md#d5-fixed-time-step)
+- [ ] **A fixed step with interpolated drawing.** Without interpolation a fixed 60 Hz update would halve how smooth the
+  game looks on 120 Hz screens; interpolation needs a previous position for everything that moves, which is easier
+  once the code is in modules.
+- [x] **Split `sprites.js`** into `js/art/`: palette, buildings, food, furniture, nature, regions, stormcrown, props,
+  tinkering, animals, night-animals, farming, characters and registry, in the same load order.
+  [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
+- [ ] **Actor parameter.** Functions taking the player as a parameter: for co-op Stage 2 (Phase 7), where guests act
+  in the world; Stage 1 guests only walk and look. [EN#13](engineering.md#13-pass-the-player-in)
 
 ### 3e. Modules and the build
 
