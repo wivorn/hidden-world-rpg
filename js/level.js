@@ -682,7 +682,6 @@ function defaultLevel() {
   }
 
   const P = (u, v) => [C.x + u * C.rx, C.y + v * C.ry];
-  const isB = (b) => (t, x, y) => biome[y * MAP_W + x] === b;
   const land = (t) => t !== T.WATER && t !== T.CLIFF;
   // the mountains across the north, rock round their feet
   for (let y = 0; y < MAP_H; y++) {

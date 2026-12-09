@@ -286,7 +286,6 @@ function swimAlong(c, speed, minDepth, dt) {
 function updatePod(p, dt) {
   const ship = sail && Math.hypot(sail.vx, sail.vy) > 30 && Math.hypot(shipObj.x - p.x, shipObj.y - p.y) < 280;
   let vx;
-  let vy;
   if (ship) {
     const sp = Math.hypot(sail.vx, sail.vy);
     const tx = shipObj.x - (sail.vy / sp) * 46 * p.side + (sail.vx / sp) * 20;

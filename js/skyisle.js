@@ -1071,7 +1071,7 @@ function drawSkyHigh(cx, cy) {
 }
 
 function drawSkyIsle(cx, cy) {
-  const [sx, sy] = cellMid(...SUN_CELL);
+  const [sx] = cellMid(...SUN_CELL);
   ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(glowSprite(48, '#fff0a0'), Math.round(sx - 48 - cx), Math.round(SKY_Y0 - 40 - cy));
   ctx.globalCompositeOperation = 'source-over';

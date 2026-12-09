@@ -4913,8 +4913,6 @@ function render() {
     const tool = toolHint();
     setPrompt(!fenceHopSpot().log ? 'SPACE  Hop over the fence'
       : `${player.running ? 'SPACE  Leap the log!' : 'SHIFT + SPACE  Take a run at it and leap'}${tool ? `   ·   ${tool}` : ''}`);
-  } else if (player.fishing) {
-    setPrompt(toolHint());
   } else if (!nearNpc() && nearSheep()) {
     const tool = toolHint();
     setPrompt(`${inPen(nearSheep()) ? 'SPACE  Pet the sheep' : 'SPACE  Pet the sheep   ·   Walk at it to shoo it toward the pen'}${tool ? `   ·   ${tool}` : ''}`);
