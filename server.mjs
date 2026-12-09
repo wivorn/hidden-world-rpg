@@ -2,7 +2,8 @@
 // conversation so far, her notebook and her insights) lives in the player's browser and comes with every request, and
 // the updated memory goes back with her reply.
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+import { brotliCompressSync, gzipSync, constants as zlib } from 'node:zlib';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { join, resolve, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -410,6 +411,71 @@ const types = {
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
 };
+
+// The game's files as served: each one's bytes and ETag, and compressed copies made the first time a browser asks for
+// them, kept until the file changes on disk (so editing one while `npm start` runs still shows).
+const statics = new Map();
+const COMPRESS = {
+  br: (b) =>
+    brotliCompressSync(b, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9, [zlib.BROTLI_PARAM_SIZE_HINT]: b.length } }),
+  gzip: (b) => gzipSync(b, { level: 9 }),
+};
+
+async function staticFile(asset) {
+  const path = join(root, asset);
+  const { mtimeMs, size } = await stat(path);
+  let f = statics.get(asset);
+  if (!f || f.mtimeMs !== mtimeMs || f.size !== size) {
+    let body = await readFile(path);
+    // the page says which build it came from, for error reports
+    if (asset === '/index.html') body = Buffer.from(body.toString().replace('__BUILD__', build));
+    f = { mtimeMs, size, body, tag: createHash('sha1').update(body).digest('base64url').slice(0, 20), encoded: {} };
+    statics.set(asset, f);
+  }
+  return f;
+}
+
+// The best encoding the browser takes: brotli, then gzip, else none.
+function encodingFor(acceptEncoding) {
+  const accepted = new Set(
+    String(acceptEncoding || '')
+      .split(',')
+      .map((part) => part.trim().split(/\s*;\s*q=/))
+      .filter(([, q]) => q === undefined || Number(q) > 0)
+      .map(([name]) => name.toLowerCase()),
+  );
+  return ['br', 'gzip'].find((enc) => accepted.has(enc)) || null;
+}
+
+// Sends a game file compressed, with an ETag so a browser can check it's still current and get a 304 back instead of
+// the file again. `no-cache` makes browsers check every time, since the file names don't change between deploys.
+async function sendStatic(req, res, asset) {
+  const f = await staticFile(asset);
+  const type = types[extname(asset)];
+  const enc = type === 'image/png' ? null : encodingFor(req.headers['accept-encoding']);
+  const etag = `"${f.tag}${enc ? `-${enc}` : ''}"`;
+  const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+  // a CDN may pass the tag back weakened (W/"..."), or for another encoding of the same file
+  const asked = String(req.headers['if-none-match'] || '')
+    .split(',')
+    .map((t) =>
+      t
+        .trim()
+        .replace(/^W\//, '')
+        .replace(/-(br|gzip)"$/, '"'),
+    );
+  if (asked.includes(`"${f.tag}"`)) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  const body = enc ? (f.encoded[enc] ||= COMPRESS[enc](f.body)) : f.body;
+  if (enc) headers['Content-Encoding'] = enc;
+  headers['Content-Length'] = body.length;
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 export async function handleRequest(req, res) {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
@@ -449,11 +515,7 @@ export async function handleRequest(req, res) {
       )
     )
       throw httpError(404, 'Unknown route');
-    let file = await readFile(join(root, asset));
-    // the page says which build it came from, for error reports
-    if (asset === '/index.html') file = file.toString().replace('__BUILD__', build);
-    res.writeHead(200, { 'Content-Type': types[extname(asset)] });
-    res.end(req.method === 'HEAD' ? undefined : file);
+    await sendStatic(req, res, asset);
   } catch (e) {
     if (!e.status && e.code !== 'ENOENT') console.error('Dialogue server:', e.message);
     if (!res.headersSent) {
