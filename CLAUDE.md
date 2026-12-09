@@ -2,8 +2,8 @@
 
 ## The game scripts share one global scope
 
-The game in `js/` has no modules and no build step: `index.html` loads each file as a plain `<script>` (only
-`js/analytics.js` is a module), and `?editor` adds `js/level.js` and `js/editor.js` the same way. Every top-level
+The game in `js/` has no modules and no build step: `index.html` loads each file as a plain deferred `<script>`, in
+order (only `js/analytics.js` is a module, and `js/crash.js` isn't deferred), and `?editor` adds `js/level.js` and `js/editor.js` the same way. Every top-level
 `function`, `const`, `let` and `class` in all of them, and in the inline scripts in `index.html`, lands in one global
 scope.
 
@@ -21,6 +21,17 @@ name inside one file.
 
 `npm test` checks this (`test/global-names.test.mjs`) and fails on any name declared twice. Run it after changing the
 game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
+
+## Moving code between files
+
+The code is being split into folders (`js/core/` first; see Phase 3 of `docs/roadmap.md`). A new script needs a
+`<script defer>` tag in `index.html`, and the order matters for code that runs as the file loads: it can only use
+names from files above it. Functions called later, while the game runs, can live anywhere. Put new core files just
+before `main.js` unless something above needs them while loading.
+
+Move code in commits of its own, with no other change, so the move is easy to review. The type-check baseline is kept
+per file, so moved code brings its known problems with it as "new" ones: fix them (usually one JSDoc type), then run
+`npm run typecheck:baseline` in the same commit.
 
 ## Tests
 

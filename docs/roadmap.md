@@ -80,10 +80,19 @@ the browser tests and the art test (which must not change). The steps are in ord
 
 Pure moves out of `js/main.js` of the code everything else calls (it uses names from 43 scripts, and 44 use its).
 
-- [ ] **`defer` on every script tag.** Same order, but the page parses first, and deferred classic scripts and module
-  scripts then run in one document order, which lets files become modules one at a time later. [PR A6](production-readiness.md#a6-faster-loading)
-- [ ] **Core files.** Collision (`boxDist`, `standSpotNear`, the collision grid), camera and zoom, particles, and input
-  (keys, touch controls, joystick) move to `js/core/`. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer), [PR D2](production-readiness.md#d2-split-jsmainjs)
+- [x] **`defer` on every script tag** but `crash.js`, which has to be listening first. Same order, but the page parses
+  first, and deferred classic scripts and module scripts then run in one document order, which lets files become
+  modules one at a time later. The `?editor`, `?dev` and `?gallery` loaders wait for `DOMContentLoaded`. [PR A6](production-readiness.md#a6-faster-loading)
+- [x] **Core files** in `js/core/`, `main.js` down from 6,660 to 6,233 lines:
+  - `collision.js`: the collider grid (from `world.js`), `blocked`, `canStand`, `move`, `faceToward`, `boxDist`,
+    `standSpotNear`;
+  - `view.js`: the canvases, zoom, the camera and `resize`;
+  - `particles.js`: the particle list, `updateParticles`, `drawParticles`, `dust` and `burst`;
+  - `input.js`: keys and pointer held, `readInput`, and the touch joystick (with a new browser test driving real
+    touches).
+
+  The key and pointer listeners stay in `main.js`, since what a key or tap does is game logic; they follow the
+  interaction list (3b). The frame loop and the render pipeline come apart in 3b and 3d. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer), [PR D2](production-readiness.md#d2-split-jsmainjs)
 
 ### 3b. Shared systems
 
