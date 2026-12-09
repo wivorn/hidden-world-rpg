@@ -112,7 +112,6 @@ function snapshot() {
     stats: { ...stats },
     journal,
     npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
-    flock: { asked: flockAsked, done: flockDone },
     dog: { state: dog.state, asked: dog.asked },
     eggStage,
     eggs: eggs.map((e) => ({
@@ -249,7 +248,6 @@ function restore(s) {
   }
   if (hasMap()) revealHomeIsle();
 
-  restoreFlock(s.flock);
   restoreDog(s.dog);
   restoreTinker(s.tinker);
   restoreBuild(s.build);
@@ -328,28 +326,6 @@ function restoreTrade(s) {
   applySail();
   renderPurse();
   updateArcherLines();
-}
-
-function restoreFlock(f) {
-  flockAsked = f.asked;
-  flockDone = f.done;
-  if (!flockDone) return;
-  for (const o of hittables) {
-    if (!o.pen || !o.broken) continue;
-    Object.assign(o, { key: o.base, broken: false, mendNow: false, regrowT: 0 });
-    placeCollider(o);
-    o.col.off = false;
-  }
-  sheep.forEach((s, i) =>
-    Object.assign(s, {
-      x: PEN.x0 + 24 + (i % 3) * 36,
-      y: PEN.y0 + 22 + Math.floor(i / 3) * 26,
-      state: 'idle',
-      timer: 1,
-    }),
-  );
-  looseCount = 0;
-  shepherd.line = null;
 }
 
 function restoreDog(d) {
