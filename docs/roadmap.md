@@ -1,6 +1,6 @@
 # Improvement roadmap
 
-Written 9 Dec 2026.
+Written 9 Dec 2026; Phase 3 rewritten the same day as one sequenced restructure before co-op.
 
 One ordered checklist that merges the four planning docs. Each item links to the doc with the details:
 
@@ -15,13 +15,14 @@ One ordered checklist that merges the four planning docs. Each item links to the
 
 1. Protect players first.
 2. Then build the safety net that makes every later change cheap to check.
-3. Then restructure in small, tested steps.
+3. Then restructure, all of it, in small tested steps: shared systems, features in modules, one game state, ES
+   modules and a build.
 4. Then add co-op on top of the new structure.
-5. Then grow the content and the world.
+5. Then grow the art, the content and the world.
 
-Each phase depends on the ones before it. The art track (Phase 6) can run alongside any phase from Phase 2 onwards.
+Each phase depends on the ones before it, except the art track (Phase 5), which can run alongside any of them.
 
-**Saves aren't kept compatible during the rework.** The registry (#11), one game state and stable ids will reshape
+**Saves aren't kept compatible during the rework.** The feature registry, one game state and stable ids will reshape
 the save, so the format can change freely and an old save may simply be reset. Save migrations, backups,
 export/import and persistent storage wait until the format settles (see [Deferred](#deferred)).
 
@@ -55,7 +56,7 @@ Every later phase moves code around, so first make breakage show up in seconds, 
   [EN#3](engineering.md#3-browser-tests-in-the-repo), [PR A1](production-readiness.md#a1-smoke-test-in-ci)
 - [x] **Type check.** `jsconfig.json` with `checkJs` (non-strict), run by `npm test`. The 251 problems found on the
   first run (none real bugs: DOM lookups and arrays it can't type) are a baseline in `test/typecheck-baseline.json`;
-  only new problems fail. The baseline shrinks as code is fixed or moved to `.ts` in Phase 5. It doesn't catch a
+  only new problems fail. The baseline shrinks as code is fixed or moved to `.ts` in Phase 3. It doesn't catch a
   `function` declared in two scripts, so the name-clash test stays. [PR B1](production-readiness.md#b1-type-check-part-1)
 - [x] **Lint.** ESLint (`eslint.config.mjs`), run first by `npm test`. Set up for scripts sharing one global scope:
   undefined and unused top-level names are left to the type check and the name-clash test. Its first run found a dead
@@ -69,53 +70,100 @@ Every later phase moves code around, so first make breakage show up in seconds, 
   `test/e2e/art.spec.mjs` compares one sheet per group with saved pictures in `test/e2e/art/`, so any change to the
   art shows as before/after/diff in the report, and refactors can't change it unnoticed. [AR#1](procedural-art.md#1-make-quality-visible)
 
-## Phase 3: structure, part 1 (2–3 weeks)
+## Phase 3: structure (6–8 weeks)
 
-The registry and events that the co-op work builds on. Move stew, seat and chest first, as the template.
+Everything co-op and later content build on: shared systems, features in modules of their own, one game state, then
+ES modules and a real build. Pure moves and behaviour changes go in separate commits, and every step is checked by
+the browser tests and the art test (which must not change). The steps are in order: each one makes the next cheaper.
 
-- [ ] **Feature registry.** `defineFeature` with update, draw, save and load hooks, run by the main loop and `save.js`. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks)
-- [ ] **Interaction list.** One list drives SPACE, the prompt and the touch buttons, with a `guestOk` flag on each entry. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks)
-- [ ] **Event bus.** `emit('morning')`, `emit('itemTaken')` and the like. `sleep()` stops calling the stew directly, and the journal listens instead of polling. [EN#12](engineering.md#12-features-talk-through-events)
-- [ ] **Story flags.** One table of story flags, set by tagged dialogue lines instead of matching words in the text. [EN#12](engineering.md#12-features-talk-through-events), [EN#15](engineering.md#15-story-progress-as-named-state)
-- [ ] **Game-time timers.** Replace the 18 `setTimeout` story beats with timers on game time. [EN#15](engineering.md#15-story-progress-as-named-state), [PR D3](production-readiness.md#d3-one-game-state)
-- [ ] **Play analytics.** Track quests, the first dragon, the day reached and errors. [EN#7](engineering.md#7-analytics-for-play-not-just-usage)
-- [ ] **Bug report button.** "Copy bug report" with the save, version, recent errors and position. [EN#8](engineering.md#8-a-copy-bug-report-button)
+### 3a. Carve out the core
+
+Pure moves out of `js/main.js` of the code everything else calls (it uses names from 43 scripts, and 44 use its).
+
+- [ ] **`defer` on every script tag.** Same order, but the page parses first, and deferred classic scripts and module
+  scripts then run in one document order, which lets files become modules one at a time later. [PR A6](production-readiness.md#a6-faster-loading)
+- [ ] **Core files.** Collision (`boxDist`, `standSpotNear`, the collision grid), camera and zoom, particles, and input
+  (keys, touch controls, joystick) move to `js/core/`. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer), [PR D2](production-readiness.md#d2-split-jsmainjs)
+
+### 3b. Shared systems
+
+Built first with `stew.js`, `seat.js` and `chest.js` as their first users, which then serve as the template.
+
+- [ ] **Feature registry.** `defineFeature({ init, update, draw, save, load, on })`, run by the main loop and the save
+  code, replacing the ~60 hand-written calls in `update()` and the hand-written mapping in `save.js` (which reaches into
+  31 files). Load-time code moves into `init()` as each file joins. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks), [PR D4](production-readiness.md#d4-systems-in-a-list)
+- [ ] **Interaction list.** `{ near, prompt, act, touchLabel, guestOk }` entries drive SPACE, the prompt and the touch
+  buttons, replacing the ~55-branch `action()` chain, the matching prompt chain in `render()`, and the touch buttons
+  that parse prompt text. `guestOk` is what co-op needs. [EN#11](engineering.md#11-every-feature-registers-itself-with-the-same-hooks)
+- [ ] **Event bus.** `emit('morning')`, `emit('itemTaken', id)`, `emit('npcLine', …)`: `sleep()` stops calling
+  `serveMorningStew()`, and the journal listens instead of polling `stats` every frame. [EN#12](engineering.md#12-features-talk-through-events)
+- [ ] **Story state.** The 74 `stats` fields split into counters and named story flags, set by tagged dialogue lines
+  instead of regexes over what NPCs say; the 18 `setTimeout` story beats on game time. [EN#15](engineering.md#15-story-progress-as-named-state)
+
+### 3c. Features into modules
+
+Out of `js/main.js` one feature per commit, smallest and least tangled first, each registering itself, using the
+interaction list and events, under one namespace object (`Sheep.update()`), and taking the actor as a parameter.
+Grouped by what the code does: the section headers in `main.js` don't match their contents. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer), [EN#13](engineering.md#13-pass-the-player-in), [EN#17](engineering.md#17-namespace-each-feature-now)
+
+- [ ] **Small ones.** Sheep, the dog, the start screen, naming a hatchling.
+- [ ] **Middle ones.** Sailing; buildings and interiors (with `world.js`'s interiors); NPC routines, talking and speech
+  bubbles (with `world.js`'s NPCs and Mom's memory).
+- [ ] **Dragons** into `js/features/dragons/` (about 6,000 lines, 15% of the game): eggs and hatching, baby and meals,
+  grown idling, fishing and hunting, fetch, stoking the fire, riding and tricks, breath (`breath.js`), roost, nursery,
+  genes, food and the dragon log.
+- [ ] **The rest into place.** `js/world/` (terrain, rooms, sky and seasons, one module per island), `js/player/`
+  (movement, inventory, tools), `js/creatures/`, `js/story/` (quests, flags, shops), `js/ui/` (HUD, prompts, panels)
+  and `js/content/` (items, recipes, prices, lines, looks, species).
+
+### 3d. State, modes and rendering
+
+- [ ] **One game state.** The 30 top-level `let`s that other files assign (`fade` from 6 files, `sail` from 4, `indoors`
+  and `hand` from 3) and the other loose globals become fields of state objects. ES module imports are read-only, so
+  this has to come before 3e. [PR D3](production-readiness.md#d3-one-game-state)
+- [ ] **Player modes.** One `actor.mode` (walk, swim, hop, seat, sail, fly, dive) with `update`, `act`, `prompt`,
+  `draw`, `canSave` and `canInteract`, replacing the `hop / plunder / sail / flight / fade / deep / seat` chain and the
+  seven-flag guards in the `near…()` checks. [EN#14](engineering.md#14-the-players-mode-as-one-value)
+- [ ] **Render layers.** Each feature registers what it draws in each layer (ground, world, sky, HUD) instead of
+  `drawWorld` stitching about 12 lists together; prompts and speech bubbles move out of `render()`, which only reads
+  state. [EN#16](engineering.md#16-keep-updating-drawing-and-the-page-separate)
+- [ ] **Fixed time step and seeded random.** A fixed 60 Hz update with interpolated rendering, and a seedable random
+  number generator replacing `Math.random`, so bugs can be replayed. [PR D5](production-readiness.md#d5-fixed-time-step)
+- [ ] **Split `sprites.js`** along its sections: buildings, furniture, nature, characters, animals, Stormcrown Tor,
+  farming, tinkering, the registry. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
+
+### 3e. Modules and the build
+
+- [ ] **ES modules.** Every top-level name is unique (the name-clash test guarantees it), so a script can write the
+  `import` and `export` lines from the cross-file usage, once 3b–3d have removed load-time code and cross-file
+  assignments. Files become `.ts` as they convert, `strict` per file once clean, and the type-check baseline empties.
+  [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
+- [ ] **Retire the stopgaps.** The name-clash test, `js/globals.d.ts` and the ESLint exceptions for shared globals go;
+  ESLint's `no-undef` comes on, so a mistyped name fails. [PR B1](production-readiness.md#b1-type-check-part-1)
+- [x] **Compression.** The server sends the game's files brotli- or gzip-compressed (1.8 MB of scripts down to about
+  0.55 MB), checked on the live site through Firebase Hosting. `test/static.test.mjs`.
+- [ ] **Vite build.** Minified bundles with hashed names, cached for a year (`immutable`) with only `index.html`
+  checked each time; the editor, `?dev` and `?gallery` load on demand. A deploy can't mix old and new scripts in a
+  player's cache. Today the server sends ETags and `no-cache`, and Cloud Run answers a revalidation with a 304, but
+  Firebase Hosting passes the whole file back, so a returning browser still downloads everything; hashed names fix
+  that for good. [PR A6](production-readiness.md#a6-faster-loading), [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
+- [ ] **Offline play.** A service worker that caches the build under its hash. [PR A7](production-readiness.md#a7-offline-play)
+- [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written
+  for the finished structure. [EN#9](engineering.md#9-recipes-in-claudemd)
 
 ## Phase 4: co-op Stage 1 (1–2 weeks)
 
-Friends join the host's world, explore it, and see each other. It builds on the browser tests (two pages) and the
-interaction list (`guestOk`).
+Friends join the host's world, explore it, and see each other. It builds on Phase 3: the interaction list (`guestOk`),
+one game state to send, players as actors, and the browser tests (two pages).
 
 - [ ] **WebSocket relay.** `/api/play` in `server.mjs` with rooms in memory, the `ws` dependency, and `--timeout 3600` on deploy. [MP](multiplayer-coop.md#server--servermjs-viteconfigmjs-packagejson)
-- [ ] **Client connection.** `js/coop.js`: connect, reconnect, and connect straight to Cloud Run when the page comes from Firebase Hosting. [MP](multiplayer-coop.md#client--new-jscoopjs-load-after-savejs-in-indexhtml)
+- [ ] **Client connection.** Connect, reconnect, and connect straight to Cloud Run when the page comes from Firebase Hosting. [MP](multiplayer-coop.md#client--new-jscoopjs-load-after-savejs-in-indexhtml)
 - [ ] **Hosting and joining.** A "Play together" panel with the room code and link, and a join start screen for `?join=CODE`. [MP](multiplayer-coop.md#hosting-and-joining-ui--indexhtml-stylecss-jscoopjs)
 - [ ] **Avatars and chat.** Other players' avatars, name tags and chat bubbles, plus the world updates the host sends (time, objects, drops). [MP](multiplayer-coop.md#draw--jsmainjs)
 - [ ] **Guest limits.** Guests never save and can only use interactions marked `guestOk`. [MP](multiplayer-coop.md#guest-mode-guards)
 - [ ] **Co-op tests.** Relay tests and a two-page browser test. [MP](multiplayer-coop.md#verification)
 
-## Phase 5: structure, part 2 (3–4 weeks)
-
-Pure moves, one feature per commit, each checked by the browser tests.
-
-- [ ] **Split `main.js`.** Split along its section headers into feature files under `js/features/` (sheep, dog, sailing, dragons/…). [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
-- [ ] **Split `sprites.js`.** Characters, dragons, buildings, items and tiles. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
-- [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written for the new structure once the subsystems have settled. [EN#9](engineering.md#9-recipes-in-claudemd)
-- [ ] **Namespaces.** One object per feature (`Stew.take()`), applied as files are moved. [EN#17](engineering.md#17-namespace-each-feature-now)
-- [ ] **Pass the actor in.** Functions take an `actor` parameter instead of reading `player`, and drawing never checks `e === player`. [EN#13](engineering.md#13-pass-the-player-in)
-- [ ] **Player modes.** `actor.mode` objects replace the `hop/sail/flight/deep/seat` chain. [EN#14](engineering.md#14-the-players-mode-as-one-value)
-- [ ] **Update and render apart.** Update changes state, render only reads, and the page UI moves to `js/ui/`. [EN#16](engineering.md#16-keep-updating-drawing-and-the-page-separate)
-- [ ] **One game state.** Gather the loose globals into one `GameState`. [PR D3](production-readiness.md#d3-one-game-state)
-- [ ] **Fixed time step and seeded random.** A fixed 60 Hz update, and a seedable random number generator replacing `Math.random`. [PR D3](production-readiness.md#d3-one-game-state)
-- [ ] **ES modules.** Convert to modules and rename each file to `.ts` as it converts. [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
-- [x] **Compression and revalidation.** The server sends the game's files brotli- or gzip-compressed (1.8 MB of
-  scripts down to about 0.55 MB), with an ETag and `Cache-Control: no-cache`, so a returning browser gets a 304
-  instead of the file again. Before, every visit downloaded everything uncompressed (`Cache-Control: private`, no
-  ETag). `test/static.test.mjs`.
-- [ ] **Vite build.** Hashed bundles, so a deploy can't mix old and new scripts in a player's cache. [PR A6](production-readiness.md#a6-faster-loading), [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
-- [ ] **Offline play.** A service worker with a versioned cache. It comes after hashed bundles so it caches one consistent build. [PR A7](production-readiness.md#a7-offline-play)
-- [ ] **Retire the name-clash test.** Once modules make it unnecessary (the type check alone misses a duplicate `function`). [PR B1](production-readiness.md#b1-type-check-part-1)
-
-## Phase 6: art quality (parallel track, from Phase 2 on)
+## Phase 5: art quality (parallel track, any time from now)
 
 - [ ] **Colour ramps and textures.** Hue-shifted colour ramps instead of `shade()`, and clustered texture instead of single-pixel speckle. [AR#2](procedural-art.md#2-upgrade-the-shared-building-blocks)
 - [ ] **Shared drawing helpers.** Shaded shapes and selective outlines. [AR#2](procedural-art.md#2-upgrade-the-shared-building-blocks)
@@ -125,7 +173,7 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **Animation.** Key poses, trailing motion (tails, capes, wings), and grass and trees swaying. [AR#5](procedural-art.md#5-animation-and-motion)
 - [ ] **World-wide layers.** Lighting by time of day, shadows, fog and reflections. [AR#6](procedural-art.md#6-world-wide-layers)
 
-## Phase 7: content as data (ongoing, as content is added)
+## Phase 6: content as data (ongoing, as content is added)
 
 - [ ] **Typed ids.** Types for item, animal and tile ids, and dev-build warnings for unknown ids. [PR B5](production-readiness.md#b5-typed-content-ids)
 - [ ] **One entry per item.** Each `ITEMS` entry holds its icon, price, cooking, food group and slots. [PR C1](production-readiness.md#c1-one-entry-per-item)
@@ -134,7 +182,7 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **Island modules.** Islands as self-contained modules, with named markers instead of hard-coded coordinates. [PR C7](production-readiness.md#c7-island-modules-part-1)
 - [ ] **Tile reactions.** One table of tile properties, one table of reactions, and one map of changed tiles. [PR C4](production-readiness.md#c4-tiles-that-react-to-effects)
 
-## Phase 8: co-op Stage 2 and beyond
+## Phase 7: co-op Stage 2 and beyond
 
 - [ ] **Shared actions.** Guests chop, pick up, drop and use chests through the host, with their own backpack kept in the host's save. [MP](multiplayer-coop.md#context), [PR F2](production-readiness.md#f2-several-players)
 - [ ] **Stable ids.** Give objects stable ids, and have each system describe its state once, for both saving and sending. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
@@ -142,7 +190,7 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **Stage 3.** Dragons, sailing and diving together, and sleeping when every player is in bed.
 - [ ] **Shared message types.** Network messages in a shared strict TypeScript module. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
 
-## Phase 9: a bigger world (when the map needs to grow)
+## Phase 8: a bigger world (when the map needs to grow)
 
 - [ ] **Chunked world.** A world in chunks generated when first needed. [PR E4](production-readiness.md#e4-world-chunks)
 - [ ] **Separate interiors.** Interiors in spaces of their own instead of rows below the map. [PR E3](production-readiness.md#e3-interiors-as-separate-spaces)
@@ -150,8 +198,12 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **Faster drawing.** Find visible objects through the grid, and reuse the draw list between frames. [PR E2](production-readiness.md#e2-draw-only-whats-on-screen)
 - [ ] **Phone profiling.** Profile on a cheap Android phone; if startup is slow, export the sprites to an image atlas at build time. [PR E1](production-readiness.md#e1-performance-baseline), [AR](procedural-art.md#watch-startup-time-instead)
 
-## Settings and input (fit in between phases)
+## Any time
 
+Small and independent; fit them in between steps.
+
+- [ ] **Play analytics.** Track quests, the first dragon, the day reached and errors. [EN#7](engineering.md#7-analytics-for-play-not-just-usage)
+- [ ] **Bug report button.** "Copy bug report" with the save, version, recent errors and position. [EN#8](engineering.md#8-a-copy-bug-report-button)
 - [ ] **Volume.** Separate music and sound-effect volume. [PR alongside](production-readiness.md#alongside-any-stage)
 - [ ] **Controls.** Key rebinding and gamepad support. [PR alongside](production-readiness.md#alongside-any-stage)
 - [ ] **In-game dialog.** An in-game dialog instead of `confirm()` for "Start a new game?". [PR alongside](production-readiness.md#alongside-any-stage)
@@ -161,7 +213,7 @@ Pure moves, one feature per commit, each checked by the browser tests.
 Not now. Revisit once the rework has settled the save format and the build.
 
 - **Save safety.** v1→v2 upgrades, rolling backups, a storage-full warning, `navigator.storage.persist()`, and export and import. [PR A2](production-readiness.md#a2-save-backups)
-- **Versioned script URLs.** The Vite build with hashed bundles in Phase 5 covers this anyway. [PR A6](production-readiness.md#a6-faster-loading)
+- **Versioned script URLs.** The Vite build with hashed bundles in Phase 3 covers this anyway. [PR A6](production-readiness.md#a6-faster-loading)
 - **Self-hosted font.** [PR A7](production-readiness.md#a7-offline-play)
 - **Dialogue rate limit.** [PR A8](production-readiness.md#a8-limit-moms-dialogue-calls)
 - **Data and world checks.** Every item in the content tables exists, and the maze, island reachability and animal spawns are valid. [PR A1](production-readiness.md#a1-smoke-test-in-ci)
