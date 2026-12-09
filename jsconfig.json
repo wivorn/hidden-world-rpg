@@ -1,0 +1,16 @@
+{
+  // Type-checks the game's scripts as they are (`npm run typecheck`, part of `npm test`). They're classic scripts in
+  // one shared global scope, so the checker reads them all together. Not strict yet: see docs/roadmap.md.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2023",
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["js/**/*.js", "js/globals.d.ts"],
+  // the one module script; it has a scope of its own
+  "exclude": ["js/analytics.js"]
+}

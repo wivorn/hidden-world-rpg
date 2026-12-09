@@ -353,6 +353,14 @@
       document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }));
       for (const src of ['js/level.js', 'js/editor.js']) document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
     }
+    // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
+    if (new URLSearchParams(location.search).has('dev')) {
+      document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
+    }
+    // index.html?gallery shows every sprite the game has built, over the game
+    if (new URLSearchParams(location.search).has('gallery')) {
+      document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
+    }
   </script>
   <script>
     // Prevent mobile browsers from interpreting game touches as page zoom gestures.

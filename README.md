@@ -136,6 +136,36 @@ A custom domain can be added to the site in the Firebase console under Hosting >
 
 `js/analytics.js` loads Firebase Analytics from Google's CDN on the deployed game only (not on localhost or opened as a file) and records page views plus two events: `game_start` (`mode`: new or continue, and the hero) and `mom_chat` (`live`: whether Mom answered with the model or a scripted line). Nothing the player types is sent. Use `window.trackEvent(name, params)` to log more. To check it after deploying, open the game and watch Firebase console > Analytics > Realtime. Analytics sets cookies, so depending on where your players are you may need to ask for consent first.
 
+## Dev console
+
+Open the game with `?dev` (http://127.0.0.1:3000/?dev) and type `dev.help()` in the browser console: give items,
+teleport, set the time, skip to tomorrow, set story flags, and jump to story points. The backquote key (`` ` ``)
+toggles a debug overlay: collision boxes, what's in reach, room bounds and frame time. `?dev&at=firstDragon` starts a new
+game with the first dragon hatched; the points are in `DEV_SCENARIOS` in `js/dev.js`. Dev mode saves like the game, so
+start a new game afterwards to be rid of any cheats.
+
+## Art gallery
+
+`?gallery` (http://127.0.0.1:3000/?gallery) shows every sprite the game builds on one page: the characters in every
+direction and pose, every sprite and animation frame, the ground round each place on the map, and seeded sprites over
+40 seeds, with zoom, background and search. `js/gallery.js` builds it from the game's own sprite tables.
+
+## Tests
+
+```sh
+npm test                                    # Node tests: Mom's dialogue server, name clashes, the type check
+npx playwright install chromium webkit      # once, for the browser tests
+npm run test:e2e                            # the game itself, in Chromium and iPhone WebKit, and the art
+npm run test:art:update                     # after changing the art on purpose: record the new pictures
+```
+
+The type check (`jsconfig.json`, also `npm run typecheck`) only fails on problems that aren't in
+`test/typecheck-baseline.json`, the ones the code had when the check came in; `npm run typecheck:baseline` records a
+smaller list after fixing some.
+
+The browser tests in `test/e2e/` start the game server themselves (on port 3124, with Mom on her scripted lines). After a
+failure, `npx playwright show-report` shows what went wrong, with a step-by-step trace. The deploy runs both.
+
 ## Error reports
 
 When the game hits an error it stops on a "Something went wrong" screen with a reload button (`js/crash.js`), and the

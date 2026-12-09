@@ -20,3 +20,13 @@ firebase.json
 .firebaserc
 firebase-public/
 .firebase/
+
+# Browser tests (Playwright)
+playwright.config.mjs
+test-results/
+playwright-report/
+
+# The type check and lint
+jsconfig.json
+js/globals.d.ts
+eslint.config.mjs

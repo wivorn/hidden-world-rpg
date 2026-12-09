@@ -22,6 +22,24 @@ name inside one file.
 `npm test` checks this (`test/global-names.test.mjs`) and fails on any name declared twice. Run it after changing the
 game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
 
+## Tests
+
+`npm test` runs ESLint (`eslint.config.mjs`), then the Node tests (`test/*.test.mjs`), including the type check (`jsconfig.json`): it fails on any type-check
+problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a false alarm add a JSDoc type
+(`/** @type {HTMLInputElement} */`); never add to the baseline by hand. After fixing known ones, run
+`npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
+Chromium and iPhone WebKit) against the real game; run them after changing the game, and add one when fixing a bug.
+`test/e2e/game.mjs` has the helpers. The first time, install the browsers with `npx playwright install chromium webkit`.
+The deploy workflow runs both, so a failing test blocks the deploy.
+
+The art test (`test/e2e/art.spec.mjs`) compares every gallery group (`?gallery`) with the pictures in `test/e2e/art/`.
+A refactor must leave them all unchanged. After changing the art on purpose, check the before/after/diff pictures in
+the report (`npx playwright show-report`), then record them with `npm run test:art:update` and commit the new PNGs.
+
+To reach a point in the game quickly, in a test or by hand, use the dev console (`?dev`, `js/dev.js`): `game.at('leftHome')`
+in a test, `?dev&at=firstDragon` in the address, `dev.help()` in the browser console. Add a story point to
+`DEV_SCENARIOS` rather than setting up the same state by hand in several tests.
+
 ## Commits
 
 Commit as the repo's configured git user, with no `Co-Authored-By` trailer and no "Generated with Claude Code" line.

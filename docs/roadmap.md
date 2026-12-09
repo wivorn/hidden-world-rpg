@@ -42,22 +42,30 @@ for large public worlds.
 
 Every later phase moves code around, so first make breakage show up in seconds, not in play.
 
-- [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island. An afternoon's work, and it pays off straight away. [EN#9](engineering.md#9-recipes-in-claudemd)
-- [ ] **Dev console.** A `?dev` console with `give`, `tp`, `time`, `nextDay`, `flag` and `skip('firstDragon')`. [EN#1](engineering.md#1-a-dev-console-behind-dev)
-- [ ] **Save fixtures.** New game, left home, first dragon, late game; loaded with `?dev&save=…`. Regenerate them
-  whenever the save format changes. [EN#2](engineering.md#2-save-fixtures)
-- [ ] **Browser tests in the repo.** A headless Chrome harness in `test/e2e/` with:
-  - a 30-second smoke test;
-  - scenario tests for recent bugs: trees falling, chest transfers, the stew gate, hints on touch screens.
-
+- [x] **Dev console.** `?dev` loads `js/dev.js`: `dev.give`, `tp`, `time`, `nextDay`, `flag`, `skip`, `start`, `state` and `help`. [EN#1](engineering.md#1-a-dev-console-behind-dev)
+- [x] **Story points instead of save fixtures.** `?dev&at=leftHome` starts a new game at a story point (`newGame`,
+  `leftHome`, `firstDragon`), set up by the game's own code, so they stay current while the save format changes.
+  The browser tests use them (`game.at()`). Add points as the story needs them. [EN#2](engineering.md#2-save-fixtures)
+- [x] **Browser tests in the repo.** Playwright in `test/e2e/`, on desktop Chromium and iPhone WebKit, run by CI before the
+  deploy, with:
+  - a smoke test: a new game starts, Mom speaks, the hero walks, no errors;
+  - the crash screen;
+  - scenario tests for recent bugs: trees falling, chest transfers, the stew gate, hints and action buttons on touch
+    screens.
   [EN#3](engineering.md#3-browser-tests-in-the-repo), [PR#5](production-readiness.md#5-a-safety-net-of-automated-checks)
-- [ ] **Save round-trip test.** Save, load, save again, and check the two saves match, using the fixtures. [PR#5](production-readiness.md#5-a-safety-net-of-automated-checks)
-- [ ] **Data and world checks.** Every item in the content tables exists, and the maze, island reachability and animal spawns are valid. [PR#5](production-readiness.md#5-a-safety-net-of-automated-checks)
-- [ ] **Type check.** `jsconfig.json` with `checkJs`, `tsc --noEmit` in `npm test`, and the 233 reported problems cleared. [PR#6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)
-- [ ] **Lint and format.** ESLint and Prettier. [PR#7](production-readiness.md#7-linting-and-formatting)
-- [ ] **Release process.** Pull requests with CI on each, and preview deploys (`--tag preview --no-traffic`) to try on a phone before release. [EN#6](engineering.md#6-preview-deploys), [PR#21](production-readiness.md#21-release-process)
-- [ ] **Debug overlays.** Collision boxes, reach circles, room bounds and frame time. [EN#4](engineering.md#4-debug-overlays-under-dev)
-- [ ] **Art gallery page.** A gallery and seed grid in `tools/`, plus before/after screenshot diffs, which also guard the art during refactors. [AR#1](procedural-art.md#1-make-quality-visible)
+- [x] **Type check.** `jsconfig.json` with `checkJs` (non-strict), run by `npm test`. The 251 problems found on the
+  first run (none real bugs: DOM lookups and arrays it can't type) are a baseline in `test/typecheck-baseline.json`;
+  only new problems fail. The baseline shrinks as code is fixed or moved to `.ts` in Phase 5. It doesn't catch a
+  `function` declared in two scripts, so the name-clash test stays. [PR#6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)
+- [x] **Lint.** ESLint (`eslint.config.mjs`), run first by `npm test`. Set up for scripts sharing one global scope:
+  undefined and unused top-level names are left to the type check and the name-clash test. Its first run found a dead
+  `else if` in the prompt chain and three unused variables, now removed. [PR#7](production-readiness.md#7-linting-and-formatting)
+- [x] **Debug overlay.** With `?dev`, the backquote key (or `dev.overlay()`) draws collision boxes, reaches (green when in
+  reach), the room's bounds and the player's standing point, with frame time and position in a corner. [EN#4](engineering.md#4-debug-overlays-under-dev)
+- [x] **Art gallery and art test.** `?gallery` shows every sprite the game builds (about 3,900 pictures: characters in
+  every direction and pose, every `SPR` entry, the ground round each place on the map, seeded sprites over 40 seeds).
+  `test/e2e/art.spec.mjs` compares one sheet per group with saved pictures in `test/e2e/art/`, so any change to the
+  art shows as before/after/diff in the report, and refactors can't change it unnoticed. [AR#1](procedural-art.md#1-make-quality-visible)
 
 ## Phase 3: structure, part 1 (2–3 weeks)
 
@@ -89,6 +97,7 @@ Pure moves, one feature per commit, each checked by the browser tests.
 
 - [ ] **Split `main.js`.** Split along its section headers into feature files under `js/features/` (sheep, dog, sailing, dragons/…). [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
 - [ ] **Split `sprites.js`.** Characters, dragons, buildings, items and tiles. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
+- [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written for the new structure once the subsystems have settled. [EN#9](engineering.md#9-recipes-in-claudemd)
 - [ ] **Namespaces.** One object per feature (`Stew.take()`), applied as files are moved. [EN#17](engineering.md#17-namespace-each-feature-now)
 - [ ] **Pass the actor in.** Functions take an `actor` parameter instead of reading `player`, and drawing never checks `e === player`. [EN#13](engineering.md#13-pass-the-player-in)
 - [ ] **Player modes.** `actor.mode` objects replace the `hop/sail/flight/deep/seat` chain. [EN#14](engineering.md#14-the-players-mode-as-one-value)
@@ -98,7 +107,9 @@ Pure moves, one feature per commit, each checked by the browser tests.
 - [ ] **ES modules.** Convert to modules and rename each file to `.ts` as it converts. [PR#8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)
 - [ ] **Vite build.** Hashed bundles, so a deploy can't mix old and new scripts in a player's cache. [PR#3](production-readiness.md#3-deploys-can-break-running-games), [PR#8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)
 - [ ] **Offline play.** A service worker with a versioned cache. It comes after hashed bundles so it caches one consistent build. [PR#4](production-readiness.md#4-the-game-doesnt-work-offline)
-- [ ] **Retire the name-clash test.** Once modules make it unnecessary. [PR#6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)
+- [ ] **Format.** Prettier, as files move to `.ts`: they're rewritten then anyway. Run now, it would rewrap about 4,750
+  lines of the hand-formatted scripts for no other change. [PR#7](production-readiness.md#7-linting-and-formatting)
+- [ ] **Retire the name-clash test.** Once modules make it unnecessary (the type check alone misses a duplicate `function`). [PR#6](production-readiness.md#6-type-check-the-javascript-as-it-is-typescript-step-1)
 
 ## Phase 6: art quality (parallel track, from Phase 2 on)
 
@@ -149,6 +160,9 @@ Not now. Revisit once the rework has settled the save format and the build.
 - **Versioned script URLs.** The Vite build with hashed bundles in Phase 5 covers this anyway. [PR#3](production-readiness.md#3-deploys-can-break-running-games)
 - **Self-hosted font.** [PR#4](production-readiness.md#4-the-game-doesnt-work-offline)
 - **Dialogue rate limit.** [PR#22](production-readiness.md#22-moms-dialogue-server)
+- **Data and world checks.** Every item in the content tables exists, and the maze, island reachability and animal spawns are valid. [PR#5](production-readiness.md#5-a-safety-net-of-automated-checks)
+- **Save round-trip test.** Save, load, save again, and check the two saves match, using the fixtures. [PR#5](production-readiness.md#5-a-safety-net-of-automated-checks)
+- **Release process.** Pull requests with CI on each, and preview deploys (`--tag preview --no-traffic`) to try on a phone before release. [EN#6](engineering.md#6-preview-deploys), [PR#21](production-readiness.md#21-release-process)
 
 ## Every phase
 

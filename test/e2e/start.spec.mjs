@@ -1,0 +1,35 @@
+import { test, expect } from './game.mjs';
+
+test('a new game starts at home, Mom says good morning, and the hero walks', async ({ game, page }) => {
+  await game.newGame('Tester');
+  expect(await game.run(() => ({ home: indoors === ROOMS.home, name: player.name }))).toEqual({ home: true, name: 'Tester' });
+  await expect.poll(() => game.run(() => mom.bubble?.textContent || '')).toContain('Good morning, Tester');
+
+  const at = () => game.run(() => ({ x: Math.round(player.x), y: Math.round(player.y) }));
+  const before = await at();
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('ArrowLeft');
+  expect((await at()).x).toBeLessThan(before.x);
+
+  // a few seconds of play; the errors fixture fails the test on any error
+  await page.waitForTimeout(2000);
+  expect(await game.run(() => gameCrashed)).toBe(false);
+});
+
+test('hints are on with a button on a desktop, and off with no button on a touch screen', async ({ game, isMobile }) => {
+  await game.newGame();
+  expect(await game.run(() => ({ touch: touchScreen.matches, hintsOn, buttonHidden: hintsBtn.hidden }))).toEqual(
+    isMobile ? { touch: true, hintsOn: false, buttonHidden: true } : { touch: false, hintsOn: true, buttonHidden: false },
+  );
+});
+
+test('on a touch screen, an action button picks up the backpack', async ({ game, page, isMobile }) => {
+  test.skip(!isMobile, 'touch screens only');
+  await game.newGame();
+  await game.run(() => Object.assign(player, { x: backpack.x, y: backpack.y + 14 }));
+  const button = page.locator('#actions').getByRole('button', { name: 'Pick up your backpack' });
+  await expect(button).toBeVisible();
+  await game.press(button);
+  await expect.poll(() => game.run(() => has('backpack'))).toBe(true);
+});

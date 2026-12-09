@@ -39,42 +39,52 @@ you're there, and **know right away** when a change broke something else.
 
 ### 1. A dev console behind `?dev`
 
-- [ ] A `dev` object for the browser console, loaded only with `?dev`:
+Done: `js/dev.js`, loaded only with `?dev`. Type `dev.help()` in the browser console.
+
+- [x] A `dev` object for the browser console:
   - `dev.give('axe', 5)`;
-  - `dev.tp('home')`;
+  - `dev.tp('home')` (outside the front door), `dev.tp('room:home')`, `dev.tp('falls')`, `dev.tp(80, 60)`;
   - `dev.time(20)`;
   - `dev.nextDay()`;
   - `dev.flag('momBag')`.
-- [ ] Story jumps such as `dev.skip('firstDragon')` that set up everything a later point needs.
+- [x] Story jumps such as `dev.skip('firstDragon')` that set up everything a later point needs, and
+  `?dev&at=firstDragon` to start a new game there.
+- [ ] More story points as the story needs them (a grown, saddled dragon; late game).
 
 ### 2. Save fixtures
 
-- [ ] Check in saves at known points in `test/saves/`: new game, left home, first dragon, late game.
-- [ ] Load them with `?dev&save=firstDragon`.
-- [ ] Use them as the test cases for save migrations ([production-readiness #2](production-readiness.md#2-saves-can-be-lost-in-several-ways-jssavejs)).
+Done another way: the story points in the dev console (#1). A checked-in save would go stale every time the save format
+changes, which it will during the rework; a story point is set up by the game's own code, so it stays current.
+`?dev&at=leftHome` starts there, and the browser tests use them through `game.at('leftHome')`.
+
+- [ ] Once the save format settles, checked-in saves for save migration tests
+  ([production-readiness #2](production-readiness.md#2-saves-can-be-lost-in-several-ways-jssavejs)).
 
 ### 3. Browser tests in the repo
 
-The headless Chrome harness used during development lives outside the repo and gets thrown away.
+Done with Playwright (`test/e2e/`, `playwright.config.mjs`), on desktop Chromium and iPhone WebKit. `test/e2e/game.mjs` has the
+helpers: start a new game through the start screen, run code in the page, click or tap, and fail on any page error.
 
-- [ ] Move it to `test/e2e/`: helpers to start the server, open a page, run code in it, take screenshots, and open two
-  pages for co-op.
-- [ ] Turn recent bugs into scenario tests:
+- [x] Scenario tests for recent bugs:
   - trees falling;
   - moving items in and out of the chest;
   - the stew gate on leaving home;
-  - hints off by default on touch screens.
-- [ ] Run them in CI before the deploy. This goes beyond the 30-second smoke test in
-  [production-readiness #5](production-readiness.md#5-a-safety-net-of-automated-checks).
+  - hints and action buttons on touch screens;
+  - the crash screen.
+- [x] Run them in CI before the deploy.
+- [ ] Two-page tests for co-op, with a browser context each for host and guest.
 
 ### 4. Debug overlays (under `?dev`)
 
-- [ ] Toggle with a key:
-  - collision boxes;
-  - interaction reach circles;
-  - room bounds;
-  - object indexes;
-  - frame time.
+Done in `js/dev.js`: with `?dev`, the backquote key or `dev.overlay()`.
+
+- [x] Collision boxes (red).
+- [x] Reaches, as the game measures them (blue, green when the player is in reach): from a collision box's edge for
+  stools, chests and tool targets, from a point for the backpack, the stew and dropped things. Add more in
+  `DEV_BOX_REACHES` and `devPointReaches`.
+- [x] The room's bounds, and the point the player stands on.
+- [x] Frame time (average and worst), position, tile and room, in a corner.
+- [ ] Object indexes, if they turn out to be useful.
 
 ### 5. Tuning values in one place, with live sliders
 
@@ -117,7 +127,8 @@ Most changes are made with an AI assistant, so `CLAUDE.md` is the cheapest place
   - a building or room;
   - an island.
 
-  The swamp touched 11 files. The lists shrink as Part 2 lands.
+  Write them after the Part 2 refactor, for the new structure; written now, they'd describe subsystems that are about
+  to change.
 
 ## Part 2: code structure
 
@@ -245,5 +256,5 @@ modules later ([production-readiness #8](production-readiness.md#8-move-to-es-mo
 6. **ES modules** ([production-readiness #8](production-readiness.md#8-move-to-es-modules-renaming-files-to-typescript-as-they-go-typescript-step-3)),
    which by then is mechanical, because every file already has a clear interface.
 
-Do #4–#9 in Part 1 whenever they would help the work at hand. #9 (`CLAUDE.md` recipes) takes an afternoon and pays off
-straight away.
+Do #4–#8 in Part 1 whenever they would help the work at hand. #9 (`CLAUDE.md` recipes) waits until the refactor has
+settled the subsystems.
