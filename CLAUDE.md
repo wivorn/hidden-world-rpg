@@ -3,7 +3,7 @@
 ## The game scripts share one global scope
 
 The game in `js/` has no modules and no build step: `index.html` loads each file as a plain deferred `<script>`, in
-order (only `js/analytics.js` is a module, and `js/crash.js` isn't deferred), and `?editor` adds `js/level.js` and `js/editor.js` the same way. Every top-level
+order (only `js/analytics.js` is a module, and `js/core/crash.js` isn't deferred), and `?editor` adds `js/dev/level.js` and `js/dev/editor.js` the same way. Every top-level
 `function`, `const`, `let` and `class` in all of them, and in the inline scripts in `index.html`, lands in one global
 scope.
 
@@ -21,6 +21,15 @@ name inside one file.
 
 `npm test` checks this (`test/global-names.test.mjs`) and fails on any name declared twice. Run it after changing the
 game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
+
+## Where things are
+
+`js/core/` is the engine (features and events, timers, collision, view and camera, particles, input, the frame loop,
+audio, canvas helpers, the crash screen); `js/world/` the map, rooms, sky and islands; `js/player/` the player's
+movement, tools and inventory; `js/dragons/`, `js/creatures/` and `js/npcs/`; `js/story/` story flags, quests and
+shops; `js/ui/` the HUD, prompt, keys and touch controls and the panels; `js/art/sprites.js` the art; `js/dev/` the
+dev console, gallery and level editor. `js/main.js` only sets the world up as the page loads, `js/render.js` draws a
+frame, `js/interactions.js` is what SPACE does, `js/save.js` saves, and `js/boot.js` (loaded last) starts the game.
 
 ## Moving code between files
 
@@ -42,7 +51,7 @@ per file, so moved code brings its known problems with it as "new" ones: fix the
   `js/core/features.js`. Add to it when adding one.
 - **What SPACE does and the prompt** come from one ordered list, `INTERACTIONS` in `js/interactions.js`. Add an entry
   at the right priority rather than a branch in `action()` or `render()`.
-- **Story progress** is one-time flags in `story` (`js/story.js`, each listed with what sets it and what it opens), set
+- **Story progress** is one-time flags in `story` (`js/story/flags.js`, each listed with what sets it and what it opens), set
   with `setStoryFlag`. `stats` is for counters. A scripted line that should set a flag ends with a tag, like
   `"Don't forget your backpack!{set:momBag}"`; `npcSay` takes it out.
 - **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
@@ -62,7 +71,7 @@ The art test (`test/e2e/art.spec.mjs`) compares every gallery group (`?gallery`)
 A refactor must leave them all unchanged. After changing the art on purpose, check the before/after/diff pictures in
 the report (`npx playwright show-report`), then record them with `npm run test:art:update` and commit the new PNGs.
 
-To reach a point in the game quickly, in a test or by hand, use the dev console (`?dev`, `js/dev.js`): `game.at('leftHome')`
+To reach a point in the game quickly, in a test or by hand, use the dev console (`?dev`, `js/dev/dev.js`): `game.at('leftHome')`
 in a test, `?dev&at=firstDragon` in the address, `dev.help()` in the browser console. Add a story point to
 `DEV_SCENARIOS` rather than setting up the same state by hand in several tests.
 

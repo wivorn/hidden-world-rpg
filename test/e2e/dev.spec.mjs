@@ -78,3 +78,11 @@ test('the debug overlay draws over the world without errors, indoors and out', a
   await page.keyboard.press('Backquote');
   await expect(page.locator('#dev-stats')).toBeHidden();
 });
+
+test('the level editor opens over the game', async ({ page }) => {
+  await page.goto('/?editor');
+  await page.waitForFunction(
+    () => gameRunning && typeof hatchNearest === 'function' && typeof defaultLevel === 'function',
+  );
+  expect(await page.evaluate(() => document.documentElement.classList.contains('editor'))).toBe(true);
+});

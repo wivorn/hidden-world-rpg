@@ -498,59 +498,59 @@
       </div>
     </div>
 
-    <script src="js/crash.js"></script>
+    <script src="js/core/crash.js"></script>
     <script defer src="js/core/features.js"></script>
     <script defer src="js/core/timers.js"></script>
-    <script defer src="js/story.js"></script>
-    <script defer src="js/pixel.js"></script>
-    <script defer src="js/sprites.js"></script>
+    <script defer src="js/story/flags.js"></script>
+    <script defer src="js/core/pixel.js"></script>
+    <script defer src="js/art/sprites.js"></script>
     <script defer src="js/world/terrain.js"></script>
     <script defer src="js/world/rooms.js"></script>
     <script defer src="js/world/tiles.js"></script>
     <script defer src="js/world/chunks.js"></script>
     <script defer src="js/world/objects.js"></script>
     <script defer src="js/core/collision.js"></script>
-    <script defer src="js/mountain.js"></script>
-    <script defer src="js/craft.js"></script>
-    <script defer src="js/dye.js"></script>
-    <script defer src="js/bag.js"></script>
-    <script defer src="js/chat.js"></script>
-    <script defer src="js/audio.js"></script>
-    <script defer src="js/orca.js"></script>
-    <script defer src="js/sea.js"></script>
-    <script defer src="js/map.js"></script>
-    <script defer src="js/sky.js"></script>
-    <script defer src="js/fishing.js"></script>
-    <script defer src="js/trade.js"></script>
-    <script defer src="js/chest.js"></script>
-    <script defer src="js/archery.js"></script>
-    <script defer src="js/cave.js"></script>
-    <script defer src="js/ruin.js"></script>
-    <script defer src="js/tor.js"></script>
-    <script defer src="js/whirlpool.js"></script>
-    <script defer src="js/skyisle.js"></script>
-    <script defer src="js/underwater.js"></script>
-    <script defer src="js/dunes.js"></script>
-    <script defer src="js/tinker.js"></script>
-    <script defer src="js/build.js"></script>
-    <script defer src="js/ice.js"></script>
-    <script defer src="js/peak.js"></script>
+    <script defer src="js/world/mountain.js"></script>
+    <script defer src="js/player/craft.js"></script>
+    <script defer src="js/player/dye.js"></script>
+    <script defer src="js/player/bag.js"></script>
+    <script defer src="js/npcs/chat.js"></script>
+    <script defer src="js/core/audio.js"></script>
+    <script defer src="js/creatures/orca.js"></script>
+    <script defer src="js/creatures/sea.js"></script>
+    <script defer src="js/ui/map.js"></script>
+    <script defer src="js/world/sky.js"></script>
+    <script defer src="js/player/fishing.js"></script>
+    <script defer src="js/story/trade.js"></script>
+    <script defer src="js/player/chest.js"></script>
+    <script defer src="js/player/archery.js"></script>
+    <script defer src="js/world/cave.js"></script>
+    <script defer src="js/world/ruin.js"></script>
+    <script defer src="js/world/tor.js"></script>
+    <script defer src="js/world/whirlpool.js"></script>
+    <script defer src="js/world/skyisle.js"></script>
+    <script defer src="js/world/underwater.js"></script>
+    <script defer src="js/world/dunes.js"></script>
+    <script defer src="js/player/tinker.js"></script>
+    <script defer src="js/player/build.js"></script>
+    <script defer src="js/world/ice.js"></script>
+    <script defer src="js/world/peak.js"></script>
     <script defer src="js/dragons/genes.js"></script>
     <script defer src="js/dragons/dragonfood.js"></script>
     <script defer src="js/dragons/roost.js"></script>
     <script defer src="js/dragons/nursery.js"></script>
-    <script defer src="js/stew.js"></script>
-    <script defer src="js/seat.js"></script>
-    <script defer src="js/wear.js"></script>
-    <script defer src="js/wildlife.js"></script>
-    <script defer src="js/birds.js"></script>
+    <script defer src="js/story/stew.js"></script>
+    <script defer src="js/player/seat.js"></script>
+    <script defer src="js/player/wear.js"></script>
+    <script defer src="js/creatures/wildlife.js"></script>
+    <script defer src="js/creatures/birds.js"></script>
     <script defer src="js/dragons/breath.js"></script>
-    <script defer src="js/pirates.js"></script>
-    <script defer src="js/season.js"></script>
-    <script defer src="js/farm.js"></script>
-    <script defer src="js/journal.js"></script>
+    <script defer src="js/creatures/pirates.js"></script>
+    <script defer src="js/world/season.js"></script>
+    <script defer src="js/player/farm.js"></script>
+    <script defer src="js/story/journal.js"></script>
     <script defer src="js/dragons/dragonlog.js"></script>
-    <script defer src="js/title.js"></script>
+    <script defer src="js/ui/title.js"></script>
     <script defer src="js/core/view.js"></script>
     <script defer src="js/core/particles.js"></script>
     <script defer src="js/core/input.js"></script>
@@ -599,16 +599,18 @@
           document.head.append(
             Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }),
           );
-          for (const src of ['js/level.js', 'js/editor.js'])
+          for (const src of ['js/dev/level.js', 'js/dev/editor.js'])
             document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
         }
         // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
         if (new URLSearchParams(location.search).has('dev')) {
-          document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
+          document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev/dev.js', async: false }));
         }
         // index.html?gallery shows every sprite the game has built, over the game
         if (new URLSearchParams(location.search).has('gallery')) {
-          document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
+          document.body.append(
+            Object.assign(document.createElement('script'), { src: 'js/dev/gallery.js', async: false }),
+          );
         }
       });
     </script>

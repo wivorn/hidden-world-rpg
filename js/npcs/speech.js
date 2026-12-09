@@ -144,7 +144,7 @@ function npcSay(n, text, generated = false) {
     n.bubble.className = 'bubble';
     bubbleLayer.appendChild(n.bubble);
   }
-  // a scripted line can end with {set:flag}, to set that story flag when the player hears it (js/story.js)
+  // a scripted line can end with {set:flag}, to set that story flag when the player hears it (js/story/flags.js)
   const sets = [];
   if (!generated) text = text.replace(/\{set:(\w+)\}/g, (_, flag) => (sets.push(flag), ''));
   if (!generated) text = touchWords(text);

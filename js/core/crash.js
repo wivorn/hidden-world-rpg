@@ -55,7 +55,7 @@ window.addEventListener(
     const el = e.target;
     if (el instanceof HTMLScriptElement) {
       // only the game's own scripts; analytics or Sentry being blocked doesn't matter
-      if (/\/js\/[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
+      if (/\/js\/(?:[\w-]+\/)*[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
         crashGame(new Error('Failed to load ' + el.src), 'load');
       return;
     }

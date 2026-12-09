@@ -113,7 +113,7 @@ const dev = {
     return `Day ${dayCount}, morning`;
   },
 
-  // a story flag (js/story.js) or a counter in stats; dev.flag() lists both
+  // a story flag (js/story/flags.js) or a counter in stats; dev.flag() lists both
   flag(name, value = 1) {
     if (!name) return { story: { ...story }, stats: { ...stats } };
     if (name in STORY_FLAGS) value ? setStoryFlag(name) : (story[name] = 0);

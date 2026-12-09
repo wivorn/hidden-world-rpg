@@ -37,7 +37,7 @@ test('an error during a frame stops the game on the crash screen, without saving
 test('a game script that fails to load says to check the connection', async ({ game, page, errors }) => {
   // the scripts after it fail too, for want of what it defines
   errors.expect(/./);
-  await page.route('**/js/stew.js', (route) => route.abort());
+  await page.route('**/js/story/stew.js', (route) => route.abort());
   await page.goto('/');
   await expect(page.locator('#crash')).toBeVisible();
   await expect(page.locator('#crash-text')).toContainText('didn’t load');
@@ -46,7 +46,7 @@ test('a game script that fails to load says to check the connection', async ({ g
 
 test('a game script that throws as it loads stops on the crash screen', async ({ page, errors }) => {
   errors.expect(/./);
-  await page.route('**/js/stew.js', (route) =>
+  await page.route('**/js/story/stew.js', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("boom while loading")' }),
   );
   await page.goto('/');

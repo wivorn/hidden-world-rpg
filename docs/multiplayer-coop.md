@@ -101,7 +101,7 @@ All top-level names prefixed `coop…` (checked: `coop`, `net`, `peers`, `remote
   (`readCarving`, `readLookout`, `openBoard`), talking to NPCs (scripted lines), and doors (`enterBuilding`). Everything
   else shows a toast once: "Only the host can do that for now."
 - Also block for guests:
-  - `useTool` (`js/craft.js:1118`), F throw/eat, bag drop keys, chests, crafting, trade, sleep, boarding, dragons.
+  - `useTool` (`js/player/craft.js:1118`), F throw/eat, bag drop keys, chests, crafting, trade, sleep, boarding, dragons.
   - The `leaveRoom` gates (backpack/belt/stew), so guests can walk out of the house.
 - Guests also skip local spawners that duplicate host state, such as `spawnDrop` from local `landTree`/regrow: guard `spawnDrop` and
   `fell`'s timber drops when guest.

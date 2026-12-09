@@ -35,24 +35,24 @@ const file = (path) => readFile(new URL(`..${path}`, import.meta.url));
 
 test('scripts go compressed, brotli first, and the same bytes come out', async (t) => {
   const base = await start(t);
-  const original = await file('/js/sprites.js');
+  const original = await file('/js/art/sprites.js');
 
-  const br = await get(base, '/js/sprites.js', { 'Accept-Encoding': 'gzip, deflate, br' });
+  const br = await get(base, '/js/art/sprites.js', { 'Accept-Encoding': 'gzip, deflate, br' });
   assert.equal(br.status, 200);
   assert.equal(br.headers['content-encoding'], 'br');
   assert.ok(br.body.length < original.length / 3, `compressed to ${br.body.length} of ${original.length} bytes`);
   assert.deepEqual(brotliDecompressSync(br.body), original);
 
-  const gz = await get(base, '/js/sprites.js', { 'Accept-Encoding': 'gzip' });
+  const gz = await get(base, '/js/art/sprites.js', { 'Accept-Encoding': 'gzip' });
   assert.equal(gz.headers['content-encoding'], 'gzip');
   assert.deepEqual(gunzipSync(gz.body), original);
 
-  const plain = await get(base, '/js/sprites.js');
+  const plain = await get(base, '/js/art/sprites.js');
   assert.equal(plain.headers['content-encoding'], undefined);
   assert.deepEqual(plain.body, original);
 
   // a browser that turns brotli down gets gzip
-  const noBr = await get(base, '/js/sprites.js', { 'Accept-Encoding': 'br;q=0, gzip' });
+  const noBr = await get(base, '/js/art/sprites.js', { 'Accept-Encoding': 'br;q=0, gzip' });
   assert.equal(noBr.headers['content-encoding'], 'gzip');
 
   for (const r of [br, gz, plain]) {

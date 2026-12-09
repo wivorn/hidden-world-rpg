@@ -6,7 +6,7 @@ interface Window {
   // Sentry's loader script, in the <head> of index.html
   Sentry?: { captureException?: (error: unknown) => void };
   sentryOnLoad?: () => void;
-  // the dev console's debug overlay (js/dev.js, loaded with ?dev), drawn by render()
+  // the dev console's debug overlay (js/dev/dev.js, loaded with ?dev), drawn by render()
   devDraw?: (cx: number, cy: number) => void;
   // Safari before 14.1
   webkitAudioContext?: typeof AudioContext;

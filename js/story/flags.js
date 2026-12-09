@@ -24,7 +24,7 @@ const STORY_FLAGS = {
 const story = Object.fromEntries(Object.keys(STORY_FLAGS).map((f) => [f, 0]));
 
 function setStoryFlag(name) {
-  if (!(name in STORY_FLAGS)) throw new Error(`No story flag "${name}". Add it to STORY_FLAGS in js/story.js`);
+  if (!(name in STORY_FLAGS)) throw new Error(`No story flag "${name}". Add it to STORY_FLAGS in js/story/flags.js`);
   if (story[name]) return;
   story[name] = 1;
   emitEvent('storyFlag', name);

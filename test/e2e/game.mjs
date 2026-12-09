@@ -27,7 +27,7 @@ class Game {
     await this.page.waitForFunction(() => !fade);
   }
 
-  // A new game at a story point from the dev console (js/dev.js), past the start screen: 'newGame', 'leftHome',
+  // A new game at a story point from the dev console (js/dev/dev.js), past the start screen: 'newGame', 'leftHome',
   // 'firstDragon'. The dev console's commands are then there too, as `dev` in code passed to run().
   async at(point) {
     await this.page.goto(`/?dev&at=${point}`);

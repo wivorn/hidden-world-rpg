@@ -39,7 +39,7 @@ you're there, and **know right away** when a change broke something else.
 
 ### 1. A dev console behind `?dev`
 
-Done: `js/dev.js`, loaded only with `?dev`. Type `dev.help()` in the browser console.
+Done: `js/dev/dev.js`, loaded only with `?dev`. Type `dev.help()` in the browser console.
 
 - [x] A `dev` object for the browser console:
   - `dev.give('axe', 5)`;
@@ -76,7 +76,7 @@ helpers: start a new game through the start screen, run code in the page, click 
 
 ### 4. Debug overlays (under `?dev`)
 
-Done in `js/dev.js`: with `?dev`, the backquote key or `dev.overlay()`.
+Done in `js/dev/dev.js`: with `?dev`, the backquote key or `dev.overlay()`.
 
 - [x] Collision boxes (red).
 - [x] Reaches, as the game measures them (blue, green when the player is in reach): from a collision box's edge for

@@ -43,7 +43,7 @@ for large public worlds.
 
 Every later phase moves code around, so first make breakage show up in seconds, not in play.
 
-- [x] **Dev console.** `?dev` loads `js/dev.js`: `dev.give`, `tp`, `time`, `nextDay`, `flag`, `skip`, `start`, `state` and `help`. [EN#1](engineering.md#1-a-dev-console-behind-dev)
+- [x] **Dev console.** `?dev` loads `js/dev/dev.js`: `dev.give`, `tp`, `time`, `nextDay`, `flag`, `skip`, `start`, `state` and `help`. [EN#1](engineering.md#1-a-dev-console-behind-dev)
 - [x] **Story points instead of save fixtures.** `?dev&at=leftHome` starts a new game at a story point (`newGame`,
   `leftHome`, `firstDragon`), set up by the game's own code, so they stay current while the save format changes.
   The browser tests use them (`game.at()`). Add points as the story needs them. [EN#2](engineering.md#2-save-fixtures)
@@ -111,7 +111,7 @@ player mode, so it joins in 3d.)
   calls the stew) and `storyFlag` (the journal checks at once). The journal still works its quests out from the game
   every half second, on purpose: its conditions read the backpack, the dragons, the egg stage and more, which aren't
   all events. [EN#12](engineering.md#12-features-talk-through-events)
-- [x] **Story state.** `js/story.js`: eleven one-time flags moved out of `stats` (which keeps the counters) into
+- [x] **Story state.** `js/story/flags.js`: eleven one-time flags moved out of `stats` (which keeps the counters) into
   `story`, each listed with what sets it and what it opens up, and set with `setStoryFlag`. Scripted lines that set one
   end with a tag (`{set:momBag}`), which `npcSay` takes out; only Mom's live replies, which can't carry tags, are still
   matched by topic. The stew keeps its own state. The story moments that ran on `setTimeout` (Mom's greeting and
@@ -120,19 +120,27 @@ player mode, so it joins in 3d.)
 
 ### 3c. Features into modules
 
-Out of `js/main.js` one feature per commit, smallest and least tangled first, each registering itself, using the
-interaction list and events, under one namespace object (`Sheep.update()`), and taking the actor as a parameter.
-Grouped by what the code does: the section headers in `main.js` don't match their contents. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer), [EN#13](engineering.md#13-pass-the-player-in), [EN#17](engineering.md#17-namespace-each-feature-now)
+Out of `js/main.js` one feature per commit, smallest and least tangled first, grouped by what the code does (the
+section headers in `main.js` didn't match their contents). `main.js` went from 6,660 lines to 137: it only sets the
+world up as the page loads, and `js/boot.js` starts the game once every script has loaded. [EN#10](engineering.md#10-group-code-by-feature-not-by-layer)
 
-- [ ] **Small ones.** Sheep, the dog, the start screen, naming a hatchling.
-- [ ] **Middle ones.** Sailing; buildings and interiors (with `world.js`'s interiors); NPC routines, talking and speech
-  bubbles (with `world.js`'s NPCs and Mom's memory).
-- [ ] **Dragons** into `js/features/dragons/` (about 6,000 lines, 15% of the game): eggs and hatching, baby and meals,
-  grown idling, fishing and hunting, fetch, stoking the fire, riding and tricks, breath (`breath.js`), roost, nursery,
-  genes, food and the dragon log.
-- [ ] **The rest into place.** `js/world/` (terrain, rooms, sky and seasons, one module per island), `js/player/`
-  (movement, inventory, tools), `js/creatures/`, `js/story/` (quests, flags, shops), `js/ui/` (HUD, prompts, panels)
-  and `js/content/` (items, recipes, prices, lines, looks, species).
+- [x] **Small ones.** Sheep and the dog (`js/creatures/`, registered as features with their own saves), the start
+  screen and naming a hatchling (`js/ui/`).
+- [x] **Middle ones.** Sailing (`js/player/`); `world.js` split into `js/world/` in its own load order, plus
+  `buildings.js`; the first morning at home (`js/story/home.js`); NPC routines, speech and Mom's live dialogue
+  (`js/npcs/`).
+- [x] **Dragons** into `js/dragons/`: `riding`, `tricks`, `eggs`, `fire`, `baby`, `fetch` and `grown` out of `main.js`,
+  with `breath`, `roost`, `nursery`, `genes`, `dragonfood` and `dragonlog`.
+- [x] **The rest into place.** `js/core/` (features, timers, collision, view, particles, input, loop, audio, pixel,
+  crash), `js/world/` (terrain, rooms, tiles, chunks, objects, buildings, sky, seasons, emitters, ambience, one file per
+  island), `js/player/`, `js/creatures/`, `js/story/` (flags, home, stew, journal, trade), `js/npcs/`, `js/ui/`
+  (prompt, menu, keys, touch, icons, start, naming, title, map), `js/art/sprites.js` and `js/dev/` (the dev console,
+  gallery and level editor). At the top of `js/` only `main.js`, `interactions.js`, `render.js`, `save.js`, `boot.js`
+  and `analytics.js` are left.
+- [ ] **Content tables** (`js/content/`: items, recipes, prices, lines, looks, species): Phase 6, content as data.
+- Not done, on purpose: a namespace object per feature (`Sheep.update()`). The ES modules in 3e give every file its own
+  scope, which ends name clashes anyway, so renaming every call site now would be undone there. The actor parameter
+  goes with the player modes in 3d.
 
 ### 3d. State, modes and rendering
 

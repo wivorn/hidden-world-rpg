@@ -1,6 +1,6 @@
 import { test, expect } from './game.mjs';
 
-// The art, compared with saved pictures (test/e2e/art/): one sheet per group in the art gallery (js/gallery.js), so a
+// The art, compared with saved pictures (test/e2e/art/): one sheet per group in the art gallery (js/dev/gallery.js), so a
 // change to a sprite, a character, the ground or a seeded sprite shows up as a before/after/diff picture in the report
 // (npx playwright show-report). A refactor shouldn't change any of them. After changing the art on purpose, look over
 // the report, then record the new pictures with `npm run test:art:update`.

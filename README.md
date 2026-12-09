@@ -141,14 +141,14 @@ A custom domain can be added to the site in the Firebase console under Hosting >
 Open the game with `?dev` (http://127.0.0.1:3000/?dev) and type `dev.help()` in the browser console: give items,
 teleport, set the time, skip to tomorrow, set story flags, and jump to story points. The backquote key (`` ` ``)
 toggles a debug overlay: collision boxes, what's in reach, room bounds and frame time. `?dev&at=firstDragon` starts a new
-game with the first dragon hatched; the points are in `DEV_SCENARIOS` in `js/dev.js`. Dev mode saves like the game, so
+game with the first dragon hatched; the points are in `DEV_SCENARIOS` in `js/dev/dev.js`. Dev mode saves like the game, so
 start a new game afterwards to be rid of any cheats.
 
 ## Art gallery
 
 `?gallery` (http://127.0.0.1:3000/?gallery) shows every sprite the game builds on one page: the characters in every
 direction and pose, every sprite and animation frame, the ground round each place on the map, and seeded sprites over
-40 seeds, with zoom, background and search. `js/gallery.js` builds it from the game's own sprite tables.
+40 seeds, with zoom, background and search. `js/dev/gallery.js` builds it from the game's own sprite tables.
 
 ## Tests
 
@@ -169,7 +169,7 @@ failure, `npx playwright show-report` shows what went wrong, with a step-by-step
 
 ## Error reports
 
-When the game hits an error it stops on a "Something went wrong" screen with a reload button (`js/crash.js`), and the
+When the game hits an error it stops on a "Something went wrong" screen with a reload button (`js/core/crash.js`), and the
 error goes to Sentry with the build it came from. Sentry's loader script is in the `<head>` of `index.html`, and only
 sends from the deployed game, not from localhost. The build is the commit `npm run deploy` deployed from (`BUILD_SHA`),
 which the server writes into the page; locally it's `dev`. To use another Sentry project, change the key in the

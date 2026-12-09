@@ -529,7 +529,7 @@ function render() {
   drawLightning();
   drawDeepHud();
   if (indoors) maskRoom(cx, cy);
-  // the dev console's debug overlay (js/dev.js, with ?dev)
+  // the dev console's debug overlay (js/dev/dev.js, with ?dev)
   if (window.devDraw) window.devDraw(cx, cy);
 
   for (const n of npcs) {

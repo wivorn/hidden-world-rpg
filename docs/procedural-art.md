@@ -2,7 +2,7 @@
 
 Written 29 Nov 2026.
 
-Almost all of the game's art is drawn in code. Terrain tiles are painted from seeded noise (`hash()`) in `js/world.js`, and characters, dragons, buildings and items are drawn in `js/sprites.js`. Each drawing is baked once into an offscreen canvas and reused: `sprite(w, h, draw)` renders a sprite, `charSprite()` caches each look × direction × frame, and the ground is cached in 16×16-tile chunks (`paintChunk`). So the game already gets sprite-speed drawing (a single `drawImage`) without any image files.
+Almost all of the game's art is drawn in code. Terrain tiles are painted from seeded noise (`hash()`) in `js/world.js`, and characters, dragons, buildings and items are drawn in `js/art/sprites.js`. Each drawing is baked once into an offscreen canvas and reused: `sprite(w, h, draw)` renders a sprite, `charSprite()` caches each look × direction × frame, and the ground is cached in 16×16-tile chunks (`paintChunk`). So the game already gets sprite-speed drawing (a single `drawImage`) without any image files.
 
 This doc covers when that approach is the right one, where hand-drawn sprites could still help, and how to keep raising the quality of the procedural art over time.
 
@@ -84,14 +84,14 @@ Treat the procedural code like an art pipeline: build tools that let you see eve
 
 You can't improve what you can't see side by side.
 
-- [x] **Gallery page**, at `index.html?gallery` (`js/gallery.js`) rather than in `tools/`, because building the sprites needs the game's other scripts. It shows every character look × direction × frame and pose, every sprite and frame in `SPR` (icons, animals, dragons, buildings), and the ground round each place on the map, with zoom, background and search.
+- [x] **Gallery page**, at `index.html?gallery` (`js/dev/gallery.js`) rather than in `tools/`, because building the sprites needs the game's other scripts. It shows every character look × direction × frame and pose, every sprite and frame in `SPR` (icons, animals, dragons, buildings), and the ground round each place on the map, with zoom, background and search.
 - [ ] Dragons across ages, kinds and genes (`tools/dragon-preview.html` has these for now), and every tile kind and slanted split on its own.
 - [x] **Seed grid.** The seeded builders (stalagmite, vine tree, cloud) across 40 seeds. Add others to `GALLERY_SEEDED` as they take a seed.
 - [x] **Before/after screenshots.** `test/e2e/art.spec.mjs` keeps one reference picture per gallery group in `test/e2e/art/` and diffs them on every run (and in CI), so a tweak doesn't quietly break something else. `npm run test:art:update` records new ones after a change on purpose.
 
 ### 2. Upgrade the shared building blocks
 
-Most drawing goes through a few helpers in `js/pixel.js` and `js/world.js`, so improving them improves everything.
+Most drawing goes through a few helpers in `js/core/pixel.js` and `js/world.js`, so improving them improves everything.
 
 - [ ] **Hue-shifted colour ramps instead of `shade()`.** `shade()` blends towards black or white, which looks muddy. Define 4–5-step ramps per material in `PAL` that shift shadows towards cool colours and highlights towards warm ones, and pick from them.
 - [ ] **Clusters instead of single-pixel speckle.** `speckle()` scatters lone pixels, which reads as noise. Place clusters of 2–3 pixels with spacing rules (Poisson-disk or blue-noise placement rather than raw `hash`) so texture looks deliberate.

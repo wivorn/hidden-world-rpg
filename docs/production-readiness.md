@@ -130,10 +130,10 @@ lookups that need a hint like `/** @type {HTMLInputElement} */`, objects that ga
 calls with extra arguments.)
 
 ### B2. Type check, part 2
-- [ ] Remove `// @ts-nocheck` from the remaining files one by one and clear their problems. `js/sprites.js` can stay
+- [ ] Remove `// @ts-nocheck` from the remaining files one by one and clear their problems. `js/art/sprites.js` can stay
   unchecked; its drawing code gains little.
 
-**Done when** only `js/sprites.js` is unchecked.
+**Done when** only `js/art/sprites.js` is unchecked.
 
 ### B3. Linting and formatting
 - [ ] ESLint for what the type checker misses (unused variables, unreachable code, assignment inside conditions).
@@ -200,13 +200,13 @@ Needs C3.
 - [ ] A behaviour interface for land animals: update, frame, startled, hurt, hit by breath, drawing.
 - [ ] Move crocodiles, snakes and scorpions onto it.
 
-**Done when** those kinds have no `kind === '…'` checks left in `js/wildlife.js` and behave as before.
+**Done when** those kinds have no `kind === '…'` checks left in `js/creatures/wildlife.js` and behave as before.
 
 ### C6. Creature behaviours, part 2
 Needs C5.
 - [ ] Move the remaining `WILD` kinds.
 
-**Done when** `js/wildlife.js` has none of its 34 `kind === '…'` checks left. Sea creatures, birds and the farm animals
+**Done when** `js/creatures/wildlife.js` has none of its 34 `kind === '…'` checks left. Sea creatures, birds and the farm animals
 follow later sessions the same way.
 
 ### C7. Island modules, part 1
@@ -270,9 +270,9 @@ Needs B2 and D2.
   `audio.js`). While their users are still plain scripts, they also put their names on `window`.
 - [ ] Rename each converted file to `.ts`, and turn on `strict` once it's clean.
 - [ ] When all are modules: Vite's hashed bundles replace the A6 join step, and the editor switches systems off with
-  flags instead of overwriting globals (`window[name] = () => {}` in `js/level.js`).
+  flags instead of overwriting globals (`window[name] = () => {}` in `js/dev/level.js`).
 
-**Done when** every game script except `js/sprites.js` is a `.ts` module.
+**Done when** every game script except `js/art/sprites.js` is a `.ts` module.
 
 ## Stage E: a bigger world
 
