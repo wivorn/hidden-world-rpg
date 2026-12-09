@@ -58,7 +58,7 @@ test.describe('the touch joystick', () => {
     await touch('touchMove', 360, 400);
     await touch('touchMove', 330, 400);
     await expect(page.locator('#stick')).toBeVisible();
-    await page.waitForTimeout(500);
+    await game.play(0.5);
     expect(await game.run(() => player.x)).toBeLessThan(before - 10);
     await touch('touchEnd');
     await expect(page.locator('#stick')).toBeHidden();

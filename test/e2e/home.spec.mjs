@@ -16,7 +16,7 @@ test('Mom keeps them home until they take the breakfast stew', async ({ game, pa
     pickUpBelt();
   });
   await leave();
-  await page.waitForTimeout(900);
+  await game.play(0.9);
   expect(await home()).toBe(true);
   await expect.poll(() => game.run(() => mom.bubble?.textContent || '')).toContain('Your stew!');
 

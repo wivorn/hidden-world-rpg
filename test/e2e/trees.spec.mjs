@@ -16,10 +16,8 @@ test('chopping a pine with the axe fells it and drops wood', async ({ game, page
 
   for (let i = 0; i < 6 && (await game.run(() => kindOf(testTree))) === 'tree'; i++) {
     await page.keyboard.press('f');
-    await page.waitForTimeout(600);
+    await game.play(0.6);
   }
   expect(await game.run(() => testTree.key)).not.toBe('pine');
-  await expect
-    .poll(() => game.run(() => drops.filter((d) => d.item === 'wood').length), { timeout: 5000 })
-    .toBeGreaterThan(0);
+  expect(await game.playUntil(() => drops.some((d) => d.item === 'wood'), 5)).toBe(true);
 });
