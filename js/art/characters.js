@@ -1004,6 +1004,32 @@ function drawMail(g, dir, b, lx, light, dark) {
       for (let i = 0; i < w; i++) px(g, x + i + lx, y + j + b, (x + i + y + j) % 2 ? light : dark);
 }
 
+// A kerchief catches the light at the top left, as the helmets do, and folds into shadow down the far side.
+function shadeKerchief(g, c, b, lx) {
+  dots(
+    g,
+    [
+      [6, 1],
+      [5, 2],
+    ],
+    shade(c, 0.3),
+    b,
+    lx,
+  );
+  dots(
+    g,
+    [
+      [10, 1],
+      [11, 2],
+      [11, 3],
+      [9, 3],
+    ],
+    shade(c, -0.18),
+    b,
+    lx,
+  );
+}
+
 // A band across the brow, knotted at the back.
 function drawHeadband(g, c, dir, b, lx) {
   rect(g, 4 + lx, 4 + b, 8, 1, c);
@@ -1181,6 +1207,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     if (look.kerchief) {
       rect(g, 5, 1 + b, 6, 1, look.kerchief);
       rect(g, 4, 2 + b, 8, 2, look.kerchief);
+      shadeKerchief(g, look.kerchief, b, 0);
       if (dir === 'up') rect(g, 7, 4 + b, 2, 2, shade(look.kerchief, -0.2));
     }
     if (look.headband) drawHeadband(g, look.headband, dir, b, 0);
@@ -1287,6 +1314,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   if (look.kerchief) {
     rect(g, 5 + lx, 1 + b, 6, 1, look.kerchief);
     rect(g, 4 + lx, 2 + b, 8, 2, look.kerchief);
+    shadeKerchief(g, look.kerchief, b, lx);
     rect(g, 3 + lx, 4 + b, 2, 2, shade(look.kerchief, -0.2));
   }
   if (look.headband) drawHeadband(g, look.headband, dir, b, lx);
