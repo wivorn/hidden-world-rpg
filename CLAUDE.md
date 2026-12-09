@@ -56,6 +56,10 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
 - **A value more than one script changes** lives on `state` (`js/core/state.js`, which lists them by the script that
   owns each): `state.indoors`, `state.sail`, `state.zoom`. A top-level `let` is only for what its own file changes;
   other files can read it, but once the scripts are ES modules they won't be able to assign to it.
+- **Things in the world** (`objects`: trees, buildings, props) go in and out with `addObject` / `removeObject`
+  (`js/world/objects.js`), never `objects.push`: that gives each one an id from its kind and place (`pine@4532,2896`),
+  the same in every copy of the world, which co-op names changed objects by. Something that moves and is made again
+  where it ended up brings its own `id`, as a grown dragon's does (`dragon#0`).
 - **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
   only for page timing, like toasts.
 

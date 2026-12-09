@@ -212,10 +212,13 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 What Stage 1 needs from the code, found by measuring it on 9 Dec. Guests only walk and look in Stage 1, so most of the
 co-op refactoring waits for Stage 2 (Phase 7); these three can't, and are safe to do now.
 
-- [ ] **Stable ids for objects.** The Stage 1 plan named a changed object by its place in `objects`, but places
+- [x] **Stable ids for objects.** The Stage 1 plan named a changed object by its place in `objects`, but places
   shift: taking a building down (`player/build.js`) removes one, and seasonal objects (`world/season.js`) and dragon
-  roosts are added while the game runs, in an order host and guest needn't share. Every object gets an `id`, kept in
-  the save, and changes name objects by it. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
+  roosts are added while the game runs, in an order host and guest needn't share. Every object now has an `id` from
+  its kind and the place it was made (`pine@4532,2896`), and `objectById` finds it; objects go in and out only through
+  `addObject` / `removeObject`. The world is built the same whatever the seed (2,634 objects), and objects a save puts
+  back come back in their places, so no ids need saving; a grown dragon, which moves, is `dragon#<n>`.
+  `test/e2e/world.spec.mjs` checks both. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
 - [ ] **The save split into world and player.** The save mixes the world (clock, weather, map, drops, villagers,
   dragons) with the host's own player (position, backpack, belt, hand, outfit, dye, lure, journal), so sending a
   guest the world meant stripping the player parts by hand, which a new field would silently break. Each part of the

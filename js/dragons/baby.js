@@ -12,12 +12,14 @@ import {
   SNACK_CHANCE,
   SPR,
   Sfx,
+  addObject,
   blocked,
   burst,
   canStand,
   colliders,
   ctx,
   dragonEats,
+  dragonObjectId,
   drawHeldLog,
   drops,
   earshot,
@@ -35,7 +37,6 @@ import {
   nursery,
   nurseryKeeps,
   nurserySpot,
-  objects,
   particles,
   placeCollider,
   player,
@@ -459,6 +460,7 @@ export function feedBaby(b) {
 // It sees the player back to land, then stays there until ridden or asked to follow again.
 function growUp(b) {
   const o = {
+    id: dragonObjectId(b),
     key: `dragon_${b.species}`,
     x: Math.round(b.x),
     y: Math.round(b.y),
@@ -467,7 +469,7 @@ function growUp(b) {
     col: { off: true },
   };
   placeCollider(o);
-  objects.push(o);
+  addObject(o);
   colliders.push(o.col);
   Object.assign(b, { obj: o, flying: true, perched: false, flap: 0, spot: null, emote: 'exclaim', settleOnLand: true });
   particles.push({

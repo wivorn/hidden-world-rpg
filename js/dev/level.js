@@ -31,6 +31,7 @@ import {
   TORCH_BURN,
   TREES,
   WILD,
+  addObject,
   addPirate,
   animals,
   applySail,
@@ -55,6 +56,7 @@ import {
   depthAt,
   dog,
   dragonLogOpen,
+  dragonObjectId,
   dragons,
   dress,
   drops,
@@ -94,6 +96,7 @@ import {
   namingEl,
   nearWet,
   npcs,
+  objectById,
   objects,
   packSlots,
   particles,
@@ -105,6 +108,7 @@ import {
   rapids,
   reef,
   registerSpecies,
+  removeObject,
   removePirate,
   renderInventory,
   scatterStones,
@@ -450,8 +454,9 @@ export const spliceOut = (list, item) => {
   if (i >= 0) list.splice(i, 1);
 };
 
-function removeObject(o) {
-  spliceOut(objects, o);
+// out of the world, and out of what can be hit and bumped into
+function takeOutObject(o) {
+  removeObject(o);
   spliceOut(state.hittables, o);
   dropCollider(o.col);
 }
@@ -503,9 +508,7 @@ export function closeMenus() {
 function clearOutdoors() {
   calmPlayer();
   live.clear();
-  const kept = objects.filter((o) => o === shipObj || !outdoors(o));
-  objects.length = 0;
-  objects.push(...kept);
+  for (const o of objects.filter((o) => o !== shipObj && outdoors(o))) removeObject(o);
   colGrid.clear();
   colliders.length = 0;
   for (const o of objects) {
@@ -513,7 +516,7 @@ function clearOutdoors() {
     gridCollider(o.col);
     colliders.push(o.col);
   }
-  state.hittables = state.hittables.filter((o) => kept.includes(o));
+  state.hittables = state.hittables.filter((o) => objectById.get(o.id) === o);
   // the story's eggs stay listed for the journal, out of sight
   for (let i = eggs.length - 1; i >= 0; i--) if (eggs[i].level) eggs.splice(i, 1);
   for (const e of eggs) {
@@ -654,20 +657,20 @@ export function despawnThing(t) {
   if (!h) return;
   live.delete(t);
   if (t.type === 'object') {
-    removeObject(h);
+    takeOutObject(h);
     spliceOut(
       placed,
       placed.find((p) => p.o === h),
     );
   } else if (t.type === 'egg') {
-    removeObject(h);
+    takeOutObject(h);
     spliceOut(eggs, h);
     if (state.carried === h) state.carried = null;
   } else if (t.type === 'animal') spliceOut(animals, h);
   else if (t.type === 'sea') spliceOut(seaLife[t.kind], h);
   else if (t.type === 'dragon') {
     spliceOut(dragons, h);
-    if (h.obj) removeObject(h.obj);
+    if (h.obj) takeOutObject(h.obj);
     if (state.follower === h) state.follower = null;
   } else if (t.type === 'pirate') removePirate(h);
 }
@@ -719,7 +722,7 @@ const SPAWN = {
     if (!s || !(s.img || s.frames) || !placeable(t.key)) return null;
     const o = { key: t.key, x: t.x, y: t.y, phase: hash(t.x, t.y, 99) * 10 };
     if (t.key === 'vineTree') o.variant = Math.floor(hash(t.x, t.y, 5) * 3);
-    objects.push(o);
+    addObject(o);
     if (s.foot) {
       o.col = { off: false };
       placeCollider(o);
@@ -803,6 +806,7 @@ const SPAWN = {
     dragons.push(d);
     if (stage === GROWN) {
       const o = {
+        id: dragonObjectId(d),
         key: `dragon_${t.species}`,
         x,
         y,
@@ -813,7 +817,7 @@ const SPAWN = {
         faceRight: t.flip ?? hash(x, y, 5) < 0.5,
       };
       placeCollider(o);
-      objects.push(o);
+      addObject(o);
       colliders.push(o.col);
       Object.assign(d, { obj: o, perched: true, flap: 0, spot: null, settleOnLand: false });
     } else {
@@ -838,7 +842,7 @@ const SPAWN = {
       level: true,
     };
     placeCollider(e);
-    objects.push(e);
+    addObject(e);
     colliders.push(e.col);
     eggs.push(e);
     return e;

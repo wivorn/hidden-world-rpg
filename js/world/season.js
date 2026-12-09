@@ -9,6 +9,7 @@ import {
   SPR,
   TILE,
   VILLAGE_NPCS,
+  addObject,
   cam,
   chunks,
   colliders,
@@ -24,7 +25,6 @@ import {
   nightness,
   npcSay,
   npcs,
-  objects,
   onScreen,
   placeCollider,
   player,
@@ -342,7 +342,7 @@ function showProps(s) {
       set.map(([key, x, y]) => {
         const o = { key, ...sq(x, y), phase: 0, hidden: true, col: { off: true } };
         placeCollider(o);
-        objects.push(o);
+        addObject(o);
         colliders.push(o.col);
         return o;
       }),

@@ -16,6 +16,7 @@ import {
   T,
   TILE,
   TREES,
+  addObject,
   bag,
   bagFull,
   blocked,
@@ -63,6 +64,7 @@ import {
   rapids,
   readInput,
   rect,
+  removeObject,
   renderInventory,
   seaSplash,
   setTile,
@@ -209,12 +211,11 @@ function addPlacedObject(key, x, y, solid) {
     placeCollider(o);
     colliders.push(o.col);
   }
-  objects.push(o);
-  return o;
+  return addObject(o);
 }
 
 function removePlacedObject(o) {
-  objects.splice(objects.indexOf(o), 1);
+  removeObject(o);
   if (!o.col) return;
   o.col.off = true;
   for (const k of o.col.cells) {

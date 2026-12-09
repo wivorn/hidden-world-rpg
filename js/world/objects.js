@@ -25,6 +25,7 @@ import {
   TOR_AT,
   VOLCANO,
   caveSpot,
+  dragons,
   fireSpot,
   grottoSpot,
   hash,
@@ -46,6 +47,34 @@ import {
 } from '../game.js';
 
 export const objects = [];
+
+// Every object has an id from what it is and where it was put (`pine@4532,2896`), so an object has the same id in
+// every copy of the world, whatever order things were added in: the host's and a guest's in co-op, or the game before
+// and after loading a save. The world is built the same way every time, and a system that adds objects (building,
+// the festival) adds the same ones in the same places. Two of the same kind in one spot get `#2`. Something that moves
+// about and is made again where it ended up comes with an id of its own instead: a grown dragon's is `dragon#0` for
+// the first dragon. Add and remove objects with these, never with objects.push, so the ids stay right.
+export const objectById = new Map();
+
+export function addObject(o) {
+  const at = o.id ?? `${o.key}@${Math.round(o.x)},${Math.round(o.y)}`;
+  let id = at;
+  for (let n = 2; objectById.has(id); n++) id = `${at}#${n}`;
+  o.id = id;
+  objectById.set(id, o);
+  objects.push(o);
+  return o;
+}
+
+export function removeObject(o) {
+  const i = objects.indexOf(o);
+  if (i < 0) return;
+  objects.splice(i, 1);
+  objectById.delete(o.id);
+}
+
+// a grown dragon's object, wherever it has flown (see above)
+export const dragonObjectId = (d) => `dragon#${dragons.indexOf(d)}`;
 // Tiles taken by something placed, so trees don't grow through it.
 export const occ = new Uint8Array(MAP_W * MAP_H);
 const occAt = (x, y) => (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H ? occ[y * MAP_W + x] : 1);
@@ -57,7 +86,7 @@ export function addAbs(key, tx, ty) {
     y: Math.round(ty * TILE),
     phase: hash(Math.round(tx * 10), Math.round(ty * 10), 99) * 10,
   };
-  objects.push(o);
+  addObject(o);
   const s = SPR[key];
   const img = s.img || s.frames[0];
   const big = img.width >= 40;
@@ -1261,7 +1290,7 @@ function placeIslands() {
 
   // high over the eastern sea, a cloud dragon's egg on the sky island; only the sky layer draws it (see skyisle.js)
   // pushed rather than added so it claims no tile of the sea below
-  objects.push({
+  addObject({
     key: 'egg_cloudDragon',
     x: SKY_ISLE.x * TILE,
     y: SKY_ISLE.y * TILE + SKY_MAZE.cell,

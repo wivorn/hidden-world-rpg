@@ -23,6 +23,7 @@ import {
   SINKS,
   STAGES,
   TILE,
+  addObject,
   applySail,
   archery,
   bag,
@@ -32,6 +33,7 @@ import {
   craterSpot,
   deckPos,
   deep,
+  dragonObjectId,
   dragons,
   dress,
   drops,
@@ -57,7 +59,6 @@ import {
   moodOf,
   npcs,
   nursery,
-  objects,
   packSlots,
   perchSpot,
   placeCollider,
@@ -549,6 +550,7 @@ function restoreDragons(list) {
           ? roostSpot(d.roost)
           : perchSpot(s.x, s.y, AROUND) || perchSpot(villageFire.x, villageFire.y + 40, AROUND);
       const o = {
+        id: dragonObjectId(d),
         key: `dragon_${d.species}`,
         x: spot.x,
         y: spot.y,
@@ -559,7 +561,7 @@ function restoreDragons(list) {
         faceRight: d.roost !== null ? ROOST_SLOTS[d.roost][0] < 0 : hash(spot.x, spot.y, 5) < 0.5,
       };
       placeCollider(o);
-      objects.push(o);
+      addObject(o);
       colliders.push(o.col);
       Object.assign(d, { obj: o, x: spot.x, y: spot.y, perched: true, flap: 0, spot: null, settleOnLand: false });
     } else {

@@ -15,6 +15,7 @@ import {
   Sfx,
   TILE,
   TREES,
+  addObject,
   bag,
   bodyOf,
   breathHue,
@@ -333,7 +334,7 @@ function placeRoostEgg(id) {
     col: { off: false },
   };
   placeCollider(o);
-  objects.push(o);
+  addObject(o);
   colliders.push(o.col);
   eggs.push(o);
   return o;
