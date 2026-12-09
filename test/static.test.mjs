@@ -14,7 +14,8 @@ async function start(t, env = {}) {
   });
   t.after(() => server.kill());
   const [ready] = await once(server.stdout, 'data');
-  return new URL(ready.toString().trim().split(' ').pop());
+  // the address from "Numina is running at http://…", which may arrive together with the lines after it
+  return new URL(/http:\/\/\S+/.exec(ready.toString())[0]);
 }
 
 // A raw request, so the body arrives as sent (fetch would decompress it).

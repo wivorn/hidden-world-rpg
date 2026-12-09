@@ -34,7 +34,8 @@ async function start(t, answer, env = {}) {
   });
   t.after(() => server.kill());
   const [ready] = await once(server.stdout, 'data');
-  const base = ready.toString().trim().split(' ').pop();
+  // the address from "Numina is running at http://…", which may arrive together with the lines after it
+  const base = /http:\/\/\S+/.exec(ready.toString())[0];
   const post = (path, body, headers = {}) =>
     fetch(base + path, {
       method: 'POST',
