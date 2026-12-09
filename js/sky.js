@@ -449,7 +449,7 @@ function updateFireflies(dt) {
   const x = cam.x + Math.random() * viewW;
   const y = cam.y + Math.random() * viewH;
   const t = tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
-  if (t !== T.GRASS && t !== T.FIELD && t !== T.JUNGLE) return;
+  if (t !== T.GRASS && t !== T.FIELD && t !== T.JUNGLE && t !== T.MUD) return;
   fireflies.push({ x, y, vx: 0, vy: 0, phase: Math.random() * 9, life: 0, max: 8 + Math.random() * 8 });
 }
 

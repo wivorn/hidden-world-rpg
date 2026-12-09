@@ -1,10 +1,11 @@
 // Wild animals: deer, boar, rabbits, foxes and the desert's javelinas to hunt for meat (and foxes for their pelts, see
-// FURS), goats, frogs and penguins that just live here, and the snakes of the jungle maze and scorpions of the dunes that lie in wait. Hedgehogs, badgers,
-// wolves, owls and bats only come out at night.
+// FURS), goats, frogs and penguins that just live here, and the snakes of the jungle maze and scorpions of the dunes that lie in wait. Crocodiles
+// and gharials live in the jungle isle's swamp. Hedgehogs, badgers, wolves, owls and bats only come out at night.
 
 // `hp`, `meat` and `hide` only for game animals; the bigger the beast, the more hides. Speeds in px/s; `shy` is how close the player can get before it bolts,
 // `range` how far from home it wanders, `box` the half-width an arrow or blade has to land within. A `pet` critter
-// lets the player walk right up and pet it (T); running at it still sends it off.
+// lets the player walk right up and pet it (T); running at it still sends it off. A `croc` swims as well as it walks
+// (`swim` its speed in the water) and only lives in lake water, unless it's at home in the `sea` too.
 const WILD = {
   deer: { name: 'deer', hp: 2, meat: 2, hide: 2, walk: 20, run: 100, shy: 72, alert: 120, range: 64, box: 10, tiles: [T.GRASS, T.DIRT], call: 'snort', every: [14, 30] },
   boar: { name: 'boar', hp: 4, meat: 3, hide: 2, walk: 14, run: 70, charge: 95, shy: 0, range: 48, box: 9, tiles: [T.GRASS, T.DIRT, T.JUNGLE], call: 'grunt', every: [6, 14] },
@@ -22,6 +23,10 @@ const WILD = {
   wolf: { name: 'wolf', hp: 4, meat: 3, hide: 3, walk: 24, run: 115, shy: 70, watch: 150, range: 80, box: 11, tiles: [T.GRASS, T.SNOW, T.ROCK], night: true, call: 'howl', every: [22, 30] },
   owl: { name: 'owl', shy: 44, range: 0, box: 5, night: true, call: 'hoot', every: [8, 16] },
   bat: { name: 'bat', fly: 55, range: 90, box: 5, tiles: [T.GRASS, T.DIRT, T.PATH, T.SAND, T.ROCK], night: true, call: 'squeak', every: [5, 12] },
+  crocodile: { name: 'crocodile', hp: 6, meat: 3, hide: 2, walk: 9, run: 48, swim: 24, lunge: 42, strike: 220, shy: 0, range: 72, box: 14, tiles: [T.MUD, T.WATER], croc: true, call: 'crocCall', every: [16, 30] },
+  saltie: { name: 'saltwater crocodile', hp: 9, meat: 4, hide: 3, walk: 8, run: 44, swim: 30, lunge: 52, strike: 250, shy: 0, range: 96, box: 18, tiles: [T.MUD, T.WATER], croc: true, sea: true, call: 'crocCall', every: [12, 24] },
+  dwarfCroc: { name: 'dwarf crocodile', hp: 3, meat: 1, hide: 1, walk: 12, run: 56, swim: 22, lunge: 26, strike: 170, shy: 48, range: 52, box: 9, tiles: [T.MUD, T.WATER, T.JUNGLE], croc: true },
+  gharial: { name: 'gharial', walk: 7, run: 40, swim: 34, shy: 60, range: 84, box: 16, tiles: [T.MUD, T.WATER], croc: true },
 };
 const huntable = (a) => !!WILD[a.kind].hp;
 
@@ -53,6 +58,10 @@ const HERDS = [
   { kind: 'frog', n: 4, area: local(12, 44, 32, 64) },
   { kind: 'frog', n: 2, isle: 'jungle' },
   { kind: 'snake', n: 11, area: mazeBox() },
+  { kind: 'crocodile', n: 3, isle: 'swamp' },
+  { kind: 'saltie', n: 1, isle: 'swamp' },
+  { kind: 'dwarfCroc', n: 2, isle: 'swamp' },
+  { kind: 'gharial', n: 2, isle: 'swamp' },
   { kind: 'penguin', n: 6, area: frozenLake() },
   { kind: 'javelina', n: 4, isle: 'speck' },
   { kind: 'scorpion', n: 5, isle: 'speck' },
@@ -91,7 +100,12 @@ function nearWet(tx, ty, r) {
   return best;
 }
 
-const habitat = (kind, x, y) => WILD[kind].tiles.includes(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)));
+function habitat(kind, x, y) {
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor((y - 1) / TILE);
+  const t = tileAt(tx, ty);
+  return WILD[kind].tiles.includes(t) && (t !== T.WATER || !!WILD[kind].sea || inland[ty * MAP_W + tx] === 1);
+}
 
 function herdBox(h) {
   const i = h.isle && isle(h.isle);
@@ -113,7 +127,9 @@ function spawnSpot(h, rng, probe) {
     if (i && Math.hypot((tx - i.x) / i.rx, (ty - i.y) / i.ry) > 1) continue;
     const x = tx * TILE;
     const y = ty * TILE;
-    if (!habitat(h.kind, x, y) || blocked(x - 5, y - 4, x + 5, y, probe)) continue;
+    // a crocodile may start out in the water, where `blocked` would stop anyone not swimming
+    const swim = WILD[h.kind].croc && isWet(tileAt(Math.floor(tx), Math.floor(ty - 1 / TILE)));
+    if (!habitat(h.kind, x, y) || (!swim && blocked(x - 5, y - 4, x + 5, y, probe))) continue;
     const pond = h.kind === 'frog' ? nearWet(Math.floor(tx), Math.floor(ty), 2) : null;
     if (h.kind === 'frog' && !pond) continue;
     return { x, y, pond };
@@ -129,6 +145,7 @@ function makeAnimal(h, at, look, rng) {
     kind: h.kind, look, x: at.x, y: at.y, home: { x: at.x, y: at.y }, pond: at.pond, tree: at.tree, herd: h, dir: rng() < 0.5 ? 'left' : 'right',
     state: w.night ? 'gone' : 'idle', timer: rng() * 3, anim: 0, lift: perchLift(at.tree), hp: w.hp || 0, hurtT: 0, fleeT: 0, target: null, stuck: 0,
     callT: w.every ? w.every[0] + rng() * w.every[1] : 0, croakT: 0, respawnT: w.night ? rng() * 30 : 0, t: 0, phase: rng() * 6,
+    swimming: !!w.croc,
   };
 }
 
@@ -243,6 +260,10 @@ function startle(a) {
       flyOff(b);
       continue;
     }
+    if (WILD[b.kind].croc) {
+      if (b.state !== 'ready' && b.state !== 'strike' && b.state !== 'flee') crocFlee(b);
+      continue;
+    }
     if (b.state !== 'flee') Object.assign(b, { state: 'flee', fleeT: 1.6 + Math.random() });
   }
 }
@@ -306,6 +327,7 @@ function updateAnimal(a, dt) {
     if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 });
     return;
   }
+  if (w.croc) return updateCroc(a, dt, dist);
   if (w.charge) return updateBoar(a, dt, dist, near);
   if (w.lunge) return updateSnake(a, dt, dist, near);
   if (a.kind === 'penguin') return updatePenguin(a, dt, dist, near && dist < shy);
@@ -644,6 +666,164 @@ function updateDown(dt) {
   if (stats.bitten === 1) muse(`Phew, I can move again. Better watch for those ${WILD[player.bitBy || 'snake'].name}s.`);
 }
 
+// ---------- crocodiles ----------
+
+// Crocodiles bask on the mud, often with their jaws agape, and slip into the water to lurk there with just their eyes
+// showing. Come within reach of one, on the bank or swimming, and it rears up and lunges; a raised shield turns its
+// jaws. The little dwarf crocodile would sooner bolt for the water, and only snaps when you're right on top of it.
+// Gharials eat nothing but fish: they slide off into the water at the sight of you, and never bite.
+const crocWet = (a) => isWet(tileAt(Math.floor(a.x / TILE), Math.floor((a.y - 1) / TILE)));
+// Whoever's within a crocodile's reach, swimming or not.
+const crocPrey = () => playerAbout() && !unseen() && !(player.downT > 0) && !(player.clearT > 0);
+
+function updateCroc(a, dt, dist) {
+  const w = WILD[a.kind];
+  const wet = crocWet(a);
+  a.under = wet && a.state === 'idle';
+  const prey = crocPrey();
+  if (prey && dist < 110 && !a.under) spotCroc(a);
+  if (a.state === 'ready') {
+    a.dir = player.x > a.x ? 'right' : 'left';
+    if ((a.t -= dt) > 0) return;
+    if (!prey || dist > w.lunge * 1.5) return Object.assign(a, { state: 'idle', timer: 2 });
+    const d = dist || 1;
+    Object.assign(a, { state: 'strike', t: 0.26, vx: ((player.x - a.x) / d) * w.strike, vy: ((player.y - a.y) / d) * w.strike });
+    if (wet) seaSplash(a.x, a.y - 2, 0.5);
+    return;
+  }
+  if (a.state === 'strike') {
+    move(a, a.vx * dt, a.vy * dt);
+    const jaw = a.x + (a.dir === 'right' ? 1 : -1) * w.box * 0.8;
+    if (prey && (Math.hypot(player.x - jaw, player.y - a.y) < 12 || Math.hypot(player.x - a.x, player.y - a.y) < 10)) return crocBite(a);
+    if ((a.t -= dt) <= 0) {
+      Object.assign(a, { state: 'rest', timer: 1.8 });
+      Sfx.chomp(0.6 * earshot(a.x, a.y));
+    }
+    return;
+  }
+  if (a.state === 'rest' || a.state === 'stun') {
+    if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2 });
+    return;
+  }
+  if (w.lunge && prey && dist < w.lunge) {
+    Object.assign(a, { state: 'ready', t: wet ? 0.35 : 0.5, dir: player.x > a.x ? 'right' : 'left' });
+    Sfx.hiss(0.8 * earshot(a.x, a.y));
+    if (wet) seaSplash(a.x, a.y - 2, 0.3);
+    return;
+  }
+  if (w.shy && prey && !a.under && a.state !== 'flee' && dist < w.shy * (player.running ? 1.4 : 1)) return crocFlee(a);
+  if (a.state === 'flee' || a.state === 'walk') {
+    const dx = a.target.x - a.x;
+    const dy = a.target.y - a.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 3 || a.stuck > 0.7) {
+      Object.assign(a, { state: 'idle', timer: (wet ? 6 : 8) + Math.random() * 10, stuck: 0 });
+      if (wet && a.fled) seaSplash(a.x, a.y - 2, 0.35);
+      a.fled = false;
+      return;
+    }
+    const fast = a.state === 'flee';
+    steer(a, dx / d, dy / d, wet ? w.swim * (fast ? 1.5 : 1) : fast ? w.run : w.walk, dt, wet ? 3 : fast ? 10 : 4);
+    return;
+  }
+  if ((a.timer -= dt) > 0) return;
+  a.target = crocWander(a, wet);
+  if (a.target) Object.assign(a, { state: 'walk', stuck: 0 });
+  else a.timer = 2;
+}
+
+// Somewhere to go next: as often as not, out of the water onto a muddy bank or back into it.
+function crocWander(a, wet) {
+  const w = WILD[a.kind];
+  const want = Math.random() < 0.5 ? !wet : wet;
+  for (let i = 0; i < 12; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const r = 12 + Math.random() * w.range;
+    const x = a.home.x + Math.cos(ang) * r;
+    const y = a.home.y + Math.sin(ang) * r * 0.7;
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor((y - 1) / TILE);
+    if (!habitat(a.kind, x, y) || !canStand(a, x, y) || isWet(tileAt(tx, ty)) !== want) continue;
+    if (want || nearWet(tx, ty, 2)) return { x, y };
+  }
+  return pickWander(a);
+}
+
+// Off into the nearest water it can live in and under the surface; already in, it just sinks out of sight.
+function crocFlee(a) {
+  if (crocWet(a)) {
+    if (a.state !== 'idle') seaSplash(a.x, a.y - 2, 0.35);
+    return Object.assign(a, { state: 'idle', timer: 6 + Math.random() * 6 });
+  }
+  const tx = Math.floor(a.x / TILE);
+  const ty = Math.floor((a.y - 1) / TILE);
+  let best = null;
+  let bd = Infinity;
+  for (let j = -6; j <= 6; j++) {
+    for (let i = -6; i <= 6; i++) {
+      const x = (tx + i + 0.5) * TILE;
+      const y = (ty + j + 0.9) * TILE;
+      if (!isWet(tileAt(tx + i, ty + j)) || !habitat(a.kind, x, y)) continue;
+      const d = i * i + j * j;
+      if (d < bd) [best, bd] = [{ x, y }, d];
+    }
+  }
+  if (!best) return Object.assign(a, { state: 'idle', timer: 2 });
+  Object.assign(a, { state: 'flee', target: best, stuck: 0, fled: true });
+}
+
+// Hurt, a big crocodile turns on whoever hurt it if they're close; anything else makes for the water.
+function crocHurt(a) {
+  const w = WILD[a.kind];
+  if (w.lunge && !w.shy && Math.hypot(player.x - a.x, player.y - a.y) < w.lunge * 2) {
+    Object.assign(a, { state: 'ready', t: 0.3, dir: player.x > a.x ? 'right' : 'left' });
+    Sfx.hiss(earshot(a.x, a.y));
+    return;
+  }
+  crocFlee(a);
+}
+
+// The jaws snap shut on you and fling you away, unless your shield is up.
+function crocBite(a) {
+  const name = WILD[a.kind].name;
+  Sfx.chomp(earshot(a.x, a.y));
+  if (player.blockT > 0) {
+    Object.assign(a, { state: 'stun', timer: 1.4 });
+    a.hurtT = 0.3;
+    Sfx.thunk(1);
+    burst(player.x, player.y - 8, ['#ffffff', '#fff27a'], 8, 30);
+    muse(`Ha! Chew on my shield, ${name}.`);
+    return;
+  }
+  const [ux, uy] = awayFrom(a, player.x, player.y);
+  player.knock = { vx: -ux * 200, vy: -uy * 200, t: 0.3 };
+  Object.assign(player, { chop: null, nock: null, fishing: null, running: false, clearT: 2.5 });
+  Object.assign(a, { state: 'rest', timer: 2.5 });
+  Sfx.thunk(1);
+  burst(player.x, player.y - 8, ['#e0303a', '#ffffff'], 6, 24);
+  if (crocWet(a)) seaSplash(player.x, player.y - 2, 0.8);
+  const lines = [`Yikes! A ${name}! Those jaws nearly had me!`, 'Chomped again! Keep clear of the water\'s edge...', has('shield') ? 'Ouch! Raise the shield when one lunges!' : 'Ouch! A shield would stop those jaws.'];
+  muse(lines[Math.min(2, stats.chomped++)]);
+}
+
+// The first crocodile, and the first gharial, the player comes across.
+function spotCroc(a) {
+  const key = a.kind === 'gharial' ? 'gharialSeen' : 'crocSeen';
+  if (stats[key] || !onScreen(a.x, a.y, cam.x, cam.y, -10)) return;
+  stats[key] = 1;
+  muse(a.kind === 'gharial' ? 'What a skinny snout! A gharial... they only eat fish, I think.' : `A ${WILD[a.kind].name}! I'd better keep away from the water's edge.`);
+}
+
+// Frames as built in sprites.js: lying, crawling, jaws agape, lunging, swimming and lurking.
+function crocFrame(a) {
+  const wet = crocWet(a);
+  if (a.state === 'strike') return 3;
+  if (a.state === 'ready') return wet ? 4 : 2;
+  if (wet) return a.state === 'idle' ? 5 : 4;
+  if (a.state === 'walk' || a.state === 'flee') return pinned(a) ? 0 : Math.floor(a.anim) % 2;
+  return (time * 0.15 + a.phase) % 3 < 1.1 ? 2 : 0;
+}
+
 function ambientCall(a, dt) {
   const w = WILD[a.kind];
   if (!w.call || (a.callT -= dt * (a.kind === 'frog' && nightness() > 0.5 ? 2.5 : 1)) > 0) return;
@@ -711,7 +891,7 @@ const alive = (a) => a.state !== 'down' && a.state !== 'gone' && a.state !== 'di
 
 // Sea lions are game too, but only while they're out of the water: one killed in the sea would take its meat down.
 function* prey() {
-  yield* animals;
+  for (const a of animals) if (!a.under) yield a;
   for (const c of seaLife.lions) for (const s of c.members) if (lionAlive(s) && depthAt(s.x, s.y) <= 0) yield s;
 }
 
@@ -749,6 +929,7 @@ function hurtAnimal(a, dmg) {
   }
   if (a.hp <= 0) return bringDown(a);
   if (a.kind === 'sealion') return startleLions(a);
+  if (WILD[a.kind].croc) return crocHurt(a);
   if (WILD[a.kind].charge) {
     Object.assign(a, { state: 'charge', t: 3 });
     Sfx.grunt(1);
@@ -792,6 +973,7 @@ function dropMeat(a) {
 // Frames as built in sprites.js: [still, step, head-down, running] for most; rabbits and frogs [sit, hop, nibble/croak];
 // penguins [stand, waddle, belly-slide].
 function animalFrame(a) {
+  if (WILD[a.kind].croc) return crocFrame(a);
   const step = Math.floor(a.anim) % 2;
   if (STEERED.has(a.state) && pinned(a)) return 0;
   if (a.kind === 'rabbit') return a.lift > 0.5 ? 1 : a.state === 'graze' && (time + a.home.x) % 2 < 1.2 ? 2 : 0;
@@ -810,13 +992,17 @@ function animalFrame(a) {
 }
 
 function drawAnimal(a, cx, cy) {
-  const img = SPR.wild[a.look][a.dir][animalFrame(a)];
+  const frame = animalFrame(a);
+  const img = SPR.wild[a.look][a.dir][frame];
   const x = Math.round(a.x) - cx;
-  const y = Math.round(a.y) - cy;
   const w = WILD[a.kind];
+  // a crocodile swimming or lurking sits down in the water, only its top showing
+  const sink = w.croc && frame >= 4 ? SPR.wild[a.look].sink : 0;
+  const y = Math.round(a.y) - cy + sink;
   if (a.state === 'down') ctx.globalAlpha = 1 - a.t / DOWN_TIME;
   if (a.leaveT >= 0) ctx.globalAlpha = Math.max(0, 1 - a.leaveT / LEAVE_TIME);
-  if (!a.tree || a.state === 'flyoff') drawShadow(x, y, Math.max(3, w.box * 0.7 - a.lift * 0.2), 1.5);
+  if (sink) drawCrocRipple(x, y - sink, img.width, a);
+  else if (!a.tree || a.state === 'flyoff') drawShadow(x, y, Math.max(3, w.box * 0.7 - a.lift * 0.2), 1.5);
   if (!(a.hurtT > 0 && Math.floor(a.hurtT * 20) % 2)) {
     const shake = a.state === 'stun' ? Math.round(Math.sin(time * 40)) : 0;
     ctx.drawImage(img, x - Math.floor(img.width / 2) + shake, y - img.height + 1 - Math.round(a.lift));
@@ -824,6 +1010,19 @@ function drawAnimal(a, cx, cy) {
   if (a.frozenT > 0) drawIceBlock(x, y, img.width, img.height, a.frozenT);
   if (a.sleepT > 0) drawSnores(x + 3, y - img.height - 2, a.sleepT);
   ctx.globalAlpha = 1;
+}
+
+// Rings spreading slowly on the water round a crocodile at the surface.
+function drawCrocRipple(x, y, wide, a) {
+  const k = ctx.globalAlpha;
+  for (let i = 0; i < 2; i++) {
+    const u = (time * 0.5 + a.phase + i * 0.5) % 1;
+    const r = Math.round(wide * (0.25 + u * 0.3));
+    ctx.globalAlpha = k * 0.5 * (1 - u);
+    rect(ctx, x - r, y - 2, 3, 1, '#a8c08a');
+    rect(ctx, x + r - 3, y - 2, 3, 1, '#a8c08a');
+  }
+  ctx.globalAlpha = k;
 }
 
 // Little z's drifting up and away from a sleeping animal's head, each fading as it goes.

@@ -522,6 +522,16 @@ const Sfx = (() => {
     rattle(k = 1) {
       for (let i = 0; i < 5; i++) noise({ dur: 0.03, vol: 0.07 * k, f0: rand(2600, 3400), type: 'bandpass', q: 5, delay: i * 0.06 });
     },
+    // a crocodile's low rumble across the swamp, and its jaws slamming shut
+    crocCall(k = 1) {
+      const f = rand(48, 58);
+      tone({ type: 'sawtooth', f0: f, f1: f * 0.85, dur: 1.1, vol: 0.07 * k, attack: 0.15 });
+      noise({ dur: 1, vol: 0.06 * k, f0: 220, f1: 120, type: 'lowpass', attack: 0.2 });
+    },
+    chomp(k = 1) {
+      noise({ dur: 0.08, vol: 0.2 * k, f0: 1800, f1: 600, type: 'bandpass', q: 1.2 });
+      tone({ type: 'triangle', f0: 210, f1: 90, dur: 0.1, vol: 0.14 * k });
+    },
     // a ship's horn, low and long
     horn(k = 1) {
       tone({ type: 'sawtooth', f0: 110, f1: 104, dur: 1.4, vol: 0.06 * k, attack: 0.2 });

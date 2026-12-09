@@ -12,7 +12,7 @@ const PIRATE_SEA = 4;
 // Ground that only belongs in rooms and caves, or that the game cuts itself (ice-fishing holes).
 const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE]);
 const TERRAINS = Object.entries(T).filter(([, t]) => !INDOOR_TILES.has(t)).map(([id, t]) => ({ id, t }));
-const TERRAIN_NAMES = { WATER: 'Water', GRASS: 'Grass', PATH: 'Cobbles', WOOD: 'Boardwalk', DIRT: 'Dirt', CLIFF: 'Cliff', STAIRS: 'Stairs', FALL: 'Waterfall', HAY: 'Hay', SAND: 'Sand', ROCK: 'Rock', SNOW: 'Snow', MOUNT: 'Mountain', SPRING: 'Hot spring', ASH: 'Ash', LAVA: 'Lava', ICE: 'Ice', FIELD: 'Field', JUNGLE: 'Jungle' };
+const TERRAIN_NAMES = { WATER: 'Water', GRASS: 'Grass', PATH: 'Cobbles', WOOD: 'Boardwalk', DIRT: 'Dirt', CLIFF: 'Cliff', STAIRS: 'Stairs', FALL: 'Waterfall', HAY: 'Hay', SAND: 'Sand', ROCK: 'Rock', SNOW: 'Snow', MOUNT: 'Mountain', SPRING: 'Hot spring', ASH: 'Ash', LAVA: 'Lava', ICE: 'Ice', FIELD: 'Field', JUNGLE: 'Jungle', MUD: 'Mud' };
 const terrainName = (id) => TERRAIN_NAMES[id] || id[0] + id.slice(1).toLowerCase();
 
 // The kinds the game itself has; ones bred in the editor are kept with the level that has them.
@@ -286,6 +286,7 @@ function deriveTiles() {
     woodNS[i] = v > h ? 1 : 0;
   }
   markLakes(map, inland);
+  markMurk();
   reef.fill(0);
   rapids.fill(0);
   tier.fill(0);

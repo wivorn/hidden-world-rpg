@@ -19,6 +19,8 @@ const PAL = {
   spring: '#4dbab2', springLight: '#8fe2d6', springDeep: '#2d8d8c',
   ice: '#bfe2f2', iceLight: '#e9f8ff', iceDark: '#8cc0da',
   jungle: '#2f7d3a', jungleLight: '#4fa648', jungleDark: '#1f5a2b',
+  mud: '#5e5034', mudLight: '#74663f', mudDark: '#473b27',
+  murk: '#2f4436', murkLight: '#4d6a4e', murkDark: '#263a2e',
 };
 
 const EMBLEM = [
@@ -1741,12 +1743,71 @@ function buildBoulder(kind) {
   });
 }
 
-function buildDeadTree() {
+// Charred black on the volcano's ash; bleached grey in the swamp, with moss on the bark.
+function buildDeadTree(wood = PAL.basalt, light = '#5a5052', mark = PAL.lavaDark) {
   return sprite(30, 44, (g) => {
-    rect(g, 13, 14, 4, 29, PAL.basalt);
-    rect(g, 13, 14, 1, 29, '#5a5052');
-    for (const [x0, y0, x1, y1] of [[15, 22, 5, 12], [15, 18, 25, 9], [8, 15, 6, 8], [21, 12, 24, 5], [15, 14, 14, 3]]) line(g, x0, y0, x1, y1, PAL.basalt, 2);
-    px(g, 14, 30, PAL.lavaDark);
+    rect(g, 13, 14, 4, 29, wood);
+    rect(g, 13, 14, 1, 29, light);
+    for (const [x0, y0, x1, y1] of [[15, 22, 5, 12], [15, 18, 25, 9], [8, 15, 6, 8], [21, 12, 24, 5], [15, 14, 14, 3]]) line(g, x0, y0, x1, y1, wood, 2);
+    px(g, 14, 30, mark);
+    if (mark !== PAL.lavaDark) {
+      rect(g, 15, 34, 2, 3, mark);
+      px(g, 13, 40, mark);
+    }
+  });
+}
+
+// A mangrove: a round dark crown on a short trunk that splits into arching stilt roots, standing up out of the mud.
+function buildMangrove() {
+  const BARK = '#7a6446';
+  const DARK = '#4e3e2a';
+  return sprite(34, 44, (g) => {
+    for (const [x1, y1] of [[4, 42], [9, 42], [16, 42], [24, 42], [30, 42], [12, 40], [21, 40]]) {
+      const mx = (16 + x1) / 2;
+      line(g, 16, 30, mx, 31 + Math.abs(x1 - 16) * 0.2, DARK, 2);
+      line(g, mx, 31 + Math.abs(x1 - 16) * 0.2, x1, y1, BARK);
+    }
+    rect(g, 15, 20, 3, 11, BARK);
+    rect(g, 15, 20, 1, 11, DARK);
+    const crown = [[17, 13, 14, 9], [8, 16, 7, 5], [26, 16, 7, 5], [17, 7, 9, 6]];
+    for (const [x, y, rx, ry] of crown) ellipse(g, x, y + 1, rx, ry, PAL.leafDeep);
+    for (const [x, y, rx, ry] of crown) ellipse(g, x, y, rx, ry - 1, PAL.leafDark);
+    ellipse(g, 14, 7, 6, 3, PAL.leaf);
+    ellipse(g, 23, 12, 4, 2, PAL.leaf);
+    for (const [x, y] of [[9, 12], [20, 5], [27, 14], [12, 16], [18, 11]]) px(g, x, y, PAL.leafLight);
+  });
+}
+
+// Reeds and bulrushes at the water's edge, in three clumps.
+function buildReeds(v) {
+  const n = [5, 7, 4][v];
+  return sprite(16, 22, (g) => {
+    for (let i = 0; i < n; i++) {
+      const x = 2 + Math.round((i * 11) / (n - 1)) + (i % 2);
+      const top = 3 + ((i * 7 + v * 3) % 7);
+      const lean = ((i + v) % 3) - 1;
+      line(g, x, 21, x + lean, top, i % 2 ? '#6f8a3a' : '#86a246');
+      if ((i + v) % 3 === 0) {
+        rect(g, x + lean, top - 1, 2, 4, '#6a4426');
+        px(g, x + lean, top - 1, '#8a5c34');
+      }
+    }
+    line(g, 1, 21, 4, 15, '#5f7a32');
+    line(g, 14, 21, 11, 16, '#5f7a32');
+  });
+}
+
+// A lily pad floating flat on swamp water, notched to the middle; some carry a flower.
+function buildLilyPad(flower) {
+  return sprite(12, 7, (g) => {
+    ellipse(g, 6, 3, 5, 2.5, '#3e7a32');
+    ellipse(g, 6, 3, 4, 1.5, '#5a9a3e');
+    g.clearRect(7, 1, 4, 2);
+    px(g, 4, 2, '#7ab44e');
+    if (flower) {
+      ellipse(g, 5, 2, 1.5, 1, '#f4d0e0');
+      px(g, 5, 2, '#f2d04a');
+    }
   });
 }
 
@@ -4128,6 +4189,78 @@ function buildSnake() {
   return sides(['a', 'b', 'coil', 'strike'].map(frame));
 }
 
+// A crocodile or gharial side-on, facing right, all drawn from one plan: `len` from tail to snout, `thick` the body's
+// half-height, `snout` how far the snout runs on past the eyes, `slim` its depth at the tip, `abrupt` for a gharial's
+// skull that drops straight down to a thin snout, and `knob` for the bulb on an old male gharial's nose. Frames: lying
+// still, mid-crawl, basking with the jaws agape, lunging with them wide, swimming with just the back and head above
+// the water, and lurking with only the eyes and nostrils showing.
+function buildCrocodilian(o) {
+  const { len, thick, snout, slim, skin, dark, belly, light } = o;
+  const W = len + 4;
+  const H = thick * 2 + 11;
+  const ground = H - 4;
+  const frame = (pose) => sprite(W, H, (g) => {
+    g.translate(1, 1);
+    const low = pose === 'step' || pose === 'snap' ? 0 : 1;
+    const cy = ground - thick - 2 + low;
+    const hx = len - snout - 6;
+    const tx = Math.round(len * 0.38);
+    const bx = (tx + hx) / 2;
+    // legs splayed out to the sides: hind pair under the hips, fore pair under the shoulders
+    const reach = { lie: [0, 0, 0, 0], step: [-2, 1, 1, -2], gape: [0, 0, 0, 0], snap: [-3, -2, -3, -2] }[pose] || [0, 0, 0, 0];
+    [tx + 1, tx + 4, hx - 6, hx - 3].forEach((x, i) => {
+      const fx = x + reach[i];
+      line(g, x, cy + thick - 1, fx, ground, i % 2 ? skin : dark, 2);
+      px(g, fx - 1, ground, dark);
+      px(g, fx + 2, ground, dark);
+    });
+    // the tail tapers to a point, banded, with a double crest of scutes along the top
+    poly(g, [[0, cy], [tx + 1, cy - thick], [tx + 1, cy + thick], [0, cy + 1]], skin);
+    line(g, 1, cy + 1, tx, cy + thick - 1, belly);
+    for (let x = 3; x < tx; x += 4) line(g, x, cy - Math.round((thick * x) / tx), x, cy, dark);
+    for (let x = 2; x < tx; x += 2) px(g, x, cy - Math.round((thick * x) / tx) - 1, dark);
+    // the body, its pale belly and the rows of scutes down the back
+    ellipse(g, bx, cy, (hx - tx) / 2 + 3, thick, skin);
+    ellipse(g, bx, cy + thick - 1, (hx - tx) / 2, 1, belly);
+    ellipse(g, bx - 1, cy - thick + 1, (hx - tx) / 2 - 1, 1, light);
+    for (let x = tx; x < hx - 1; x += 2) px(g, x, cy - thick - ((x - tx) % 4 ? 0 : 1), dark);
+    // the head: a raised eye, then the snout running on to the nostrils at its tip
+    const top = cy - thick + 1;
+    const jaw = cy + 1;
+    const tip = cy - slim;
+    const skull = o.abrupt ? [[hx + 6, top + 1], [hx + 7, tip]] : [[hx + 6, top + 1]];
+    const open = pose === 'gape' ? 0.25 : pose === 'snap' ? 0.45 : 0;
+    if (open) {
+      const up = Math.round(snout * open);
+      const drop = Math.round(snout * open * 0.35);
+      poly(g, [[hx + 3, jaw], [len - 1, jaw + drop], [len - 1, jaw + drop + 1], [hx - 2, cy + thick - 1]], skin);
+      poly(g, [[hx + 3, jaw - 1], [len - 2, tip - up + 1], [len - 3, jaw - 1 + drop]], '#e4a090');
+      poly(g, [[hx - 2, top], [hx + 2, top - 1], ...skull, [len - 1, tip - up], [len - 1, tip - up + 1], [hx + 3, jaw - 1], [hx - 2, cy + 1]], skin);
+      for (let k = 0.2; k < 1; k += 0.2) {
+        px(g, Math.round(hx + 3 + (len - 5 - hx) * k), Math.round(jaw - 1 + (tip - up + 2 - jaw) * k), '#f4f0e0');
+        px(g, Math.round(hx + 3 + (len - 4 - hx) * k), Math.round(jaw + drop * k - 1), '#f4f0e0');
+      }
+    } else {
+      poly(g, [[hx - 2, top], [hx + 2, top - 1], ...skull, [len, tip], [len, jaw], [hx + 5, jaw + (o.abrupt ? 0 : 1)], [hx - 2, cy + thick - 1]], skin);
+      line(g, hx + 3, jaw, len - 1, jaw, dark);
+      for (let x = hx + 5; x < len - 1; x += 3) px(g, x, jaw - 1, '#f4f0e0');
+    }
+    const lift = open ? Math.round(snout * open) : 0;
+    px(g, len - 1 - (open ? 1 : 0), tip - 1 - lift, dark);
+    if (o.knob) ellipse(g, len - 2 - (open ? 1 : 0), tip - 1 - lift, 1.5, 1, dark);
+    px(g, hx + 1, top - 1, dark);
+    px(g, hx + 2, top - 1, o.eye || '#e2c23a');
+    px(g, hx + 3, top - 1, '#101010');
+    if (pose === 'swim') g.clearRect(-1, cy, W, H);
+    if (pose === 'eyes') {
+      g.clearRect(-1, top + 1, W, H);
+      g.clearRect(-1, -1, hx, H);
+      g.clearRect(hx + 5, -1, len - hx - 7, H);
+    }
+  });
+  return Object.assign(sides(['lie', 'step', 'gape', 'snap', 'swim', 'eyes'].map(frame)), { sink: thick + 3 });
+}
+
 // A javelina: a small, bristly brown desert pig with a pale collar, in the boar's frames.
 function buildJavelina() {
   const HIDE = '#6e4a32';
@@ -5759,6 +5892,10 @@ function buildSprites() {
     arcticFox: buildFox({ fur: '#f4f4f8', light: '#ffffff', legs: '#9aa4b8' }),
     hedgehog: buildHedgehog(), badger: buildBadger(), wolf: buildWolf(), owl: buildOwl(), bat: buildBat(),
     penguin: buildPenguin(), scorpion: buildScorpion(), javelina: buildJavelina(),
+    crocodile: buildCrocodilian({ len: 40, thick: 3, snout: 9, slim: 1, skin: '#6f7d3c', dark: '#454f24', belly: '#cfc48e', light: '#8f9a52' }),
+    saltie: buildCrocodilian({ len: 50, thick: 4, snout: 11, slim: 1, skin: '#59633f', dark: '#353d26', belly: '#ddd3a8', light: '#79855a' }),
+    dwarfCroc: buildCrocodilian({ len: 26, thick: 2, snout: 4, slim: 1, skin: '#3f3b2e', dark: '#24221a', belly: '#c8b070', light: '#5c5844', eye: '#c88a3a' }),
+    gharial: buildCrocodilian({ len: 46, thick: 3, snout: 15, slim: 0, abrupt: true, knob: true, skin: '#7d8a6e', dark: '#535e48', belly: '#d8dcc0', light: '#a0ac90' }),
   };
   SPR.heldFront = { axe: buildAxeFront() };
   def('bushCut', { img: buildBushCut() });
@@ -5842,6 +5979,12 @@ function buildSprites() {
   def('boulderSnow', { img: buildBoulder('snow'), foot: { w: 24, h: 8 }, shadow: { rx: 13, ry: 3 } });
   def('boulderDark', { img: buildBoulder('dark'), foot: { w: 24, h: 8 }, shadow: { rx: 13, ry: 3 } });
   def('deadTree', { img: buildDeadTree(), foot: { w: 6, h: 4 }, shadow: { rx: 8, ry: 2 } });
+  def('deadSnag', { img: buildDeadTree('#8a8270', '#aaa290', '#5f7a3a'), foot: { w: 6, h: 4 }, shadow: { rx: 8, ry: 2 } });
+  def('mangrove', { img: buildMangrove(), foot: { w: 12, h: 4 }, shadow: { rx: 15, ry: 3 } });
+  const reeds = [0, 1, 2].map(buildReeds);
+  def('reeds', { img: reeds[0], pick: (t, o) => reeds[o.variant || 0] });
+  const pads = [buildLilyPad(false), buildLilyPad(true)];
+  def('lilyPad', { img: pads[0], pick: (t, o) => pads[o.variant || 0], flat: true });
   def('column', { img: buildColumn(), foot: { w: 12, h: 5 }, shadow: { rx: 7, ry: 2 } });
   def('cactus', { img: buildSaguaro(false), foot: { w: 6, h: 4 }, shadow: { rx: 7, ry: 2 } });
   def('cactusTall', { img: buildSaguaro(true), foot: { w: 6, h: 4 }, shadow: { rx: 7, ry: 2 } });

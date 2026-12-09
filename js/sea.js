@@ -734,7 +734,7 @@ function updateWaves(dt) {
     if (waves.length >= (viewW * viewH / 12000) * (1 + wind * 2)) break;
     const x = cam.x + Math.random() * viewW;
     const y = cam.y + Math.random() * viewH;
-    if (depthAt(x, y) < 2 || depthAt(x + 14, y) < 2 || overHull(x, y)) continue;
+    if (depthAt(x, y) < 2 || depthAt(x + 14, y) < 2 || overHull(x, y) || isMurk(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
     waves.push({ x, y, t: 0, max: 2.4 + Math.random() * 1.8, len: 7 + Math.floor(Math.random() * (8 + wind * 8)), cap: Math.random() < 0.35 + wind * 0.4 });
   }
 }
@@ -893,7 +893,7 @@ function drawWaves(cx, cy) {
   ctx.globalAlpha = 1;
 }
 
-// Foam lapping up to the shore and drawing back, in a ripple that runs along the coast.
+// Foam lapping up to the shore and drawing back, in a ripple that runs along the coast. Swamp water lies still.
 function drawShoreFoam(cx, cy) {
   const open = (t) => t === T.WATER || t === T.WOOD;
   const x0 = Math.max(0, Math.floor(cx / TILE));
@@ -903,7 +903,7 @@ function drawShoreFoam(cx, cy) {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = y * MAP_W + x;
-      if (map[i] !== T.WATER || seaDist[i] !== 1) continue;
+      if (map[i] !== T.WATER || seaDist[i] !== 1 || murk[i]) continue;
       const s = Math.sin(time * 1.3 - (x + y) * 0.45 + hash(x, y, 9));
       if (s < 0.1) continue;
       const d = 1 + Math.round((1 - s) * 3);

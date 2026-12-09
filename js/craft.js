@@ -156,7 +156,7 @@ const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 
 const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
-const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0, ottarSeen: 0, momAxe: 0, momBag: 0, craftTold: 0 };
+const stats = { cooked: 0, ate: 0, ore: 0, gold: 0, sold: 0, bought: 0, fletched: 0, caves: 0, shots: 0, hunted: 0, rabbit: 0, deer: 0, boar: 0, sealion: 0, escaped: 0, roasted: 0, gored: 0, sandCave: 0, treasure: 0, tinkered: 0, hooked: 0, swept: 0, hawkTop: 0, hawkAcross: 0, summits: 0, bitten: 0, snake: 0, lava: 0, saddled: 0, laid: 0, flown: 0, chiefEgg: 0, hermitEgg: 0, jacketAsked: 0, pitched: 0, torLanded: 0, torSeen: 0, torBuzz: 0, torTouch: 0, torRods: 0, iceHoles: 0, maelstrom: 0, jetRides: 0, skyRises: 0, skyIsle: 0, prisms: 0, rainbow: 0, tilled: 0, planted: 0, ripened: 0, harvested: 0, dives: 0, pearls: 0, shells: 0, sunkChests: 0, pirateSeen: 0, pirates: 0, sunkPirates: 0, pirateWrecks: 0, orcaFed: 0, orcaRides: 0, orcaSurfs: 0, bellDives: 0, trench: 0, stewOnTable: 0, stewDay: 0, stews: 0, ottarSeen: 0, momAxe: 0, momBag: 0, craftTold: 0, chomped: 0, crocSeen: 0, gharialSeen: 0 };
 
 // `words` is what the player has to mention in chat; the maker forges it at the anvil from `needs`.
 const RECIPES = [
@@ -959,6 +959,7 @@ const TREES = {
   palm: { stump: 'stumpPalm', hits: 3, wood: 1, fruit: 'coconut', crop: 2 },
   snowPine: { stump: 'stump', hits: 3, wood: 2 },
   jungleTree: { stump: 'stumpOak', hits: 4, wood: 3 },
+  mangrove: { stump: 'stumpOak', hits: 4, wood: 2 },
   appleTree: { stump: 'stump', hits: 3, wood: 2, fruit: 'apple', crop: 3 },
   pearTree: { stump: 'stump', hits: 3, wood: 2, fruit: 'pear', crop: 3 },
   cherryTree: { stump: 'stump', hits: 3, wood: 2, fruit: 'cherries', crop: 3 },

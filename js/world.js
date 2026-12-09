@@ -5,7 +5,7 @@ const OX = 172;
 const OY = 124;
 const T = {
   WATER: 0, GRASS: 1, PATH: 2, WOOD: 3, DIRT: 4, CLIFF: 5, STAIRS: 6, FALL: 7, HAY: 8, SAND: 9, FLOOR: 10, WALL: 11, VOID: 12, DOOR: 13,
-  ROCK: 14, SNOW: 15, MOUNT: 16, SPRING: 17, ASH: 18, LAVA: 19, ICE: 20, FIELD: 21, JUNGLE: 22, CAVE: 23, HOLE: 24,
+  ROCK: 14, SNOW: 15, MOUNT: 16, SPRING: 17, ASH: 18, LAVA: 19, ICE: 20, FIELD: 21, JUNGLE: 22, CAVE: 23, HOLE: 24, MUD: 25,
 };
 // Building interiors live in a strip of rows below the outdoor map; the ice cave is the tallest.
 const ROOM_Y = MAP_H + 2;
@@ -22,7 +22,7 @@ const elev = new Uint8Array(MAP_W * MAP_H);
 const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
 const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
 const setTile = (x, y, t) => { if (inBounds(x, y)) map[y * MAP_W + x] = t; };
-const WALKABLE = new Set([T.GRASS, T.PATH, T.DIRT, T.HAY, T.STAIRS, T.SAND, T.ROCK, T.SNOW, T.ASH, T.ICE, T.FIELD, T.JUNGLE, T.CAVE]);
+const WALKABLE = new Set([T.GRASS, T.PATH, T.DIRT, T.HAY, T.STAIRS, T.SAND, T.ROCK, T.SNOW, T.ASH, T.ICE, T.FIELD, T.JUNGLE, T.CAVE, T.MUD]);
 const isLand = (t) => WALKABLE.has(t);
 const isSolidTile = (t) => t === T.WATER || t === T.CLIFF || t === T.FALL || t === T.WALL || t === T.VOID || t === T.MOUNT || t === T.LAVA || t === T.SPRING || t === T.HOLE;
 const isWet = (t) => t === T.WATER || t === T.SPRING;
@@ -127,6 +127,8 @@ const wetA = (x, y) => {
 const ISLANDS = [
   { id: 'hermit', x: 396, y: 70, rx: 28, ry: 18, ground: T.GRASS, beach: 1, seed: 11 },
   { id: 'jungle', x: 410, y: 280, rx: 22, ry: 15, ground: T.JUNGLE, beach: 2, seed: 12 },
+  // the swamp: a lobe of mud and murky pools joined to the jungle isle's south-east corner, where the crocodiles live
+  { id: 'swamp', x: 424, y: 297, rx: 18, ry: 10, ground: T.MUD, beach: 0, seed: 24 },
   { id: 'ruin', x: 52, y: 292, rx: 20, ry: 15, ground: T.GRASS, beach: 1, seed: 13 },
   { id: 'frozen', x: 70, y: 60, rx: 20, ry: 14, ground: T.SNOW, beach: 0, seed: 14 },
   { id: 'speck', x: 262, y: 324, rx: 22, ry: 14, ground: T.SAND, beach: 0, seed: 15 },
@@ -201,6 +203,9 @@ const isReef = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && reef[ty * MAP_W + t
 const HAWK = { strip: 3, bluff: 7, low: [-14, -10], stream: [-1, 1], spur: [-5, -4], gap: [11, 12], cache: [2, -8] };
 const rapids = new Uint8Array(MAP_W * MAP_H);
 const isRapids = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && rapids[ty * MAP_W + tx] === 1;
+// Swamp water: lake water that touches mud, and all the water joined to it. It's drawn murky green-brown and still.
+const murk = new Uint8Array(MAP_W * MAP_H);
+const isMurk = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && murk[ty * MAP_W + tx] === 1;
 // The volcano's cone stands on the black-rock tiles of its foot; x, y is the middle of its base.
 const VOLCANO = { x: 250, y: 53 };
 
@@ -227,6 +232,26 @@ function computeSeaDist() {
         if (seaDist[j] > seaDist[i] + 1) { seaDist[j] = seaDist[i] + 1; q.push(j); }
       }
     }
+  }
+}
+
+// Lake water touching mud is swamp water, and so is all the lake water joined to it.
+function markMurk() {
+  murk.fill(0);
+  const q = [];
+  const spread = (j) => {
+    if (j < 0 || j >= MAP_W * MAP_H || murk[j] || map[j] !== T.WATER || !inland[j]) return;
+    murk[j] = 1;
+    q.push(j);
+  };
+  for (let i = 0; i < MAP_W * MAP_H; i++) {
+    const x = i % MAP_W;
+    if (map[i] === T.WATER && inland[i] && [i - MAP_W, i + MAP_W, x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1].some((j) => map[j] === T.MUD)) spread(i);
+  }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    const x = i % MAP_W;
+    for (const j of [i - MAP_W, i + MAP_W, x > 0 ? i - 1 : -1, x < MAP_W - 1 ? i + 1 : -1]) spread(j);
   }
 }
 
@@ -329,6 +354,7 @@ function generateMap() {
   villageTerrain();
   terraceMountain();
   islandTerrain();
+  markMurk();
 
   // cliff faces below every south-facing shore
   const shore = Uint8Array.from(map, (t) => t === T.GRASS || t === T.SNOW || t === T.ASH || t === T.ROCK || t === T.MOUNT || t === T.JUNGLE);
@@ -443,6 +469,7 @@ function islandTerrain() {
   inBlob(d.x + 11, d.y + 5, 2.8, 1.7, 41, 0.4, wetA);
 
   hawkTerrain();
+  swampTerrain();
 
   const f = isle('frozen');
   inBlob(f.x + 3, f.y - 1, 6, 3.5, 36, 0.5, (x, y) => { if (tileAt(x, y) === T.SNOW) setTile(x, y, T.ICE); });
@@ -470,6 +497,29 @@ function islandTerrain() {
     for (let x = t.x - t.rx - 3; x <= t.x + t.rx + 3; x++) {
       const near = Math.hypot((x + 0.5 - TOR_AT.x) / 7, (y + 0.5 - TOR_AT.y) / 5) < 1;
       if (!near && tileAt(x, y) === T.GRASS && vnoise(x, y, 3, 42) > 0.7) setTile(x, y, T.ROCK);
+    }
+  }
+}
+
+// The swamp: mud, and pools of still water, one broad lagoon in the middle and smaller ones round it. The pools keep
+// two tiles of mud between them and the sea.
+function swampTerrain() {
+  const s = isle('swamp');
+  const reach = (x, y) => Math.hypot((x + 0.5 - s.x) / s.rx, (y + 0.5 - s.y) / s.ry);
+  const ashore = (x, y) => {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (tileAt(x + dx, y + dy) === T.WATER && !inland[(y + dy) * MAP_W + x + dx]) return false;
+    return true;
+  };
+  // nothing below the jungle maze's south wall but plain mud, so its walls stand whole on dry ground
+  const j = isle('jungle');
+  const { cols, rows, pitch } = JUNGLE_MAZE;
+  const clear = (x, y) => y > Math.round(j.y - (rows * pitch) / 2) + rows * pitch + 1 || x > Math.round(j.x - (cols * pitch) / 2) + cols * pitch + 1;
+  const pool = (x, y) => { if (tileAt(x, y) === T.MUD && ashore(x, y) && clear(x, y)) wetA(x, y); };
+  inBlob(s.x + 1, s.y + 0.5, 6, 3.2, 2401, 0.5, pool);
+  for (let y = s.y - s.ry - 3; y <= s.y + s.ry + 3; y++) {
+    for (let x = s.x - s.rx - 3; x <= s.x + s.rx + 3; x++) {
+      if (tileAt(x, y) !== T.MUD || reach(x, y) > 0.85 || !clear(x, y)) continue;
+      if (vnoise(x, y, 3.5, 2402) < 0.3) pool(x, y);
     }
   }
 }
@@ -1238,6 +1288,7 @@ const SHORE_FILL = {
 };
 
 function waterTile(g, x, y, X, Y) {
+  if (isMurk(x, y)) return murkTile(g, x, y, X, Y);
   const open = (t) => t === T.WATER || t === T.WOOD;
   const d = seaDist[y * MAP_W + x];
   const near = d <= 1;
@@ -1281,6 +1332,37 @@ function waterTile(g, x, y, X, Y) {
     rect(g, X + 2, Y, 3, 6, PAL.woodDeep);
     rect(g, X + 11, Y, 3, 6, PAL.woodDeep);
   }
+}
+
+// Still swamp water, dark with duckweed, and a line of shadow under the bank to the north.
+function murkTile(g, x, y, X, Y) {
+  rect(g, X, Y, 16, 16, PAL.murk);
+  g.fillStyle = PAL.murkDark;
+  for (let yy = 0; yy < 16; yy++) for (let xx = yy % 2; xx < 16; xx += 2) if (hash(X + xx, Y + yy, 2420) < 0.3) g.fillRect(X + xx, Y + yy, 1, 1);
+  for (let i = 0; i < 6; i++) {
+    if (hash(x, y, 2421 + i) < 0.55) px(g, X + Math.floor(hash(x, y, 2430 + i) * 16), Y + Math.floor(hash(x, y, 2440 + i) * 16), i % 2 ? '#7fa040' : '#9cbc52');
+  }
+  if (hash(x, y, 2450) < 0.45) rect(g, X + 2 + Math.floor(hash(x, y, 2451) * 10), Y + 3 + Math.floor(hash(x, y, 2452) * 11), 3, 1, PAL.murkLight);
+  if (tileAt(x, y - 1) !== T.WATER) rect(g, X, Y, 16, 1, '#2a2418');
+}
+
+// Swamp mud: dark and wet, with a puddle here and there catching the light and the odd tuft of sedge.
+function mudTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, PAL.mud, PAL.mudLight, PAL.mudDark, 18);
+  if (hash(x, y, 2410) < 0.35) {
+    const sx = X + 2 + Math.floor(hash(x, y, 2411) * 10);
+    const sy = Y + 3 + Math.floor(hash(x, y, 2412) * 10);
+    rect(g, sx, sy, 4, 2, PAL.mudDark);
+    rect(g, sx + 1, sy, 2, 1, '#7d8a66');
+  }
+  if (hash(x, y, 2413) < 0.5) {
+    const sx = X + 2 + Math.floor(hash(x, y, 2414) * 11);
+    const sy = Y + 4 + Math.floor(hash(x, y, 2415) * 10);
+    line(g, sx, sy, sx - 1, sy - 3, '#6f8a3a');
+    line(g, sx + 1, sy, sx + 1, sy - 4, '#86a246');
+    line(g, sx + 2, sy, sx + 3, sy - 2, '#6f8a3a');
+  }
+  blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
 }
 
 const LIPS = {
@@ -1573,7 +1655,7 @@ function decorTile(g, x, y, X, Y) {
 // waterfalls and garden patches keep their square edges.
 const SPLIT_RANK = {
   [T.WATER]: 1, [T.SPRING]: 2, [T.LAVA]: 3, [T.CLIFF]: 4, [T.MOUNT]: 5, [T.ICE]: 6, [T.SNOW]: 7, [T.ASH]: 8, [T.ROCK]: 9,
-  [T.SAND]: 10, [T.HAY]: 11, [T.PATH]: 12, [T.DIRT]: 13, [T.JUNGLE]: 14, [T.GRASS]: 15,
+  [T.SAND]: 10, [T.HAY]: 11, [T.PATH]: 12, [T.DIRT]: 13, [T.JUNGLE]: 14, [T.GRASS]: 15, [T.MUD]: 16,
 };
 const SPLIT_CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 // ground that draws a rocky lip where it meets water
@@ -1666,6 +1748,7 @@ function tileStops(tx, ty, x0, y0, x1, y1, stops) {
 function seamOf(t, x, y, o, ox, oy, north) {
   const k = tierAt(x, y);
   const ok = tierAt(ox, oy);
+  if (t === T.WATER && isMurk(x, y)) return o === T.WATER ? null : [north ? '#2a2418' : PAL.murkLight];
   if (t === T.WATER) return o === T.WATER ? null : [north ? '#a9d7f7' : PAL.foam];
   if (t === T.LAVA) return [PAL.basalt, PAL.basalt];
   if (t === T.SPRING) return north ? ['#b8ae9c', '#b8ae9c', PAL.springLight] : ['#e2dacb', '#cfc6b6', PAL.springDeep];
@@ -1687,7 +1770,7 @@ function seamOf(t, x, y, o, ox, oy, north) {
 
 // Gives tile i everything the painters know of tile j, until the function it returns is called.
 function borrow(i, j) {
-  const all = [map, tier, seaDist, elev, reef];
+  const all = [map, tier, seaDist, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
   return () => all.forEach((a, n) => { a[i] = was[n]; });
@@ -1775,6 +1858,7 @@ function paintGround(g, x, y, X, Y) {
     case T.HOLE: holeTile(g, x, y, X, Y); break;
     case T.FIELD: fieldTile(g, x, y, X, Y); break;
     case T.JUNGLE: jungleTile(g, x, y, X, Y); break;
+    case T.MUD: mudTile(g, x, y, X, Y); break;
     default: waterTile(g, x, y, X, Y);
   }
   if (isLand(tileAt(x, y))) sideStep(g, x, y, X, Y);
@@ -1999,6 +2083,7 @@ const SOIL = {
   boulderDark: [T.ASH], boulderSnow: [T.SNOW, T.ROCK], iceCrystal: [T.SNOW, T.ICE], boulder: [T.ROCK, T.GRASS], stone: [T.GRASS, T.SAND, T.ROCK, T.SNOW],
   bananaTree: [T.JUNGLE, T.GRASS, T.SAND], orangeTree: [T.GRASS, T.JUNGLE], lemonTree: [T.GRASS, T.JUNGLE],
   splitTree: [T.GRASS, T.ROCK], cactus: [T.SAND], cactusTall: [T.SAND], barrelCactus: [T.SAND],
+  mangrove: [T.MUD], deadSnag: [T.MUD], reeds: [T.MUD],
 };
 let homes = [];
 
@@ -2450,6 +2535,20 @@ function placeIslands() {
   const beachy = (r) => (r < 0.3 ? 'bananaTree' : 'palm');
   woods(j.x - j.rx - 2, j.y - j.ry - 2, j.x + j.rx + 2, j.y + j.ry + 2, 1.7, 1402, 0.8, (r, x, y) => (tileAt(Math.floor(x), Math.floor(y - 0.01)) === T.SAND ? beachy(r) : jungly(r)), wild);
   woods(j.x - j.rx, j.y - j.ry, j.x + j.rx, j.y + j.ry, 1.6, 1403, 0.6, () => 'fern', wild);
+
+  // the swamp: mangroves and grey snags standing in the mud, reeds round the pools and lily pads out on the water
+  const sw = isle('swamp');
+  woods(sw.x - sw.rx - 2, sw.y - sw.ry - 2, sw.x + sw.rx + 2, sw.y + sw.ry + 2, 2.2, 1420, 0.62, (r) => (r < 0.8 ? 'mangrove' : 'deadSnag'));
+  for (let y = sw.y - sw.ry - 3; y <= sw.y + sw.ry + 3; y++) {
+    for (let x = sw.x - sw.rx - 3; x <= sw.x + sw.rx + 3; x++) {
+      const bank = [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => isMurk(x + dx, y + dy));
+      if (tileAt(x, y) === T.MUD && bank && !occAt(x, y) && hash(x, y, 1421) < 0.45) {
+        addAbs('reeds', x + 0.2 + hash(x, y, 1422) * 0.6, y + 0.5 + hash(x, y, 1423) * 0.4).variant = Math.floor(hash(x, y, 1424) * 3);
+      } else if (isMurk(x, y) && hash(x, y, 1425) < 0.22) {
+        addAbs('lilyPad', x + 0.2 + hash(x, y, 1426) * 0.6, y + 0.3 + hash(x, y, 1427) * 0.5).variant = hash(x, y, 1428) < 0.3 ? 1 : 0;
+      }
+    }
+  }
 
   // the ancient ruin: a ring of rune stones round the slab that seals the night fury's egg
   const r = isle('ruin');

@@ -25,6 +25,7 @@ const POIS = [
   { id: 'frozen', name: 'Frozen Isle', icon: 'frozen', x: 70, y: 60, r: 14, words: /\bfrozen isle\b/i },
   { id: 'cave', name: 'Ice Cave', icon: 'cave', x: 64, y: 58.4, words: /\b(ice cave|caves?)\b/i },
   { id: 'jungle', name: 'Jungle Isle', icon: 'jungle', x: 410, y: 280, r: 14, words: /\bjungle( isle)?\b/i },
+  { id: 'swamp', name: 'Croc Swamp', icon: 'swamp', x: isle('swamp').x, y: isle('swamp').y + 1, r: 10, words: /\b(swamp|crocodiles?|gharials?)\b/i },
   { id: 'speck', name: 'Dune Isle', icon: 'isle', x: 262, y: 324, words: /\b(dune isle|sphinx|speck of sand|far isles)\b/i },
   { id: 'hawk', name: 'Hawk Rock', icon: 'mountain', x: 60, y: 178, r: 12, words: /\b(hawk rock|bjorn)\b/i },
   { id: 'tor', name: 'Stormcrown Tor', icon: 'storm', x: TOR_AT.x, y: TOR_AT.y, r: 14, words: /\b(stormcrown|the tor)\b/i },
@@ -180,6 +181,7 @@ const PARCHMENT = '#d9c493';
 function tileColor(t, i) {
   switch (t) {
     case T.WATER: {
+      if (murk[i]) return '#5a6e44';
       const d = Math.min(seaDist[i], 12);
       return `rgb(${Math.round(118 - d * 5)}, ${Math.round(160 - d * 5)}, ${Math.round(178 - d * 3)})`;
     }
@@ -199,13 +201,14 @@ function tileColor(t, i) {
     case T.LAVA: return '#e0622a';
     case T.FIELD: return '#a88a52';
     case T.JUNGLE: return '#6f9a4a';
+    case T.MUD: return '#7a6a48';
     default: return '#93ad62';
   }
 }
 
 let mapBase = null;
 
-const MAP_TREES = { pine: '#5d7f45', pine2: '#5d7f45', oak: '#6a8a44', palm: '#7a9a48', jungleTree: '#3f7a3a', snowPine: '#7d9488', cactus: '#4f8a3c', cactusTall: '#4f8a3c',
+const MAP_TREES = { pine: '#5d7f45', pine2: '#5d7f45', oak: '#6a8a44', palm: '#7a9a48', jungleTree: '#3f7a3a', mangrove: '#3f6a34', snowPine: '#7d9488', cactus: '#4f8a3c', cactusTall: '#4f8a3c',
   appleTree: '#6a8a44', pearTree: '#6a8a44', cherryTree: '#6a8a44', plumTree: '#6a8a44', peachTree: '#6a8a44', orangeTree: '#4f7a3a', lemonTree: '#4f7a3a', bananaTree: '#5a9a44' };
 
 // One pixel per tile, plus trees as dark dots and buildings as ink blocks; scaled up when shown.
@@ -265,6 +268,13 @@ const MAP_ICONS = {
   wreck: (g) => { poly(g, [[0, 8], [2, 5], [10, 5], [12, 8], [10, 10], [2, 10]], '#5a4632'); rect(g, 3, 6, 6, 3, '#2a2018'); for (let x = 3; x < 9; x += 2) rect(g, x, 6, 1, 3, '#7a6448'); line(g, 3, 1, 9, 11, '#8a6a48'); px(g, 11, 4, '#e8d06a'); },
   pirateWreck: (g) => { ellipse(g, 6, 9, 6, 2, '#2a6f94'); poly(g, [[1, 7], [3, 9], [9, 9], [11, 6], [8, 7], [2, 6]], '#5a4632'); line(g, 4, 8, 8, 1, MAP_INK); poly(g, [[6, 2], [10, 3], [9, 6], [6, 5]], '#1e1c22'); px(g, 8, 4, '#f4e6c0'); },
   trench: (g) => { ellipse(g, 6, 6, 6, 5, '#1d3f63'); poly(g, [[1, 3], [5, 5], [7, 4], [11, 8], [7, 7], [5, 8]], '#050a14'); ellipse(g, 6, 6, 1.5, 1.2, '#9fc0ff'); px(g, 6, 5, '#ffffff'); },
+  swamp: (g) => {
+    ellipse(g, 6, 8, 5, 2, '#2f4436');
+    for (const [x, top] of [[2, 3], [4, 2], [10, 4]]) line(g, x, 8, x, top, '#86a246');
+    rect(g, 4, 1, 1, 2, '#6a4426');
+    rect(g, 6, 7, 4, 1, '#6f7d3c');
+    px(g, 7, 6, '#e2c23a');
+  },
   jungle: (g) => { ellipse(g, 6, 9, 5, 2, '#e8d49a'); rect(g, 6, 3, 1, 6, '#8a5a3a'); poly(g, [[1, 4], [6, 1], [11, 4], [6, 3]], '#2f7d3a'); poly(g, [[2, 6], [6, 2], [10, 6], [6, 4]], '#4fa648'); },
 };
 let mapIcons = null;

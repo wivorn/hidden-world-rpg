@@ -966,7 +966,7 @@ function updateMarks(dt) {
 
 // Frost turns the tiles it lands on to ice: water and open ground alike. Each thaws back after a while, though
 // frozen water waits until nobody is standing on it. Plasma and fire thaw it on the spot.
-const FREEZES = new Set([T.WATER, T.GRASS, T.DIRT, T.SAND, T.PATH, T.FIELD, T.JUNGLE, T.SNOW, T.ASH, T.ROCK, T.HAY]);
+const FREEZES = new Set([T.WATER, T.GRASS, T.DIRT, T.SAND, T.PATH, T.FIELD, T.JUNGLE, T.SNOW, T.ASH, T.ROCK, T.HAY, T.MUD]);
 const iced = new Map();
 const snowyTrees = new Set();
 const retiles = [];
