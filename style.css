@@ -1129,6 +1129,10 @@ body.title #toast {
   white-space: nowrap;
 }
 
+#start-next {
+  width: 100%;
+}
+
 .panel button.continue {
   margin-top: 0;
   background: #7cf05a;
