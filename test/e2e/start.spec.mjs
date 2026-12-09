@@ -71,3 +71,35 @@ test('a dialogue key in the address is taken out of it, and the start screen say
   expect(new URL(page.url()).searchParams.has('dialogue')).toBe(false);
   await expect(page.locator('#dialogue-notice')).toBeVisible();
 });
+
+test('with a saved game the screen opens on CONTINUE, and NEW GAME leads to the hero cards and back', async ({
+  game,
+  page,
+}) => {
+  await game.at('leftHome');
+  await game.run(() => saveGame());
+  await page.goto('/');
+  await page.waitForFunction(() => gameRunning);
+  await expect(page.locator('#start-menu')).toBeVisible();
+  await expect(page.locator('#start-pick')).toBeHidden();
+  await expect(page.locator('#continue-who')).toHaveText(/^.+ · DAY \d+ · (SPRING|SUMMER|AUTUMN|WINTER)$/);
+  await expect(page.locator('#continue')).toBeFocused();
+
+  await game.press(page.locator('#start-new'));
+  await expect(page.locator('#start-pick')).toBeVisible();
+  await game.press(page.locator('#start-pick-back'));
+  await expect(page.locator('#start-menu')).toBeVisible();
+
+  await game.press(page.locator('#continue'));
+  await page.waitForFunction(() => started && !state.fade);
+});
+
+test('a new player starts at the hero cards, and can turn the sound off there', async ({ game, page }) => {
+  await game.open();
+  await expect(page.locator('#start-menu')).toBeHidden();
+  await expect(page.locator('#start-pick-back')).toBeHidden();
+  await expect(page.locator('#hero-name')).toBeFocused();
+  await game.press(page.locator('#start-sound'));
+  await expect(page.locator('#start-sound')).toHaveText('SOUND: OFF');
+  expect(await game.run(() => Sfx.muted)).toBe(true);
+});

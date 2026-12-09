@@ -98,6 +98,7 @@ import {
   setStage,
   setWeather,
   shipObj,
+  showReturning,
   spawnDrop,
   standSpotNear,
   started,
@@ -694,12 +695,7 @@ function restoreFollower(i) {
 
 const continueBtn = document.getElementById('continue');
 export const savedGame = readSave();
-if (savedGame) {
-  continueBtn.hidden = false;
-  continueBtn.textContent = `CONTINUE: ${savedGame.player.hero.name.toUpperCase()}, DAY ${savedGame.world.dayCount}`;
-  document.getElementById('start-next').textContent = 'NEW GAME';
-  continueBtn.focus();
-}
+if (savedGame) showReturning(savedGame);
 
 continueBtn.addEventListener('click', () => {
   try {

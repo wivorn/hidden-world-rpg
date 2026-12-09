@@ -4,10 +4,12 @@
 import {
   FADE,
   HERO_PRESETS,
+  Sfx,
   applyView,
   charSprite,
   checkDialogueKey,
   clearSave,
+  dateOf,
   emitEvent,
   has,
   heroLook,
@@ -20,6 +22,7 @@ import {
   savedGame,
   schedule,
   state,
+  toggleSound,
   updateCamera,
   viewer,
   zoomTarget,
@@ -29,8 +32,12 @@ const startEl = document.getElementById('start');
 const startForm = /** @type {HTMLFormElement} */ (document.getElementById('start-form'));
 const nameInput = /** @type {HTMLInputElement} */ (document.getElementById('hero-name'));
 const heroInputs = /** @type {HTMLInputElement[]} */ ([...startForm.querySelectorAll('input[name="hero"]')]);
-const pickStep = document.getElementById('start-pick');
-const lookStep = document.getElementById('start-look');
+const STEPS = {
+  menu: document.getElementById('start-menu'),
+  pick: document.getElementById('start-pick'),
+  look: document.getElementById('start-look'),
+};
+const continueCard = /** @type {HTMLCanvasElement} */ (document.querySelector('#continue canvas'));
 const DEFAULT_NAMES = { male: 'Hickory', female: 'Astra' };
 export let started = false;
 
@@ -75,8 +82,16 @@ for (const r of heroInputs) {
   });
 }
 
-// The cards' heroes, the chosen one walking.
+// The saved game's hero, on the CONTINUE card (showReturning).
+let returning = null;
+
+// The cards' heroes, the chosen one walking, and the saved game's on its card.
 export function drawHeroPreviews(time) {
+  if (returning && !STEPS.menu.hidden) {
+    const g = continueCard.getContext('2d');
+    g.clearRect(0, 0, 16, 24);
+    g.drawImage(charSprite(returning, 'down', Math.floor(time * 6) % 4), 0, 0);
+  }
   for (const r of heroInputs) {
     const c = /** @type {HTMLCanvasElement} */ (r.nextElementSibling);
     const g = c.getContext('2d');
@@ -86,15 +101,36 @@ export function drawHeroPreviews(time) {
   }
 }
 
-let step = 1;
-function showStep(n) {
-  step = n;
-  pickStep.hidden = n !== 1;
-  lookStep.hidden = n !== 2;
-  startForm.classList.toggle('looking', n === 2);
-  /** @type {HTMLElement} */ (n === 1 ? nameInput : lookStep.querySelector('.cz-row button'))?.focus();
+let step = 'pick';
+function showStep(name) {
+  step = name;
+  for (const [k, el] of Object.entries(STEPS)) el.hidden = k !== name;
+  startForm.classList.toggle('looking', name === 'look');
+  const first = { menu: '#continue', pick: '#hero-name', look: '.cz-row button' }[name];
+  /** @type {HTMLElement} */ (startForm.querySelector(first))?.focus();
 }
-document.getElementById('start-back').addEventListener('click', () => showStep(1));
+document.getElementById('start-back').addEventListener('click', () => showStep('pick'));
+document.getElementById('start-new').addEventListener('click', () => showStep('pick'));
+document.getElementById('start-pick-back').addEventListener('click', () => showStep('menu'));
+
+// A saved game to go back to: the screen opens on it (save.js calls this as it loads), with NEW GAME under it.
+export function showReturning(save) {
+  const { hero } = save.player;
+  returning = heroLook(typeof hero.look === 'string' ? HERO_PRESETS[hero.look] : hero.look);
+  const { season } = dateOf(save.world.dayCount);
+  document.getElementById('continue-who').textContent =
+    `${hero.name} · Day ${save.world.dayCount} · ${season.name}`.toUpperCase();
+  document.getElementById('start-pick-back').hidden = false;
+  showStep('menu');
+}
+
+// Sound on or off before the game starts (P, or the menu, once it has).
+const soundToggle = document.getElementById('start-sound');
+soundToggle.addEventListener('click', () => {
+  toggleSound();
+  soundToggle.textContent = Sfx.muted ? 'SOUND: OFF' : 'SOUND: ON';
+  soundToggle.setAttribute('aria-pressed', String(!Sfx.muted));
+});
 
 nameInput.focus();
 
@@ -113,7 +149,7 @@ checkDialogueKey();
 
 startForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (step === 1) return showStep(2);
+  if (step !== 'look') return showStep('look');
   if (savedGame && !confirm('Start a new game? Your saved adventure will be lost.')) return;
   const look = heroCz.parts;
   player.name = nameInput.value.trim() || DEFAULT_NAMES[look.sex];

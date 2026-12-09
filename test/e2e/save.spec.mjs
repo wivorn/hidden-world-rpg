@@ -45,7 +45,7 @@ test('a save from before the world and player were saved apart still continues',
   const setup = await heldPage(context);
   await setup.evaluate((s) => localStorage.setItem('hw-save', s), v1);
   const page = await heldPage(context);
-  await expect(page.locator('#continue')).toHaveText('CONTINUE: ELI, DAY 1');
+  await expect(page.locator('#continue')).toHaveText('CONTINUEELI · DAY 1 · SPRING');
   await page.click('#continue');
   const old = JSON.parse(v1);
   expect(
