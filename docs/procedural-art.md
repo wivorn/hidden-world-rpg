@@ -85,7 +85,7 @@ Treat the procedural code like an art pipeline: build tools that let you see eve
 You can't improve what you can't see side by side.
 
 - [x] **Gallery page**, at `index.html?gallery` (`js/dev/gallery.js`) rather than in `tools/`, because building the sprites needs the game's other scripts. It shows every character look × direction × frame and pose, every sprite and frame in `SPR` (icons, animals, dragons, buildings), and the ground round each place on the map, with zoom, background and search.
-- [ ] Dragons across ages, kinds and genes (`tools/dragon-preview.html` has these for now), and every tile kind and slanted split on its own.
+- [ ] Dragons across ages, kinds and genes, and every tile kind and slanted split on its own.
 - [x] **Seed grid.** The seeded builders (stalagmite, vine tree, cloud) across 40 seeds. Add others to `GALLERY_SEEDED` as they take a seed.
 - [x] **Before/after screenshots.** `test/e2e/art.spec.mjs` keeps one reference picture per gallery group in `test/e2e/art/` and diffs them on every run (and in CI), so a tweak doesn't quietly break something else. `npm run test:art:update` records new ones after a change on purpose.
 
