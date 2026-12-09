@@ -56,9 +56,10 @@ window.addEventListener(
   'error',
   (e) => {
     const el = e.target;
-    if (el instanceof HTMLScriptElement) {
-      // only the game's own scripts; analytics or Sentry being blocked doesn't matter
-      if (/\/js\/(?:[\w-]+\/)*[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
+    // something on the page failing to load: only the game's own scripts matter, not analytics, Sentry or the
+    // font being blocked (or out of reach offline)
+    if (el !== window && el instanceof Element) {
+      if (el instanceof HTMLScriptElement && /\/js\/(?:[\w-]+\/)*[\w-]+\.js(\?|$)/.test(el.src) && el.type !== 'module')
         crashGame(new Error('Failed to load ' + el.src), 'load');
       return;
     }

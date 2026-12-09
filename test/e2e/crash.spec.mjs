@@ -53,3 +53,11 @@ test('a game script that throws as it loads stops on the crash screen', async ({
   await expect(page.locator('#crash')).toBeVisible();
   await expect(page.locator('#crash-detail')).toContainText('boom while loading');
 });
+
+test('a stylesheet or picture from another site failing to load is no crash', async ({ page, errors }) => {
+  errors.expect(/Failed to load resource|ERR_FAILED/);
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.goto('/');
+  await page.waitForFunction(() => gameRunning);
+  await expect(page.locator('#crash')).toBeHidden();
+});
