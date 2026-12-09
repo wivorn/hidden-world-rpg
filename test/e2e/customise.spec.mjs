@@ -156,3 +156,45 @@ test('the male and female heroes each have their own 15 hair styles', async ({ g
     await game.press(page.locator('#start-back'));
   }
 });
+
+// A sprite's outline is drawn inside it, so anything on its edge loses the outline there, or is cut off: every hair
+// style and headwear, on either hero, every build, in every direction and pose, and every villager, keeps clear of it.
+test('no hair, helmet or hat is cut off at the edge of its sprite', async ({ game }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chrome', 'the pixels are the same in every browser');
+  await game.open();
+  const cut = await game.run(() => {
+    const poses = [];
+    for (const dir of ['down', 'up', 'right', 'left']) {
+      for (let f = 0; f < 4; f++) poses.push([dir, f], [dir, f, false, true]);
+      poses.push(
+        [dir, 0, true],
+        [dir, 1, true, true],
+        [dir, 0, false, false, true],
+        [dir, 0, false, false, false, true],
+      );
+    }
+    const looks = Object.values(LOOKS);
+    for (const sex of ['male', 'female'])
+      for (const hairStyle of HAIR_BY_SEX[sex])
+        for (const headwear of Object.keys(HERO_PARTS.headwear))
+          for (const build of Object.keys(HERO_PARTS.build))
+            looks.push(heroLook({ ...HERO_PRESETS[sex], hairStyle, headwear, build }));
+    const out = new Set();
+    for (const look of looks)
+      for (const pose of poses) {
+        const d = charSprite(look, ...pose)
+          .getContext('2d')
+          .getImageData(0, 0, 16, 24).data;
+        // anything but the outline itself
+        const art = (x, y) => {
+          const i = (y * 16 + x) * 4;
+          return d[i + 3] && !(d[i] === 0x22 && d[i + 1] === 0x16 && d[i + 2] === 0x0f);
+        };
+        for (let i = 0; i < 24; i++)
+          if (art(0, i) || art(15, i) || (i < 16 && (art(i, 0) || art(i, 23))))
+            out.add(`${look.id === 'hero' ? `${look.parts.hairStyle} ${look.parts.headwear}` : look.id} ${pose[0]}`);
+      }
+    return [...out];
+  });
+  expect(cut).toEqual([]);
+});
