@@ -35,8 +35,9 @@ export const ROOMS = {
     h: 6,
     wall: [
       ['window', 1.5],
-      ['shelf', 7.5],
-      ['shield', 9.4],
+      // the shelf clear of the mirror (6.3, below), the shield clear of the shelf
+      ['shelf', 8],
+      ['shield', 9.5],
     ],
     rugs: [[2.5, 3, 4, 2.4, '#a8432f']],
     furniture: [

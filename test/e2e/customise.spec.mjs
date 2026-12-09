@@ -92,6 +92,17 @@ test('the mirror at home changes the look, keeping the backpack on; CANCEL puts 
   await expect.poll(() => game.run(() => promptText)).toContain('Look in the mirror');
   await page.keyboard.press('Space');
   await expect(page.locator('#mirror')).toBeVisible();
+  // a mirror changes hair, hat and clothes: no rows for the rest, and the hat colour open even with no hat on
+  for (const part of ['sex', 'build', 'skin', 'eyes', 'eyeColour'])
+    await expect(row(page, '#mirror', part)).toHaveCount(0);
+  await expect(row(page, '#mirror', 'hat')).not.toHaveClass(/off/);
+  // RANDOM there leaves them as they were
+  await game.press(page.locator('#mirror .cz-random'));
+  const kept = ({ sex, build, skin, eyes, eyeColour }) => ({ sex, build, skin, eyes, eyeColour });
+  expect(kept(await game.run(() => player.look.parts))).toEqual(kept(first));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#mirror')).toBeVisible();
 
   await game.press(next(page, '#mirror', 'hairStyle'));
   await game.press(page.locator('#mirror-done'));

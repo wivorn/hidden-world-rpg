@@ -1,7 +1,7 @@
 // Props and items: shop signs, the fish shack, barrels, fences and posts, the anvil, the axe, logs, ice, pebbles,
 // the wall map, wool, the bow and shield, the rod, fish, cave mouths and sandstone.
 
-import { PAL, SHOPS, SPR, ellipse, hash, line, makeCanvas, poly, px, rect, sprite } from '../game.js';
+import { PAL, SHOPS, SPR, ellipse, hash, line, makeCanvas, pixmap, poly, px, rect, sprite } from '../game.js';
 
 // A shop's board on two posts; the shop's emblem is painted on afterwards (`drawSignEmblem`).
 export function buildShopSign() {
@@ -230,22 +230,31 @@ export function buildPebble() {
 }
 
 // A parchment chart hung from a rod; drawn on the hall's back wall.
-// The looking glass on the wall at home, in a carved wooden frame (js/ui/customise.js).
+// The looking glass on the wall at home, in a carved wooden frame (js/ui/customise.js), hung from a gold hook. Drawn
+// pixel by pixel, so the oval is the same both sides.
 export function buildMirror() {
-  return sprite(14, 18, (g) => {
-    ellipse(g, 7, 9, 6.5, 8.5, PAL.woodDark);
-    ellipse(g, 7, 9, 5.5, 7.5, '#a8743c');
-    ellipse(g, 7, 9, 4.5, 6.5, '#9fc2d4');
-    ellipse(g, 8, 10, 3, 5, '#86abc0');
-    for (const [x, y] of [
-      [4, 5],
-      [4, 6],
-      [5, 4],
-      [5, 7],
-    ])
-      px(g, x, y, '#eef6fa');
-    px(g, 7, 0, '#e1a03c');
-  });
+  return pixmap(
+    [
+      '......K......',
+      '....FFFFF....',
+      '..FFWWWWWFF..',
+      '.FWWGGGGGWWF.',
+      '.FWHHGGGGGWF.',
+      'FWGHGGGGGGGWF',
+      'FWGHGGGGGGGWF',
+      'FWGGGGGGGgGWF',
+      'FWGGGGGGggGWF',
+      'FWGGGGGgggGWF',
+      'FWGGGGgggGGWF',
+      'FWGGGgggGGGWF',
+      'FWGGGGGGGGGWF',
+      '.FWGGGGGGGWF.',
+      '.FWWGGGGGWWF.',
+      '..FFWWWWWFF..',
+      '....FFFFF....',
+    ],
+    { K: '#e1a03c', F: PAL.woodDark, W: '#a8743c', G: '#9fc2d4', g: '#86abc0', H: '#eef6fa' },
+  );
 }
 
 export function buildWallMap() {

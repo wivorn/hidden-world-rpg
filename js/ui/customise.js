@@ -45,14 +45,19 @@ const el = (tag, props = {}, ...kids) => {
 };
 
 // Builds a customiser into `root`, showing `parts`. `onChange(parts)` hears each change, `wearing(look)` dresses the
-// preview (the mirror shows the backpack and any coat on), and the parts in `hide` get no row and keep their choice
-// (the start screen picks male or female a step before).
+// preview (the mirror shows the backpack and any coat on), the parts in `hide` get no row and keep their choice (the
+// start screen picks male or female a step before; the mirror changes only hair, hat and clothes), and `hatAlways`
+// keeps the hat colour row open with no cloth hat on.
 /**
  * @param {HTMLElement} root
  * @param {object} parts
- * @param {{ onChange?: (parts: any) => void, wearing?: (look: any) => any, hide?: string[] }} [options]
+ * @param {{ onChange?: (parts: any) => void, wearing?: (look: any) => any, hide?: string[], hatAlways?: boolean }} [options]
  */
-export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (look) => look, hide = [] } = {}) {
+export function makeCustomiser(
+  root,
+  parts,
+  { onChange = () => {}, wearing = (look) => look, hide = [], hatAlways = false } = {},
+) {
   const cz = { parts: heroParts(parts), turn: 0, root };
   const canvas = el('canvas', { width: 16, height: 24, className: 'cz-hero' });
   canvas.setAttribute('aria-hidden', 'true');
@@ -123,7 +128,7 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
       } else value.textContent = HERO_PARTS[k][cz.parts[k]].toUpperCase();
       // a hat colour only for a hat made of cloth; the row stays where it is (dimmed, out of reach) so nothing moves
       if (k === 'hat') {
-        const off = !CLOTH_HATS.includes(cz.parts.headwear);
+        const off = !hatAlways && !CLOTH_HATS.includes(cz.parts.headwear);
         row.inert = off;
         row.classList.toggle('off', off);
       }
@@ -132,7 +137,10 @@ export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (lo
 
   // a random look is the screen's own fun, so it's Math.random, not the game's seeded rand()
   const random = button('RANDOM', null, () => {
-    cz.parts = randomHero(Math.random, hide.includes('sex') ? cz.parts.sex : undefined);
+    // only the parts it shows: the hidden ones keep their choice
+    const r = randomHero(Math.random, hide.includes('sex') ? cz.parts.sex : undefined);
+    for (const k of hide) r[k] = cz.parts[k];
+    cz.parts = heroParts(r);
     sync();
     onChange(cz.parts);
   });
@@ -183,6 +191,9 @@ let mirrorWas = null;
 const mirrorCz = makeCustomiser(document.getElementById('mirror-customiser'), player.look.parts, {
   onChange: (p) => setLook(p),
   wearing: (look) => ({ ...look, pack: player.look.pack, coat: player.look.coat }),
+  // what a mirror can change: hair, hat and clothes
+  hide: ['sex', 'build', 'skin', 'eyes', 'eyeColour'],
+  hatAlways: true,
 });
 const mirrorObj = () => objects.find((o) => o.key === 'mirror');
 
