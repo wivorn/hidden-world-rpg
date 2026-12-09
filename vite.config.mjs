@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { handleRequest } from './server.mjs';
 
@@ -19,7 +20,8 @@ export default defineConfig({
         '**/.git/**',
         '**/.dialogue/**',
         '**/mom.{transcript.jsonl,memory.json,memory.tmp,insights.json,insights.tmp}',
-        '**/npcs/**',
+        // Mom's prompt and memory, in the top-level npcs/ only (js/npcs/ is the game's scripts)
+        fileURLToPath(new URL('./npcs/**', import.meta.url)),
         '**/server.mjs',
       ],
     },
