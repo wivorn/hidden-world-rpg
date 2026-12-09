@@ -30,10 +30,10 @@ function namesIn(source) {
 async function sharedScripts() {
   const html = await readFile(join(root, 'index.html'), 'utf8');
   const modules = new Set([...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]));
-  // every script in js/ except the modules: the ones index.html loads, plus the editor's, which it adds with ?editor
-  const files = (await readdir(join(root, 'js')))
+  // every script under js/ except the modules: the ones index.html loads, plus the editor's, which it adds with ?editor
+  const files = (await readdir(join(root, 'js'), { recursive: true }))
     .filter((f) => f.endsWith('.js'))
-    .map((f) => `js/${f}`)
+    .map((f) => `js/${f.split('\\').join('/')}`)
     .filter((f) => !modules.has(f));
   const scripts = await Promise.all(
     files.map(async (f) => ({ where: f, source: await readFile(join(root, f), 'utf8') })),

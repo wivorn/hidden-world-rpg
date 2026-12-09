@@ -499,69 +499,75 @@
     </div>
 
     <script src="js/crash.js"></script>
-    <script src="js/pixel.js"></script>
-    <script src="js/sprites.js"></script>
-    <script src="js/world.js"></script>
-    <script src="js/mountain.js"></script>
-    <script src="js/craft.js"></script>
-    <script src="js/dye.js"></script>
-    <script src="js/bag.js"></script>
-    <script src="js/chat.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/orca.js"></script>
-    <script src="js/sea.js"></script>
-    <script src="js/map.js"></script>
-    <script src="js/sky.js"></script>
-    <script src="js/fishing.js"></script>
-    <script src="js/trade.js"></script>
-    <script src="js/chest.js"></script>
-    <script src="js/archery.js"></script>
-    <script src="js/cave.js"></script>
-    <script src="js/ruin.js"></script>
-    <script src="js/tor.js"></script>
-    <script src="js/whirlpool.js"></script>
-    <script src="js/skyisle.js"></script>
-    <script src="js/underwater.js"></script>
-    <script src="js/dunes.js"></script>
-    <script src="js/tinker.js"></script>
-    <script src="js/build.js"></script>
-    <script src="js/ice.js"></script>
-    <script src="js/peak.js"></script>
-    <script src="js/genes.js"></script>
-    <script src="js/dragonfood.js"></script>
-    <script src="js/roost.js"></script>
-    <script src="js/nursery.js"></script>
-    <script src="js/stew.js"></script>
-    <script src="js/seat.js"></script>
-    <script src="js/wear.js"></script>
-    <script src="js/wildlife.js"></script>
-    <script src="js/birds.js"></script>
-    <script src="js/breath.js"></script>
-    <script src="js/pirates.js"></script>
-    <script src="js/season.js"></script>
-    <script src="js/farm.js"></script>
-    <script src="js/journal.js"></script>
-    <script src="js/dragonlog.js"></script>
-    <script src="js/title.js"></script>
-    <script src="js/main.js"></script>
+    <script defer src="js/pixel.js"></script>
+    <script defer src="js/sprites.js"></script>
+    <script defer src="js/world.js"></script>
+    <script defer src="js/mountain.js"></script>
+    <script defer src="js/craft.js"></script>
+    <script defer src="js/dye.js"></script>
+    <script defer src="js/bag.js"></script>
+    <script defer src="js/chat.js"></script>
+    <script defer src="js/audio.js"></script>
+    <script defer src="js/orca.js"></script>
+    <script defer src="js/sea.js"></script>
+    <script defer src="js/map.js"></script>
+    <script defer src="js/sky.js"></script>
+    <script defer src="js/fishing.js"></script>
+    <script defer src="js/trade.js"></script>
+    <script defer src="js/chest.js"></script>
+    <script defer src="js/archery.js"></script>
+    <script defer src="js/cave.js"></script>
+    <script defer src="js/ruin.js"></script>
+    <script defer src="js/tor.js"></script>
+    <script defer src="js/whirlpool.js"></script>
+    <script defer src="js/skyisle.js"></script>
+    <script defer src="js/underwater.js"></script>
+    <script defer src="js/dunes.js"></script>
+    <script defer src="js/tinker.js"></script>
+    <script defer src="js/build.js"></script>
+    <script defer src="js/ice.js"></script>
+    <script defer src="js/peak.js"></script>
+    <script defer src="js/genes.js"></script>
+    <script defer src="js/dragonfood.js"></script>
+    <script defer src="js/roost.js"></script>
+    <script defer src="js/nursery.js"></script>
+    <script defer src="js/stew.js"></script>
+    <script defer src="js/seat.js"></script>
+    <script defer src="js/wear.js"></script>
+    <script defer src="js/wildlife.js"></script>
+    <script defer src="js/birds.js"></script>
+    <script defer src="js/breath.js"></script>
+    <script defer src="js/pirates.js"></script>
+    <script defer src="js/season.js"></script>
+    <script defer src="js/farm.js"></script>
+    <script defer src="js/journal.js"></script>
+    <script defer src="js/dragonlog.js"></script>
+    <script defer src="js/title.js"></script>
+    <script defer src="js/main.js"></script>
     <script type="module" src="js/analytics.js"></script>
-    <script src="js/save.js"></script>
+    <script defer src="js/save.js"></script>
     <script>
-      // index.html?editor opens the level editor over the game, sharing all of its code.
-      if (new URLSearchParams(location.search).has('editor')) {
-        document.documentElement.classList.add('editor');
-        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }));
-        for (const src of ['js/level.js', 'js/editor.js'])
-          document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
-      }
-      // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
-      if (new URLSearchParams(location.search).has('dev')) {
-        document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
-      }
-      // index.html?gallery shows every sprite the game has built, over the game
-      if (new URLSearchParams(location.search).has('gallery')) {
-        document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
-      }
+      // The game's scripts are deferred, and a script added from code doesn't wait for them, so these wait for the page
+      // to finish loading, by which time the game's scripts have all run.
+      document.addEventListener('DOMContentLoaded', () => {
+        // index.html?editor opens the level editor over the game, sharing all of its code.
+        if (new URLSearchParams(location.search).has('editor')) {
+          document.documentElement.classList.add('editor');
+          document.head.append(
+            Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }),
+          );
+          for (const src of ['js/level.js', 'js/editor.js'])
+            document.body.append(Object.assign(document.createElement('script'), { src, async: false }));
+        }
+        // index.html?dev adds the dev console (dev.help() in the browser console); ?dev&at=firstDragon starts there
+        if (new URLSearchParams(location.search).has('dev')) {
+          document.body.append(Object.assign(document.createElement('script'), { src: 'js/dev.js', async: false }));
+        }
+        // index.html?gallery shows every sprite the game has built, over the game
+        if (new URLSearchParams(location.search).has('gallery')) {
+          document.body.append(Object.assign(document.createElement('script'), { src: 'js/gallery.js', async: false }));
+        }
+      });
     </script>
     <script>
       // Prevent mobile browsers from interpreting game touches as page zoom gestures.
