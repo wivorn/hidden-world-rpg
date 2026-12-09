@@ -195,8 +195,22 @@ function restoreFlock(f) {
   shepherd.line = null;
 }
 
+// The sheep on screen this frame: worked out with the ground's shadows, and drawn and given emotes from it.
+let sheepShown = [];
+
 defineFeature({
   id: 'sheep',
+  worldShadows(cx, cy) {
+    sheepShown = sheep.filter(
+      (s) => s.x > cx - 20 && s.x < cx + state.viewW + 20 && s.y > cy - 10 && s.y < cy + state.viewH + 30,
+    );
+    for (const s of sheepShown) drawShadow(Math.round(s.x) - cx, Math.round(s.y) - cy, 8, 2);
+  },
+  worldItems: (cx, cy) => sheepShown.map((s) => ({ y: s.y, draw: () => drawSheep(s, cx, cy) })),
+  worldOver(cx, cy) {
+    if (aloft()) return;
+    for (const s of sheepShown) if (s.emoteT > 0) drawEmote(s, cx, cy, 24);
+  },
   update(dt) {
     for (const s of sheep) updateSheep(s, dt);
     updateFlock();

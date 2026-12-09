@@ -2699,7 +2699,7 @@ function drawDeep(cx, cy) {
     ctx.drawImage(buffer, 0, 0, state.viewW, state.viewH, -1, 1, state.viewW, state.viewH);
     ctx.restore();
   }
-  return { visible: [], flock: [], skyBaby: null };
+  return { visible: [], skyBaby: null };
 }
 
 // The lights that cut through the dark down here: the glow lantern (or what little the diver can make out without

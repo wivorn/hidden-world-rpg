@@ -82,6 +82,8 @@ function update(dt) {
   updateParticles(dt);
   updateZoom(dt);
   updateCamera(dt, false);
+  // what the player's mode says, or on foot what's nearby (js/player/modes.js), for this frame's state
+  if (started) setPrompt(modePrompt());
 }
 
 // Runs the first frame; js/boot.js calls it once everything has loaded.

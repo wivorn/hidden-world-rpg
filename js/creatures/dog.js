@@ -176,6 +176,13 @@ function restoreDog(d) {
 
 defineFeature({
   id: 'dog',
+  worldItems: (cx, cy) =>
+    dog.state !== 'carried' && !state.indoors && onScreen(dog.x, dog.y, cx, cy, 20)
+      ? [{ y: dog.y, draw: () => drawDog(cx, cy) }]
+      : [],
+  worldOver(cx, cy) {
+    if (dog.emoteT > 0 && dog.state !== 'carried' && !state.indoors && !aloft()) drawEmote(dog, cx, cy, 20);
+  },
   update: updateDog,
   save: () => ({ state: dog.state, asked: dog.asked }),
   load(saved) {

@@ -6,13 +6,16 @@
 //   defineFeature({
 //     id: 'stew',                          // unique, and its key in the save
 //     update(dt) {},                       // every frame, features in the order they're defined (load order)
+//     worldShadows(cx, cy) {},             // shadows on the ground, under everything standing
 //     worldItems(cx, cy) { return []; },   // things to draw in the world, sorted by y with everything else
+//     worldOver(cx, cy) {},                // over the world: emotes (in the view's coordinates)
 //     save() { return data; },             // what to keep in the save
 //     load(data) {},                       // given back on Continue; undefined if the save has none
 //     on: { morning({ atHome }) {} },      // events it listens for (see the list below)
 //   });
 
 /** @typedef {{ id: string, update?: (dt: number) => void, worldItems?: (cx: number, cy: number) => any[],
+ *   worldShadows?: (cx: number, cy: number) => void, worldOver?: (cx: number, cy: number) => void,
  *   save?: () => any, load?: (data: any) => void, on?: Record<string, (detail?: any) => void> }} Feature */
 
 /** @type {Feature[]} */
@@ -32,6 +35,14 @@ function updateFeatures(dt) {
 
 function featureWorldItems(cx, cy) {
   return FEATURES.flatMap((f) => f.worldItems?.(cx, cy) || []);
+}
+
+function drawFeatureShadows(cx, cy) {
+  for (const f of FEATURES) f.worldShadows?.(cx, cy);
+}
+
+function drawFeaturesOver(cx, cy) {
+  for (const f of FEATURES) f.worldOver?.(cx, cy);
 }
 
 // Each feature's save data, by its id, for the save file.

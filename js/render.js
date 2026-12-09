@@ -428,22 +428,14 @@ function drawWorld(cx, cy) {
     drawShadow(Math.round(d.x) - cx, Math.round(d.y) - cy, (6 - k * 2) * s, (2 - k * 0.5) * s, 0.22 - k * 0.06);
   }
 
-  const flock = sheep.filter(
-    (s) => s.x > cx - 20 && s.x < cx + state.viewW + 20 && s.y > cy - 10 && s.y < cy + state.viewH + 30,
-  );
-  for (const s of flock) drawShadow(Math.round(s.x) - cx, Math.round(s.y) - cy, 8, 2);
+  drawFeatureShadows(cx, cy);
 
   const dragonItems = shownDragons
     .filter((d) => !highDragons.includes(d))
     .map((d) => ({ y: d.y, draw: () => drawBaby(d, cx, cy) }));
-  const sheepItems = flock.map((s) => ({ y: s.y, draw: () => drawSheep(s, cx, cy) }));
   const dropItems = drops
     .filter((d) => onScreen(d.x, d.y, cx, cy, 20))
     .map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
-  const dogItems =
-    dog.state !== 'carried' && !state.indoors && onScreen(dog.x, dog.y, cx, cy, 20)
-      ? [{ y: dog.y, draw: () => drawDog(cx, cy) }]
-      : [];
   const henItems = state.indoors
     ? []
     : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
@@ -454,9 +446,7 @@ function drawWorld(cx, cy) {
       seaSprites(cx, cy),
       pirateSprites(cx, cy),
       dragonItems,
-      sheepItems,
       dropItems,
-      dogItems,
       henItems,
       wildItems(cx, cy),
       cropItems(cx, cy),
@@ -495,7 +485,7 @@ function drawWorld(cx, cy) {
   }
   for (const d of highDragons) drawBaby(d, cx, cy);
   drawSeaSky(cx, cy);
-  return { visible, flock, skyBaby };
+  return { visible, skyBaby };
 }
 
 function render() {
@@ -519,7 +509,7 @@ function render() {
   const camY = Math.round(cam.y) + sy;
   // the world below is drawn shrunk away when the dragon is high over it; everything from the clouds up isn't
   let [cx, cy] = beginWorldView(camX, camY);
-  const { visible, flock, skyBaby } = deep.on ? drawDeep(cx, cy) : drawWorld(cx, cy);
+  const { visible, skyBaby } = deep.on ? drawDeep(cx, cy) : drawWorld(cx, cy);
   endWorldView();
   [cx, cy] = [camX, camY];
   drawSkyLayer(cx, cy);
@@ -583,19 +573,15 @@ function render() {
         : SPR.babyDragon[d.species][d.stage].top + 4;
     drawEmote(d, cx, cy, h + babyLift(d));
   }
-  for (const s of flock) if (s.emoteT > 0 && !aloft()) drawEmote(s, cx, cy, 24);
+  if (!deep.on) drawFeaturesOver(cx, cy);
   if (!state.indoors && !aloft() && !deep.on)
     for (const a of animals)
       if (a.emoteT > 0 && alive(a)) drawEmote(a, cx, cy, SPR.wild[a.look][a.dir][0].height + 4 + a.lift);
-  if (dog.emoteT > 0 && dog.state !== 'carried' && !state.indoors && !aloft() && !deep.on) drawEmote(dog, cx, cy, 20);
   if (state.playerSayT > 0) {
     const [hx, hy] = playerHead();
     playerBubble.style.left = `${(Math.round(hx) - cx) * state.zoom}px`;
     playerBubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
   }
-
-  // what the player's mode says, or on foot what's nearby (js/player/modes.js)
-  setPrompt(modePrompt());
 
   if (state.fade) {
     // a long fade (sleeping) stays black for a while in the middle
