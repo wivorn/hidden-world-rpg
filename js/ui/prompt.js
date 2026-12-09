@@ -63,7 +63,7 @@ if (touchScreen.matches) chatInput.placeholder = 'Tap here to chat';
 
 let promptText = null;
 // On by default, but not on a touch screen, where the action buttons already show what can be done.
-let hintsOn = !touchScreen.matches;
+state.hintsOn = !touchScreen.matches;
 
 // `text`, and T to pat the dragon beside the player, or else pet a small critter, if there is one.
 function withPat(text) {
@@ -85,5 +85,5 @@ function setPrompt(text) {
   promptText = text;
   const words = touchPrompt(text);
   if (words) promptEl.textContent = words;
-  promptEl.classList.toggle('show', !!words && hintsOn);
+  promptEl.classList.toggle('show', !!words && state.hintsOn);
 }

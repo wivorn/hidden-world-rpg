@@ -7,6 +7,9 @@
 // the frame (in a key or click handler, say) is reported but the game carries on.
 let gameRunning = false;
 let gameCrashed = false;
+const markGameRunning = () => {
+  gameRunning = true;
+};
 
 // The build the page came from: the commit the server was deployed from, or "dev".
 const buildId = (() => {

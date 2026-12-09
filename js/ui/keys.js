@@ -13,7 +13,7 @@ window.addEventListener('keydown', (e) => {
   Sfx.init();
   if (
     !started ||
-    naming ||
+    state.naming ||
     mapOpen ||
     journalOpen ||
     fishLogOpen ||
@@ -25,7 +25,7 @@ window.addEventListener('keydown', (e) => {
     noteOpen ||
     pileOpen ||
     dyePickOpen ||
-    (flight && flight.warp) ||
+    (state.flight && state.flight.warp) ||
     document.activeElement === chatInput
   )
     return;
@@ -58,15 +58,15 @@ function pressKey(code, shift) {
   if (deep.on && /^(KeyF|KeyT|KeyR|KeyX|KeyG|KeyC|Digit\d)$/.test(code)) return;
   if (code === 'Space') action();
   if (code === 'KeyF') {
-    if (flight) chargeBreath();
-    else if (carried) setDownEgg();
+    if (state.flight) chargeBreath();
+    else if (state.carried) setDownEgg();
     else if (ladderKey()) return;
     // food carried out of the pack is eaten, and SHIFT+F throws one instead (to a dragon, say); anything else is thrown
     else if (carriedOut() && EDIBLE[carriedOut()]) shift ? throwItem(carriedOut()) : eatCarried(carriedOut());
     else if (carriedOut()) throwItem(carriedOut(), shift);
     else useTool();
   }
-  if (code === 'KeyT' && !hop && !fade && !(player.downT > 0)) patNear();
+  if (code === 'KeyT' && !state.hop && !state.fade && !(player.downT > 0)) patNear();
   if (code === 'KeyR') loopTrick();
   if (code === 'KeyU') {
     if (deep.on) swimUp();
@@ -123,7 +123,7 @@ window.addEventListener('keyup', (e) => releaseKey(e.code));
 window.addEventListener('blur', () => {
   keys.clear();
   player.nock = player.windup = null;
-  touchBoost = false;
+  state.touchBoost = false;
   endStick();
 });
 window.addEventListener('resize', resize);

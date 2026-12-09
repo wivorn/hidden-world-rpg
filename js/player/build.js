@@ -29,7 +29,7 @@ let pushT = 0;
 const tileX = (x) => Math.floor(x / TILE);
 const tileY = (y) => Math.floor((y - 1) / TILE);
 const firm = (t) => isLand(t) || t === T.WOOD;
-const outsideOrCave = () => !indoors || inCave();
+const outsideOrCave = () => !state.indoors || inCave();
 
 function initBuild() {
   looseRock = objects.find((o) => o.key === 'looseRock');
@@ -99,7 +99,7 @@ function campfireSpot() {
 
 // Open level ground ahead for the tent, with room in front of its flap to crawl in. Not on stairs, nor indoors.
 function tentSpot() {
-  if (indoors || player.swimming) return null;
+  if (state.indoors || player.swimming) return null;
   const [vx, vy] = DIR_VEC[player.dir];
   const x = Math.round(player.x + vx * 28);
   const y = Math.round(player.y + (vy > 0 ? 20 : vy < 0 ? -10 : 2));
@@ -168,7 +168,7 @@ function placeThing(id) {
   if (id === 'tent') {
     if (tentNear()) return packTent(tentNear());
     const spot = tentSpot();
-    if (!spot) return muse(indoors ? 'Not indoors!' : 'No room to pitch it here. Somewhere flat and open.');
+    if (!spot) return muse(state.indoors ? 'Not indoors!' : 'No room to pitch it here. Somewhere flat and open.');
     const old = placed.find((q) => q.kind === 'tent' && !q.fixed);
     if (old) packTent(old, true);
     pitchTent(spot.x, spot.y);
@@ -292,7 +292,7 @@ function takeable() {
 const takeHint = () => (takeable() ? `G  ${takeable().label}` : '');
 
 function takeBack() {
-  if (hop || fade || naming) return;
+  if (state.hop || state.fade || state.naming) return;
   const t = takeable();
   if (t) takeUp(t.p);
 }
@@ -338,7 +338,7 @@ const ladderCliff = () => (carriedOut() === 'ladder' && canUseTool() ? cliffAhea
 // F at either end of a placed ladder takes it down, back into the hands if the backpack's slots are out; F carrying
 // one at a cliff leans it there. Whether F went to the ladder.
 function ladderKey() {
-  if (hop || fade || naming || player.chop) return false;
+  if (state.hop || state.fade || state.naming || player.chop) return false;
   const l = nearLadder();
   if (l) {
     if (takeUp(l.p) && trayOpen) carryItem('ladder');
@@ -382,7 +382,7 @@ function climbTo(to, rows, done) {
     if (done) done();
   });
   const moves = 1 + rows * 2;
-  Object.assign(hop, { climb: true, dur: moves * 0.24, moves });
+  Object.assign(state.hop, { climb: true, dur: moves * 0.24, moves });
   player.dir = 'up';
 }
 
@@ -417,7 +417,7 @@ function hookAnchor() {
     const inLine = vx ? c.y0 < player.y && c.y1 > player.y - 4 : c.x0 < player.x + 5 && c.x1 > player.x - 5;
     if (inLine && gap >= HOOK_MIN && gap <= HOOK_RANGE && !(best && gap >= best.gap)) best = { c, gap, name };
   };
-  for (const o of hittables) if (kindOf(o) === 'tree') consider(o, 'the tree');
+  for (const o of state.hittables) if (kindOf(o) === 'tree') consider(o, 'the tree');
   for (const b of buildings) if (!b.hidden) consider(b, ROOMS[b.room].name);
   if (!best) return null;
   const { c, gap, name } = best;
@@ -484,7 +484,7 @@ function pullTo(to, done) {
     Sfx.land(0.6);
     done();
   });
-  Object.assign(hop, { dur, arc: 4 });
+  Object.assign(state.hop, { dur, arc: 4 });
 }
 
 function drawGrapple(cx, cy) {
@@ -553,21 +553,21 @@ function overTheFalls() {
     Sfx.splash();
     muse('Swept right over the falls! There must be a better way across.');
   });
-  Object.assign(hop, { dur: 0.6 });
+  Object.assign(state.hop, { dur: 0.6 });
 }
 
 // White water racing east over the rapids.
 function drawRapids(cx, cy) {
   const x0 = Math.max(0, tileX(cx));
   const y0 = Math.max(0, tileY(cy + 1));
-  const x1 = Math.min(MAP_W - 1, tileX(cx + viewW));
-  const y1 = Math.min(MAP_H - 1, tileY(cy + viewH));
+  const x1 = Math.min(MAP_W - 1, tileX(cx + state.viewW));
+  const y1 = Math.min(MAP_H - 1, tileY(cy + state.viewH));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (!rapids[y * MAP_W + x] || map[y * MAP_W + x] !== T.WATER) continue;
       for (let i = 0; i < 3; i++) {
         const h = hash(x, y * 3 + i, 77);
-        const ph = (time * (1.6 + h) + h * 7) % 1;
+        const ph = (state.time * (1.6 + h) + h * 7) % 1;
         ctx.globalAlpha = 0.85 * Math.sin(ph * Math.PI);
         rect(
           ctx,
@@ -598,7 +598,8 @@ function ignite(o, delay = 0, any = false) {
 function burnTarget() {
   if (!torchLit() || !canUseTool()) return null;
   return (
-    hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) || null
+    state.hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) ||
+    null
   );
 }
 
@@ -690,7 +691,7 @@ function updateBurning(dt) {
       });
     }
     if (was < 0.5 && o.burnT >= 0.5) {
-      for (const n of hittables)
+      for (const n of state.hittables)
         if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, Math.random() * 0.3);
     }
     if (o.burnT < burnTime(o)) continue;
@@ -762,10 +763,10 @@ const FLAME_LAYERS = [
 
 // A flickering tongue of flame standing on (x, y), `k` how hard it burns.
 function tongue(x, y, k, seed, color, s) {
-  const flick = 0.8 + 0.2 * Math.sin(time * 13 + seed * 2.3) + 0.12 * Math.sin(time * 31 + seed * 5);
+  const flick = 0.8 + 0.2 * Math.sin(state.time * 13 + seed * 2.3) + 0.12 * Math.sin(state.time * 31 + seed * 5);
   const w = (1.5 + 2.5 * k) * s;
   const h = (4 + 10 * k) * s * flick;
-  const sway = Math.sin(time * 7 + seed) * 1.5 * k;
+  const sway = Math.sin(state.time * 7 + seed) * 1.5 * k;
   const r = Math.round;
   poly(
     ctx,
@@ -784,7 +785,7 @@ function drawBurning(cx, cy) {
   for (const s of smoulder) {
     const k = 1 - s.t / s.max;
     for (let i = 0; i < 3; i++) {
-      const on = Math.sin(time * (3 + i) + s.seed + i * 2) > 0.2 - k * 0.6;
+      const on = Math.sin(state.time * (3 + i) + s.seed + i * 2) > 0.2 - k * 0.6;
       if (!on) continue;
       ctx.globalAlpha = Math.min(1, k * 1.5);
       px(ctx, Math.round(s.x - cx) - 3 + i * 3, Math.round(s.y - cy) - 3 - (i % 2), i === 1 ? '#ffb040' : '#e0501c');
@@ -802,7 +803,7 @@ function drawBurning(cx, cy) {
     // the fire's own warm light on everything round it
     const gx = x0 + img.width / 2;
     const gy = y0 + img.height * 0.6;
-    const gr = Math.max(img.width, img.height) * (0.7 + 0.08 * Math.sin(time * 11 + (o.phase || 0)));
+    const gr = Math.max(img.width, img.height) * (0.7 + 0.08 * Math.sin(state.time * 11 + (o.phase || 0)));
     const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
     glow.addColorStop(0, `rgba(255,130,40,${(0.45 * heat).toFixed(3)})`);
     glow.addColorStop(1, 'rgba(255,130,40,0)');
@@ -857,7 +858,7 @@ function burnLight(o) {
   if (heat < 0.05) return null;
   const img = spriteImg(o);
   const r = Math.round(
-    (img.height > 30 ? 80 : 40) * (0.5 + 0.5 * heat) * (0.92 + 0.08 * Math.sin(time * 11 + (o.phase || 0))),
+    (img.height > 30 ? 80 : 40) * (0.5 + 0.5 * heat) * (0.92 + 0.08 * Math.sin(state.time * 11 + (o.phase || 0))),
   );
   return { x: o.x, y: o.y - img.height * 0.4, r, k: 0.95, glow: Math.round(r * 0.4) };
 }
@@ -878,7 +879,7 @@ function updatePush(dt) {
     }
     return;
   }
-  if (!r || r.hidden || hop || !canUseTool() || player.jumpT >= 0) {
+  if (!r || r.hidden || state.hop || !canUseTool() || player.jumpT >= 0) {
     pushT = 0;
     return;
   }
@@ -966,7 +967,7 @@ function buildHint(id) {
       ? 'F  Pack up the tent'
       : tentSpot()
         ? 'F  Pitch the tent here'
-        : indoors
+        : state.indoors
           ? ''
           : 'Find open level ground to pitch the tent';
   return '';
@@ -975,9 +976,9 @@ function buildHint(id) {
 // A word about what's in the way when nothing in the pack is ready for it.
 function obstacleHint() {
   if (!canUseTool()) return '';
-  if (hittables.some((o) => kindOf(o) === 'bramble' && boxDist(o.col) < 10))
+  if (state.hittables.some((o) => kindOf(o) === 'bramble' && boxDist(o.col) < 10))
     return 'Thorny brambles. Something sharp could cut a way through... or something burning';
-  if (hittables.some((o) => kindOf(o) === 'log' && boxDist(o.col) < 10))
+  if (state.hittables.some((o) => kindOf(o) === 'log' && boxDist(o.col) < 10))
     return 'A fallen trunk. An axe would chop it up, or take a run at it and leap';
   if (looseRock && !looseRock.hidden && !looseRock.slide && boxDist(looseRock.col) < 8)
     return 'A loose boulder. Lean into it to roll it aside, or break it with a pickaxe';
@@ -1007,7 +1008,7 @@ function updateBuild(dt) {
   if (!player.swimming) player.swept = false;
   const tx = tileX(player.x);
   const ty = tileY(player.y);
-  if (indoors || hop || flight || sail || player.swimming || !onHawk(tx, ty)) return;
+  if (state.indoors || state.hop || state.flight || state.sail || player.swimming || !onHawk(tx, ty)) return;
   const k = isle('hawk');
   const dy = ty - k.y;
   const low = tx >= k.x + HAWK.low[0] && tx <= k.x + HAWK.low[1];

@@ -52,7 +52,7 @@ const plotAt = (tx, ty) => plots.find((p) => p.tx === tx && p.ty === ty);
 const plotX = (p) => p.tx * TILE + TILE / 2;
 const plotY = (p) => p.ty * TILE + TILE / 2;
 const nearPlot = (p, r) => Math.hypot(plotX(p) - player.x, plotY(p) - player.y) < r;
-const openAir = () => !indoors && !aloft();
+const openAir = () => !state.indoors && !aloft();
 
 // The tile the player stands on, or the one just ahead of them.
 function tileAhead() {
@@ -196,17 +196,17 @@ const spoutAt = (e) => {
 // The first watering each day grows it a stage; later ones just keep the soil dark.
 function waterPlot(p, quiet = false) {
   if (!p.crop) {
-    p.wet = dayCount;
+    p.wet = state.dayCount;
     return false;
   }
   if (p.stage >= RIPE) return false;
-  const fresh = p.grew !== dayCount;
-  p.wet = dayCount;
+  const fresh = p.grew !== state.dayCount;
+  p.wet = state.dayCount;
   if (!fresh) {
     if (!quiet && !stats.ripened) muse("It's had its water for today. It'll grow again tomorrow.");
     return false;
   }
-  p.grew = dayCount;
+  p.grew = state.dayCount;
   p.stage++;
   burst(plotX(p), plotY(p) - 4, [CROPS[p.crop].leaf, '#c8f08a'], 6, 18);
   if (p.stage >= RIPE) ripened(p);
@@ -216,7 +216,7 @@ function waterPlot(p, quiet = false) {
 function ripenPlot(p) {
   if (!p.crop || p.stage >= RIPE) return false;
   p.stage = RIPE;
-  p.grew = dayCount;
+  p.grew = state.dayCount;
   burst(plotX(p), plotY(p) - 8, RAINBOW, 12, 40);
   for (let i = 0; i < 6; i++)
     particles.push({
@@ -236,7 +236,7 @@ function ripenPlot(p) {
 function ripened(p) {
   stats.ripened++;
   Sfx.chirp?.(0.5);
-  if (stats.ripened === 1 && nearPlot(p, 160) && !flight)
+  if (stats.ripened === 1 && nearPlot(p, 160) && !state.flight)
     muse(`The ${cropName(p.crop)} is ripe! Press SPACE beside it to pick it.`);
 }
 
@@ -250,7 +250,7 @@ function farmBreath(x, y, el, r) {
 }
 
 function ripePlot() {
-  if (!openAir() || flight || sail || hop) return null;
+  if (!openAir() || state.flight || state.sail || state.hop) return null;
   let best = null;
   let bestD = 26;
   for (const p of plots) {
@@ -301,7 +301,7 @@ const ripeHint = (p) => `SPACE  Pick the ${cropName(p.crop)}`;
 
 let pipsTold = false;
 function leaveSeeds(id) {
-  if (!CROPS[id]?.fruit || flight || sail || hop || player.swimming) return;
+  if (!CROPS[id]?.fruit || state.flight || state.sail || state.hop || player.swimming) return;
   const side = Math.random() < 0.5 ? -1 : 1;
   spawnDrop(seedOf(id), player.x + side * 7, player.y + 3, side * 14, 10, 50);
   drops[drops.length - 1].left = true;
@@ -316,7 +316,7 @@ function farmHint(id) {
   if (id !== 'wateringCan') return '';
   const p = canTarget();
   if (!p) return '';
-  return p.grew === dayCount
+  return p.grew === state.dayCount
     ? `F  Water the ${cropName(p.crop)} (it's grown today)`
     : `F  Water the ${cropName(p.crop)}`;
 }
@@ -411,11 +411,11 @@ function drawPlots(cx, cy) {
   for (const p of plots) {
     const x = p.tx * TILE - cx;
     const y = p.ty * TILE - cy;
-    if (x < -TILE || y < -TILE || x > viewW || y > viewH) continue;
+    if (x < -TILE || y < -TILE || x > state.viewW || y > state.viewH) continue;
     const k = p.ty * MAP_W + p.tx;
     const open =
       (dug.has(k - MAP_W) ? 0 : 1) | (dug.has(k + 1) ? 0 : 2) | (dug.has(k + MAP_W) ? 0 : 4) | (dug.has(k - 1) ? 0 : 8);
-    ctx.drawImage(SPR.soil[p.wet === dayCount ? 1 : 0][open], x, y);
+    ctx.drawImage(SPR.soil[p.wet === state.dayCount ? 1 : 0][open], x, y);
     if (p.crop && p.stage === 0) {
       const c = CROPS[p.crop];
       for (const [sx, sy] of SEED_PIPS) {
@@ -442,7 +442,7 @@ function cropItems(cx, cy) {
     const img = SPR.crop[p.crop][p.stage];
     const x = plotX(p) - cx;
     const by = p.ty * TILE + TILE - 3;
-    if (x < -TILE || x > viewW + TILE || by - cy < -TILE || by - cy > viewH + TILE * 2) continue;
+    if (x < -TILE || x > state.viewW + TILE || by - cy < -TILE || by - cy > state.viewH + TILE * 2) continue;
     const sway = p.stage >= RIPE ? Math.round(Math.sin(performance.now() / 600 + p.tx) * 0.6) : 0;
     out.push({ y: by, draw: () => ctx.drawImage(img, Math.round(x - img.width / 2) + sway, by - cy - img.height + 2) });
   }

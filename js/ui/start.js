@@ -14,7 +14,7 @@ function drawHeroPreviews() {
     const c = /** @type {HTMLCanvasElement} */ (r.nextElementSibling);
     const g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
-    g.drawImage(charSprite(PLAYER_LOOKS[r.value], 'down', r.checked ? Math.floor(time * 6) % 4 : 0), 0, 0);
+    g.drawImage(charSprite(PLAYER_LOOKS[r.value], 'down', r.checked ? Math.floor(state.time * 6) % 4 : 0), 0, 0);
   }
 }
 
@@ -44,8 +44,8 @@ nameInput.focus();
 
 function beginGame() {
   started = true;
-  fade = { t: FADE, act: null };
-  zoom = zoomTarget();
+  state.fade = { t: FADE, act: null };
+  state.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
   keys.clear();

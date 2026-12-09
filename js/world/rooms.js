@@ -421,7 +421,7 @@ const GROTTO = {
     x += r.w + 5;
   }
 }
-const inCave = () => !!indoors?.cave;
+const inCave = () => !!state.indoors?.cave;
 const caveSpot = (x, y) => [ROOMS.cave.rx + x, ROOMS.cave.ry + y];
 const sandSpot = (x, y) => [ROOMS.sandCave.rx + x, ROOMS.sandCave.ry + y];
 const fireSpot = (x, y) => [ROOMS.fireCave.rx + x, ROOMS.fireCave.ry + y];

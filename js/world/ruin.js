@@ -55,14 +55,14 @@ let ruinStones = [];
 let ruinWalls = [];
 let ruinEgg = null;
 let ruinAltar = null;
-let ruinNight = false;
+state.ruinNight = false;
 
 function initRuin() {
   ruinStones = objects.filter((o) => o.key === 'menhir');
   ruinWalls = objects.filter((o) => o.key === 'ruinWall');
   ruinEgg = eggs.find((e) => e.species === 'nightFury');
   ruinAltar = objects.find((o) => o.key === 'altar');
-  ruinNight = isNight();
+  state.ruinNight = isNight();
   syncRuin();
 }
 
@@ -109,10 +109,10 @@ function syncRuin() {
 
 function updateRuin() {
   if (!ruinEgg) return;
-  if (!stats.ruinLanded && !sail && !flight && grounded() && nearRuin()) stats.ruinLanded = 1;
+  if (!stats.ruinLanded && !state.sail && !state.flight && grounded() && nearRuin()) stats.ruinLanded = 1;
   const night = isNight();
-  if (night === ruinNight) return;
-  ruinNight = night;
+  if (night === state.ruinNight) return;
+  state.ruinNight = night;
   if (!night && !ruin.solved) resetStones();
   const was = ruinEgg.hidden;
   syncRuin();
@@ -123,7 +123,7 @@ function updateRuin() {
   } else riseEgg();
 }
 
-const nearRuin = () => !indoors && Math.hypot(player.x - ruinAltar.x, player.y - ruinAltar.y) < 220;
+const nearRuin = () => !state.indoors && Math.hypot(player.x - ruinAltar.x, player.y - ruinAltar.y) < 220;
 
 function riseEgg() {
   Sfx.reward();
@@ -131,7 +131,7 @@ function riseEgg() {
 }
 
 function nearRuinThing(list) {
-  if (indoors || sail || flight || hop || !grounded()) return null;
+  if (state.indoors || state.sail || state.flight || state.hop || !grounded()) return null;
   let best = null;
   let bd = 12;
   for (const o of list) {
@@ -211,8 +211,12 @@ function ruinMist(x, y) {
 
 // Over the world but under the night: a clear patch round the player, mist beyond, banks drifting through.
 function drawRuinMist(cx, cy) {
-  if (indoors) return;
-  const [hx, hy] = sail ? [shipObj.x, shipObj.y - 20] : flight ? [flight.x, flight.y] : [player.x, player.y - 8];
+  if (state.indoors) return;
+  const [hx, hy] = state.sail
+    ? [shipObj.x, shipObj.y - 20]
+    : state.flight
+      ? [state.flight.x, state.flight.y]
+      : [player.x, player.y - 8];
   const k = ruinMist(hx, hy);
   if (k <= 0) return;
   const sx = hx - cx;
@@ -221,7 +225,7 @@ function drawRuinMist(cx, cy) {
   grd.addColorStop(0, 'rgba(214,222,232,0)');
   grd.addColorStop(1, `rgba(214,222,232,${0.85 * k})`);
   ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
   drawDrifting(cx, cy, blob(90, '226,232,240'), 12, 5, 0.45 * k, 5);
 }
 
@@ -253,7 +257,7 @@ function drawNote() {
 }
 
 function toggleNote(open = !noteOpen) {
-  if (open && (!has('runeNote') || naming || mapOpen)) return;
+  if (open && (!has('runeNote') || state.naming || mapOpen)) return;
   noteOpen = open;
   noteEl.hidden = !open;
   keys.clear();

@@ -25,7 +25,7 @@ function jump() {
     player.jumpT = 0;
     if (onIce()) iceSkid();
     for (const n of npcs) if (n.followT > 0 && n.jumpT < 0) n.jumpDelay = 0.12 + Math.random() * 0.1;
-    const f = follower;
+    const f = state.follower;
     if (f && f.stage < GROWN && !f.flying && f.jumpT < 0) f.jumpDelay = 0.15;
     return;
   }
@@ -41,7 +41,7 @@ function jump() {
 // A fence right in front of the player, and clear ground just beyond it to land on.
 const FENCES = new Set(['fenceH', 'fenceV', 'post', 'fallenLog']);
 function fenceHopSpot() {
-  if (indoors || player.swimming || player.flying || hop || sail) return null;
+  if (state.indoors || player.swimming || player.flying || state.hop || state.sail) return null;
   const [vx, vy] = DIR_VEC[player.dir];
   const near = objects.filter(
     (o) => FENCES.has(o.key) && !o.col.off && Math.abs(o.x - player.x) < 32 && Math.abs(o.y - player.y) < 32,
@@ -86,7 +86,7 @@ function diveSpot() {
 
 // Lava just ahead of the player on the volcano's shore, close enough to jump into.
 function lavaSpot() {
-  if (indoors || hop) return null;
+  if (state.indoors || state.hop) return null;
   let [vx, vy] = readInput();
   if (!vx && !vy) [vx, vy] = DIR_VEC[player.dir];
   for (let d = 4; d <= 28; d += 2) {
@@ -105,7 +105,7 @@ function jumpInLava(spot) {
   startHop(spot.x, spot.y, 0, 0, () => {
     lavaSplash(player.x, player.y);
     player.smokeT = 2.8;
-    hop = {
+    state.hop = {
       fx: player.x,
       fy: player.y,
       tx: from.x,
@@ -125,7 +125,7 @@ function jumpInLava(spot) {
     stats.lava++;
     muse(['YOW! Hot hot HOT!', 'Ow ow ow! My feet!', 'Lava. Very hot. Must remember that.'][(stats.lava - 1) % 3]);
   });
-  hop.dur = 0.35;
+  state.hop.dur = 0.35;
 }
 
 function lavaSplash(x, y) {
@@ -312,7 +312,7 @@ function updatePlayer(dt) {
   if (ice) slideOnIce(dt, ix * speed, iy * speed);
   else {
     if (player.glide?.skid) dust(player.x, player.y);
-    player.glide = { vx: ix * speed, vy: iy * speed, t: time };
+    player.glide = { vx: ix * speed, vy: iy * speed, t: state.time };
   }
   if (ice && player.glide.skid) {
     player.anim = 0;
@@ -362,7 +362,7 @@ function updatePlayer(dt) {
 const ICE_GRIP = 4;
 const ICE_GLIDE = 2.2;
 const RUN_SLIDE = 3;
-const onIce = () => !indoors && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.ICE;
+const onIce = () => !state.indoors && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.ICE;
 
 // A jump on the ice lands in a long skid, the way the player was sliding or else facing, that no steering checks:
 // it carries on to the far edge of the ice or the first thing in the way.
@@ -371,18 +371,18 @@ const SKID_DRAG = 0.12;
 const SKID_END = 25;
 
 function iceSkid() {
-  const g = player.glide && time - player.glide.t < 0.1 ? player.glide : null;
+  const g = player.glide && state.time - player.glide.t < 0.1 ? player.glide : null;
   const gs = g ? Math.hypot(g.vx, g.vy) : 0;
   const [fx, fy] =
     gs > 20 ? [g.vx / gs, g.vy / gs] : { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[player.dir];
   const sp = Math.max(SKID_SPEED, gs * 1.2);
-  player.glide = { vx: fx * sp, vy: fy * sp, t: time, run: 0, skid: true };
+  player.glide = { vx: fx * sp, vy: fy * sp, t: state.time, run: 0, skid: true };
 }
 
 function slideOnIce(dt, tx, ty) {
-  if (!player.glide || time - player.glide.t > 0.1) player.glide = { vx: 0, vy: 0 };
+  if (!player.glide || state.time - player.glide.t > 0.1) player.glide = { vx: 0, vy: 0 };
   const g = player.glide;
-  g.t = time;
+  g.t = state.time;
   if (g.skid) {
     const drag = Math.exp(-dt * SKID_DRAG);
     g.vx *= drag;

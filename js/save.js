@@ -7,7 +7,7 @@ const AUTOSAVE_MS = 20000;
 // The last place the player stood on firm ground; a game saved while swimming resumes there, and one saved
 // mid-flight carries on in the air (older saves without the flight land there instead).
 let safeSpot = null;
-let conversationId = null;
+state.conversationId = null;
 
 function readSave() {
   try {
@@ -27,9 +27,16 @@ function clearSave() {
   }
 }
 
-const roomId = () => (indoors ? Object.keys(ROOMS).find((k) => ROOMS[k] === indoors) : null);
+const roomId = () => (state.indoors ? Object.keys(ROOMS).find((k) => ROOMS[k] === state.indoors) : null);
 const onFirmGround = () =>
-  !flight && !sail && !hop && !fade && !player.seat && !player.swimming && !player.flying && player.jumpT < 0;
+  !state.flight &&
+  !state.sail &&
+  !state.hop &&
+  !state.fade &&
+  !player.seat &&
+  !player.swimming &&
+  !player.flying &&
+  player.jumpT < 0;
 
 // The explored parts of the map, as run lengths of alternating unseen and seen tiles.
 function packSeen() {
@@ -61,8 +68,8 @@ function unpackSeen(s, w = MAP_W) {
   }
   if (out !== seen)
     for (let y = 0; y < Math.min(MAP_H, out.length / w); y++) seen.set(out.subarray(y * w, (y + 1) * w), y * MAP_W);
-  fogDirty = true;
-  lastReveal = '';
+  state.fogDirty = true;
+  state.lastReveal = '';
 }
 
 // The map saves made before it grew, and the rooms below it, which moved down with its bottom edge.
@@ -80,39 +87,39 @@ function movedRooms(s) {
 
 function snapshot() {
   // underwater off the ship, or over on a pirate deck, the game picks up again aboard it
-  const aboard = !!sail || !!plunder || (deep.on && deep.ship);
+  const aboard = !!state.sail || !!state.plunder || (deep.on && deep.ship);
   // seated on a stool, they're saved standing on the floor in front of it
   const seat = player.seat && { ...standSpotNear(player, player.seat.x, player.seat.y + 10), room: roomId() };
   const spot =
     seat ||
-    (aboard && !sail
+    (aboard && !state.sail
       ? { x: shipObj.x, y: shipObj.y, room: null }
-      : sail || onFirmGround() || !safeSpot
+      : state.sail || onFirmGround() || !safeSpot
         ? { x: player.x, y: player.y, room: roomId() }
         : safeSpot);
   const things = { ...bag };
   if (player.cook) things[player.cook.id] = (things[player.cook.id] || 0) + 1;
   return {
     v: SAVE_VERSION,
-    conversationId,
+    conversationId: state.conversationId,
     world: [MAP_W, MAP_H],
     hero: { name: player.name, look: player.look.id },
-    clock,
-    dayCount,
+    clock: state.clock,
+    dayCount: state.dayCount,
     weather: weather.want,
     player: { ...spot, dir: player.dir, fedT: Math.max(0, player.fedT || 0), flight: flightSave(), sail: aboard },
     ship: { x: shipObj.x, y: shipObj.y, facing: shipObj.facing, dir: shipObj.dir },
     bag: things,
     pack: packSlots,
-    hand,
-    outfit,
+    hand: state.hand,
+    outfit: state.outfit,
     stitches: { ...stitches },
     dye: dyes.last,
-    lure: lureChoice,
+    lure: state.lureChoice,
     stats: { ...stats },
     journal,
     npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
-    eggStage,
+    eggStage: state.eggStage,
     eggs: eggs.map((e) => ({
       species: e.species,
       state: e.state,
@@ -123,14 +130,14 @@ function snapshot() {
       crater: !!e.crater,
     })),
     dragons: dragons.map((d) => {
-      const at = flight && flight.dragon === d ? spot : d.fishing?.home || d;
+      const at = state.flight && state.flight.dragon === d ? spot : d.fishing?.home || d;
       return {
         species: d.species,
         name: d.name,
         stage: d.stage,
         x: Math.round(at.x),
         y: Math.round(at.y),
-        follower: d === follower,
+        follower: d === state.follower,
         saddled: !!d.saddled,
         roost: d.roost ?? null,
         nursery: !!d.nursery,
@@ -152,7 +159,7 @@ function snapshot() {
       .map((d) =>
         d.mark ? [d.item, Math.round(d.x), Math.round(d.y), d.mark] : [d.item, Math.round(d.x), Math.round(d.y)],
       ),
-    coins,
+    coins: state.coins,
     upgrades: { ...upgrades },
     fishLog,
     archery: { stage: archery.stage, active: archery.active, intro: archery.intro },
@@ -174,30 +181,30 @@ function snapshot() {
 }
 
 function flightSave() {
-  if (!flight || flight.warp || !dragons.includes(flight.dragon)) return null;
+  if (!state.flight || state.flight.warp || !dragons.includes(state.flight.dragon)) return null;
   return {
-    x: Math.round(flight.x),
-    y: Math.round(flight.y),
-    dir: flight.dir,
-    face: flight.face,
-    dragon: dragons.indexOf(flight.dragon),
-    species: flight.dragon.species,
+    x: Math.round(state.flight.x),
+    y: Math.round(state.flight.y),
+    dir: state.flight.dir,
+    face: state.flight.face,
+    dragon: dragons.indexOf(state.flight.dragon),
+    species: state.flight.dragon.species,
   };
 }
 
 // Back on the same dragon's back, flying where the game was saved, with a little dragon following along beside.
 function restoreFlight(f) {
   const d = f && dragons[f.dragon];
-  if (!d || d.species !== f.species || d.stage !== GROWN || !d.saddled || sail) return;
-  indoors = null;
+  if (!d || d.species !== f.species || d.stage !== GROWN || !d.saddled || state.sail) return;
+  state.indoors = null;
   d.obj.hidden = true;
   d.obj.col.off = true;
   Object.assign(d, { perched: false, roost: null, x: f.x, y: f.y, alt: FLY_ALT });
   takeWing(d, f.x, f.y, FLY_ALT, f.dir);
-  Object.assign(flight, { mode: 'fly', face: f.face || f.dir });
+  Object.assign(state.flight, { mode: 'fly', face: f.face || f.dir });
   Object.assign(player, { x: f.x, y: f.y, flying: true, swimming: false });
-  if (follower && follower !== d && follower.stage < GROWN)
-    Object.assign(follower, { x: f.x - 30, y: f.y, flying: true, alt: 30 });
+  if (state.follower && state.follower !== d && state.follower.stage < GROWN)
+    Object.assign(state.follower, { x: f.x - 30, y: f.y, flying: true, alt: 30 });
 }
 
 function saveGame(announce = false) {
@@ -205,7 +212,7 @@ function saveGame(announce = false) {
   if (!started || gameCrashed) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
-    if (announce) toast('GAME SAVED', `Day ${dayCount}`);
+    if (announce) toast('GAME SAVED', `Day ${state.dayCount}`);
   } catch (e) {
     /* storage full or unavailable */
   }
@@ -214,12 +221,12 @@ function saveGame(announce = false) {
 // ---------- loading ----------
 
 function restore(s) {
-  conversationId = s.conversationId || null;
+  state.conversationId = s.conversationId || null;
   movedRooms(s);
   player.name = s.hero.name;
   if (PLAYER_LOOKS[s.hero.look]) player.look = PLAYER_LOOKS[s.hero.look];
-  clock = s.clock;
-  dayCount = s.dayCount;
+  state.clock = s.clock;
+  state.dayCount = s.dayCount;
   setWeather(s.weather, true);
 
   // items since retired (the hammer) are dropped
@@ -257,7 +264,7 @@ function restore(s) {
   restoreEggs(s);
   // saves from before the rune stones that already took the egg count the stones as woken
   ruin.solved = !!s.ruin?.solved || eggs.some((e) => e.species === 'nightFury' && e.state !== 'wild');
-  ruinNight = isNight();
+  state.ruinNight = isNight();
   syncRuin();
   restoreDunes(s.dunes);
   restoreSkyIsle(s.sky);
@@ -289,8 +296,8 @@ function restore(s) {
 function restoreHotbar(s) {
   const id =
     typeof s.hand === 'string' ? s.hand : s.hotbar ? s.hotbar[s.hand] : s.focus === 'tools' ? s.activeTool : null;
-  hand = ITEMS[id]?.tool ? id : null;
-  if (s.lure === null || LURE_IDS.includes(s.lure)) lureChoice = s.lure;
+  state.hand = ITEMS[id]?.tool ? id : null;
+  if (s.lure === null || LURE_IDS.includes(s.lure)) state.lureChoice = s.lure;
 }
 
 // Saves from before clothes keep their way onto the frozen isle and the volcano: whoever has already been into the
@@ -303,15 +310,15 @@ function restoreOutfit(s) {
     if (stats.caves > 0 || iceRing.some((o) => o.hidden)) bag.furCoat = 1;
     if (eggPast('warming') || stats.ore > 0 || stats.lava > 0) bag.fireJacket = 1;
     const need = EXPOSE[exposedTo()]?.outfit;
-    outfit = need && has(need) ? need : null;
-  } else outfit = s.outfit && has(s.outfit) ? s.outfit : null;
+    state.outfit = need && has(need) ? need : null;
+  } else state.outfit = s.outfit && has(s.outfit) ? s.outfit : null;
   dress();
 }
 
 // Saves from before the merchant, the fish log and the archer's challenges simply start those fresh. The golden
 // lure used to be bought once and kept for good; now lures get used up, so a save that bought it gets ten.
 function restoreTrade(s) {
-  coins = s.coins ?? (s.silver || 0) * 10;
+  state.coins = s.coins ?? (s.silver || 0) * 10;
   const { lure, ...kept } = s.upgrades || {};
   Object.assign(upgrades, kept, { tools: { ...kept.tools } });
   if (lure) bag.goldenLure = (bag.goldenLure || 0) + 10;
@@ -331,17 +338,17 @@ function restorePlayer(s) {
   const oldMooring = s.ship.x === Math.round((85.6 + OX) * TILE) && s.ship.y === Math.round((102.5 + OY) * TILE);
   if (!oldMooring) Object.assign(shipObj, s.ship);
   const p = s.player;
-  indoors = p.room ? ROOMS[p.room] || null : null;
+  state.indoors = p.room ? ROOMS[p.room] || null : null;
   Object.assign(player, { x: p.x, y: p.y, dir: p.dir, fedT: p.fedT, swimming: false, flying: false });
   // a spot saved in an older layout of the cave may now be solid rock
-  if (indoors?.cave && !indoors.sea && !canStand(player, p.x, p.y))
-    Object.assign(player, { x: (indoors.door + 0.5) * TILE, y: indoors.doorY * TILE - 2, dir: 'up' });
+  if (state.indoors?.cave && !state.indoors.sea && !canStand(player, p.x, p.y))
+    Object.assign(player, { x: (state.indoors.door + 0.5) * TILE, y: state.indoors.doorY * TILE - 2, dir: 'up' });
   // and one out on the mountain may now be inside a rock face
-  else if (!indoors && tierAt(tileX(p.x), tileY(p.y)) && !canStand(player, p.x, p.y))
+  else if (!state.indoors && tierAt(tileX(p.x), tileY(p.y)) && !canStand(player, p.x, p.y))
     Object.assign(player, standSpotNear(player, p.x, p.y));
   if (!p.sail) return;
   const deck = deckPos();
-  sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
+  state.sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
   shipObj.rider = player.look;
   Object.assign(player, { x: deck.x, y: shipObj.y, flying: true });
 }
@@ -379,7 +386,7 @@ function restoreEggs(s) {
     }
     Object.assign(e, { hidden: true, state: d.state });
     e.col.off = true;
-    if (d.state === 'carried') carried = e;
+    if (d.state === 'carried') state.carried = e;
   });
 }
 
@@ -439,15 +446,15 @@ function restoreDragons(list) {
       Object.assign(d, { obj: o, x: spot.x, y: spot.y, perched: true, flap: 0, spot: null, settleOnLand: false });
     } else {
       const near =
-        s.follower && !sail
+        s.follower && !state.sail
           ? standSpotNear(d, player.x + 14, player.y - 2)
           : canStand(d, s.x, s.y)
             ? { x: s.x, y: s.y }
             : standSpotNear(d, villageFire.x, villageFire.y + 34);
       Object.assign(d, near, { home: { ...near }, target: { ...near } });
-      if (s.follower && sail) Object.assign(d, { flying: true, alt: 30 });
+      if (s.follower && state.sail) Object.assign(d, { flying: true, alt: 30 });
     }
-    if (s.follower) follower = d;
+    if (s.follower) state.follower = d;
   }
 }
 
@@ -470,7 +477,7 @@ continueBtn.addEventListener('click', () => {
   }
   beginGame();
   window.trackEvent?.('game_start', { mode: 'continue', hero: player.look.id });
-  setTimeout(() => toast('WELCOME BACK', `${player.name}, day ${dayCount}`), 600);
+  setTimeout(() => toast('WELCOME BACK', `${player.name}, day ${state.dayCount}`), 600);
 });
 
 setInterval(() => {

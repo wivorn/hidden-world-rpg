@@ -2,7 +2,7 @@
 // volcano too hot without the fireproof jacket: a few seconds ashore and the player has to turn back.
 
 // The worn outfit's item id, or null for the plain tunic.
-let outfit = null;
+state.outfit = null;
 const OUTFIT_NOTE = {
   furCoat: 'Warm enough for the frozen isle and the ice cave.',
   fireJacket: "Fire eel skin: the volcano's heat can't get through it.",
@@ -12,19 +12,19 @@ const OUTFIT_NOTE = {
 };
 // The outfit worn, or else one in the bag, that keeps out the cold or the heat.
 const keeper = (kind) =>
-  ITEMS[outfit]?.keeps === kind ? outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id));
+  ITEMS[state.outfit]?.keeps === kind ? state.outfit : OUTFIT_IDS.find((id) => ITEMS[id].keeps === kind && has(id));
 
 // In the invisible cloak no wild beast takes any notice of the player: none bolts, stares, strikes or charges.
-const unseen = () => outfit === 'veilCloak';
+const unseen = () => state.outfit === 'veilCloak';
 
 function dress() {
-  player.look = { ...player.look, coat: outfit ? coatOf(outfit) : undefined };
-  if (sail) shipObj.rider = player.look;
+  player.look = { ...player.look, coat: state.outfit ? coatOf(state.outfit) : undefined };
+  if (state.sail) shipObj.rider = player.look;
 }
 
 function wear(id) {
   if (id && !has(id)) return;
-  outfit = id;
+  state.outfit = id;
   dress();
   renderInventory();
   Sfx.pickup();
@@ -40,7 +40,7 @@ function toggleVeil() {
     wear(underVeil && has(underVeil) ? underVeil : null);
     return muse('There. Everyone can see me again.');
   }
-  underVeil = outfit;
+  underVeil = state.outfit;
   wear('veilCloak');
 }
 
@@ -66,13 +66,13 @@ function seamstressHears(n, text) {
   npcSay(
     n,
     id === 'fireJacket'
-      ? outfit === id
+      ? state.outfit === id
         ? 'That fireproof jacket will see you right, dear. Fire eel skin: nothing burns it.'
         : has(id)
           ? 'Off to the fire mountain? Put on the fireproof jacket I made you first, dear. Open your equipments (E) and wear it.'
           : `Fire? The volcano?! Not in that tunic, dear. You'll want a fireproof jacket: fire eel skin outside, wool underneath. Bring me 2 fire eels and 2 wool and ask me to make one.${(bag.eel || 0) < 2 ? ' The fisher knows where the eels bite.' : ''}`
-      : ITEMS[outfit]?.keeps === 'cold'
-        ? `Snug in that ${ITEMS[outfit].name.toLowerCase()}? The cold won't touch you.`
+      : ITEMS[state.outfit]?.keeps === 'cold'
+        ? `Snug in that ${ITEMS[state.outfit].name.toLowerCase()}? The cold won't touch you.`
         : keeper('cold')
           ? `Somewhere cold? Put on the ${ITEMS[keeper('cold')].name.toLowerCase()} I made you, dear. Open your equipments (E) and wear it.`
           : `Cold? The frozen isle?! You'd freeze solid in that tunic, dear. Bring me 4 hides and 2 wool and ask me for a thick fur coat.${(bag.hide || 0) < 4 ? ' Deer and boar in the south woods give hides.' : ''}`,
@@ -104,8 +104,8 @@ function onIsle(id) {
 
 // Which weather the player is out in on foot, if any.
 function exposedTo() {
-  if (sail || flight || hop || fade || player.swimming || player.flying) return null;
-  if (indoors) return indoors === ROOMS.cave ? 'cold' : indoors === ROOMS.fireCave ? 'heat' : null;
+  if (state.sail || state.flight || state.hop || state.fade || player.swimming || player.flying) return null;
+  if (state.indoors) return state.indoors === ROOMS.cave ? 'cold' : state.indoors === ROOMS.fireCave ? 'heat' : null;
   if (onIsle('frozen')) return 'cold';
   if (onIsle('volcano')) return 'heat';
   return null;
@@ -118,9 +118,9 @@ let dressedFrom;
 function autoDress(kind) {
   if (kind !== landedIn) {
     landedIn = kind;
-    const own = kind && dragons.length && ITEMS[outfit]?.keeps !== kind && keeper(kind);
+    const own = kind && dragons.length && ITEMS[state.outfit]?.keeps !== kind && keeper(kind);
     if (own) {
-      if (dressedFrom === undefined) dressedFrom = outfit;
+      if (dressedFrom === undefined) dressedFrom = state.outfit;
       wear(own);
       const name = ITEMS[own].name.toLowerCase();
       muse(
@@ -130,7 +130,7 @@ function autoDress(kind) {
       );
     }
   }
-  if (!kind && dressedFrom !== undefined && (sail || flight)) {
+  if (!kind && dressedFrom !== undefined && (state.sail || state.flight)) {
     wear(dressedFrom && has(dressedFrom) ? dressedFrom : null);
     dressedFrom = undefined;
   }
@@ -140,7 +140,7 @@ function updateExposure(dt) {
   const kind = exposedTo();
   autoDress(kind);
   const e = EXPOSE[kind];
-  const bare = e && ITEMS[outfit]?.keeps !== kind;
+  const bare = e && ITEMS[state.outfit]?.keeps !== kind;
   if (bare) {
     if (exposure.kind !== kind) Object.assign(exposure, { kind, v: 0, warned: false });
     exposure.v = Math.min(1, exposure.v + dt / EXPOSE_T);
@@ -205,11 +205,11 @@ function puff(kind) {
 
 // Back aboard: onto a saddled dragon waiting close by if there is one, or else the longship.
 function turnBack(e) {
-  if (fade) return;
+  if (state.fade) return;
   muse(e.back);
   fadeTo(() => {
-    const out = indoors ? outsideDoor(indoors) : player;
-    indoors = null;
+    const out = state.indoors ? outsideDoor(state.indoors) : player;
+    state.indoors = null;
     Object.assign(player, { x: out.x, y: out.y, fishing: null, chop: null, nock: null, swimming: false });
     Object.assign(exposure, { v: 0, warned: false });
     const d = dragons.find(
@@ -221,7 +221,7 @@ function turnBack(e) {
     }
     const deck = deckPos();
     stowPack();
-    sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
+    state.sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
     shipObj.rider = player.look;
     Object.assign(player, { x: deck.x, y: shipObj.y, flying: true });
   });

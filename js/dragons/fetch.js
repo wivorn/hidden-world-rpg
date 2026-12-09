@@ -7,7 +7,7 @@ const FETCH_TIME = 16;
 const FETCH_CHEER = 10;
 
 function askToFetch(log) {
-  const b = follower;
+  const b = state.follower;
   if (!b || b.fetch || b.hunt || b.swoop || b.meal || b.rescue || b.catchT > 0) return;
   b.emoteT = 1.8;
   if (moodBand(b) === 'sad') {
@@ -25,7 +25,8 @@ function fetchGoing(b, dt) {
   f.t += dt;
   const log = f.drop;
   if (f.phase !== 'back' && !drops.includes(log)) return endFetch(b, false);
-  if (f.t > FETCH_TIME || flight || sail || indoors || follower !== b) return endFetch(b, false);
+  if (f.t > FETCH_TIME || state.flight || state.sail || state.indoors || state.follower !== b)
+    return endFetch(b, false);
   if (f.phase === 'watch' && log.z <= 0) {
     if (Math.hypot(log.x - b.x, log.y - b.y) > FETCH_RANGE) return endFetch(b, false);
     f.phase = 'go';

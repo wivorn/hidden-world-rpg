@@ -2,7 +2,7 @@ import { test, expect } from './game.mjs';
 
 test('a new game starts at home, Mom says good morning, and the hero walks', async ({ game, page }) => {
   await game.newGame('Tester');
-  expect(await game.run(() => ({ home: indoors === ROOMS.home, name: player.name }))).toEqual({
+  expect(await game.run(() => ({ home: state.indoors === ROOMS.home, name: player.name }))).toEqual({
     home: true,
     name: 'Tester',
   });
@@ -25,7 +25,9 @@ test('hints are on with a button on a desktop, and off with no button on a touch
   isMobile,
 }) => {
   await game.newGame();
-  expect(await game.run(() => ({ touch: touchScreen.matches, hintsOn, buttonHidden: hintsBtn.hidden }))).toEqual(
+  expect(
+    await game.run(() => ({ touch: touchScreen.matches, hintsOn: state.hintsOn, buttonHidden: hintsBtn.hidden })),
+  ).toEqual(
     isMobile
       ? { touch: true, hintsOn: false, buttonHidden: true }
       : { touch: false, hintsOn: true, buttonHidden: false },

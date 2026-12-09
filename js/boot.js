@@ -2,5 +2,4 @@
 // frame. Loaded last.
 
 resize();
-last = performance.now();
-requestAnimationFrame(frame);
+startLoop();

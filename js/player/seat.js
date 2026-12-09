@@ -10,11 +10,12 @@ const SEAT_HOP = 0.32;
 const TABLES = ['table', 'bareTable', 'longTable'];
 
 function nearStool() {
-  if (!indoors || player.seat || hop || fade || carrying() || !grounded() || player.jumpT >= 0) return null;
+  if (!state.indoors || player.seat || state.hop || state.fade || carrying() || !grounded() || player.jumpT >= 0)
+    return null;
   let best = null;
   let bd = STOOL_REACH;
   for (const o of objects) {
-    if (o.key !== 'stool' || o.hidden || !inRoom(indoors, o)) continue;
+    if (o.key !== 'stool' || o.hidden || !inRoom(state.indoors, o)) continue;
     const d = boxDist(o.col);
     if (d < bd) [best, bd] = [o, d];
   }
@@ -24,7 +25,11 @@ function nearStool() {
 // Seated, they face the table beside the stool, or else out into the room.
 function seatFacing(stool) {
   const table = objects.find(
-    (o) => TABLES.includes(o.key) && inRoom(indoors, o) && Math.abs(o.x - stool.x) < 40 && Math.abs(o.y - stool.y) < 16,
+    (o) =>
+      TABLES.includes(o.key) &&
+      inRoom(state.indoors, o) &&
+      Math.abs(o.x - stool.x) < 40 &&
+      Math.abs(o.y - stool.y) < 16,
   );
   if (!table) return 'down';
   return table.x > stool.x ? 'right' : 'left';
@@ -37,14 +42,14 @@ function sitOnStool(stool) {
     player.seat = stool;
     Object.assign(player, { flying: false, frame: 0, anim: 0, dir: seatFacing(stool) });
   });
-  Object.assign(hop, { arc: SEAT_ARC, dur: SEAT_HOP });
+  Object.assign(state.hop, { arc: SEAT_ARC, dur: SEAT_HOP });
   Sfx.swish(0.4);
 }
 
 // Down off the stool, the way they pressed to go, or else out in front of it.
 function standUp(ix = 0, iy = 0) {
   const stool = player.seat;
-  if (!stool || hop) return;
+  if (!stool || state.hop) return;
   const [dx, dy] = ix || iy ? [Math.sign(ix), Math.sign(iy)] : [0, 1];
   const to = standSpotNear(player, stool.x + dx * 14, stool.y + dy * 10 + (dy ? 0 : 6));
   player.seat = null;
@@ -52,7 +57,7 @@ function standUp(ix = 0, iy = 0) {
     player.flying = false;
     if (ix || iy) faceToward(player, ix, iy);
   });
-  Object.assign(hop, { arc: SEAT_ARC, dur: SEAT_HOP });
+  Object.assign(state.hop, { arc: SEAT_ARC, dur: SEAT_HOP });
 }
 
 // Sitting still: a rest for the legs, and any step gets them up.

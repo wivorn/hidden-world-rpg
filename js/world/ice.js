@@ -12,10 +12,10 @@ function initIce() {
 const iceStanding = (o) => !o.hidden && o.meltT === undefined;
 
 // Without a lit torch the ice just sits there.
-const iceBlocking = () => !indoors && !torchLit() && iceRing.some((o) => iceStanding(o) && boxDist(o.col) < 10);
+const iceBlocking = () => !state.indoors && !torchLit() && iceRing.some((o) => iceStanding(o) && boxDist(o.col) < 10);
 
 function meltTarget() {
-  if (!torchLit() || !canUseTool() || indoors) return null;
+  if (!torchLit() || !canUseTool() || state.indoors) return null;
   return iceRing.find((o) => iceStanding(o) && boxDist(o.col) < 12) || null;
 }
 

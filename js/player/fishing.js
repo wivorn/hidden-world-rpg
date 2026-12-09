@@ -74,7 +74,7 @@ const LURE_IDS = Object.keys(LURES);
 const fishLog = { caught: {}, told: {} };
 
 function fishZone(x, y) {
-  if (inCave()) return indoors.sea ? 'deep' : 'cave';
+  if (inCave()) return state.indoors.sea ? 'deep' : 'cave';
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   if (tileAt(tx, ty) === T.HOLE) return 'ice';
@@ -155,7 +155,7 @@ const lakeIce = (tx, ty) => ty < MAP_H && tileAt(tx, ty) === T.ICE && !iced.has(
 // The tile just past the player's feet in the way they face, if it's lake ice the pickaxe could open; `near` marks
 // one beside another hole.
 function iceAhead() {
-  if (indoors || !has('pickaxe') || !canUseTool()) return null;
+  if (state.indoors || !has('pickaxe') || !canUseTool()) return null;
   const { x, y } = player;
   const [vx, vy] = DIR_VEC[player.dir];
   const back = vx + vy < 0;
@@ -343,7 +343,7 @@ function renderFishLog() {
 }
 
 function toggleFishLog(open = !fishLogOpen) {
-  if (open && (!has('fishLog') || naming || mapOpen || journalOpen || dragonLogOpen || tradeOpen)) return;
+  if (open && (!has('fishLog') || state.naming || mapOpen || journalOpen || dragonLogOpen || tradeOpen)) return;
   fishLogOpen = open;
   fishLogEl.hidden = !open;
   fishLogBtn.setAttribute('aria-expanded', String(open));
@@ -375,10 +375,11 @@ fishLogEl.addEventListener('pointerdown', (e) => {
 // folds out the lures carried underneath to pick another, and N steps to the next. It's the last one cast with until
 // that runs out, and then the first one left. A bare hook, once picked, holds too (`lureChoice` null; undefined is
 // unpicked). While the tools are spread out to pick from, it keeps out of the way.
-let lureChoice;
+state.lureChoice = undefined;
 let lureTrayOpen = false;
 
-const lureOn = () => (lureChoice === null ? null : has(lureChoice) ? lureChoice : LURE_IDS.find(has) || null);
+const lureOn = () =>
+  state.lureChoice === null ? null : has(state.lureChoice) ? state.lureChoice : LURE_IDS.find(has) || null;
 const lureShown = () => primary() === 'rod' && !picking() && LURE_IDS.some(has);
 const lureName = (id) => (id ? ITEMS[id].name : 'Bare hook');
 const hookIcon = () => Object.assign(document.createElement('i'), { className: 'hook' });
@@ -386,7 +387,7 @@ const hookIcon = () => Object.assign(document.createElement('i'), { className: '
 function chooseLure(id) {
   lureTrayOpen = false;
   if (id !== lureOn()) muse(id ? `${ITEMS[id].name} on the hook.` : 'Bare hook it is. That saves my lures.');
-  lureChoice = id;
+  state.lureChoice = id;
   renderInventory();
   Sfx.drop();
 }

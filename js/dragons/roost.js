@@ -68,7 +68,7 @@ const nearRoost = (x, y, r = ROOST_NEAR) => roost.built && Math.hypot(x - roostC
 
 // On foot between the stakes, with the roost still to build.
 function roostSite() {
-  if (!roost.asked || roost.built || indoors || flight || sail || hop) return false;
+  if (!roost.asked || roost.built || state.indoors || state.flight || state.sail || state.hop) return false;
   return inRoostSite(player.x / TILE, player.y / TILE);
 }
 
@@ -117,15 +117,33 @@ function roostSlotFor(d) {
 
 // The grown dragon following the player, if it could be left at the roost from here.
 function roostLeave() {
-  const d = follower;
-  if (!d || d.stage !== GROWN || flight || sail || hop || indoors || !nearRoost(player.x, player.y)) return null;
+  const d = state.follower;
+  if (
+    !d ||
+    d.stage !== GROWN ||
+    state.flight ||
+    state.sail ||
+    state.hop ||
+    state.indoors ||
+    !nearRoost(player.x, player.y)
+  )
+    return null;
   return roostSlotFor(d) === null ? null : d;
 }
 
 // By the roost with a grown dragon following, and both perches already taken.
 function roostFull() {
-  const d = follower;
-  if (!d || d.stage !== GROWN || flight || sail || hop || indoors || !nearRoost(player.x, player.y)) return false;
+  const d = state.follower;
+  if (
+    !d ||
+    d.stage !== GROWN ||
+    state.flight ||
+    state.sail ||
+    state.hop ||
+    state.indoors ||
+    !nearRoost(player.x, player.y)
+  )
+    return false;
   return dragons.filter((o) => o !== d && o.roost != null).length >= ROOST_SLOTS.length;
 }
 
@@ -220,7 +238,7 @@ const roosting = () =>
   dragons
     .filter((d) => d.stage === GROWN && d.roost != null && d.perched && inRoostPen(d.obj.x, d.obj.y))
     .sort((a, b) => a.roost - b.roost);
-const gameDays = () => dayCount + clock;
+const gameDays = () => state.dayCount + state.clock;
 const nestFull = () => eggs.some((e) => e.roostEgg && e.state === 'wild');
 
 // Game time counts, nights slept through included, while a pair is in the pen and the nest is empty; it only pauses

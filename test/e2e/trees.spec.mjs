@@ -5,7 +5,7 @@ test('chopping a pine with the axe fells it and drops wood', async ({ game, page
   await game.at('leftHome');
   await game.run(() => {
     dev.give('axe');
-    const tree = hittables.find(
+    const tree = state.hittables.find(
       (o) => o.key === 'pine' && o.y < MAP_H * TILE && Math.hypot(o.x - PLAZA.x * TILE, o.y - PLAZA.y * TILE) < 900,
     );
     window.testTree = tree;

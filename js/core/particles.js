@@ -16,7 +16,7 @@ function updateParticles(dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (p.type === 'smoke' || p.type === 'plume') p.vx += 2 * dt;
-    if (p.type === 'ember') p.vx += Math.sin(time * 5 + p.y) * 10 * dt;
+    if (p.type === 'ember') p.vx += Math.sin(state.time * 5 + p.y) * 10 * dt;
     if (p.type === 'dust' || p.type === 'wake') {
       p.vx *= Math.exp(-dt * 4);
       p.vy *= Math.exp(-dt * 4);
@@ -31,7 +31,7 @@ function updateParticles(dt) {
       p.vy += 260 * dt;
       p.vx *= Math.exp(-dt * 2);
     }
-    if (p.type === 'leaf') p.vx = Math.sin(time * 4 + p.y * 0.3) * 14;
+    if (p.type === 'leaf') p.vx = Math.sin(state.time * 4 + p.y * 0.3) * 14;
     if (p.type === 'icon') p.vy *= Math.exp(-dt * 2);
   }
 }
@@ -70,11 +70,11 @@ function drawParticles(cx, cy, layer) {
     } else if (p.type === 'plasma') {
       ctx.globalAlpha = 1 - t;
       const s = t < 0.4 ? 2 : 1;
-      rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), s, s, (p.pal || PLASMA)[t < 0.4 ? 1 : 0]);
+      rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), s, s, (p.pal || state.PLASMA)[t < 0.4 ? 1 : 0]);
     } else if (p.type === 'shock') {
       const r = 4 + t * 24;
       ctx.globalAlpha = 0.35 * (1 - t);
-      ellipse(ctx, p.x - cx, p.y - cy, r, r * 0.45, (p.pal || PLASMA)[0]);
+      ellipse(ctx, p.x - cx, p.y - cy, r, r * 0.45, (p.pal || state.PLASMA)[0]);
     } else if (p.type === 'sparkle') {
       ctx.globalAlpha = 1 - t;
       const x = Math.round(p.x - cx);
@@ -106,7 +106,7 @@ function drawParticles(cx, cy, layer) {
       rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), 2, 1, p.c);
     } else if (p.type === 'leaf') {
       ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-      rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), 2, Math.sin(time * 6 + p.x) > 0 ? 2 : 1, p.c);
+      rect(ctx, Math.round(p.x - cx), Math.round(p.y - cy), 2, Math.sin(state.time * 6 + p.x) > 0 ? 2 : 1, p.c);
     } else if (p.type === 'icon') {
       ctx.globalAlpha = Math.min(1, (1 - t) * 2.5);
       ctx.drawImage(p.img, Math.round(p.x - p.img.width / 2 - cx), Math.round(p.y - p.img.height / 2 - cy));

@@ -434,7 +434,7 @@ function initWildlife() {
 
 // ---------- behaviour ----------
 
-const playerAbout = () => !indoors && !sail && !player.flying && !flight && !hop;
+const playerAbout = () => !state.indoors && !state.sail && !player.flying && !state.flight && !state.hop;
 const awayFrom = (a, x, y) => {
   const d = Math.hypot(a.x - x, a.y - y) || 1;
   return [(a.x - x) / d, (a.y - y) / d];
@@ -719,7 +719,7 @@ function updateBat(a, dt) {
   a.vy = (a.vy || 0) + ((dy / d) * w.fly - (a.vy || 0)) * k + (Math.random() - 0.5) * 500 * dt;
   a.x += a.vx * dt;
   a.y += a.vy * dt;
-  a.lift = 24 + Math.sin(time * 2.3 + a.phase) * 7 + (a.leaveT >= 0 ? a.leaveT * 30 : 0);
+  a.lift = 24 + Math.sin(state.time * 2.3 + a.phase) * 7 + (a.leaveT >= 0 ? a.leaveT * 30 : 0);
   a.anim += dt * 16;
   if (Math.abs(a.vx) > 8) a.dir = a.vx > 0 ? 'right' : 'left';
 }
@@ -825,8 +825,8 @@ function updatePenguin(a, dt, dist, close) {
 
 function bellySlide(a, ux, uy, speed) {
   Object.assign(a, { state: 'slide', vx: ux * speed, vy: uy * speed, dir: ux > 0 ? 'right' : 'left' });
-  if (time - (a.honkAt ?? -9) < 3) return;
-  a.honkAt = time;
+  if (state.time - (a.honkAt ?? -9) < 3) return;
+  a.honkAt = state.time;
   Sfx.honk(0.4 * earshot(a.x, a.y));
 }
 
@@ -1187,7 +1187,7 @@ function crocFrame(a) {
   if (a.state === 'ready') return wet ? 4 : 2;
   if (wet) return a.state === 'idle' ? 5 : 4;
   if (a.state === 'walk' || a.state === 'flee') return pinned(a) ? 0 : Math.floor(a.anim) % 2;
-  return (time * 0.15 + a.phase) % 3 < 1.1 ? 2 : 0;
+  return (state.time * 0.15 + a.phase) % 3 < 1.1 ? 2 : 0;
 }
 
 function ambientCall(a, dt) {
@@ -1195,7 +1195,7 @@ function ambientCall(a, dt) {
   if (!w.call || (a.callT -= dt * (a.kind === 'frog' && nightness() > 0.5 ? 2.5 : 1)) > 0) return;
   a.callT = w.every[0] + Math.random() * w.every[1];
   const k = earshot(a.x, a.y);
-  if (k < 0.15 || indoors) return;
+  if (k < 0.15 || state.indoors) return;
   Sfx[w.call](0.5 * k);
   if (a.kind === 'frog') a.croakT = 0.5;
   // one wolf's howl sets the rest of its pack off
@@ -1231,7 +1231,7 @@ function nearCritter() {
 // It holds still for a moment, turned to the player, and makes its noise; a rabbit, with none, purrs.
 function petCritter(a) {
   faceToward(player, a.x - player.x, a.y - player.y);
-  player.patAt = time;
+  player.patAt = state.time;
   Object.assign(a, {
     state: 'petted',
     timer: PET_HOLD,
@@ -1249,7 +1249,7 @@ function updateWildlife(dt) {
   if (player.clearT > 0) player.clearT -= dt;
   const k = player.knock;
   if (k) {
-    if ((grounded() || player.swimming) && !sail && !flight) move(player, k.vx * dt, k.vy * dt);
+    if ((grounded() || player.swimming) && !state.sail && !state.flight) move(player, k.vx * dt, k.vy * dt);
     if ((k.t -= dt) <= 0) player.knock = null;
   }
   for (const a of animals) {
@@ -1272,7 +1272,7 @@ function* prey() {
 
 // The game animal within reach of a swung axe, for whichever way the player is facing.
 function nearPrey(tool) {
-  if (!MELEE[tool] || !has(tool) || !canUseTool() || indoors) return null;
+  if (!MELEE[tool] || !has(tool) || !canUseTool() || state.indoors) return null;
   let best = null;
   let bd = 22;
   for (const a of prey()) {
@@ -1287,7 +1287,7 @@ function nearPrey(tool) {
 }
 
 function animalAt(x, y) {
-  if (indoors) return null;
+  if (state.indoors) return null;
   for (const a of prey())
     if (huntable(a) && alive(a) && Math.abs(a.x - x) < WILD[a.kind].box && y > a.y - 9 && y < a.y + 3) return a;
   return null;
@@ -1376,12 +1376,12 @@ function animalFrame(a) {
   if (WILD[a.kind].croc) return crocFrame(a);
   const step = Math.floor(a.anim) % 2;
   if (STEERED.has(a.state) && pinned(a)) return 0;
-  if (a.kind === 'rabbit') return a.lift > 0.5 ? 1 : a.state === 'graze' && (time + a.home.x) % 2 < 1.2 ? 2 : 0;
+  if (a.kind === 'rabbit') return a.lift > 0.5 ? 1 : a.state === 'graze' && (state.time + a.home.x) % 2 < 1.2 ? 2 : 0;
   if (a.kind === 'frog') return a.lift > 0.5 ? 1 : a.croakT > 0 ? 2 : 0;
   if (a.kind === 'penguin') return a.state === 'slide' ? 2 : a.state === 'walk' ? step : 0;
   if (WILD[a.kind].lunge) return a.state === 'strike' ? 3 : a.state === 'coil' || a.state === 'rest' ? 2 : step;
   if (a.kind === 'bat') return step;
-  if (a.kind === 'owl') return a.state === 'flyoff' ? 2 + step : (time + a.phase) % 4 < 0.2 ? 1 : 0;
+  if (a.kind === 'owl') return a.state === 'flyoff' ? 2 + step : (state.time + a.phase) % 4 < 0.2 ? 1 : 0;
   if (a.kind === 'hedgehog') return a.state === 'curl' ? 2 : a.state === 'walk' ? step : 0;
   if (a.kind === 'wolf' && a.croakT > 0) return 4;
   if (a.state === 'flee' || a.state === 'charge' || a.state === 'pounce')
@@ -1405,7 +1405,7 @@ function drawAnimal(a, cx, cy) {
   if (sink) drawCrocRipple(x, y - sink, img.width, a);
   else if (!a.tree || a.state === 'flyoff') drawShadow(x, y, Math.max(3, w.box * 0.7 - a.lift * 0.2), 1.5);
   if (!(a.hurtT > 0 && Math.floor(a.hurtT * 20) % 2)) {
-    const shake = a.state === 'stun' ? Math.round(Math.sin(time * 40)) : 0;
+    const shake = a.state === 'stun' ? Math.round(Math.sin(state.time * 40)) : 0;
     ctx.drawImage(img, x - Math.floor(img.width / 2) + shake, y - img.height + 1 - Math.round(a.lift));
   }
   if (a.frozenT > 0) drawIceBlock(x, y, img.width, img.height, a.frozenT);
@@ -1417,7 +1417,7 @@ function drawAnimal(a, cx, cy) {
 function drawCrocRipple(x, y, wide, a) {
   const k = ctx.globalAlpha;
   for (let i = 0; i < 2; i++) {
-    const u = (time * 0.5 + a.phase + i * 0.5) % 1;
+    const u = (state.time * 0.5 + a.phase + i * 0.5) % 1;
     const r = Math.round(wide * (0.25 + u * 0.3));
     ctx.globalAlpha = k * 0.5 * (1 - u);
     rect(ctx, x - r, y - 2, 3, 1, '#a8c08a');
@@ -1429,7 +1429,7 @@ function drawCrocRipple(x, y, wide, a) {
 // Little z's drifting up and away from a sleeping animal's head, each fading as it goes.
 function drawSnores(x, y, t) {
   for (let i = 0; i < 2; i++) {
-    const u = (time * 0.7 + i * 0.5) % 1;
+    const u = (state.time * 0.7 + i * 0.5) % 1;
     const s = i ? 2 : 3;
     const zx = Math.round(x + u * 6 + i * 2);
     const zy = Math.round(y - u * 10);
@@ -1441,7 +1441,7 @@ function drawSnores(x, y, t) {
 }
 
 function wildItems(cx, cy) {
-  if (indoors) return [];
+  if (state.indoors) return [];
   return animals
     .filter((a) => a.state !== 'gone' && a.state !== 'dive' && onScreen(a.x, a.y, cx, cy, 30))
     .map((a) => ({ y: a.y + (a.kind === 'bat' ? 60 : 0), draw: () => drawAnimal(a, cx, cy) }));

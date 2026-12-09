@@ -4,7 +4,7 @@
 // What the player has in hand, which shows while they don't.
 function floatingThing() {
   if (dog.state === 'carried') return 'dog';
-  if (carried) return 'egg';
+  if (state.carried) return 'egg';
   const item = carriedOut();
   return item && ITEMS[item].name.toLowerCase();
 }
@@ -150,7 +150,7 @@ function npcSay(n, text, generated = false) {
   if (!generated) text = touchWords(text);
   if (!text) return;
   if (!generated) {
-    const pet = follower || dragons[dragons.length - 1];
+    const pet = state.follower || dragons[dragons.length - 1];
     text = text
       .replace(/\{name\}/g, player.name)
       .replace(/\{lad\}/g, player.look.id === 'female' ? 'lass' : 'lad')
@@ -168,7 +168,7 @@ function npcSay(n, text, generated = false) {
 // NPCs in earshot react to what the player says: the addressed or nearest one replies, others emote.
 function hear(text) {
   if (sphinxHears(text)) return;
-  const [lx, ly] = flight ? [flight.x, flight.y] : sail ? [shipObj.x, shipObj.y] : [player.x, player.y];
+  const [lx, ly] = state.flight ? [state.flight.x, state.flight.y] : state.sail ? [shipObj.x, shipObj.y] : [player.x, player.y];
   const byDist = (list, r) =>
     list
       .map((n) => [n, Math.hypot(n.x - lx, n.y - ly)])
@@ -189,17 +189,17 @@ function hear(text) {
   if (topic === 'follow' || topic === 'stop') {
     const d = dragonFor(
       topic === 'follow'
-        ? dragons.filter((d) => d !== follower && !(flight && flight.dragon === d))
-        : [follower].filter(Boolean),
+        ? dragons.filter((d) => d !== state.follower && !(state.flight && state.flight.dragon === d))
+        : [state.follower].filter(Boolean),
       topic === 'follow' ? 90 : 140,
     );
     if (d) return commandDragon(d, topic);
   }
-  if (HUNT_WORDS.test(text) && !flight && follower) {
-    const d = dragonFor([follower], 200);
+  if (HUNT_WORDS.test(text) && !state.flight && state.follower) {
+    const d = dragonFor([state.follower], 200);
     if (d) return askToHunt(d);
   }
-  if (EAT_WORDS.test(text) && !flight && !sail) {
+  if (EAT_WORDS.test(text) && !state.flight && !state.sail) {
     const d = dragonFor(
       dragons.filter((d) => d.stage < GROWN || d.perched),
       120,
@@ -244,12 +244,12 @@ function commandDragon(d, topic) {
 
 // Once the egg leaves the ruin, egg talk (and all of the hermit's hints) moves on with the story.
 function storyTopic(n, topic) {
-  if (eggStage === 'ruin') return topic;
-  const born = eggStage === 'hatched' || eggStage === 'grown';
-  if (born && (topic === 'dragon' || (topic === 'fish' && n.look.id === 'fisher'))) return eggStage;
+  if (state.eggStage === 'ruin') return topic;
+  const born = state.eggStage === 'hatched' || state.eggStage === 'grown';
+  if (born && (topic === 'dragon' || (topic === 'fish' && n.look.id === 'fisher'))) return state.eggStage;
   const hint = n.look.id === 'hermit' && ['help', 'question', 'dragon', 'other'].includes(topic);
   if (topic !== 'egg' && !hint) return topic;
-  return born ? eggStage : 'eggFound';
+  return born ? state.eggStage : 'eggFound';
 }
 
 function react(n, { topic: heard, text, reply }) {
@@ -274,7 +274,7 @@ function react(n, { topic: heard, text, reply }) {
   // asking Mom for food gets a pot on the hearth, before she answers, so what she says can follow what she does
   if (n === mom) return replyAsMom(text, topic, topic === 'food' && startStew());
   npcSay(n, npcReply(n.look.id, topic));
-  playerSayT = Math.min(playerSayT, 0.01);
+  state.playerSayT = Math.min(state.playerSayT, 0.01);
   if (n.fixed || n.stays) return;
   if (topic === 'follow' || topic === 'ride') n.followT = 45;
   if (topic === 'ride') n.wantsRide = true;
@@ -304,7 +304,7 @@ function updateReaction(n, dt) {
   }
   if (n.danceT > 0) {
     n.danceT -= dt;
-    n.dir = ['down', 'left', 'up', 'right'][Math.floor(time * 7) % 4];
+    n.dir = ['down', 'left', 'up', 'right'][Math.floor(state.time * 7) % 4];
     n.frame = 1;
     return true;
   }

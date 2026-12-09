@@ -90,7 +90,7 @@ function updateTorch(dt) {
     );
     return;
   }
-  if (Math.random() < dt * 3 && !flight && !sail) {
+  if (Math.random() < dt * 3 && !state.flight && !state.sail) {
     particles.push({
       type: 'ember',
       x: player.x + (player.dir === 'left' ? -5 : 5),
@@ -158,13 +158,13 @@ function updateCave(dt) {
     }
   }
   const cave = inCave();
-  if (cave && !wasInCave && !fade) {
-    if (indoors.sand) {
+  if (cave && !wasInCave && !state.fade) {
+    if (state.indoors.sand) {
       stats.sandCave++;
       muse("Gold glinting in the firelight... it's a treasure cave!");
-    } else if (indoors.fire) {
+    } else if (state.indoors.fire) {
       muse('Phew, the heat! Steps cut in the rock, climbing up inside the mountain.');
-    } else if (!indoors.sea) {
+    } else if (!state.indoors.sea) {
       stats.caves++;
       muse(
         torchLit()
@@ -175,13 +175,13 @@ function updateCave(dt) {
       );
     }
   }
-  wasInCave = cave && !fade;
-  if (!cave || indoors.sand || indoors.fire || indoors.sea) return;
+  wasInCave = cave && !state.fade;
+  if (!cave || state.indoors.sand || state.indoors.fire || state.indoors.sea) return;
   // meltwater dripping from the roof somewhere in view
   if ((dripT -= dt) <= 0) {
     dripT = 0.4 + Math.random() * 0.9;
-    const x = player.x + (Math.random() - 0.5) * viewW * 0.8;
-    const y = player.y + (Math.random() - 0.7) * viewH * 0.6;
+    const x = player.x + (Math.random() - 0.5) * state.viewW * 0.8;
+    const y = player.y + (Math.random() - 0.7) * state.viewH * 0.6;
     if (isLand(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)))) {
       particles.push({ type: 'drop', x, y: y - 30, vx: 0, vy: 20, life: 0, max: 0.4 });
       if (Math.random() < 0.35) Sfx.plip(0.25 * earshot(x, y), 1 + Math.floor(Math.random() * 3));
@@ -195,11 +195,11 @@ function playerLights(x, y) {
   const cave = inCave();
   const out = [];
   if (torchLit()) {
-    const flicker = Math.round(Math.sin(time * 11) * Math.sin(time * 7.3) * 2) * 4;
+    const flicker = Math.round(Math.sin(state.time * 11) * Math.sin(state.time * 7.3) * 2) * 4;
     out.push({ x, y: y - 4, r: (cave ? 112 : 88) + flicker, k: 1, glow: 48 + flicker });
   } else if (cave) out.push({ x, y, r: 30, k: 0.5 });
   if (player.glowT > 0) out.push({ x, y, r: 64, k: 0.9 * Math.min(1, player.glowT / 5), glow: 16, color: '#5affd8' });
-  if (cave && indoors.sea) out.push(...grottoLights());
-  else if (cave) out.push({ x: (indoors.door + 0.5) * TILE, y: indoors.doorY * TILE + 8, r: 72, k: 1 });
+  if (cave && state.indoors.sea) out.push(...grottoLights());
+  else if (cave) out.push({ x: (state.indoors.door + 0.5) * TILE, y: state.indoors.doorY * TILE + 8, r: 72, k: 1 });
   return out;
 }

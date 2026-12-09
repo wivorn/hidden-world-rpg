@@ -64,7 +64,7 @@ function nurserySpot(b) {
 
 // On foot between the stakes, with the nursery still to build.
 function nurserySite() {
-  if (!nursery.asked || nursery.built || indoors || flight || sail || hop) return false;
+  if (!nursery.asked || nursery.built || state.indoors || state.flight || state.sail || state.hop) return false;
   return inNurserySite(player.x / TILE, player.y / TILE);
 }
 
@@ -103,8 +103,17 @@ function raiseNursery() {
 
 // The baby dragon following the player, if it could be left at the nursery from here.
 function nurseryLeave() {
-  const d = follower;
-  if (!d || d.stage >= GROWN || flight || sail || hop || indoors || !nearNursery(player.x, player.y)) return null;
+  const d = state.follower;
+  if (
+    !d ||
+    d.stage >= GROWN ||
+    state.flight ||
+    state.sail ||
+    state.hop ||
+    state.indoors ||
+    !nearNursery(player.x, player.y)
+  )
+    return null;
   return d;
 }
 
@@ -129,7 +138,7 @@ function updateNursery() {
   const passed = Math.max(0, now - (nursery.lastDay ?? now));
   nursery.lastDay = now;
   for (const d of dragons) {
-    if (!d.nursery || d === follower) continue;
+    if (!d.nursery || d === state.follower) continue;
     d.grow = (d.grow || 0) + passed;
     while (d.nursery && d.stage < GROWN && d.grow >= NURSERY_DAYS) {
       d.grow -= NURSERY_DAYS;
@@ -141,7 +150,7 @@ function updateNursery() {
 
 // Once a dragon has grown up in the nursery, the hermit lets on about his chest of saddles the first time he's by.
 function tellSaddles(n = npcs.find((k) => k.look.id === 'hermit')) {
-  if (!nursery.raised || nursery.saddlesTold || !n || flight || sail || naming) return false;
+  if (!nursery.raised || nursery.saddlesTold || !n || state.flight || state.sail || state.naming) return false;
   if (!sameSpace(n) || Math.hypot(n.x - player.x, n.y - player.y) > 140 || npcs.some((k) => k.talkT > 0)) return false;
   nursery.saddlesTold = true;
   const left = hermitStore.saddle || 0;

@@ -113,18 +113,18 @@ const beams = [];
 const canBreathe = (f) => f && f.mode === 'fly' && f.loop < 0 && !sky.shift;
 
 function chargeBreath() {
-  const f = flight;
+  const f = state.flight;
   if (!canBreathe(f) || f.fireCd > 0) return;
   f.charge = 0;
   f.chargeStep = 0;
 }
 
 function releaseBreath() {
-  const f = flight;
+  const f = state.flight;
   if (!f || f.charge == null) return;
   const c = f.charge;
   f.charge = null;
-  if (BREATH === 'lightning') boltBreath(f, c);
+  if (state.BREATH === 'lightning') boltBreath(f, c);
   else if (c >= 1) beamBreath(f);
   else breatheFire(f, c);
 }
@@ -136,7 +136,7 @@ function mouthAt(f, face) {
 }
 
 function breatheFire(f, c) {
-  const e = BREATHS[BREATH];
+  const e = BREATHS[state.BREATH];
   f.fireCd = 0.35;
   const face = f.face || f.dir;
   const [dx, dy] = FACE_VEC[face];
@@ -155,17 +155,17 @@ function breatheFire(f, c) {
     t: 0,
     dur,
     size: (1 + 0.7 * c) * e.size,
-    el: BREATH,
-    pal: PLASMA,
+    el: state.BREATH,
+    pal: state.PLASMA,
   });
-  Sfx.breath(BREATH);
+  Sfx.breath(state.BREATH);
 }
 
 function beamBreath(f) {
-  f.fireCd = BREATHS[BREATH].beam.time + 0.4;
+  f.fireCd = BREATHS[state.BREATH].beam.time + 0.4;
   const face = f.face || f.dir;
-  beams.push({ face, dir: FACE_VEC[face], t: 0, hit: null, last: null, pal: PLASMA, el: BREATH });
-  Sfx.beam(BREATH);
+  beams.push({ face, dir: FACE_VEC[face], t: 0, hit: null, last: null, pal: state.PLASMA, el: state.BREATH });
+  Sfx.beam(state.BREATH);
 }
 
 // ---------- lightning ----------
@@ -184,7 +184,7 @@ function boltBreath(f, c) {
   const [x0, y0, h0] = mouthAt(f, face);
   const [near, far] = BREATHS.lightning.bolt.tap;
   const reach = near + (far - near) * c;
-  strikeBolt({ x0, y0, h0, face }, x0 + dx * reach, y0 + dy * reach, PLASMA, true);
+  strikeBolt({ x0, y0, h0, face }, x0 + dx * reach, y0 + dy * reach, state.PLASMA, true);
   Sfx.zap(1.4);
 }
 
@@ -205,7 +205,7 @@ function stormBolt(f) {
   const below = !aloft();
   if (below) shockWater(x, y, SHOCK_REACH, r);
   if (below) stormPirates(x, y, r);
-  const main = strikeBolt({ x0, y0, h0, face }, x, y, PLASMA, true, 1.6);
+  const main = strikeBolt({ x0, y0, h0, face }, x, y, state.PLASMA, true, 1.6);
   main.ring = r;
   main.life = STORM_TIME;
   const turn = Math.random() * Math.PI * 2;
@@ -215,12 +215,12 @@ function stormBolt(f) {
   });
   const inside = !below
     ? []
-    : [...prey().filter((a) => alive(a)), ...hittables.filter((o) => kindOf(o))]
+    : [...prey().filter((a) => alive(a)), ...state.hittables.filter((o) => kindOf(o))]
         .filter((o) => Math.hypot(o.x - x, o.y - y) < r)
         .slice(0, B.targets);
   for (const to of [...inside, ...spread]) {
     main.forks.push([to.x, to.y]);
-    breathHit(to.x, to.y, 'lightning', PLASMA, false);
+    breathHit(to.x, to.y, 'lightning', state.PLASMA, false);
   }
   if (below) for (const a of prey()) if (alive(a) && huntable(a) && Math.hypot(a.x - x, a.y - y) < r) hurtAnimal(a, 99);
   if (below)
@@ -235,7 +235,7 @@ function stormBolt(f) {
         r: r * 0.4,
         grow: r * 1.4,
         flat: 1,
-        pal: [PLASMA[0]],
+        pal: [state.PLASMA[0]],
         life: -i * 0.12,
         max: 0.5,
       });
@@ -253,7 +253,7 @@ function strikeBolt(from, x, y, pal, big, width = 1, hunt = false) {
 }
 
 function boltStart(b) {
-  if (b.from.face && flight) return mouthAt(flight, b.from.face);
+  if (b.from.face && state.flight) return mouthAt(state.flight, b.from.face);
   return [b.from.x0, b.from.y0, b.from.h0];
 }
 
@@ -269,7 +269,7 @@ function sparksAt(x, y, n) {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v * 0.6 - 30,
       c: '#ffffff',
-      c2: PLASMA[0],
+      c2: state.PLASMA[0],
       life: 0,
       max: 0.3 + Math.random() * 0.25,
     });
@@ -391,7 +391,7 @@ function drawShocks(cx, cy) {
 // Where it's long enough to reach the ground it stops there, `reach` along the ground from the mouth.
 function beamPath(b) {
   const B = BREATHS[b.el].beam;
-  const [x0, y0, h0] = mouthAt(flight, b.face);
+  const [x0, y0, h0] = mouthAt(state.flight, b.face);
   const [dx, dy] = b.dir;
   const tilt = B.tilt[0] + (B.tilt[1] - B.tilt[0]) * Math.min(1, b.t / B.time);
   const drop = Math.sin(tilt);
@@ -420,7 +420,7 @@ function updateBeams(dt) {
     const b = beams[i];
     const B = BREATHS[b.el].beam;
     b.t += dt;
-    const done = !flight || b.t >= B.time;
+    const done = !state.flight || b.t >= B.time;
     const p = !done && beamPath(b);
     if (p && p.ground) {
       if (b.hit == null) {
@@ -628,7 +628,7 @@ function updateCharge(f, dt) {
   if (step > f.chargeStep) {
     f.chargeStep = step;
     Sfx.charge(step);
-    if (step === 3) burst(x, y - h, PLASMA, 14, 50);
+    if (step === 3) burst(x, y - h, state.PLASMA, 14, 50);
   }
   if (Math.random() < dt * (20 + 40 * f.charge)) {
     const a = Math.random() * Math.PI * 2;
@@ -642,8 +642,9 @@ function updateCharge(f, dt) {
       life: 0,
       max: life,
     };
-    if (BREATH === 'lightning') particles.push({ ...p, type: 'spark', layer: 'sky', c: '#ffffff', c2: PLASMA[0] });
-    else particles.push({ ...p, type: 'plasma', layer: 'sky', pal: PLASMA });
+    if (state.BREATH === 'lightning')
+      particles.push({ ...p, type: 'spark', layer: 'sky', c: '#ffffff', c2: state.PLASMA[0] });
+    else particles.push({ ...p, type: 'plasma', layer: 'sky', pal: state.PLASMA });
   }
 }
 
@@ -659,11 +660,11 @@ function updateFireballs(dt) {
     b.x = b.x0 + (b.x1 - b.x0) * u;
     b.y = b.y0 + (b.y1 - b.y0) * u;
     b.h = b.h0 * (1 - u * u);
-    for (let k = 0; k < 3; k++) trail(b.el || 'plasma', b.pal || PLASMA, b.x, b.y - b.h, 7);
+    for (let k = 0; k < 3; k++) trail(b.el || 'plasma', b.pal || state.PLASMA, b.x, b.y - b.h, 7);
     if (u < 1) continue;
     fireballs.splice(i, 1);
     if (b.hunt) huntBlast(b.x, b.y);
-    breathHit(b.x, b.y, b.el || 'plasma', b.pal || PLASMA, true);
+    breathHit(b.x, b.y, b.el || 'plasma', b.pal || state.PLASMA, true);
   }
 }
 
@@ -740,7 +741,7 @@ function hitWater(x, y, el, big, near, beam) {
         r: 3,
         grow: big ? 40 : 22,
         flat: 0.45,
-        pal: [PLASMA[0]],
+        pal: [state.PLASMA[0]],
         life: -i * 0.08,
         max: 0.4,
       });
@@ -999,7 +1000,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
 // The things, and the animals, caught in a blast of `r`. Plasma and fire melt the snow off a tree before they can
 // catch it.
 function affect(x, y, el, r, beam) {
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     const k = kindOf(o);
     const d = Math.hypot(o.x - x, o.y - 4 - y);
     if (!k || d > (el === 'frost' && k === 'tree' ? r * 1.6 : r)) continue;
@@ -1194,7 +1195,7 @@ const FUSED_HITS = {
       seaSplash(x, y - 2, big ? 2.4 : 1);
       return;
     }
-    for (const o of hittables) {
+    for (const o of state.hittables) {
       const k = kindOf(o);
       if (!k || !within(o, x, y + 4, r)) continue;
       if (o.snowy > 0) unsnow(o);
@@ -1249,7 +1250,7 @@ function puffSteam(x, y, r) {
 function scald(x, y, r) {
   thawGround(x, y, r);
   meltAt(x, y + 4, r);
-  for (const o of hittables) if (o.snowy > 0 && within(o, x, y + 4, r)) unsnow(o);
+  for (const o of state.hittables) if (o.snowy > 0 && within(o, x, y + 4, r)) unsnow(o);
   for (const o of [...burning]) if (within(o, x, y, r)) douse(o);
   for (const a of wildNear(x, y, r + 30)) if (!(a.frozenT > 0)) startle(a);
 }
@@ -1358,7 +1359,7 @@ function trailRainbow(f) {
 function updateRainbowTrails(dt) {
   for (let i = rainbowTrails.length - 1; i >= 0; i--) {
     const r = rainbowTrails[i];
-    if (r.open && (!flight || flight.loop < 0)) r.open = false;
+    if (r.open && (!state.flight || state.flight.loop < 0)) r.open = false;
     if (r.open) continue;
     r.t += dt;
     if (r.t > TRAIL_LINGER + TRAIL_FADE) {
@@ -1403,7 +1404,7 @@ function drawRainbowTrails(cx, cy) {
       const taper = Math.min(1, i / 8, r.open ? 1 : (n - 1 - i) / 8);
       return [x - cx, y - cy, (-(y1 - y0) / d) * out * taper, ((x1 - x0) / d) * out * taper];
     });
-    const fade = trailFade(r) * (0.85 + 0.15 * Math.sin(time * 4));
+    const fade = trailFade(r) * (0.85 + 0.15 * Math.sin(state.time * 4));
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.18 * fade;
     strokePath(
@@ -1480,14 +1481,14 @@ function breathLights() {
     .filter((m) => m.kind === 'moon' || m.kind === 'rainbow')
     .map((m) => {
       const k = Math.min(1, (m.max - m.t) / 6);
-      const color = m.kind === 'rainbow' ? RAINBOW[Math.floor(time * 2 + m.seed) % RAINBOW.length] : m.c;
+      const color = m.kind === 'rainbow' ? RAINBOW[Math.floor(state.time * 2 + m.seed) % RAINBOW.length] : m.c;
       return { x: m.x, y: m.y - 2, r: Math.round(m.r * 3), k: 0.8 * k, glow: Math.round(m.r * 0.8), color };
     });
 }
 
 function creepFire(m, lit) {
   m.crept = true;
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     const k = kindOf(o);
     if (
       !k ||
@@ -1608,7 +1609,7 @@ function sinkThrough() {
     takeOff(b);
     if (b === lastRidden && Math.hypot(b.x - player.x, b.y - player.y) < 400) b.stayBy = true;
   }
-  if (!grounded() || hop || sail || flight || !isWet(tileUnder(player.x, player.y))) return;
+  if (!grounded() || state.hop || state.sail || state.flight || !isWet(tileUnder(player.x, player.y))) return;
   Object.assign(player, { swimming: true, jumpT: -1, chop: null, nock: null, fishing: null, running: false });
   splash(player.x, player.y);
   seaSplash(player.x, player.y - 2, 1);
@@ -1731,7 +1732,7 @@ function drawMarks(cx, cy) {
   for (const m of marks) {
     const x = Math.round(m.x - cx);
     const y = Math.round(m.y - cy);
-    if (x < -40 || y < -40 || x > viewW + 40 || y > viewH + 40) continue;
+    if (x < -40 || y < -40 || x > state.viewW + 40 || y > state.viewH + 40) continue;
     const fade = Math.min(1, (m.max - m.t) / Math.min(3, m.max * 0.3));
     const r = m.r * Math.min(1, m.t / 0.15 + 0.3);
     if (m.kind === 'scorch') {
@@ -1760,7 +1761,7 @@ function drawMarks(cx, cy) {
       ctx.globalAlpha = 0.6 * fade;
       ellipse(ctx, x + 1, y, r * 0.4, r * 0.15, '#5a4040');
     } else if (m.kind === 'moon') {
-      const shimmer = 0.85 + 0.15 * Math.sin(time * 3 + m.seed);
+      const shimmer = 0.85 + 0.15 * Math.sin(state.time * 3 + m.seed);
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.2 * fade * shimmer;
       blotch(m, x, y, r, m.c || '#cfd8ff');
@@ -1769,7 +1770,7 @@ function drawMarks(cx, cy) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = fade;
       for (let i = 0; i < 3; i++) {
-        if (Math.sin(time * 4 + m.seed + i * 2.1) < 0.6) continue;
+        if (Math.sin(state.time * 4 + m.seed + i * 2.1) < 0.6) continue;
         px(
           ctx,
           x + Math.round(Math.cos(m.seed + i * 2.3) * r * 0.6),
@@ -1779,8 +1780,8 @@ function drawMarks(cx, cy) {
       }
     } else if (m.kind === 'rainbow') {
       // rings of colour, red outermost, turning slowly through the spectrum
-      const shimmer = 0.85 + 0.15 * Math.sin(time * 3 + m.seed);
-      const turn = Math.floor(time * 3 + m.seed);
+      const shimmer = 0.85 + 0.15 * Math.sin(state.time * 3 + m.seed);
+      const turn = Math.floor(state.time * 3 + m.seed);
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < RAINBOW.length; i++) {
         const k = 1 - i / RAINBOW.length;
@@ -1790,7 +1791,7 @@ function drawMarks(cx, cy) {
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = fade;
       for (let i = 0; i < 3; i++) {
-        if (Math.sin(time * 5 + m.seed + i * 2.1) < 0.5) continue;
+        if (Math.sin(state.time * 5 + m.seed + i * 2.1) < 0.5) continue;
         px(
           ctx,
           x + Math.round(Math.cos(m.seed + i * 2.3) * r * 0.6),
@@ -1810,7 +1811,7 @@ function drawMarks(cx, cy) {
       ]) {
         for (let i = 0; i < 2; i++) {
           const u = i - 0.5;
-          const h = (3 + r * 0.6 * k) * s * (0.75 + 0.25 * Math.sin(time * 14 + i * 2.1 + m.seed));
+          const h = (3 + r * 0.6 * k) * s * (0.75 + 0.25 * Math.sin(state.time * 14 + i * 2.1 + m.seed));
           const w = (1 + r * 0.15) * s + 1;
           poly(
             ctx,
@@ -1870,7 +1871,7 @@ function drawFireballs(cx, cy) {
   ctx.globalCompositeOperation = 'lighter';
   for (const b of fireballs) {
     const r = Math.round(22 * (b.size || 1));
-    ctx.drawImage(glowSprite(r, (b.pal || PLASMA)[0]), Math.round(b.x - r - cx), Math.round(b.y - b.h - r - cy));
+    ctx.drawImage(glowSprite(r, (b.pal || state.PLASMA)[0]), Math.round(b.x - r - cx), Math.round(b.y - b.h - r - cy));
   }
   ctx.globalCompositeOperation = 'source-over';
   for (const b of fireballs) drawBall(b, Math.round(b.x - cx), Math.round(b.y - b.h - cy));
@@ -1882,16 +1883,16 @@ function drawFireballs(cx, cy) {
 }
 
 function drawBall(b, x, y) {
-  const pal = b.pal || PLASMA;
+  const pal = b.pal || state.PLASMA;
   const s = b.size || 1;
-  const pulse = Math.sin(time * 40) > 0 ? 1 : 0;
+  const pulse = Math.sin(state.time * 40) > 0 ? 1 : 0;
   const d = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1;
   const ux = (b.x1 - b.x0) / d;
   const uy = (b.y1 - b.y0) / d;
   if (b.el === 'fire') {
     for (let i = 3; i >= 1; i--)
       ellipse(ctx, x - ux * i * 3 * s, y - uy * i * 3 * s - i, (5 - i) * s, (5 - i) * s, pal[2]);
-    const wob = Math.sin(time * 30) * 0.6;
+    const wob = Math.sin(state.time * 30) * 0.6;
     ellipse(ctx, x, y, 5 * s + wob + pulse, 5 * s - wob + pulse, pal[2]);
     ellipse(ctx, x, y, 4 * s + wob, 4 * s - wob, pal[0]);
     ellipse(ctx, x + ux, y + uy, 2.5 * s, 2.5 * s, pal[1]);
@@ -1914,7 +1915,7 @@ function drawBall(b, x, y) {
     px(ctx, x, y, '#ffffff');
   } else if (b.el === 'sonic') {
     for (let k = 0; k < 3; k++) {
-      const u = (time * 4 + k / 3) % 1;
+      const u = (state.time * 4 + k / 3) % 1;
       ctx.globalAlpha = 1 - u;
       strokeRing(x, y, (2 + 7 * u) * s, (2 + 7 * u) * s, pal[k ? 0 : 1], 1.5);
     }
@@ -1924,7 +1925,7 @@ function drawBall(b, x, y) {
     // a wobbling ball of water, a tail of spray behind it
     for (let i = 3; i >= 1; i--)
       ellipse(ctx, x - ux * i * 3.5 * s, y - uy * i * 3.5 * s, (4.5 - i) * s * 0.8, (4.5 - i) * s * 0.8, pal[2]);
-    const wob = Math.sin(time * 26) * 0.8;
+    const wob = Math.sin(state.time * 26) * 0.8;
     ellipse(ctx, x, y, 5 * s + wob, 5 * s - wob, pal[2]);
     ellipse(ctx, x, y, 4 * s + wob, 4 * s - wob, pal[0]);
     ellipse(ctx, x - 1.5 * s, y - 1.5 * s, 1.6 * s, 1.2 * s, pal[1]);
@@ -1937,14 +1938,14 @@ function drawBall(b, x, y) {
     }
     ctx.globalAlpha = 1;
     for (let k = 0; k < 3; k++) {
-      const a = time * 6 + k * 2.1;
+      const a = state.time * 6 + k * 2.1;
       ellipse(ctx, x + Math.cos(a) * 2 * s, y + Math.sin(a) * 1.5 * s, 3.5 * s, 3 * s, k ? '#f4f8fb' : pal[0]);
     }
     px(ctx, x - 1, y - 2, '#ffffff');
   } else if (b.el === 'thunder') {
     // a roar's rings round a crackling core
     for (let k = 0; k < 3; k++) {
-      const u = (time * 5 + k / 3) % 1;
+      const u = (state.time * 5 + k / 3) % 1;
       ctx.globalAlpha = 1 - u;
       strokeRing(x, y, (2 + 8 * u) * s, (2 + 8 * u) * s, pal[k ? 0 : 1], 1.5);
     }
@@ -1970,7 +1971,7 @@ function drawBall(b, x, y) {
         (3.4 - i * 0.3) * s,
         RAINBOW[i],
       );
-    const turn = Math.floor(time * 12);
+    const turn = Math.floor(state.time * 12);
     for (let i = 0; i < 3; i++)
       ellipse(ctx, x, y, (5 - i * 1.4) * s, (5 - i * 1.4) * s, RAINBOW[(turn + i * 2) % RAINBOW.length]);
     ellipse(ctx, x, y, 1.6 * s, 1.6 * s, '#ffffff');
@@ -1991,7 +1992,7 @@ function drawBeams(cx, cy) {
       [Math.round(p.x0 - cx), Math.round(p.y0 - p.h0 - cy)],
       [Math.round(p.x1 - cx), Math.round(p.y1 - p.h1 - cy)],
     ];
-    const w = Math.sin(time * 50) > 0 ? 1 : 0;
+    const w = Math.sin(state.time * 50) > 0 ? 1 : 0;
     const er = p.ground ? 26 : 14;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.3 * fade;
@@ -2021,7 +2022,7 @@ function drawRayBeam(b, pts, fade, w, ground, k) {
   if (b.el === 'frost') {
     const n = Math.floor(Math.hypot(ex - pts[0][0], ey - pts[0][1]) / 14);
     for (let i = 1; i <= n; i++) {
-      const u = (i + ((time * 6) % 1)) / (n + 1);
+      const u = (i + ((state.time * 6) % 1)) / (n + 1);
       const x = Math.round(pts[0][0] + (ex - pts[0][0]) * u);
       const y = Math.round(pts[0][1] + (ey - pts[0][1]) * u) + (i % 2 ? -3 : 3);
       px(ctx, x, y, '#ffffff');
@@ -2045,13 +2046,13 @@ function drawWaterBeam(b, pts, fade, ground, k) {
   ]) {
     for (let i = 0; i <= n; i++) {
       const u = i / n;
-      const r = (2.5 + 2 * u + Math.sin(time * 30 - u * 22) * 1.1) * s * k;
+      const r = (2.5 + 2 * u + Math.sin(state.time * 30 - u * 22) * 1.1) * s * k;
       ellipse(ctx, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, r, r, c);
     }
   }
   const beads = Math.floor(len / 10);
   for (let i = 0; i < beads; i++) {
-    const u = (i / beads + time * 3) % 1;
+    const u = (i / beads + state.time * 3) % 1;
     const side = (hash(i, 7, 131) - 0.5) * 8 * k;
     const x = Math.round(x0 + (x1 - x0) * u - ((y1 - y0) / len) * side);
     const y = Math.round(y0 + (y1 - y0) * u + ((x1 - x0) / len) * side);
@@ -2074,7 +2075,7 @@ function drawRainbowBeam(pts, fade, ground, k) {
   ctx.globalAlpha = fade;
   RAINBOW.forEach((c, i) => {
     const off = (i - (RAINBOW.length - 1) / 2) * band;
-    const wob = Math.sin(time * 20 + i) * 0.4;
+    const wob = Math.sin(state.time * 20 + i) * 0.4;
     strokePath(
       [
         [x0 + nx * off * 0.5, y0 + ny * off * 0.5],
@@ -2108,8 +2109,8 @@ function drawFlameBeam(b, pts, fade) {
   ]) {
     for (let i = 0; i <= n; i++) {
       const u = i / n;
-      const wob = Math.sin(time * 25 + u * 14) * 2.5 * u;
-      const r = (2 + 14 * u) * s * (0.85 + 0.15 * Math.sin(time * 40 + i));
+      const wob = Math.sin(state.time * 25 + u * 14) * 2.5 * u;
+      const r = (2 + 14 * u) * s * (0.85 + 0.15 * Math.sin(state.time * 40 + i));
       ellipse(ctx, x0 + (x1 - x0) * u + nx * wob, y0 + (y1 - y0) * u + ny * wob - u * 3, r, r * 0.85, c);
     }
   }
@@ -2124,7 +2125,7 @@ function drawSoundBeam(b, pts, fade) {
   strokePath(pts, 2, b.pal[1]);
   const n = 7;
   for (let k = 0; k < n; k++) {
-    const u = (time * 2.5 + k / n) % 1;
+    const u = (state.time * 2.5 + k / n) % 1;
     const x = x0 + (x1 - x0) * u;
     const y = y0 + (y1 - y0) * u;
     ctx.globalAlpha = fade * (1 - u * 0.6);
@@ -2206,29 +2207,29 @@ function ringJag(x, y, r) {
 
 // A ball of breath swelling at the mouth, and a meter over the rider that flashes once the beam is ready.
 function drawCharge(cx, cy) {
-  const f = flight;
+  const f = state.flight;
   if (!f || f.charge == null) return;
   const c = f.charge;
   const full = c >= 1;
-  const pulse = full && Math.sin(time * 30) > 0 ? 1 : 0;
+  const pulse = full && Math.sin(state.time * 30) > 0 ? 1 : 0;
   const [x, y, h] = mouthAt(f, f.face || f.dir);
   const sx = Math.round(x - cx);
   const sy = Math.round(y - h - cy);
   const r = Math.round(8 + 14 * c) + pulse * 3;
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.5 + 0.5 * c;
-  ctx.drawImage(glowSprite(r, PLASMA[0]), sx - r, sy - r);
+  ctx.drawImage(glowSprite(r, state.PLASMA[0]), sx - r, sy - r);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   const o = 1.5 + 3 * c + pulse;
-  ellipse(ctx, sx, sy, o + 1, o + 1, PLASMA[2]);
-  ellipse(ctx, sx, sy, o, o, PLASMA[0]);
-  ellipse(ctx, sx, sy, o * 0.5, o * 0.5, PLASMA[1]);
+  ellipse(ctx, sx, sy, o + 1, o + 1, state.PLASMA[2]);
+  ellipse(ctx, sx, sy, o, o, state.PLASMA[0]);
+  ellipse(ctx, sx, sy, o * 0.5, o * 0.5, state.PLASMA[1]);
   const [hx, hy] = headPos();
   const mx = Math.round(hx) - cx - 8;
   const my = Math.round(hy) - cy - 12;
   ctx.fillStyle = '#3a2414';
   ctx.fillRect(mx - 1, my - 1, 18, 4);
-  ctx.fillStyle = full ? (Math.sin(time * 20) > 0 ? '#ffffff' : PLASMA[1]) : PLASMA[0];
+  ctx.fillStyle = full ? (Math.sin(state.time * 20) > 0 ? '#ffffff' : state.PLASMA[1]) : state.PLASMA[0];
   ctx.fillRect(mx, my, Math.round(16 * c), 2);
 }

@@ -45,6 +45,6 @@ test('story flags are kept in the save', async ({ game, page }) => {
   });
   await page.goto('/');
   await page.click('#continue');
-  await page.waitForFunction(() => started && !fade);
+  await page.waitForFunction(() => started && !state.fade);
   expect(await game.run(() => ({ torSeen: story.torSeen, ottar: story.ottarSeen }))).toEqual({ torSeen: 1, ottar: 0 });
 });

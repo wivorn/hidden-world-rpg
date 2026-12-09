@@ -5,10 +5,10 @@ const backpack = objects.find((o) => o.key === 'backpack');
 const homeBelt = objects.find((o) => o.key === 'toolBelt');
 let beltNagged = false;
 const mom = npcs.find((n) => n.look.id === 'mom');
-let momNagT = 0;
+state.momNagT = 0;
 
 function nearBackpack() {
-  return indoors && !backpack.hidden && Math.hypot(backpack.x - player.x, backpack.y - player.y) < 22;
+  return state.indoors && !backpack.hidden && Math.hypot(backpack.x - player.x, backpack.y - player.y) < 22;
 }
 
 function pickUpBackpack() {
@@ -32,7 +32,7 @@ function pickUpBackpack() {
 }
 
 function nearHomeBelt() {
-  return indoors && !homeBelt.hidden && Math.hypot(homeBelt.x - player.x, homeBelt.y - player.y) < 22;
+  return state.indoors && !homeBelt.hidden && Math.hypot(homeBelt.x - player.x, homeBelt.y - player.y) < 22;
 }
 
 function pickUpBelt() {
@@ -106,13 +106,13 @@ function setMomLines() {
 // At the door of the house on the first morning: she won't let them out without the backpack or their breakfast stew,
 // and calls them back for the belt the first time. True if she stopped them.
 function momStopsLeaving() {
-  const belt = !has('toolBelt') && !homeBelt.hidden && (!beltNagged || momNagT > 0);
+  const belt = !has('toolBelt') && !homeBelt.hidden && (!beltNagged || state.momNagT > 0);
   const stew = breakfastWaiting();
-  if (indoors !== ROOMS.home || (has('backpack') && !belt && !stew)) return false;
-  player.y = (indoors.ry + indoors.h + 2) * TILE - 2;
+  if (state.indoors !== ROOMS.home || (has('backpack') && !belt && !stew)) return false;
+  player.y = (state.indoors.ry + state.indoors.h + 2) * TILE - 2;
   player.dir = 'up';
-  if (momNagT <= 0) {
-    momNagT = 2.5;
+  if (state.momNagT <= 0) {
+    state.momNagT = 2.5;
     npcSay(
       mom,
       !has('backpack')

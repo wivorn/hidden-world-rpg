@@ -19,9 +19,9 @@ test('an error during a frame stops the game on the crash screen, without saving
   await expect(page.locator('#crash-detail')).toHaveText('test crash');
   await expect(page.locator('#crash-reload')).toBeFocused();
   // the game has stopped
-  const t = await game.run(() => time);
+  const t = await game.run(() => state.time);
   await page.waitForTimeout(300);
-  expect(await game.run(() => time)).toBe(t);
+  expect(await game.run(() => state.time)).toBe(t);
   // and leaving doesn't save over the last good save
   await game.run(() => {
     player.x += 40;

@@ -3,8 +3,8 @@
 
 // Only one dragon comes along at a time; the one it replaces settles where it is.
 function setFollower(d) {
-  const prev = follower;
-  follower = d;
+  const prev = state.follower;
+  state.follower = d;
   if (d) Object.assign(d, { roost: null, nursery: false });
   if (prev && prev !== d) settle(prev);
 }
@@ -62,11 +62,11 @@ function homeLeader(b, dt) {
 
 // Where the follower heads: the player on foot, or a spot trailing them in the air.
 function babyLeader() {
-  if (flight) {
-    const [vx, vy] = DIR_VEC[flight.dir];
-    return { x: flight.x - vx * 40 - vy * 16, y: flight.y - vy * 30, alt: flight.alt + 6, air: true };
+  if (state.flight) {
+    const [vx, vy] = DIR_VEC[state.flight.dir];
+    return { x: state.flight.x - vx * 40 - vy * 16, y: state.flight.y - vy * 30, alt: state.flight.alt + 6, air: true };
   }
-  if (sail) {
+  if (state.sail) {
     const [sx, sy] = sternPos();
     return { x: sx, y: sy, alt: 30, air: true };
   }
@@ -98,7 +98,7 @@ function updateBaby(b, dt) {
     updateMeal(b, dt);
     return;
   }
-  const lead = b === follower;
+  const lead = b === state.follower;
   updateJump(b, dt);
   const L = lead ? babyLeader() : homeLeader(b, dt);
   const dx = L.x - b.x;
@@ -192,8 +192,8 @@ const flySet = (d) => (d.saddled ? SPR.flyDragonSaddled : SPR.flyDragon)[d.speci
 const DRAGON_TURN = 9;
 function dragonView(o, face) {
   const to = (DRAGON_OCTANTS.indexOf(face) * Math.PI) / 4;
-  const dt = Math.max(0, Math.min(0.1, time - (o.turnAt ?? time)));
-  o.turnAt = time;
+  const dt = Math.max(0, Math.min(0.1, state.time - (o.turnAt ?? state.time)));
+  o.turnAt = state.time;
   if (o.turn == null) o.turn = to;
   const d = Math.atan2(Math.sin(to - o.turn), Math.cos(to - o.turn));
   o.turn += Math.sign(d) * Math.min(Math.abs(d), DRAGON_TURN * dt);
@@ -201,13 +201,13 @@ function dragonView(o, face) {
 }
 
 function babyLift(b) {
-  if (b.stage === GROWN) return b.alt + Math.sin(time * 3) * 1.5;
-  if (b.flying) return b.alt + 2 + Math.sin(time * 6) * 1.5;
+  if (b.stage === GROWN) return b.alt + Math.sin(state.time * 3) * 1.5;
+  if (b.flying) return b.alt + 2 + Math.sin(state.time * 6) * 1.5;
   return jumpLift(b) + Math.abs(Math.sin(b.anim * Math.PI)) * 2;
 }
 
 // Hidden while it sits in the world as its `obj` or carries the player as `flight`.
-const babyShown = (b) => !(b.stage === GROWN && (b.perched || (flight && flight.dragon === b)));
+const babyShown = (b) => !(b.stage === GROWN && (b.perched || (state.flight && state.flight.dragon === b)));
 
 function drawBaby(b, cx, cy) {
   const x = Math.round(b.x) - cx;
@@ -270,7 +270,9 @@ const BIG_FISH = new Set([
 
 // The young follower out at sea, free to take a fish reeled in from the longship.
 const hungryDragon = () =>
-  sail && follower && follower.stage < GROWN && !follower.swoop && follower.catchT <= 0 ? follower : null;
+  state.sail && state.follower && state.follower.stage < GROWN && !state.follower.swoop && state.follower.catchT <= 0
+    ? state.follower
+    : null;
 
 // The fish flips off the hook and the dragon dives to snatch it before it hits the water.
 function feedFromLine(b, id, x, y) {

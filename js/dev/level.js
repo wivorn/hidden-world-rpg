@@ -231,19 +231,20 @@ function enterLevelMode() {
   window.emitWorld = levelSteam;
   for (const p of POIS) Object.assign(p, { x: -9999, y: -9999, learned: false, seen: false, marked: false });
   for (const n of npcs) Object.assign(n, { x: -4000, y: -4000, talkT: 0, emoteT: 0 });
-  passenger = null;
+  state.passenger = null;
   Object.assign(dog, { x: -4000, y: -4000, state: 'home', emoteT: 0 });
   sheep.length = 0;
   hens.length = 0;
   buildings.length = 0;
   if (!started) beginGame();
-  fade = null;
-  indoors = null;
+  state.fade = null;
+  state.indoors = null;
 }
 
 // Out on snow or ice it's cold, and on ash or by lava it's hot, wherever on the map they're painted.
 function levelExposure() {
-  if (sail || flight || hop || fade || player.swimming || player.flying || indoors) return null;
+  if (state.sail || state.flight || state.hop || state.fade || player.swimming || player.flying || state.indoors)
+    return null;
   const tx = tileX(player.x);
   const ty = tileY(player.y);
   let cold = 0;
@@ -259,16 +260,16 @@ function levelExposure() {
 }
 
 function levelMusic() {
-  if (indoors) return musicHere;
-  const at = flight || (sail && shipObj) || player;
+  if (state.indoors) return state.musicHere;
+  const at = state.flight || (state.sail && shipObj) || player;
   const tx = tileX(at.x);
   const ty = tileY(at.y);
   const t = tileAt(tx, ty);
-  if (t === T.ASH || t === T.LAVA) musicHere = 'volcano';
-  else if (t === T.SNOW || t === T.ICE) musicHere = 'snow';
-  else if (isWet(t) && seaDist[ty * MAP_W + tx] > OPEN_SEA) musicHere = 'sea';
-  else if (isLand(t)) musicHere = 'village';
-  return musicHere;
+  if (t === T.ASH || t === T.LAVA) state.musicHere = 'volcano';
+  else if (t === T.SNOW || t === T.ICE) state.musicHere = 'snow';
+  else if (isWet(t) && seaDist[ty * MAP_W + tx] > OPEN_SEA) state.musicHere = 'sea';
+  else if (isLand(t)) state.musicHere = 'village';
+  return state.musicHere;
 }
 
 // Steam off the hot springs and where lava runs into the sea; the story's waterfall and volcano have no place here.
@@ -276,7 +277,7 @@ function levelSteam(dt) {
   const near = (i) => {
     const x = (i % MAP_W) * TILE;
     const y = Math.floor(i / MAP_W) * TILE;
-    return x > cam.x - 32 && x < cam.x + viewW + 32 && y > cam.y - 32 && y < cam.y + viewH + 32;
+    return x > cam.x - 32 && x < cam.x + state.viewW + 32 && y > cam.y - 32 && y < cam.y + state.viewH + 32;
   };
   for (const i of springTiles) {
     if (Math.random() > dt * 0.8 || !near(i)) continue;
@@ -337,15 +338,15 @@ const spliceOut = (list, item) => {
 
 function removeObject(o) {
   spliceOut(objects, o);
-  spliceOut(hittables, o);
+  spliceOut(state.hittables, o);
   dropCollider(o.col);
 }
 
 // Back on firm ground with nothing on the go: out of the saddle, off the ship, no egg or fish on the line.
 function calmPlayer() {
-  if (plunder) plunder.rider = null;
-  flight = sail = hop = fade = plunder = null;
-  carried = null;
+  if (state.plunder) state.plunder.rider = null;
+  state.flight = state.sail = state.hop = state.fade = state.plunder = null;
+  state.carried = null;
   whirl.sink = whirl.jet = null;
   shipObj.rider = null;
   Object.assign(player, {
@@ -362,7 +363,7 @@ function calmPlayer() {
   });
   Object.assign(exposure, { kind: null, v: 0, warned: false });
   nameQueue.length = 0;
-  naming = null;
+  state.naming = null;
   namingEl.hidden = true;
   closeMenus();
 }
@@ -398,7 +399,7 @@ function clearOutdoors() {
     gridCollider(o.col);
     colliders.push(o.col);
   }
-  hittables = hittables.filter((o) => kept.includes(o));
+  state.hittables = state.hittables.filter((o) => kept.includes(o));
   // the story's eggs stay listed for the journal, out of sight
   for (let i = eggs.length - 1; i >= 0; i--) if (eggs[i].level) eggs.splice(i, 1);
   for (const e of eggs) {
@@ -406,7 +407,7 @@ function clearOutdoors() {
     if (e.col) e.col.off = true;
   }
   dragons.length = 0;
-  follower = null;
+  state.follower = null;
   animals.length = 0;
   for (const list of Object.values(seaLife)) list.length = 0;
   clearPirates();
@@ -425,7 +426,7 @@ function clearOutdoors() {
     placed,
   ])
     list.length = 0;
-  ores = [];
+  state.ores = [];
   snowyTrees.clear();
   merchant.ship = null;
 }
@@ -498,10 +499,10 @@ function markLakes(tiles, out) {
 // Everything on the map back to what's been drawn: the ground repainted and the world map unrolled in full.
 function refreshGround() {
   markSeaChunks();
-  mapBase = null;
+  state.mapBase = null;
   seen.fill(1);
-  fogDirty = true;
-  lastReveal = '';
+  state.fogDirty = true;
+  state.lastReveal = '';
 }
 
 // Swaps the level in. `play` readies it for play: night animals keep out of sight until dark, and frogs without
@@ -547,13 +548,13 @@ function despawnThing(t) {
   } else if (t.type === 'egg') {
     removeObject(h);
     spliceOut(eggs, h);
-    if (carried === h) carried = null;
+    if (state.carried === h) state.carried = null;
   } else if (t.type === 'animal') spliceOut(animals, h);
   else if (t.type === 'sea') spliceOut(seaLife[t.kind], h);
   else if (t.type === 'dragon') {
     spliceOut(dragons, h);
     if (h.obj) removeObject(h.obj);
-    if (follower === h) follower = null;
+    if (state.follower === h) state.follower = null;
   } else if (t.type === 'pirate') removePirate(h);
 }
 
@@ -612,7 +613,7 @@ const SPAWN = {
     }
     if (TREES[o.key]) o.tree = o.key;
     else if (AXE_KINDS[o.key]) Object.assign(o, { axe: AXE_KINDS[o.key], base: o.key });
-    if (o.tree || o.axe) hittables.push(o);
+    if (o.tree || o.axe) state.hittables.push(o);
     if (t.key === 'tent') placed.push({ kind: 'tent', o, fixed: true });
     return o;
   },
@@ -768,11 +769,11 @@ function giveKit() {
   Object.assign(upgrades, { sail: true, bow: maxTier('bow'), tools, bell: true });
   applySail();
   packSlots.length = 0;
-  hand = null;
+  state.hand = null;
   wearBackpack();
   mapBtn.hidden = false;
   fishLogBtn.hidden = false;
-  outfit = null;
+  state.outfit = null;
   dress();
   Object.assign(flame, { out: false, left: TORCH_BURN });
   player.stamina = 1;
@@ -807,8 +808,8 @@ function startPlay(L, at) {
   );
   if (spot) Object.assign(player, spot, { dir: 'down' });
   giveKit();
-  fade = { t: FADE, act: null };
-  zoom = zoomTarget();
+  state.fade = { t: FADE, act: null };
+  state.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
   return !!spot;

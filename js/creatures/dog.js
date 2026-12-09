@@ -44,7 +44,7 @@ function dogHideout() {
 const dogName = () => (dog.asked ? 'Fred' : 'the dog');
 
 function nearDog() {
-  if (carrying() || !grounded() || indoors) return false;
+  if (carrying() || !grounded() || state.indoors) return false;
   return Math.hypot(dog.x - player.x, dog.y - player.y) < 20;
 }
 
@@ -121,7 +121,7 @@ function updateDog(dt) {
   // home: trot after the owner and sit at her heel
   const n = dogOwner;
   // the veil cloak hides the player from eyes, not from a nose
-  if (unseen() && !indoors && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
+  if (unseen() && !state.indoors && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
     dog.barkT = 3 + Math.random() * 2;
     Sfx.bark(earshot(dog.x, dog.y));
     Object.assign(dog, { emote: 'exclaim', emoteT: 1.2, dir: player.x > dog.x ? 'right' : 'left' });
@@ -160,7 +160,7 @@ function drawDog(cx, cy) {
   const x = Math.round(dog.x) - cx;
   const y = Math.round(dog.y) - cy;
   const wag = dog.state === 'home' || dog.emote === 'exclaim' ? 6 : 2;
-  const f = dog.walking ? Math.floor(dog.anim) % 2 : 2 + (Math.floor(time * wag) % 2);
+  const f = dog.walking ? Math.floor(dog.anim) % 2 : 2 + (Math.floor(state.time * wag) % 2);
   drawShadow(x, y, 7, 1.5);
   ctx.drawImage(SPR.dog[dog.dir][f], x - 9, y - 13);
 }

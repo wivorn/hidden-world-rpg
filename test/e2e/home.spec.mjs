@@ -4,10 +4,10 @@ test('Mom keeps them home until they take the breakfast stew', async ({ game, pa
   await game.newGame();
   // Mom's good morning comes first, so it doesn't talk over what she says next
   await expect.poll(() => game.run(() => mom.bubble?.textContent || '')).toContain('Good morning');
-  const home = () => game.run(() => indoors === ROOMS.home);
+  const home = () => game.run(() => state.indoors === ROOMS.home);
   const leave = () =>
     game.run(() => {
-      momNagT = 0;
+      state.momNagT = 0;
       leaveRoom();
     });
 
@@ -61,7 +61,7 @@ test('what is in the chest is still there after saving and continuing', async ({
   });
   await page.goto('/');
   await page.click('#continue');
-  await page.waitForFunction(() => started && !fade);
+  await page.waitForFunction(() => started && !state.fade);
   expect(
     await game.run(() => ({ wood: chestStore.wood, rope: hermitStore.rope, slot: CHESTS[0].slots.includes('wood') })),
   ).toEqual({ wood: 5, rope: 2, slot: true });
@@ -75,8 +75,8 @@ test('a night in bed at home brings stew to the table in the morning', async ({ 
     const bed = objects.find((o) => o.key === 'bed' && inRoom(ROOMS.home, o));
     Object.assign(player, standSpotNear(player, bed.x, bed.y + 8));
   });
-  expect(await game.run(() => ({ day: dayCount, stew: stew.onTable }))).toEqual({ day: 1, stew: 0 });
+  expect(await game.run(() => ({ day: state.dayCount, stew: stew.onTable }))).toEqual({ day: 1, stew: 0 });
   await expect.poll(() => game.run(() => promptText)).toContain('Sleep until morning');
   await page.keyboard.press('Space');
-  await expect.poll(() => game.run(() => ({ day: dayCount, stew: stew.onTable }))).toEqual({ day: 2, stew: 1 });
+  await expect.poll(() => game.run(() => ({ day: state.dayCount, stew: stew.onTable }))).toEqual({ day: 2, stew: 1 });
 });

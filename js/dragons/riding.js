@@ -3,7 +3,7 @@
 
 // The grown dragon sitting close enough to climb on, if any.
 function nearDragon() {
-  if (flight || sail || hop) return null;
+  if (state.flight || state.sail || state.hop) return null;
   let best = null;
   let bd = 34;
   for (const d of dragons) {
@@ -51,20 +51,20 @@ function mountPrompt(d) {
 
 // A short jump between the ground and the dragon's back; `lift` is visual height.
 function startHop(tx, ty, lift0, lift1, done) {
-  hop = { fx: player.x, fy: player.y, tx, ty, lift0, lift1, t: 0, done };
+  state.hop = { fx: player.x, fy: player.y, tx, ty, lift0, lift1, t: 0, done };
   player.jumpT = -1;
   player.flying = true;
   faceToward(player, tx - player.x, ty - player.y);
 }
 
 function updateHop(dt) {
-  hop.t = Math.min(1, hop.t + dt / (hop.dur || 0.45));
-  const u = hop.climb ? climbPhase(hop.t, hop.moves).rise : hop.t;
-  player.x = hop.fx + (hop.tx - hop.fx) * u;
-  player.y = hop.fy + (hop.ty - hop.fy) * u;
-  if (hop.t >= 1) {
-    const done = hop.done;
-    hop = null;
+  state.hop.t = Math.min(1, state.hop.t + dt / (state.hop.dur || 0.45));
+  const u = state.hop.climb ? climbPhase(state.hop.t, state.hop.moves).rise : state.hop.t;
+  player.x = state.hop.fx + (state.hop.tx - state.hop.fx) * u;
+  player.y = state.hop.fy + (state.hop.ty - state.hop.fy) * u;
+  if (state.hop.t >= 1) {
+    const done = state.hop.done;
+    state.hop = null;
     done();
   }
 }
@@ -89,10 +89,14 @@ const PASSENGER_REACH = 80;
 
 function boardPassenger() {
   const n = npcs.find(
-    (n) => n.wantsRide && n.followT > 0 && sameSpace(n) && Math.hypot(n.x - flight.x, n.y - flight.y) < PASSENGER_REACH,
+    (n) =>
+      n.wantsRide &&
+      n.followT > 0 &&
+      sameSpace(n) &&
+      Math.hypot(n.x - state.flight.x, n.y - state.flight.y) < PASSENGER_REACH,
   );
   if (!n) return;
-  passenger = n;
+  state.passenger = n;
   dust(n.x, n.y);
   Object.assign(n, {
     chatT: 6 + Math.random() * 3,
@@ -107,19 +111,19 @@ function boardPassenger() {
 }
 
 function updatePassenger(n, dt) {
-  const f = flight;
+  const f = state.flight;
   Object.assign(n, { x: f.x, y: f.y, frame: 0 });
   if (f.loop >= 0 && !n.looped) npcSay(n, npcReply(n.look.id, 'loop'));
   n.looped = f.loop >= 0;
   n.chatT -= dt;
-  if (n.chatT > 0 || n.talkT > 0 || playerSayT > 0 || f.mode !== 'fly') return;
+  if (n.chatT > 0 || n.talkT > 0 || state.playerSayT > 0 || f.mode !== 'fly') return;
   n.chatT = 14 + Math.random() * 10;
   npcSay(n, npcReply(n.look.id, 'aboard'));
 }
 
 // Down beside the rider; one told to stay while aloft stays wherever they're set down.
 function alight(n, s) {
-  passenger = null;
+  state.passenger = null;
   const out = s.px > s.x ? 1 : -1;
   Object.assign(n, standSpotNear(n, s.px + out * 14, s.py), { stuck: 0, jumpT: 0, emote: 'heart', emoteT: 1.8 });
   if (n.followT > 0) n.followT = 45;
@@ -130,15 +134,15 @@ function alight(n, s) {
 
 // Where a passenger's head is in the air, a little behind the rider's.
 function passengerHead() {
-  const back = -Math.sign(FACE_VEC[flight.face || flight.dir][0]) * 14;
-  return [flight.x + back, flight.y - flight.alt - 46];
+  const back = -Math.sign(FACE_VEC[state.flight.face || state.flight.dir][0]) * 14;
+  return [state.flight.x + back, state.flight.y - state.flight.alt - 46];
 }
 
 // Up and away on the dragon's back, from where it stood or caught up out of the sea.
 let lastRidden = null;
 function takeWing(dragon, x, y, alt, dir) {
   stowPack();
-  flight = {
+  state.flight = {
     x,
     y,
     alt,
@@ -156,8 +160,8 @@ function takeWing(dragon, x, y, alt, dir) {
     splashed: false,
     dragon,
   };
-  PLASMA = DRAGON_SPECIES[dragon.species].breath;
-  BREATH = breathOf(dragon.species);
+  state.PLASMA = DRAGON_SPECIES[dragon.species].breath;
+  state.BREATH = breathOf(dragon.species);
   player.flying = true;
   lastRidden = dragon;
   dragon.stayBy = false;
@@ -172,7 +176,7 @@ function rescuer() {
     b.saddled &&
     !b.hunt &&
     Math.hypot(b.x - player.x, b.y - player.y) < 900;
-  return [lastRidden, follower].find(ok) || null;
+  return [lastRidden, state.follower].find(ok) || null;
 }
 
 // The dragon on the wing over a swimmer, near enough to call down to scoop them up.
@@ -190,7 +194,7 @@ function callDown(b) {
 const RESCUE_SPEED = 240;
 function updateRescue(b, dt) {
   if (b.perched) takeOff(b);
-  if (!player.swimming || flight || sail || hop || deep.on) {
+  if (!player.swimming || state.flight || state.sail || state.hop || deep.on) {
     b.rescue = false;
     return;
   }
@@ -221,8 +225,8 @@ function updateRescue(b, dt) {
 
 function landingSpot() {
   if (aloft() || sky.shift) return null;
-  const x = Math.round(flight.x);
-  const y = Math.round(flight.y);
+  const x = Math.round(state.flight.x);
+  const y = Math.round(state.flight.y);
   if (blocked(x - 23, y - 12, x + 23, y, player)) return null;
   for (const [dx, dy] of [
     [0, 14],
@@ -238,21 +242,21 @@ function landingSpot() {
 function land() {
   const spot = landingSpot();
   if (!spot) return;
-  flight.mode = 'landing';
-  flight.land = spot;
+  state.flight.mode = 'landing';
+  state.flight.land = spot;
 }
 
 function finishLanding() {
-  const s = flight.land;
-  const d = flight.dragon.obj;
+  const s = state.flight.land;
+  const d = state.flight.dragon.obj;
   d.x = s.x;
   d.y = s.y;
   d.hidden = false;
-  d.faceRight = FACE_VEC[flight.face || flight.dir][0] > 0;
+  d.faceRight = FACE_VEC[state.flight.face || state.flight.dir][0] > 0;
   d.col.off = false;
   placeCollider(d);
-  if (riding(passenger)) alight(passenger, s);
-  flight = null;
+  if (riding(state.passenger)) alight(state.passenger, s);
+  state.flight = null;
   player.x = s.x;
   player.y = s.y;
   dust(s.x, s.y);
@@ -264,7 +268,7 @@ function finishLanding() {
 }
 
 function updateFlight(dt) {
-  const f = flight;
+  const f = state.flight;
   if (f.warp) return updateWarp(f, dt);
   const [ix, iy] = readInput();
   const boost = boosting() && (ix || iy);
@@ -351,8 +355,8 @@ function updateFlight(dt) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + Math.random() * viewW,
-      y: cam.y + Math.random() * viewH,
+      x: cam.x + Math.random() * state.viewW,
+      y: cam.y + Math.random() * state.viewH,
       dx: f.vx / speed,
       dy: f.vy / speed,
       vx: 0,
@@ -362,7 +366,7 @@ function updateFlight(dt) {
     });
   }
   if (boost && f.mode === 'fly' && f.loop < 0 && speed > 150) wingWind(f, speed, dt);
-  if (BREATH === 'rainbow' && f.mode === 'fly' && Math.random() < dt * (speed > 60 ? 16 : 6)) glitter(f, speed);
+  if (state.BREATH === 'rainbow' && f.mode === 'fly' && Math.random() < dt * (speed > 60 ? 16 : 6)) glitter(f, speed);
 }
 
 // A dragon that breathes rainbow leaves a faint glitter of colour drifting in the air behind it.

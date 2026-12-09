@@ -40,7 +40,7 @@ const CHEST_REACH = 12;
 // The chest in this room, if the player is standing right at it.
 function nearChest() {
   if (!has('backpack') || carrying()) return null;
-  const c = CHESTS.find((k) => indoors === ROOMS[k.room]);
+  const c = CHESTS.find((k) => state.indoors === ROOMS[k.room]);
   const o = c && chestObjOf(c);
   return o && boxDist(o.col) < CHEST_REACH ? c : null;
 }
@@ -185,7 +185,7 @@ function turnChestPage(step) {
 
 // Opens the chest `c` (the one the player is at), or shuts whichever is open.
 function toggleChest(open = !chestOpen, c = chestAt) {
-  if (open && (!c || naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen)) return;
+  if (open && (!c || state.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen)) return;
   if (open) chestAt = c;
   chestOpen = open;
   chestEl.hidden = !open;

@@ -2,16 +2,16 @@
 // a key or a tap does in the game is decided in main.js; readInput turns what's held into a direction to walk.
 
 const keys = new Set();
-let pointer = null;
-let pointerId = null;
-let pointerDownAt = 0;
+state.pointer = null;
+state.pointerId = null;
+state.pointerDownAt = 0;
 // The touch joystick while a thumb is on it: where it went down and how far it's pushed.
 let stick = null;
 // The RUN button held down, standing in for SHIFT.
-let touchBoost = false;
+state.touchBoost = false;
 
 // SHIFT or the RUN button
-const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || touchBoost;
+const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || state.touchBoost;
 
 function readInput() {
   let ix = 0;
@@ -24,10 +24,10 @@ function readInput() {
     ix = stick.dx;
     iy = stick.dy;
   }
-  if (pointer && !ix && !iy) {
-    const oy = flight ? flight.y - flight.alt - 12 : sail ? player.y - 30 : player.y - 8;
-    const dx = pointer.x / zoom + Math.round(cam.x) - player.x;
-    const dy = pointer.y / zoom + Math.round(cam.y) - oy;
+  if (state.pointer && !ix && !iy) {
+    const oy = state.flight ? state.flight.y - state.flight.alt - 12 : state.sail ? player.y - 30 : player.y - 8;
+    const dx = state.pointer.x / state.zoom + Math.round(cam.x) - player.x;
+    const dy = state.pointer.y / state.zoom + Math.round(cam.y) - oy;
     if (Math.hypot(dx, dy) > 6) {
       ix = dx;
       iy = dy;
@@ -48,10 +48,10 @@ const stickEl = document.getElementById('stick');
 const stickKnob = stickEl.querySelector('i');
 const STICK_R = 40;
 // whether a thumb on the world works as a joystick (the setting is saved), and how far the knob goes
-let stickOn = localStorage.getItem('hw-stick') !== '0';
+state.stickOn = localStorage.getItem('hw-stick') !== '0';
 
 function startStick(e, p) {
-  stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: time };
+  stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: state.time };
   stickEl.style.left = `${p.x}px`;
   stickEl.style.top = `${p.y}px`;
   stickKnob.style.transform = '';

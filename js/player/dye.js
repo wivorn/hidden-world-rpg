@@ -96,7 +96,7 @@ function stitch(id, dye) {
 function restitch(id) {
   SPR.icon[id] = buildCoatIcon(coatOf(id));
   delete iconUrls[id];
-  if (id === outfit) dress();
+  if (id === state.outfit) dress();
 }
 
 // ---------- the weaver's dye pots ----------
@@ -105,10 +105,10 @@ function restitch(id) {
 const dyePickEl = document.getElementById('dyepick');
 const dyePickList = document.getElementById('dyepick-list');
 let dyePickOpen = false;
-let dyeFor = null;
+state.dyeFor = null;
 
 function askDye(n) {
-  dyeFor = n;
+  state.dyeFor = n;
   dyePickOpen = true;
   keys.clear();
   dyePickList.replaceChildren(
@@ -135,12 +135,12 @@ function askDye(n) {
 function closeDyePick() {
   dyePickOpen = false;
   dyePickEl.hidden = true;
-  dyeFor = null;
+  state.dyeFor = null;
   keys.clear();
 }
 
 function spinIn(id) {
-  const n = dyeFor;
+  const n = state.dyeFor;
   closeDyePick();
   if (!n || !has('wool')) return;
   const k = bag.wool;

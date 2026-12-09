@@ -4,12 +4,12 @@
 const playerBubble = document.createElement('div');
 playerBubble.className = 'bubble player';
 bubbleLayer.appendChild(playerBubble);
-let playerSayT = 0;
+state.playerSayT = 0;
 
 function say(text) {
   playerBubble.textContent = text;
   playerBubble.classList.add('show');
-  playerSayT = 3 + text.length * 0.06;
+  state.playerSayT = 3 + text.length * 0.06;
   Sfx.babble(VOICES[player.look.id], text);
   hear(text);
 }
@@ -19,7 +19,7 @@ function muse(text) {
   text = touchWords(text);
   playerBubble.textContent = text;
   playerBubble.classList.add('show');
-  playerSayT = 2.5 + text.length * 0.05;
+  state.playerSayT = 2.5 + text.length * 0.05;
 }
 
 // Screen point (world pixels) just above the player's head, wherever they are.
@@ -29,15 +29,19 @@ function playerHead() {
 }
 
 function headPos() {
-  if (flight) return [flight.x, flight.y - flight.alt - 50];
-  if (sail) {
+  if (state.flight) return [state.flight.x, state.flight.y - state.flight.alt - 50];
+  if (state.sail) {
     const d = deckPos();
     return [d.x, shipObj.y - d.lift - 20];
   }
-  if (hop)
+  if (state.hop)
     return [
       player.x,
-      player.y - 24 - hop.lift0 - (hop.lift1 - hop.lift0) * hop.t - Math.sin(hop.t * Math.PI) * (hop.arc ?? 16),
+      player.y -
+        24 -
+        state.hop.lift0 -
+        (state.hop.lift1 - state.hop.lift0) * state.hop.t -
+        Math.sin(state.hop.t * Math.PI) * (state.hop.arc ?? 16),
     ];
   if (deep.on) return diverTop();
   if (player.swimming && inWater(player.x, player.y)) return [player.x, player.y - 18];

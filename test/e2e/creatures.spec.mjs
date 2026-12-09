@@ -17,11 +17,11 @@ test('with every sheep back in the pen the shepherd thanks them with wool, and i
   await game.run(() => saveGame());
   await page.goto('/');
   await page.click('#continue');
-  await page.waitForFunction(() => started && !fade);
+  await page.waitForFunction(() => started && !state.fade);
   expect(
     await game.run(() => ({
       done: flockDone,
-      penMended: hittables.filter((o) => o.pen).every((o) => !o.broken && !o.col.off),
+      penMended: state.hittables.filter((o) => o.pen).every((o) => !o.broken && !o.col.off),
       allIn: !sheepLoose(),
     })),
   ).toEqual({ done: true, penMended: true, allIn: true });
@@ -42,6 +42,6 @@ test('the lost dog can be found, carried home to the girl, and stays home', asyn
   await game.run(() => saveGame());
   await page.goto('/');
   await page.click('#continue');
-  await page.waitForFunction(() => started && !fade);
+  await page.waitForFunction(() => started && !state.fade);
   expect(await game.run(() => dog.state)).toBe('home');
 });

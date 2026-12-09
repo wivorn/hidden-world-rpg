@@ -9,10 +9,10 @@ const ctx = buffer.getContext('2d');
 // the world's pixels shown per screen pixel, and how many world pixels the view spans
 let baseZoom = 3;
 let flyZoom = 2;
-let zoom = 0;
+state.zoom = 0;
 let dpr = 1;
-let viewW = 320;
-let viewH = 240;
+state.viewW = 320;
+state.viewH = 240;
 // the top left of the view, in world pixels
 const cam = { x: 0, y: 0 };
 
@@ -29,15 +29,15 @@ function resize() {
   buffer.height = Math.ceil(window.innerHeight / flyZoom) + 1;
   ctx.imageSmoothingEnabled = false;
   screenCtx.imageSmoothingEnabled = false;
-  zoom = zoomTarget();
+  state.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
   fitHud();
 }
 
 function applyView() {
-  viewW = Math.min(buffer.width, Math.ceil(window.innerWidth / zoom));
-  viewH = Math.min(buffer.height, Math.ceil(window.innerHeight / zoom));
+  state.viewW = Math.min(buffer.width, Math.ceil(window.innerWidth / state.zoom));
+  state.viewH = Math.min(buffer.height, Math.ceil(window.innerHeight / state.zoom));
 }
 
 // One step closer indoors when the whole room still fits on screen.
@@ -48,37 +48,40 @@ function roomZoom(r) {
 
 function zoomTarget() {
   if (!started) return baseZoom;
-  if (indoors) return roomZoom(indoors);
-  return sail || (flight && flight.mode !== 'landing' && (flight.alt > 8 || flight.mode === 'dive' || sky.shift))
+  if (state.indoors) return roomZoom(state.indoors);
+  return state.sail ||
+    (state.flight &&
+      state.flight.mode !== 'landing' &&
+      (state.flight.alt > 8 || state.flight.mode === 'dive' || sky.shift))
     ? flyZoom
     : baseZoom;
 }
 
 function updateZoom(dt) {
   const target = zoomTarget();
-  zoom += (target - zoom) * (1 - Math.exp(-dt * 2.5));
-  if (Math.abs(target - zoom) < 0.003) zoom = target;
+  state.zoom += (target - state.zoom) * (1 - Math.exp(-dt * 2.5));
+  if (Math.abs(target - state.zoom) < 0.003) state.zoom = target;
   applyView();
 }
 
 function updateCamera(dt, snap) {
-  if (flight && flight.warp) {
-    Object.assign(cam, flight.warp.cam);
+  if (state.flight && state.flight.warp) {
+    Object.assign(cam, state.flight.warp.cam);
     return;
   }
   const mw = MAP_W * TILE;
   const mh = MAP_H * TILE;
-  const focusY = flight
-    ? flight.y - (sky.shift ? FLY_ALT : flight.alt) - 12
-    : sail
+  const focusY = state.flight
+    ? state.flight.y - (sky.shift ? FLY_ALT : state.flight.alt) - 12
+    : state.sail
       ? player.y - 30 - (shipObj.lift || 0) * 0.6
       : player.y - 10;
-  let tx = player.x - viewW / 2;
-  let ty = focusY - viewH / 2;
+  let tx = player.x - state.viewW / 2;
+  let ty = focusY - state.viewH / 2;
   // Indoors the view frames the room, following the player only if it doesn't fit.
-  const { x0, y0, x1, y1 } = indoors ? indoors.px : { x0: 0, y0: 0, x1: mw, y1: mh };
-  tx = x1 - x0 > viewW ? Math.max(x0, Math.min(x1 - viewW, tx)) : (x0 + x1 - viewW) / 2;
-  ty = y1 - y0 > viewH ? Math.max(y0, Math.min(y1 - viewH, ty)) : (y0 + y1 - viewH) / 2;
+  const { x0, y0, x1, y1 } = state.indoors ? state.indoors.px : { x0: 0, y0: 0, x1: mw, y1: mh };
+  tx = x1 - x0 > state.viewW ? Math.max(x0, Math.min(x1 - state.viewW, tx)) : (x0 + x1 - state.viewW) / 2;
+  ty = y1 - y0 > state.viewH ? Math.max(y0, Math.min(y1 - state.viewH, ty)) : (y0 + y1 - state.viewH) / 2;
   if (snap) {
     cam.x = tx;
     cam.y = ty;

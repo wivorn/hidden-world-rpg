@@ -47,7 +47,7 @@ const CHIEF_EGG =
   'A dragon egg... I never thought I would see one again. When I was young, a great adventurer sailed every sea, and they say he flew with dragons. He is old now, and lives as a hermit on the isle to the north-east. Take the egg to him, {name}. He will know how to wake it.';
 const HERMIT_EGG =
   'A dragon egg! So the old stories were true. No hearth is hot enough to wake it. A cave at the foot of the fire mountain climbs to a pool of lava at its heart: throw the egg in. And wear something fireproof, or the heat will drive you back.';
-const eggTrail = () => (eggStage !== 'carried' || story.hermitEgg ? null : story.chiefEgg ? 'hermit' : 'chief');
+const eggTrail = () => (state.eggStage !== 'carried' || story.hermitEgg ? null : story.chiefEgg ? 'hermit' : 'chief');
 
 // `asked`: the player brought the egg up, so the answer comes every time.
 function eggLine(n, asked) {
@@ -67,8 +67,8 @@ function eggLine(n, asked) {
 }
 
 function setStage(stage) {
-  if (STAGES.indexOf(stage) <= STAGES.indexOf(eggStage)) return;
-  eggStage = stage;
+  if (STAGES.indexOf(stage) <= STAGES.indexOf(state.eggStage)) return;
+  state.eggStage = stage;
   const lines = STORY_LINES[stage];
   for (const n of npcs) if (lines[n.look.id]) n.line = lines[n.look.id];
 }
@@ -84,15 +84,15 @@ function nearEgg() {
 
 // F with the egg in hand sets it on the ground just in front, clear of the player's own feet.
 function setDownEgg() {
-  if (!carried || flight || sail || hop || fade || !grounded()) return;
+  if (!state.carried || state.flight || state.sail || state.hop || state.fade || !grounded()) return;
   if (nearPool()) return throwEgg();
-  const e = carried;
+  const e = state.carried;
   const f = SPR[e.key].foot;
   const [vx, vy] = DIR_VEC[player.dir];
   const x = Math.round(player.x + vx * (5 + f.w / 2 + 2));
   const y = Math.round(player.y + (vy > 0 ? f.h + 3 : vy < 0 ? -6 : 0));
   if (blocked(x - f.w / 2, y - f.h, x + f.w / 2, y, player)) return muse('No room to set it down here.');
-  carried = null;
+  state.carried = null;
   Object.assign(e, { x, y, hidden: false, state: 'down' });
   placeCollider(e);
   e.col.off = false;
@@ -105,17 +105,17 @@ function pickUpEgg(e) {
   e.hidden = true;
   e.col.off = true;
   e.state = 'carried';
-  carried = e;
+  state.carried = e;
   faceToward(player, e.x - player.x, e.y - player.y);
   burst(e.x, e.y - 10, ['#ffffff', '#fff27a', DRAGON_SPECIES[e.species].egg.shine], 14, 40);
   Sfx.pickup();
   setStage('carried');
-  if (indoors === ROOMS.cave) returnToCaveMouth();
+  if (state.indoors === ROOMS.cave) returnToCaveMouth();
 }
 
 // With the egg in hand there's no walking the maze back: a fade, and the player stands just inside the mouth.
 function returnToCaveMouth() {
-  const r = indoors;
+  const r = state.indoors;
   fadeTo(() => {
     Object.assign(player, {
       x: (r.door + 0.5) * TILE,

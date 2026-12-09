@@ -4,7 +4,7 @@
 let momTurn = null;
 // Each visit home is one conversation session: it starts with the first word to Mom after coming in, and when the
 // player walks back out she sums up what was said into her insights (see server.mjs).
-let momSession = null;
+state.momSession = null;
 // Where there's no dialogue server for this player (a static host like GitHub Pages, the game opened as a file, or a
 // server locked with a key they don't have), Mom quietly sticks to her scripted lines and the game stops asking.
 // Only a server that's there but can't get an answer from the model shows the "offline" notice.
@@ -98,7 +98,7 @@ function dialogueHeaders() {
 // in this browser, tied to the save by its conversationId, so every player and every new game has its own. It goes
 // with each line to the dialogue server, which keeps nothing and sends back the updated memory.
 const MOM_MEMORY_KEY = 'hw-mom-memory';
-function loadMomMemory(id = conversationId) {
+function loadMomMemory(id = state.conversationId) {
   try {
     const stored = JSON.parse(localStorage.getItem(MOM_MEMORY_KEY));
     if (stored && stored.id === id) return stored.memory;
@@ -107,7 +107,7 @@ function loadMomMemory(id = conversationId) {
   }
   return {};
 }
-function saveMomMemory(memory, id = conversationId) {
+function saveMomMemory(memory, id = state.conversationId) {
   try {
     localStorage.setItem(MOM_MEMORY_KEY, JSON.stringify({ id, memory }));
   } catch (e) {
@@ -116,8 +116,8 @@ function saveMomMemory(memory, id = conversationId) {
 }
 
 function endMomSession() {
-  momSession = null;
-  const id = conversationId;
+  state.momSession = null;
+  const id = state.conversationId;
   const memory = loadMomMemory(id);
   if (!id || !dialogueServer || !memory.turns?.length) return;
   fetch('/api/npcs/mom/session-end', {
@@ -128,7 +128,7 @@ function endMomSession() {
     .then((res) => (res.ok ? res.json() : null))
     .then((done) => {
       // only her insights change; anything said since the summary began is kept
-      if (done && conversationId === id)
+      if (done && state.conversationId === id)
         saveMomMemory({ ...loadMomMemory(id), insights: done.insights, insightsThrough: done.insightsThrough }, id);
     })
     .catch(() => {});
@@ -142,21 +142,21 @@ async function replyAsMom(message, topic, startedStew = false) {
   const turn = { stale: false };
   momTurn = turn;
   try {
-    if (!conversationId) {
-      conversationId = crypto.randomUUID();
+    if (!state.conversationId) {
+      state.conversationId = crypto.randomUUID();
       saveGame();
     }
     if (!dialogueServer) throw new Error('No dialogue server');
-    const id = conversationId;
-    momSession ||= crypto.randomUUID();
+    const id = state.conversationId;
+    state.momSession ||= crypto.randomUUID();
     const context = {
       name: player.name,
       hero: player.look.id,
-      day: dayCount,
+      day: state.dayCount,
       night: isNight(),
       backpack: has('backpack'),
       toolBelt: has('toolBelt'),
-      eggStage,
+      eggStage: state.eggStage,
       stew: startedStew ? 'started' : stewStatus(),
     };
     const response = await fetch('/api/npcs/mom/chat', {
@@ -164,7 +164,7 @@ async function replyAsMom(message, topic, startedStew = false) {
       headers: dialogueHeaders(),
       body: JSON.stringify({
         turnId: crypto.randomUUID(),
-        session: momSession,
+        session: state.momSession,
         message,
         context,
         memory: loadMomMemory(id),
@@ -175,7 +175,7 @@ async function replyAsMom(message, topic, startedStew = false) {
     if (!response.ok) throw new Error('Dialogue unavailable');
     const { reply, memory } = await response.json();
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('Empty reply');
-    if (memory && conversationId === id) saveMomMemory(memory, id);
+    if (memory && state.conversationId === id) saveMomMemory(memory, id);
     if (!turn.stale && withinMomEarshot()) npcSay(mom, reply, true);
     window.trackEvent?.('mom_chat', { live: true });
   } catch (e) {
@@ -192,7 +192,7 @@ async function replyAsMom(message, topic, startedStew = false) {
       window.trackEvent?.('mom_chat', { live: false });
     }
   } finally {
-    if (!turn.stale && withinMomEarshot()) playerSayT = Math.min(playerSayT, 0.01);
+    if (!turn.stale && withinMomEarshot()) state.playerSayT = Math.min(state.playerSayT, 0.01);
     momTurn = null;
   }
 }

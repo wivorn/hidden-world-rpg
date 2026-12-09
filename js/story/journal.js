@@ -3,7 +3,7 @@
 
 const journal = { started: {}, done: {} };
 const npcBy = (id) => npcs.find((n) => n.look.id === id);
-const eggPast = (stage) => STAGES.indexOf(eggStage) >= STAGES.indexOf(stage);
+const eggPast = (stage) => STAGES.indexOf(state.eggStage) >= STAGES.indexOf(stage);
 
 // `text` may be a function, for steps that count something.
 const QUESTS = [
@@ -103,7 +103,7 @@ const QUESTS = [
       {
         id: 'eggJacket',
         text: 'Get a fireproof jacket from the seamstress (2 fire eels, 2 wool) and put it on',
-        done: () => outfit === 'fireJacket' || eggPast('warming'),
+        done: () => state.outfit === 'fireJacket' || eggPast('warming'),
       },
       {
         id: 'hatch',
@@ -249,7 +249,7 @@ const QUESTS = [
       {
         id: 'veilWorn',
         text: 'Put on the cloak (I) and walk right up to a deer without it running off',
-        done: () => outfit === 'veilCloak',
+        done: () => state.outfit === 'veilCloak',
       },
     ],
   },
@@ -554,7 +554,7 @@ function weatherName() {
 // Quests in progress come first, each with its finished steps ticked and only the next one still to do.
 function renderJournal() {
   const d = dateOf();
-  journalWhen.textContent = `DAY ${dayCount}  ·  ${d.month.toUpperCase()} ${d.day}, ${d.season.name.toUpperCase()}  ·  ${timeOfDay().toUpperCase()}  ·  ${weatherName().toUpperCase()}`;
+  journalWhen.textContent = `DAY ${state.dayCount}  ·  ${d.month.toUpperCase()} ${d.day}, ${d.season.name.toUpperCase()}  ·  ${timeOfDay().toUpperCase()}  ·  ${weatherName().toUpperCase()}`;
   const open = QUESTS.filter((q) => journal.started[q.id] && !questDone(q));
   const done = QUESTS.filter((q) => journal.started[q.id] && questDone(q));
   journalTabOpen.textContent = `ACTIVE (${open.length})`;
@@ -602,7 +602,7 @@ function questCard(q, finished) {
 }
 
 function toggleJournal(open = !journalOpen) {
-  if (open && (journalBtn.hidden || naming || mapOpen || dragonLogOpen)) return;
+  if (open && (journalBtn.hidden || state.naming || mapOpen || dragonLogOpen)) return;
   journalOpen = open;
   journalEl.hidden = !open;
   journalBtn.setAttribute('aria-expanded', String(open));

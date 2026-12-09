@@ -96,10 +96,10 @@ function updateMood(d, dt) {
   const days = Math.min(1, Math.max(0, now - (d.moodDay ?? now)));
   d.moodDay = now;
   d.fedAt ??= now;
-  if (flight && flight.dragon === d) cheer(d, (RIDE_CHEER * dt) / 60);
+  if (state.flight && state.flight.dragon === d) cheer(d, (RIDE_CHEER * dt) / 60);
   if (!days) return;
   let rate =
-    d === follower
+    d === state.follower
       ? MOOD_DRIFT.company
       : d.roost != null && roosting().length > 1
         ? MOOD_DRIFT.roost
@@ -122,8 +122,9 @@ function moodEmote(d) {
 
 // Once a day a hungry dragon by the player gets noticed.
 function hungerHint(d) {
-  if (!dragonHungry(d) || (d.hungerTold ?? -1) >= dayCount || Math.hypot(d.x - player.x, d.y - player.y) > 80) return;
-  d.hungerTold = dayCount;
+  if (!dragonHungry(d) || (d.hungerTold ?? -1) >= state.dayCount || Math.hypot(d.x - player.x, d.y - player.y) > 80)
+    return;
+  d.hungerTold = state.dayCount;
   muse(`${d.name} keeps sniffing at my bag. Hungry, I think.`);
 }
 
@@ -182,11 +183,11 @@ const PAT_REACH = 30;
 const PAT_ANIM = 0.9;
 const PAT_EXTEND = 0.12;
 const PAT_BOBS = 3;
-const patting = (e) => e.patAt != null && time - e.patAt < PAT_ANIM;
+const patting = (e) => e.patAt != null && state.time - e.patAt < PAT_ANIM;
 
 // The dragon close enough to pat: a young one on the ground, or a grown one that's landed.
 function nearPet() {
-  if (flight || sail || hop || indoors || player.swimming) return null;
+  if (state.flight || state.sail || state.hop || state.indoors || player.swimming) return null;
   let best = null;
   let bd = PAT_REACH;
   for (const d of dragons) {
@@ -200,11 +201,11 @@ function nearPet() {
 
 function patDragon(d) {
   faceToward(player, d.x - player.x, d.y - player.y);
-  player.patAt = time;
-  const counts = time - (d.patAt ?? -PAT_GAP) >= PAT_GAP;
+  player.patAt = state.time;
+  const counts = state.time - (d.patAt ?? -PAT_GAP) >= PAT_GAP;
   const sad = moodBand(d) === 'sad';
   if (counts) {
-    d.patAt = time;
+    d.patAt = state.time;
     cheer(d, PAT_CHEER);
   }
   Object.assign(d, { emote: moodBand(d) === 'happy' ? 'heart' : 'smile', emoteT: 1.8 });

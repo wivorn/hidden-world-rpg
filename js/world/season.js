@@ -100,7 +100,7 @@ const SEASONS = [
 const MONTHS = SEASONS.flatMap((s) => s.months);
 const YEAR_DAYS = SEASON_DAYS * SEASONS.length;
 
-function dateOf(d = dayCount) {
+function dateOf(d = state.dayCount) {
   const i = d - 1;
   const s = Math.floor(i / SEASON_DAYS) % SEASONS.length;
   let day = i % SEASON_DAYS;
@@ -126,9 +126,9 @@ function dateLabel() {
 // Calls `onNewDay` whenever the day changes, by the clock or by sleeping; the first call only takes note of the day.
 let dayShown = 0;
 function updateCalendar(dt) {
-  if (dayShown !== dayCount) {
+  if (dayShown !== state.dayCount) {
     if (dayShown) newDay(dateOf(dayShown), dateOf());
-    dayShown = dayCount;
+    dayShown = state.dayCount;
   }
   if (dateOf().s !== seasonShown) applySeason(dateOf().s);
   updateFestival(dt);
@@ -228,8 +228,8 @@ const FEST_TO = 0.96;
 const DANCERS = ['smith', 'kid', 'girl', 'villager', 'fisher'];
 const RING = { rx: 46, ry: 28 };
 const TWIRL_EVERY = 10;
-const festivalDay = (d = dayCount) => d > 1 && dateOf(d).day === 1 && dateOf(d).m % 3 === 0;
-const festivalOn = () => festivalDay() && clock >= FEST_FROM && clock < FEST_TO;
+const festivalDay = (d = state.dayCount) => d > 1 && dateOf(d).day === 1 && dateOf(d).m % 3 === 0;
+const festivalOn = () => festivalDay() && state.clock >= FEST_FROM && state.clock < FEST_TO;
 const fest = { on: false, props: null, a: 0, twirlT: TWIRL_EVERY, shown: -1 };
 const sq = (x, y) => ({ x: (x + OX) * TILE, y: (y + OY) * TILE });
 // the bunting runs from banner top to banner top, across the north of the square
@@ -258,7 +258,7 @@ function updateFestival(dt) {
 function openFestival() {
   const S = seasonNow();
   setWeather('clear');
-  weather.left = (FEST_TO - clock) * DAY_LENGTH;
+  weather.left = (FEST_TO - state.clock) * DAY_LENGTH;
   const chief = npcs.find((n) => n.look.id === 'chief');
   if (sameSpace(chief) && Math.hypot(player.x - chief.x, player.y - chief.y) < 300)
     npcSay(chief, `Gather round, everyone! ${cap(S.feast)} has begun!`);
@@ -389,8 +389,8 @@ function festivalLines(n) {
 }
 
 function feastTreat(S) {
-  if (stats.feastDay === dayCount) return `Back for more, {name}? Help yourself at the table. There's plenty!`;
-  stats.feastDay = dayCount;
+  if (stats.feastDay === state.dayCount) return `Back for more, {name}? Help yourself at the table. There's plenty!`;
+  stats.feastDay = state.dayCount;
   give(S.treat, 2);
   return `Happy ${S.feast.replace(/^the /, '')}, {name}! Here, two ${S.treatName} from the feast table.`;
 }
@@ -422,7 +422,7 @@ function eachPennant(fn) {
 }
 
 function drawFestival(cx, cy) {
-  if (fest.shown < 0 || indoors || !onScreen(villageFire.x, villageFire.y, cx, cy, 260)) return;
+  if (fest.shown < 0 || state.indoors || !onScreen(villageFire.x, villageFire.y, cx, cy, 260)) return;
   const S = SEASONS[fest.shown];
   const pts = buntingPoints();
   ctx.fillStyle = '#4a2914';
@@ -441,7 +441,7 @@ function drawFestival(cx, cy) {
       rect(ctx, x - 1, y + 3, 3, 3, nightness() > 0.3 ? '#ffe08a' : '#e8a040');
       return;
     }
-    const sway = Math.round(Math.sin(time * 2 + k) * 0.6);
+    const sway = Math.round(Math.sin(state.time * 2 + k) * 0.6);
     poly(
       ctx,
       [
@@ -456,7 +456,7 @@ function drawFestival(cx, cy) {
 
 function festivalLights() {
   const out = [];
-  if (fest.shown < 0 || indoors) return out;
+  if (fest.shown < 0 || state.indoors) return out;
   eachPennant((p, k) => {
     if (k % 4 === 3) out.push({ x: p.x, y: p.y + 6, r: 22, k: 0.85, glow: 9, color: '#ffc060' });
   });

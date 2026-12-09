@@ -31,7 +31,10 @@ function drawLights(cx, cy, visible) {
     const l = SPR[o.key].light;
     if (!l) continue;
     const r = o.blaze ? Math.round((l.r * (1 + o.blaze * 0.7)) / 4) * 4 : o.lit ? l.r * 2 : l.r;
-    ctx.globalAlpha = Math.min(1, boost * (0.8 + 0.2 * Math.sin(time * 9 + o.phase) * Math.sin(time * 5.7 + o.phase)));
+    ctx.globalAlpha = Math.min(
+      1,
+      boost * (0.8 + 0.2 * Math.sin(state.time * 9 + o.phase) * Math.sin(state.time * 5.7 + o.phase)),
+    );
     ctx.drawImage(
       glowSprite(r, l.color),
       Math.round(o.x + l.dx - r - cx),
@@ -51,8 +54,8 @@ function clippedStreak(X, Y, i, wy0, sy, len, color) {
 function drawAnimatedTiles(cx, cy) {
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
-  const x1 = Math.min(MAP_W - 1, Math.floor((cx + viewW) / TILE));
-  const y1 = Math.min((indoors ? ROWS : MAP_H) - 1, Math.floor((cy + viewH) / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.floor((cx + state.viewW) / TILE));
+  const y1 = Math.min((state.indoors ? ROWS : MAP_H) - 1, Math.floor((cy + state.viewH) / TILE));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const t = map[y * MAP_W + x];
@@ -60,7 +63,7 @@ function drawAnimatedTiles(cx, cy) {
       const Y = y * TILE - cy;
       if (t === T.WATER) {
         const h = hash(x, y, 21);
-        const s = Math.sin(time * 1.6 + h * 40);
+        const s = Math.sin(state.time * 1.6 + h * 40);
         if (s > 0.55 && !mixedAt(x, y)) {
           ctx.globalAlpha = Math.min(1, (s - 0.55) * 1.8);
           rect(ctx, X + 2 + Math.floor(h * 9), Y + 2 + Math.floor(hash(x, y, 22) * 11), s > 0.85 ? 4 : 3, 1, '#ffffff');
@@ -68,7 +71,7 @@ function drawAnimatedTiles(cx, cy) {
         }
         if (tileAt(x, y - 1) === T.FALL) {
           for (let k = 0; k < 4; k++) {
-            const ph = (time * 1.5 + k * 0.25 + hash(x, k, 3)) % 1;
+            const ph = (state.time * 1.5 + k * 0.25 + hash(x, k, 3)) % 1;
             ctx.globalAlpha = 0.9 * (1 - ph);
             ellipse(ctx, X + 3 + k * 3.5, Y + 2 + ph * 3, 1 + ph * 3, 1 + ph * 1.5, '#ffffff');
           }
@@ -80,7 +83,7 @@ function drawAnimatedTiles(cx, cy) {
         for (let i = 0; i < TILE; i += 2) {
           const h = hash(x * 16 + i, 5, 23);
           const period = 10 + Math.floor(h * 6);
-          const off = (time * (45 + h * 30) + h * 100) % period;
+          const off = (state.time * (45 + h * 30) + h * 100) % period;
           const base = wy0 - (wy0 % period) + off;
           for (let k = -1; k <= Math.ceil(TILE / period) + 1; k++) {
             clippedStreak(X, Y, i, wy0, base + k * period, period * 0.6, h < 0.5 ? '#a8d6fa' : '#e6f6ff');
@@ -103,11 +106,11 @@ function drawObject(o, cx, cy) {
   const s = SPR[o.key];
   const view = s.dirs ? s.dirs[o.facing || o.dir] : s;
   let img = view.img;
-  if (s.pick) img = s.pick(time, o);
-  else if (s.frames) img = s.frames[Math.floor(time * s.fps + o.phase) % s.frames.length];
+  if (s.pick) img = s.pick(state.time, o);
+  else if (s.frames) img = s.frames[Math.floor(state.time * s.fps + o.phase) % s.frames.length];
   img = seasonalImg(img, o);
   if (o.snowy > 0) img = snowyImg(img);
-  const dy = s.bob ? Math.round(Math.sin(time * 1.4 + o.phase) * s.bob) : 0;
+  const dy = s.bob ? Math.round(Math.sin(state.time * 1.4 + o.phase) * s.bob) : 0;
   const shake = o.shakeT > 0 ? Math.sin(o.shakeT * 70) * 1.5 : 0;
   const sx = Math.round(o.x - view.ox - cx + shake);
   const sy = Math.round(o.y - view.oy - cy + dy - (o.lift || 0));
@@ -132,16 +135,16 @@ function drawObject(o, cx, cy) {
         Math.round(f.y) - cy,
       );
   }
-  if (s.after) s.after(ctx, o.x - cx, o.y - cy + dy, time, o);
+  if (s.after) s.after(ctx, o.x - cx, o.y - cy + dy, state.time, o);
   if (o.fall) drawFallingTree(o, cx, cy);
 }
 
 function drawSwimmer(e, cx, cy) {
   const x = Math.round(e.x) - cx;
-  const y = Math.round(e.y + Math.sin(time * 3) * 0.8) - cy - 3;
+  const y = Math.round(e.y + Math.sin(state.time * 3) * 0.8) - cy - 3;
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * 0.45;
-  ellipse(ctx, x, y, 7 + Math.sin(time * 4), 2.5, PAL.foam);
+  ellipse(ctx, x, y, 7 + Math.sin(state.time * 4), 2.5, PAL.foam);
   ctx.globalAlpha = alpha;
   const carry = e === player && carrying();
   // The far arm in side views passes behind the head.
@@ -171,7 +174,7 @@ function drawStrokeArm(e, x, y, side, u) {
 
 // In the invisible cloak the player is only a faint shimmer.
 // How much of the player still shows through the veil cloak.
-const shimmer = () => 0.3 + 0.12 * Math.sin(time * 3);
+const shimmer = () => 0.3 + 0.12 * Math.sin(state.time * 3);
 
 function drawEntity(e, cx, cy, lift = 0) {
   if (e !== player || !unseen()) return drawBody(e, cx, cy, lift);
@@ -182,16 +185,16 @@ function drawEntity(e, cx, cy, lift = 0) {
 
 function drawBody(e, cx, cy, lift) {
   // on the orca's back the player is drawn along with it
-  if (e === player && pal.surf && !hop) return;
+  if (e === player && pal.surf && !state.hop) return;
   if (e === player && e.seat) return drawSeated(e, cx, cy);
   if (e.swimming && inWater(e.x, e.y)) return drawSwimmer(e, cx, cy);
   if (e.downT > 0) return drawFallen(e, cx, cy);
   const x = Math.round(e.x) - cx;
   const top = Math.round(e.y - lift) - 20 - cy;
-  const item = e === player && !hop?.climb && carriedOut();
+  const item = e === player && !state.hop?.climb && carriedOut();
   const carry = e === player && (carrying() || !!item);
-  const run = e.running && !hop;
-  const climb = e === player && hop?.climb && !carry;
+  const run = e.running && !state.hop;
+  const climb = e === player && state.hop?.climb && !carry;
   const pat = e === player && !carry && !run && !climb && patting(e);
   // what's in hand still shows under the veil cloak
   const faded = ctx.globalAlpha;
@@ -221,7 +224,7 @@ function drawBody(e, cx, cy, lift) {
 // The near arm reaches out toward the dragon being patted, and the hand rises and comes down on it PAT_BOBS times.
 // Side on it reaches straight ahead; from in front it reaches down toward the viewer, from behind up and away.
 function drawPatArm(e, x, top) {
-  const u = time - e.patAt;
+  const u = state.time - e.patAt;
   const out = Math.max(0, Math.min(1, u / PAT_EXTEND, (PAT_ANIM - u) / PAT_EXTEND));
   const lift = Math.round(Math.abs(Math.sin((u / PAT_ANIM) * Math.PI * PAT_BOBS)) * 2 * out);
   const f = e.jumpT >= 0 ? 1 : e.frame;
@@ -250,7 +253,7 @@ const climbFeet = ({ m, pull }) => (pull < 0.7 ? (m % 2 ? 1 : 3) : 0);
 // crown of the head while the body hangs; then the body pulls up, and both gripping hands sink toward the
 // shoulders as it rises past them, elbows bending out.
 function drawClimbArms(e, x, top) {
-  const { m, reach, pull } = climbPhase(hop.t, hop.moves);
+  const { m, reach, pull } = climbPhase(state.hop.t, state.hop.moves);
   const b = e.frame === 1 || e.frame === 3 ? 1 : 0;
   const sleeve = e.look.coat ? e.look.coat.dark : shade(e.look.tunic, -0.25);
   for (const side of [-1, 1]) {
@@ -305,7 +308,7 @@ function paintFlight(g, { view, fr }) {
   // on anything but straight toward or away the rider is seen side on
   const side = view === 'right' || view.endsWith('e') ? 'right' : view === 'left' || view.endsWith('w') ? 'left' : view;
   const rider = charSprite(player.look, side, 0, carry);
-  const back = riding(passenger) && charSprite(passenger.look, side, 0, false);
+  const back = riding(state.passenger) && charSprite(state.passenger.look, side, 0, false);
   const [bx, by] = BACK_SEAT[side];
   // flying away from the eye the one behind is the nearer, so drawn over the rider
   if (back && side !== 'up') g.drawImage(back, 0, 0, 16, 15, fr.seat[0] - 44 + bx, fr.seat[1] - 41 + by, 16, 15);
@@ -318,7 +321,7 @@ function paintFlight(g, { view, fr }) {
 }
 
 function drawFlight(cx, cy) {
-  const f = flight;
+  const f = state.flight;
   const look = flightLook(f);
   const [ox, oy, rot] = loopPose(f);
   ctx.save();
@@ -330,11 +333,11 @@ function drawFlight(cx, cy) {
 }
 
 function drawSky(cx, cy) {
-  const a = flight ? (sky.shift ? 1 : clamp01(flight.alt / FLY_ALT)) : 0;
+  const a = state.flight ? (sky.shift ? 1 : clamp01(state.flight.alt / FLY_ALT)) : 0;
   if (!a) return;
   const P = 1.35;
-  const spanX = viewW + 200;
-  const spanY = viewH + 120;
+  const spanX = state.viewW + 200;
+  const spanY = state.viewH + 120;
   const list = clouds.map((c) => [
     c.img,
     ((((c.x - cx * P) % spanX) + spanX) % spanX) - 100,
@@ -345,7 +348,7 @@ function drawSky(cx, cy) {
 
 function drawTalkHint(n, cx, cy) {
   const x = Math.round(n.x) - cx;
-  const y = Math.round(n.y) - cy - 28 + Math.round(Math.sin(time * 4));
+  const y = Math.round(n.y) - cy - 28 + Math.round(Math.sin(state.time * 4));
   rect(ctx, x - 6, y, 13, 7, '#3a2414');
   rect(ctx, x - 5, y + 1, 11, 5, '#fff8e7');
   px(ctx, x, y + 7, '#3a2414');
@@ -370,7 +373,7 @@ function drawEmote(n, cx, cy, above = 30) {
   const icon = EMOTE_ICONS[n.emote] || EMOTE_ICONS.dots;
   const pop = Math.min(1, (1.8 - n.emoteT) * 8);
   const x = Math.round(n.x) - cx - 4;
-  const y = Math.round(n.y - above - pop * 2 + Math.sin(time * 5)) - cy;
+  const y = Math.round(n.y - above - pop * 2 + Math.sin(state.time * 5)) - cy;
   const color = EMOTE_COLORS[n.emote] || '#3a2414';
   ctx.globalAlpha = Math.min(1, n.emoteT * 3);
   rect(ctx, x, y, 9, 9, '#3a2414');
@@ -385,8 +388,8 @@ function drawEmote(n, cx, cy, above = 30) {
 // The world from above, drawn under the clouds; underwater drawDeep stands in for it.
 function drawWorld(cx, cy) {
   ctx.fillStyle = PAL.ocean;
-  ctx.fillRect(0, 0, viewW, viewH);
-  drawGround(ctx, cx, cy, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  drawGround(ctx, cx, cy, state.viewW, state.viewH);
   drawAnimatedTiles(cx, cy);
   drawPlots(cx, cy);
   drawRapids(cx, cy);
@@ -397,7 +400,7 @@ function drawWorld(cx, cy) {
   drawShootingLine(cx, cy);
 
   const visible = objects.filter(
-    (o) => !o.hidden && o.x > cx - 90 && o.x < cx + viewW + 90 && o.y > cy - 10 && o.y < cy + viewH + 120,
+    (o) => !o.hidden && o.x > cx - 90 && o.x < cx + state.viewW + 90 && o.y > cy - 10 && o.y < cy + state.viewH + 120,
   );
   const walkers = entities.filter((e) => !e.flying && !riding(e));
   for (const o of visible) if (SPR[o.key].flat) drawObject(o, cx, cy);
@@ -410,10 +413,13 @@ function drawWorld(cx, cy) {
     const k = jumpLift(e) / JUMP_HEIGHT;
     drawShadow(Math.round(e.x) - cx, Math.round(e.y) - cy, 5 - k * 2, 2 - k * 0.5);
   }
-  if (hop && !hop.climb) drawShadow(Math.round(player.x) - cx, Math.round(player.y) - cy, 5, 2);
-  if (flight && !aloft()) drawGroundShade(cx, cy);
+  if (state.hop && !state.hop.climb) drawShadow(Math.round(player.x) - cx, Math.round(player.y) - cy, 5, 2);
+  if (state.flight && !aloft()) drawGroundShade(cx, cy);
   // a baby tagging along on the wing goes up through the clouds with the dragon, so it's drawn over them
-  const skyBaby = flight && skyFade() && follower && follower.flying && babyShown(follower) ? follower : null;
+  const skyBaby =
+    state.flight && skyFade() && state.follower && state.follower.flying && babyShown(state.follower)
+      ? state.follower
+      : null;
   const shownDragons = dragons.filter((d) => d !== skyBaby && babyShown(d) && onScreen(d.x, d.y, cx, cy, 80));
   const highDragons = shownDragons.filter((d) => babyLift(d) > 20);
   for (const d of shownDragons) {
@@ -422,7 +428,9 @@ function drawWorld(cx, cy) {
     drawShadow(Math.round(d.x) - cx, Math.round(d.y) - cy, (6 - k * 2) * s, (2 - k * 0.5) * s, 0.22 - k * 0.06);
   }
 
-  const flock = sheep.filter((s) => s.x > cx - 20 && s.x < cx + viewW + 20 && s.y > cy - 10 && s.y < cy + viewH + 30);
+  const flock = sheep.filter(
+    (s) => s.x > cx - 20 && s.x < cx + state.viewW + 20 && s.y > cy - 10 && s.y < cy + state.viewH + 30,
+  );
   for (const s of flock) drawShadow(Math.round(s.x) - cx, Math.round(s.y) - cy, 8, 2);
 
   const dragonItems = shownDragons
@@ -433,10 +441,10 @@ function drawWorld(cx, cy) {
     .filter((d) => onScreen(d.x, d.y, cx, cy, 20))
     .map((d) => ({ y: d.y - 2, draw: () => drawDrop(d, cx, cy) }));
   const dogItems =
-    dog.state !== 'carried' && !indoors && onScreen(dog.x, dog.y, cx, cy, 20)
+    dog.state !== 'carried' && !state.indoors && onScreen(dog.x, dog.y, cx, cy, 20)
       ? [{ y: dog.y, draw: () => drawDog(cx, cy) }]
       : [];
-  const henItems = indoors
+  const henItems = state.indoors
     ? []
     : hens.filter((h) => onScreen(h.x, h.y, cx, cy, 20)).map((h) => ({ y: h.y, draw: () => drawHen(h, cx, cy) }));
   const list = visible
@@ -462,7 +470,11 @@ function drawWorld(cx, cy) {
         it,
         cx,
         cy,
-        it.jumpT >= 0 ? Math.round(jumpLift(it)) : it.danceT > 0 ? Math.round(Math.abs(Math.sin(time * 10)) * 4) : 0,
+        it.jumpT >= 0
+          ? Math.round(jumpLift(it))
+          : it.danceT > 0
+            ? Math.round(Math.abs(Math.sin(state.time * 10)) * 4)
+            : 0,
       );
     else drawObject(it, cx, cy);
   }
@@ -472,11 +484,13 @@ function drawWorld(cx, cy) {
   drawBurning(cx, cy);
   drawGrapple(cx, cy);
 
-  if (hop) {
-    const lift = hop.climb
+  if (state.hop) {
+    const lift = state.hop.climb
       ? 0
-      : hop.lift0 + (hop.lift1 - hop.lift0) * hop.t + Math.sin(hop.t * Math.PI) * (hop.arc ?? 16);
-    player.frame = hop.climb ? climbFeet(climbPhase(hop.t, hop.moves)) : 1;
+      : state.hop.lift0 +
+        (state.hop.lift1 - state.hop.lift0) * state.hop.t +
+        Math.sin(state.hop.t * Math.PI) * (state.hop.arc ?? 16);
+    player.frame = state.hop.climb ? climbFeet(climbPhase(state.hop.t, state.hop.moves)) : 1;
     drawEntity(player, cx, cy, lift);
   }
   for (const d of highDragons) drawBaby(d, cx, cy);
@@ -486,8 +500,18 @@ function drawWorld(cx, cy) {
 
 function render() {
   if (!started) {
-    drawTitle(time);
-    screenCtx.drawImage(buffer, 0, 0, viewW, viewH, 0, 0, viewW * zoom * dpr, viewH * zoom * dpr);
+    drawTitle(state.time);
+    screenCtx.drawImage(
+      buffer,
+      0,
+      0,
+      state.viewW,
+      state.viewH,
+      0,
+      0,
+      state.viewW * state.zoom * dpr,
+      state.viewH * state.zoom * dpr,
+    );
     return;
   }
   const [sx, sy] = rushShake();
@@ -503,8 +527,8 @@ function render() {
   drawRainbowTrails(cx, cy);
   inSkyPose(cx, cy, () => {
     if (skyBaby) drawBaby(skyBaby, cx, cy);
-    if (flight) drawFlight(cx, cy);
-    if (flight && clutched) drawClutched(cx, cy);
+    if (state.flight) drawFlight(cx, cy);
+    if (state.flight && clutched) drawClutched(cx, cy);
   });
   drawSkyHigh(cx, cy);
   drawRushLines();
@@ -528,7 +552,7 @@ function render() {
   }
   drawLightning();
   drawDeepHud();
-  if (indoors) maskRoom(cx, cy);
+  if (state.indoors) maskRoom(cx, cy);
   // the dev console's debug overlay (js/dev/dev.js, with ?dev)
   if (window.devDraw) window.devDraw(cx, cy);
 
@@ -539,8 +563,8 @@ function render() {
     if (!seen) continue;
     const [hx, hy] = aboard ? passengerHead() : [n.x, n.y - 24];
     if (n.talkT > 0) {
-      n.bubble.style.left = `${(Math.round(hx) - cx) * zoom}px`;
-      n.bubble.style.top = `${(Math.round(hy) - cy) * zoom}px`;
+      n.bubble.style.left = `${(Math.round(hx) - cx) * state.zoom}px`;
+      n.bubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
     } else if (n.emoteT > 0) {
       drawEmote(n, cx, cy, aboard ? n.y - hy - 6 : 30);
     } else if (!player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 36) {
@@ -550,7 +574,7 @@ function render() {
   drawSphinxBubble(cx, cy);
   drawPirateTalk(cx, cy);
   for (const d of dragons) {
-    if (d.emoteT <= 0 || (flight && flight.dragon === d) || aloft() || deep.on) continue;
+    if (d.emoteT <= 0 || (state.flight && state.flight.dragon === d) || aloft() || deep.on) continue;
     const h =
       d.stage === GROWN
         ? d.perched
@@ -560,48 +584,48 @@ function render() {
     drawEmote(d, cx, cy, h + babyLift(d));
   }
   for (const s of flock) if (s.emoteT > 0 && !aloft()) drawEmote(s, cx, cy, 24);
-  if (!indoors && !aloft() && !deep.on)
+  if (!state.indoors && !aloft() && !deep.on)
     for (const a of animals)
       if (a.emoteT > 0 && alive(a)) drawEmote(a, cx, cy, SPR.wild[a.look][a.dir][0].height + 4 + a.lift);
-  if (dog.emoteT > 0 && dog.state !== 'carried' && !indoors && !aloft() && !deep.on) drawEmote(dog, cx, cy, 20);
-  if (playerSayT > 0) {
+  if (dog.emoteT > 0 && dog.state !== 'carried' && !state.indoors && !aloft() && !deep.on) drawEmote(dog, cx, cy, 20);
+  if (state.playerSayT > 0) {
     const [hx, hy] = playerHead();
-    playerBubble.style.left = `${(Math.round(hx) - cx) * zoom}px`;
-    playerBubble.style.top = `${(Math.round(hy) - cy) * zoom}px`;
+    playerBubble.style.left = `${(Math.round(hx) - cx) * state.zoom}px`;
+    playerBubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
   }
 
   if (deep.on) {
     setPrompt(deepPrompt());
   } else if (player.seat) {
     setPrompt(seatPrompt());
-  } else if (flight && flight.mode === 'fly' && sky.shift) {
+  } else if (state.flight && state.flight.mode === 'fly' && sky.shift) {
     setPrompt(sky.shift.up ? 'Climbing up through the clouds...' : 'Dropping down through the clouds...');
-  } else if (flight && flight.mode === 'fly') {
+  } else if (state.flight && state.flight.mode === 'fly') {
     const space = aloft()
       ? skySpacePrompt()
       : pirateFlightPrompt()
         ? pirateFlightPrompt()
         : wreckBelow()
           ? 'SPACE  Jump off and dive for the wreck'
-          : swoopable(flight)
-            ? `SPACE  ${swoopLabel(flight)}`
+          : swoopable(state.flight)
+            ? `SPACE  ${swoopLabel(state.flight)}`
             : landingSpot()
               ? 'SPACE  Land'
-              : overWater(flight)
+              : overWater(state.flight)
                 ? 'SPACE  Splash dive'
                 : 'Find open ground to land';
     const up = aloft() ? '' : canRise() ? '  ·  U  Fly up above the clouds' : '';
-    const egg = (carried && !overCrater() ? '  ·  Fly over the volcano to drop the egg in' : '') + up;
+    const egg = (state.carried && !overCrater() ? '  ·  Fly over the volcano to drop the egg in' : '') + up;
     const breath =
-      BREATH === 'lightning'
-        ? flight.charge == null
+      state.BREATH === 'lightning'
+        ? state.flight.charge == null
           ? 'F  Beam (hold to charge)'
-          : flight.charge < 1
+          : state.flight.charge < 1
             ? 'Charging...   ·   Let go of F to strike'
             : 'Full charge! Let go of F for a storm'
-        : flight.charge == null
+        : state.flight.charge == null
           ? 'F  Beam (hold to charge)'
-          : flight.charge < 1
+          : state.flight.charge < 1
             ? 'Charging...   ·   Let go of F to fire'
             : 'Full charge! Let go of F for a beam';
     setPrompt(
@@ -609,18 +633,18 @@ function render() {
     );
   } else if (player.downT > 0) {
     setPrompt("Bitten! You can't move until the venom wears off...");
-  } else if (plunder) {
+  } else if (state.plunder) {
     setPrompt(plunderPrompt());
-  } else if (sail && player.fishing) {
+  } else if (state.sail && player.fishing) {
     setPrompt(toolHint());
-  } else if (sail) {
+  } else if (state.sail) {
     const shore =
       [shipSpaceHint(), diveAct() && `U  ${diveAct()[0]}`].filter(Boolean).join('   ·   ') ||
       'Sail close to land to go ashore';
     const rod = toolHint();
     const fish =
-      !rod && follower && follower.stage < GROWN && has('rod')
-        ? `   ·   Stop the ship and fish to feed ${follower.name}`
+      !rod && state.follower && state.follower.stage < GROWN && has('rod')
+        ? `   ·   Stop the ship and fish to feed ${state.follower.name}`
         : '';
     setPrompt(`${shore}   ·   SHIFT  Full sail${bellHint()}${rod ? `   ·   ${rod}` : ''}${fish}`);
   } else {
@@ -628,15 +652,15 @@ function render() {
     setPrompt(interactionPrompt());
   }
 
-  if (fade) {
+  if (state.fade) {
     // a long fade (sleeping) stays black for a while in the middle
-    const len = fade.len || FADE;
-    const hold = fade.len ? 1.6 : 1;
-    ctx.globalAlpha = Math.max(0, Math.min(1, hold * (1 - Math.abs(fade.t - len) / len)));
+    const len = state.fade.len || FADE;
+    const hold = state.fade.len ? 1.6 : 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, hold * (1 - Math.abs(state.fade.t - len) / len)));
     ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillRect(0, 0, state.viewW, state.viewH);
     ctx.globalAlpha = 1;
   }
-  const s = zoom * dpr;
-  screenCtx.drawImage(buffer, 0, 0, viewW, viewH, 0, 0, viewW * s, viewH * s);
+  const s = state.zoom * dpr;
+  screenCtx.drawImage(buffer, 0, 0, state.viewW, state.viewH, 0, 0, state.viewW * s, state.viewH * s);
 }

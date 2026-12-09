@@ -13,7 +13,7 @@ function updateNpc(n, dt) {
   if (n.emoteT > 0) n.emoteT -= dt;
   updateJump(n, dt);
   if (n.bumpT > 0) n.bumpT -= dt;
-  else if (unseen() && grounded() && !sail && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 12)
+  else if (unseen() && grounded() && !state.sail && sameSpace(n) && Math.hypot(player.x - n.x, player.y - n.y) < 12)
     bumped(n);
   if (n.pending) {
     n.pending.t -= dt;

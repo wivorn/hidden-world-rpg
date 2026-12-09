@@ -21,16 +21,16 @@ const craterSpot = () => ({ x: volcanoObj.x, y: volcanoObj.y + SPR.volcano.light
 
 // Riding with the egg, with the dragon right over the crater or a little above it.
 function overCrater() {
-  if (!flight || flight.mode !== 'fly' || !carried || eggDrop || aloft() || sky.shift) return false;
-  const [x, y] = dragonBody(flight);
+  if (!state.flight || state.flight.mode !== 'fly' || !state.carried || eggDrop || aloft() || sky.shift) return false;
+  const [x, y] = dragonBody(state.flight);
   const c = craterSpot();
   return Math.hypot((x - c.x) / 40, (y - c.y + 20) / 50) < 1;
 }
 
 function dropInCrater() {
-  const [x, y] = dragonBody(flight);
-  eggDrop = { e: carried, t: 0, x, y };
-  carried = null;
+  const [x, y] = dragonBody(state.flight);
+  eggDrop = { e: state.carried, t: 0, x, y };
+  state.carried = null;
   Sfx.swish();
 }
 
@@ -61,7 +61,7 @@ function drawCraterEgg(g, x, y) {
   const e = eggDrop ? eggDrop.e : eggs.find((n) => n.crater && n.state === 'warming');
   if (!e) return;
   const s = SPR[`egg_${e.species}`];
-  const img = s.pick(time, e);
+  const img = s.pick(state.time, e);
   const c = craterSpot();
   if (eggDrop) {
     const u = (eggDrop.t / EGG_DROP) ** 2;
@@ -72,8 +72,8 @@ function drawCraterEgg(g, x, y) {
   }
   const cx = x + c.x - volcanoObj.x;
   const cy = y + c.y - volcanoObj.y;
-  const rock = e.crack ? Math.round(Math.sin(time * (16 + e.crack * 6)) * Math.min(2, e.crack * 0.7)) : 0;
-  g.globalAlpha = Math.min(1, 0.45 + 0.25 * Math.sin(time * 5) + e.crack * 0.12);
+  const rock = e.crack ? Math.round(Math.sin(state.time * (16 + e.crack * 6)) * Math.min(2, e.crack * 0.7)) : 0;
+  g.globalAlpha = Math.min(1, 0.45 + 0.25 * Math.sin(state.time * 5) + e.crack * 0.12);
   ellipse(g, cx, cy, 10, 3, PAL.lavaLight);
   g.globalAlpha = 1;
   g.drawImage(img, cx - s.ox + rock, cy + 2 - img.height);
@@ -86,12 +86,12 @@ const poolDist = (x, y) =>
   );
 
 function nearPool() {
-  return indoors === ROOMS.fireCave && !hop && !eggThrow && grounded() && poolDist(player.x, player.y) < 1;
+  return state.indoors === ROOMS.fireCave && !state.hop && !eggThrow && grounded() && poolDist(player.x, player.y) < 1;
 }
 
 function throwEgg() {
-  const e = carried;
-  carried = null;
+  const e = state.carried;
+  state.carried = null;
   faceToward(player, lavaPool.x - player.x, lavaPool.y - player.y);
   eggThrow = { e, t: 0, x: player.x, y: player.y - 14 };
   Sfx.swish();
@@ -120,10 +120,10 @@ function sinkEgg(e) {
 
 // First sight of the pool, the first time the player climbs up to it.
 function updatePeak(dt) {
-  if (indoors === ROOMS.fireCave && !stats.summits && !fade && poolDist(player.x, player.y) < 2.2) {
+  if (state.indoors === ROOMS.fireCave && !stats.summits && !state.fade && poolDist(player.x, player.y) < 2.2) {
     stats.summits++;
     muse(
-      carried
+      state.carried
         ? 'The heart of the mountain! That lava will warm the egg, if anything can.'
         : 'A pool of lava, right at the top. The heat in here!',
     );
@@ -137,7 +137,7 @@ function drawPoolEgg(g, x, y) {
   const e = eggThrow ? eggThrow.e : eggs.find((n) => n.pool && n.state === 'warming');
   if (!e) return;
   const s = SPR[`egg_${e.species}`];
-  const img = s.pick(time, e);
+  const img = s.pick(state.time, e);
   if (eggThrow) {
     const u = eggThrow.t / EGG_THROW;
     const ex = x + (eggThrow.x - lavaPool.x) * (1 - u);
@@ -146,15 +146,25 @@ function drawPoolEgg(g, x, y) {
     return;
   }
   const top = Math.round(img.height * 0.6);
-  g.drawImage(img, 0, 0, img.width, top, x - s.ox, y + 1 - top + Math.round(Math.sin(time * 2) * 0.6), img.width, top);
-  g.globalAlpha = 0.35 + 0.25 * Math.sin(time * 5) + e.crack * 0.1;
+  g.drawImage(
+    img,
+    0,
+    0,
+    img.width,
+    top,
+    x - s.ox,
+    y + 1 - top + Math.round(Math.sin(state.time * 2) * 0.6),
+    img.width,
+    top,
+  );
+  g.globalAlpha = 0.35 + 0.25 * Math.sin(state.time * 5) + e.crack * 0.1;
   ellipse(g, x, y, 9, 2.5, PAL.lavaLight);
   g.globalAlpha = 1;
 }
 
 // A hatchling climbs out onto the rim beside the player, or if the player has gone, waits outside the cave's mouth.
 function poolHatchSpot(d) {
-  if (indoors !== ROOMS.fireCave) return outsideDoor(ROOMS.fireCave);
+  if (state.indoors !== ROOMS.fireCave) return outsideDoor(ROOMS.fireCave);
   const a = Math.atan2(player.y - lavaPool.y, player.x - lavaPool.x);
   return standSpotNear(
     d,

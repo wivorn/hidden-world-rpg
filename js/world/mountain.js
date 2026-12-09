@@ -254,7 +254,7 @@ function placeMountain() {
 // SPACE at the brink of any low ledge outdoors, facing down it: a hop to the ground at its foot. Or at the end of a
 // mountain ledge, facing off it: a hop down onto the lower ground beside it.
 function ledgeDrop() {
-  if (indoors || !canUseTool() || player.jumpT >= 0 || hop) return null;
+  if (state.indoors || !canUseTool() || player.jumpT >= 0 || state.hop) return null;
   if (player.dir === 'left' || player.dir === 'right') return sideDrop(player.dir === 'left' ? -1 : 1);
   if (player.dir !== 'down') return null;
   const c = cliffAhead();
@@ -275,7 +275,7 @@ function sideDrop(s) {
 // SPACE at the foot of a face, facing up it: a climb to the brink of the ledge above. Or beside the end of a ledge
 // one tier up, facing it: a climb up its side.
 function faceClimb() {
-  if (indoors || !canUseTool() || player.jumpT >= 0 || hop) return null;
+  if (state.indoors || !canUseTool() || player.jumpT >= 0 || state.hop) return null;
   if (player.dir === 'left' || player.dir === 'right') return sideClimb(player.dir === 'left' ? -1 : 1);
   if (player.dir !== 'up') return null;
   const c = cliffAhead();
@@ -308,7 +308,8 @@ function climbFace(c) {
 
 // Swimming at the foot of a low rock face that rises out of the sea, facing up it: a climb out onto the top.
 function swimClimb() {
-  if (!player.swimming || indoors || hop || fade || deep.on || pal.surf || player.dir !== 'up') return null;
+  if (!player.swimming || state.indoors || state.hop || state.fade || deep.on || pal.surf || player.dir !== 'up')
+    return null;
   const c = cliffAhead();
   return c && c.s < 0 && c.k <= CLIMB_REACH ? c : null;
 }
@@ -328,7 +329,7 @@ function hopDown(to) {
     dust(player.x, player.y);
     Sfx.land();
   });
-  Object.assign(hop, { dur: 0.4, arc: 10 });
+  Object.assign(state.hop, { dur: 0.4, arc: 10 });
 }
 
 // ---------- painting ----------

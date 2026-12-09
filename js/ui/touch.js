@@ -58,7 +58,7 @@ function actName(label) {
 // In the saddle the buttons hold still, whatever the dragon is over or doing: SPACE for what it does here, F the breath
 // and R the loop, each greyed out while it can't be used, as through a dive.
 function flightActions() {
-  const f = flight;
+  const f = state.flight;
   const free = f.mode === 'fly' && f.loop < 0;
   const act = (code, name, label, on) => ({ code, shift: false, name, label, off: !on });
   const space = aloft()
@@ -87,14 +87,14 @@ function flightActions() {
       free && !!space && !sky.shift,
     ),
     act('KeyF', 'BEAM', 'Breathe (hold to charge)', canBreathe(f) && (f.fireCd <= 0 || f.charge != null)),
-    act('KeyR', ...(BREATH === 'rainbow' ? ['ARC', 'Rainbow arc'] : ['LOOP', 'Loop']), free),
+    act('KeyR', ...(state.BREATH === 'rainbow' ? ['ARC', 'Rainbow arc'] : ['LOOP', 'Loop']), free),
     act('KeyU', aloft() ? 'DOWN' : 'UP', aloft() ? 'Drop below the clouds' : 'Fly up above the clouds', canRise()),
   ];
 }
 
 // Include the prompt's actions, plus actions for items held or set down.
 function touchActions() {
-  if (flight) return flightActions();
+  if (state.flight) return flightActions();
   const acts = [];
   const add = (key, label) => {
     const digit = /^\d+$/.test(key);
@@ -116,7 +116,7 @@ function touchActions() {
   }
   if (id) add('F', `Throw the ${itemName(id)}`);
   if (id && bag[id] > 1) add('SHIFT+F', throwAllLabel(id));
-  if (id && !hop && !naming) add('X', `Drop the ${itemName(id)}`);
+  if (id && !state.hop && !state.naming) add('X', `Drop the ${itemName(id)}`);
   const t = takeable();
   if (t && !acts.some((a) => a.name === actName(t.label))) add('G', t.label);
   return acts;
@@ -124,7 +124,7 @@ function touchActions() {
 
 function updateActions() {
   if (!touchScreen.matches || !started) return;
-  const run = flight ? 'BOOST' : sail ? 'FULL SAIL' : 'RUN';
+  const run = state.flight ? 'BOOST' : state.sail ? 'FULL SAIL' : 'RUN';
   const acts = touchActions();
   const shown = [run, ...acts.map((a) => `${a.code}${a.shift}${a.name}${a.label}${!!a.off}`)].join('|');
   if (shown !== actionsShown) {
@@ -161,7 +161,7 @@ function placeActs(acts) {
 function renderBreathCharge() {
   const btn = actionsEl.querySelector('[data-act="KeyFfalse"]');
   if (!btn) return;
-  const c = flight && flight.charge != null ? Math.round(flight.charge * 20) / 20 : null;
+  const c = state.flight && state.flight.charge != null ? Math.round(state.flight.charge * 20) / 20 : null;
   if (btn.charge === c) return;
   btn.charge = c;
   btn.classList.toggle('charging', c != null);
@@ -207,7 +207,7 @@ function pressAct(a, pointerId) {
 }
 
 function holdRun(on) {
-  touchBoost = on;
+  state.touchBoost = on;
   runBtn.classList.toggle('held', on);
 }
 
@@ -260,17 +260,19 @@ if (window.visualViewport) {
 
 function renderStickBtn() {
   stickBtn.hidden = !touchScreen.matches;
-  stickBtn.setAttribute('aria-pressed', String(stickOn));
+  stickBtn.setAttribute('aria-pressed', String(state.stickOn));
 }
 
 stickBtn.addEventListener('click', () => {
-  stickOn = !stickOn;
-  localStorage.setItem('hw-stick', stickOn ? '1' : '0');
+  state.stickOn = !state.stickOn;
+  localStorage.setItem('hw-stick', state.stickOn ? '1' : '0');
   renderStickBtn();
   stickBtn.blur();
   toast(
     'JOYSTICK',
-    stickOn ? 'On: hold anywhere on the world and drag to walk, tap to act' : 'Off: hold a finger where you want to go',
+    state.stickOn
+      ? 'On: hold anywhere on the world and drag to walk, tap to act'
+      : 'Off: hold a finger where you want to go',
     true,
   );
 });
@@ -280,13 +282,13 @@ renderStickBtn();
 
 // A tap on something lying about picks it up, and on a notice board reads it.
 function tapWorld(p) {
-  const [wx, wy] = [p.x / zoom + Math.round(cam.x), p.y / zoom + Math.round(cam.y)];
-  const d = started && !naming && dropAt(wx, wy);
+  const [wx, wy] = [p.x / state.zoom + Math.round(cam.x), p.y / state.zoom + Math.round(cam.y)];
+  const d = started && !state.naming && dropAt(wx, wy);
   if (d) {
     pickUp(d);
     return true;
   }
-  const board = started && !naming && !flight && !sail && signAt(wx, wy);
+  const board = started && !state.naming && !state.flight && !state.sail && signAt(wx, wy);
   if (board) {
     openBoard(board.shop);
     return true;
@@ -301,7 +303,7 @@ screenCanvas.addEventListener('pointerdown', (e) => {
     return;
   }
   const p = pointerPos(e);
-  if (e.pointerType === 'touch' && stickOn && started && !naming) {
+  if (e.pointerType === 'touch' && state.stickOn && started && !state.naming) {
     if (stick) return;
     e.preventDefault();
     screenCanvas.setPointerCapture(e.pointerId);
@@ -312,28 +314,28 @@ screenCanvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     return;
   }
-  if (pointer) return;
-  pointer = p;
-  pointerId = e.pointerId;
-  pointerDownAt = time;
+  if (state.pointer) return;
+  state.pointer = p;
+  state.pointerId = e.pointerId;
+  state.pointerDownAt = state.time;
   screenCanvas.setPointerCapture(e.pointerId);
 });
 screenCanvas.addEventListener('pointermove', (e) => {
   if (stick && e.pointerId === stick.id) moveStick(pointerPos(e));
-  else if (pointer && e.pointerId === pointerId) pointer = pointerPos(e);
+  else if (state.pointer && e.pointerId === state.pointerId) state.pointer = pointerPos(e);
 });
 // A quick tap that didn't drag acts, as SPACE does, on either half.
 const endPointer = (e) => {
   if (stick && e.pointerId === stick.id) {
-    const tap = e.type === 'pointerup' && time - stick.t < 0.2 && Math.hypot(stick.dx, stick.dy) < 10;
+    const tap = e.type === 'pointerup' && state.time - stick.t < 0.2 && Math.hypot(stick.dx, stick.dy) < 10;
     const p = { x: stick.x0, y: stick.y0 };
     endStick();
     if (tap && !tapWorld(p)) action();
     return;
   }
-  if (!pointer || e.pointerId !== pointerId) return;
-  if (e.type === 'pointerup' && time - pointerDownAt < 0.2) action();
-  pointer = null;
+  if (!state.pointer || e.pointerId !== state.pointerId) return;
+  if (e.type === 'pointerup' && state.time - state.pointerDownAt < 0.2) action();
+  state.pointer = null;
 };
 screenCanvas.addEventListener('pointerup', endPointer);
 screenCanvas.addEventListener('pointercancel', endPointer);

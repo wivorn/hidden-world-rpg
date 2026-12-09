@@ -43,17 +43,18 @@ function torReach(x, y) {
 }
 
 // How much of it is over the middle of the view.
-const torSky = () => (!started || indoors ? 0 : torReach(cam.x + viewW / 2, cam.y + viewH / 2) * smooth(tor.level));
+const torSky = () =>
+  !started || state.indoors ? 0 : torReach(cam.x + state.viewW / 2, cam.y + state.viewH / 2) * smooth(tor.level);
 
 const torRaining = () =>
   tor.level > 0.5 || ((weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5);
 
 const onTor = () => {
   const t = isle('tor');
-  return !indoors && Math.hypot((player.x / TILE - t.x) / (t.rx + 2), (player.y / TILE - t.y) / (t.ry + 2)) < 1;
+  return !state.indoors && Math.hypot((player.x / TILE - t.x) / (t.rx + 2), (player.y / TILE - t.y) / (t.ry + 2)) < 1;
 };
 
-const nearBarrow = (r = 16) => !indoors && Math.hypot(player.x - torMid.x, player.y - torMid.y) < r * TILE;
+const nearBarrow = (r = 16) => !state.indoors && Math.hypot(player.x - torMid.x, player.y - torMid.y) < r * TILE;
 
 function updateTor(dt) {
   if (!torEgg) return;
@@ -71,10 +72,10 @@ function updateTor(dt) {
     weather.flash = Math.max(weather.flash, 0.45 * near);
     Sfx.thunder(0.6 * near, 0.4 + Math.random() * 1.2);
   }
-  if (!story.torLanded && onTor() && grounded() && !sail && !flight) setStoryFlag('torLanded');
+  if (!story.torLanded && onTor() && grounded() && !state.sail && !state.flight) setStoryFlag('torLanded');
   syncRods();
   syncTorEgg();
-  if (torEgg.state === 'wild' && !torEgg.hidden && !story.torSeen && nearBarrow(8) && !sail && !flight) {
+  if (torEgg.state === 'wild' && !torEgg.hidden && !story.torSeen && nearBarrow(8) && !state.sail && !state.flight) {
     setStoryFlag('torSeen');
     muse("Sparks on top of the barrow... there's an egg up there!");
   }
@@ -111,7 +112,7 @@ function syncRods() {
 }
 
 const nearRodSocket = () => {
-  if (indoors || sail || flight || !grounded() || carrying() || !torSockets.length) return null;
+  if (state.indoors || state.sail || state.flight || !grounded() || carrying() || !torSockets.length) return null;
   let best = null;
   let bd = 15;
   for (const o of torSockets) {
@@ -148,7 +149,7 @@ function useRodSocket(o) {
 
 function updateStrike(dt) {
   if (!tor.strike) {
-    if (torEgg.state !== 'wild' || torEgg.hidden || !nearBarrow(18) || sail || flight) return;
+    if (torEgg.state !== 'wild' || torEgg.hidden || !nearBarrow(18) || state.sail || state.flight) return;
     if (rodCount() === torSockets.length && torSockets.length)
       startStrike(torRods.map((o) => ({ x: o.x, y: o.y - ROD_TIP })));
     else rodSparks(dt);
@@ -227,7 +228,7 @@ function boltFalls() {
   const dx = player.x - x;
   const dy = player.y - y;
   const d = Math.hypot(dx, dy);
-  if (d < 26 && grounded() && !hop) {
+  if (d < 26 && grounded() && !state.hop) {
     const k = (28 - d) / Math.max(1, d);
     const to = standSpotNear(player, player.x + dx * k, player.y + dy * k);
     Object.assign(player, to);
@@ -239,7 +240,7 @@ function boltFalls() {
 
 // Metal in the pack crackles in the Tor's rain, and the first time near the barrow the player notices why.
 function updateBuzz(dt) {
-  if (torEgg.state !== 'wild' || !torRaining() || !onTor() || sail || flight || tor.strike) return;
+  if (torEgg.state !== 'wild' || !torRaining() || !onTor() || state.sail || state.flight || tor.strike) return;
   const metal = METALS.find(has);
   if (!metal || (tor.buzzT -= dt) > 0) return;
   tor.buzzT = 0.15 + Math.random() * 0.4;
@@ -274,8 +275,8 @@ const nearTorEgg = () =>
   !torEgg.hidden &&
   !carrying() &&
   grounded() &&
-  !sail &&
-  !flight &&
+  !state.sail &&
+  !state.flight &&
   boxDist(torEgg.col) < 14
     ? torEgg
     : null;
@@ -288,7 +289,9 @@ function touchTorEgg() {
 }
 
 const nearLookout = () =>
-  torLookout && !indoors && !sail && !flight && grounded() && boxDist(torLookout.col) < 12 ? torLookout : null;
+  torLookout && !state.indoors && !state.sail && !state.flight && grounded() && boxDist(torLookout.col) < 12
+    ? torLookout
+    : null;
 
 function readLookout() {
   faceToward(player, torLookout.x - player.x, torLookout.y - player.y);
@@ -304,12 +307,12 @@ function drawTorCloud(cx, cy) {
   const t = isle('tor');
   const X = t.x * TILE;
   const Y = t.y * TILE;
-  if (!indoors && onScreen(X, Y, cx, cy, t.rx * TILE + 200)) {
+  if (!state.indoors && onScreen(X, Y, cx, cy, t.rx * TILE + 200)) {
     const img = blob(110, '18,22,34');
     ctx.globalAlpha = 0.08 + 0.1 * tor.level;
     for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + time * 0.01;
-      const x = X + Math.cos(a) * t.rx * TILE * 0.6 + Math.sin(time * 0.05 + i) * 24;
+      const a = (i / 9) * Math.PI * 2 + state.time * 0.01;
+      const x = X + Math.cos(a) * t.rx * TILE * 0.6 + Math.sin(state.time * 0.05 + i) * 24;
       const y = Y + Math.sin(a) * t.ry * TILE * 0.6;
       ctx.drawImage(img, Math.round(x - cx - 110), Math.round(y - cy - 110));
     }
@@ -319,7 +322,7 @@ function drawTorCloud(cx, cy) {
   if (!s) return;
   const k = s.t < STRIKE.bolt ? s.t / STRIKE.bolt : Math.max(0, 1 - (s.t - STRIKE.bolt) / 1.5);
   ctx.fillStyle = `rgba(10,14,30,${0.4 * k})`;
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
 }
 
 // A jagged path from (x0, y0) to (x1, y1) in `n` steps, each knocked up to `wob` pixels sideways.
@@ -353,7 +356,7 @@ function strokeJag(pts, cx, cy, bright = 1) {
 // Arcs running rod tip to rod tip round the hexagon, then in from each to the egg; then the bolt itself.
 function drawTorBolts(cx, cy) {
   const s = tor.strike;
-  if (!s || indoors) return;
+  if (!s || state.indoors) return;
   const { ring } = s;
   const ex = torEgg.x;
   const ey = torEgg.y - 6;

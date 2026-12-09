@@ -203,13 +203,13 @@ const randIn = ([a, b]) => a + Math.random() * (b - a);
 // A flock comes in from beyond one edge of the view and heads across it.
 function spawnFlock(kind) {
   const k = BIRD_KINDS[kind];
-  const cx = cam.x + viewW / 2;
-  const cy = cam.y + viewH / 2;
+  const cx = cam.x + state.viewW / 2;
+  const cy = cam.y + state.viewH / 2;
   const ang = Math.random() * Math.PI * 2;
   const dx = Math.cos(ang);
   const dy = Math.sin(ang);
-  const reach = Math.hypot(viewW, viewH) / 2 + 60;
-  const side = (Math.random() - 0.5) * viewH * 0.8;
+  const reach = Math.hypot(state.viewW, state.viewH) / 2 + 60;
+  const side = (Math.random() - 0.5) * state.viewH * 0.8;
   const back = k.form === 'soar' ? reach * 0.7 : reach + 40;
   const n = Math.round(randIn([k.n[0], k.n[1] + 0.99]) - 0.49);
   skyBirds.flocks.push({
@@ -238,9 +238,9 @@ function spawnFlock(kind) {
 
 function updateFlocks(dt) {
   const list = skyBirds.flocks;
-  const cx = cam.x + viewW / 2;
-  const cy = cam.y + viewH / 2;
-  const reach = Math.hypot(viewW, viewH) / 2 + 320;
+  const cx = cam.x + state.viewW / 2;
+  const cy = cam.y + state.viewH / 2;
+  const reach = Math.hypot(state.viewW, state.viewH) / 2 + 320;
   for (let i = list.length - 1; i >= 0; i--) {
     const f = list[i];
     const k = BIRD_KINDS[f.kind];
@@ -250,9 +250,9 @@ function updateFlocks(dt) {
       [f.vx, f.vy] = [f.vx * Math.cos(turn) - f.vy * Math.sin(turn), f.vx * Math.sin(turn) + f.vy * Math.cos(turn)];
     }
     // they veer off from a dragon flying close by them
-    if (flight) {
-      const ax = f.x - flight.x;
-      const ay = f.y - flight.y;
+    if (state.flight) {
+      const ax = f.x - state.flight.x;
+      const ay = f.y - state.flight.y;
       const d = Math.hypot(ax, ay);
       if (d < 70 && d > 0) {
         const push = (1 - d / 70) * 140 * dt;
@@ -277,7 +277,7 @@ function updateFlocks(dt) {
 }
 
 function updateBirds(dt) {
-  if (!started || indoors || !skyFade()) {
+  if (!started || state.indoors || !skyFade()) {
     skyBirds.flocks.length = 0;
     return;
   }
@@ -303,13 +303,13 @@ function birdAt(f, m) {
   if (k.form === 'v') {
     const rank = Math.ceil(m.i / 2);
     const side = m.i % 2 ? 1 : -1;
-    ox = -dx * rank * 10 - dy * side * rank * 8 + Math.sin(time * 1.1 + m.ph) * 1.2;
-    oy = -dy * rank * 10 + dx * side * rank * 8 + Math.cos(time * 0.9 + m.ph) * 1.2;
+    ox = -dx * rank * 10 - dy * side * rank * 8 + Math.sin(state.time * 1.1 + m.ph) * 1.2;
+    oy = -dy * rank * 10 + dx * side * rank * 8 + Math.cos(state.time * 0.9 + m.ph) * 1.2;
   } else if (k.form === 'dart') {
     const w = 1.9 * m.a;
-    ox = m.ox * 0.6 + Math.sin(time * w + m.ph) * 16;
-    oy = m.oy * 0.6 + Math.cos(time * 2.6 * m.b + m.q) * 9;
-    vx += Math.cos(time * w + m.ph) * 16 * w;
+    ox = m.ox * 0.6 + Math.sin(state.time * w + m.ph) * 16;
+    oy = m.oy * 0.6 + Math.cos(state.time * 2.6 * m.b + m.q) * 9;
+    vx += Math.cos(state.time * w + m.ph) * 16 * w;
   } else if (k.form === 'soar') {
     const a = f.t * 0.45 * f.spin + m.ph;
     const r = 46;
@@ -318,13 +318,13 @@ function birdAt(f, m) {
     vx += -Math.sin(a) * r * 0.45 * f.spin;
   }
   const face = Math.abs(vx) > 3 ? (vx > 0 ? 1 : -1) : m.i % 2 ? 1 : -1;
-  return [f.x + ox, f.y + oy, f.alt + m.lift + Math.sin(time * 1.3 + m.ph) * 1.5, face];
+  return [f.x + ox, f.y + oy, f.alt + m.lift + Math.sin(state.time * 1.3 + m.ph) * 1.5, face];
 }
 
 // Spells of wingbeats broken by glides, longer glides for the kinds that ride the air.
 function birdFrame(k, m) {
-  if (Math.sin(time * 0.5 + m.ph * 3) > 1 - 2 * k.glide) return 1;
-  return [0, 1, 2, 1][Math.floor(time * k.flap + m.ph * 4) & 3];
+  if (Math.sin(state.time * 0.5 + m.ph * 3) > 1 - 2 * k.glide) return 1;
+  return [0, 1, 2, 1][Math.floor(state.time * k.flap + m.ph * 4) & 3];
 }
 
 // Where a bird's shadow falls, cast away from the sun as the dragon's is.
@@ -336,7 +336,7 @@ const birdShadow = (x, y, alt) => [
 // The birds up above the clouds, with their shadows on the cloud deck beneath them.
 function drawBirds(cx, cy) {
   const fade = skyFade();
-  if (indoors || !fade || !skyBirds.flocks.length) return;
+  if (state.indoors || !fade || !skyBirds.flocks.length) return;
   const shadow = 0.16 * (1 - nightness() * 0.7);
   for (const f of skyBirds.flocks) {
     if (!onScreen(f.x, f.y - f.alt, cx, cy, 120)) continue;

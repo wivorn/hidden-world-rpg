@@ -1,7 +1,7 @@
 // The merchant: his ship lies at anchor in the bay and he buys what you've gathered for coin.
 
 // All money is counted in copper: ten copper to the silver, ten silver to the gold.
-let coins = 0;
+state.coins = 0;
 const upgrades = { sail: false, bow: 0, tools: {}, bell: false };
 const purseEl = document.getElementById('purse');
 const COIN_KINDS = [
@@ -134,7 +134,7 @@ const WARE_NAMES = { sail: 'Silk sail', divingBell: 'Diving bell' };
 // Each craftsperson's board: what they make and from what, and once the player has had any coin, for how much. The
 // sign by their stall opens it (Space, or a click), and so does B beside them once there's coin. Its SELL side
 // lists what they `buy` from the player, `wants` says what that is when there's none of it, and `took` thanks them.
-const coinShown = () => coins > 0 || stats.sold > 0;
+const coinShown = () => state.coins > 0 || stats.sold > 0;
 const shopWare = (id, price, text, more) => ({ id, price, text, owned: () => has(id), ...more });
 const TIER_PRICE = { bow: [120, 250, 450], tool: [0, 200, 500] };
 // One step up a tool: buyable once the tool (and the step before) is in hand.
@@ -415,7 +415,7 @@ let shopSigns = null;
 const allSigns = () => (shopSigns ||= objects.filter((o) => o.key === 'shopSign'));
 
 function nearSign() {
-  if (indoors || flight || sail || hop) return null;
+  if (state.indoors || state.flight || state.sail || state.hop) return null;
   let best = null;
   let bd = SIGN_REACH;
   for (const o of allSigns()) {
@@ -434,7 +434,7 @@ function signFirst() {
 
 // The sign under a click on the world, if any.
 function signAt(x, y) {
-  if (indoors) return null;
+  if (state.indoors) return null;
   const s = SPR.shopSign;
   return (
     allSigns().find((o) => x >= o.x - s.ox && x < o.x - s.ox + s.img.width && y >= o.y - s.oy - 1 && y <= o.y + 2) ||
@@ -473,7 +473,7 @@ function updateMerchant() {
 
 // The first time the player has Ottar or his ship in view, out in the open world, his quest can start.
 function noticeMerchant() {
-  if (story.ottarSeen || indoors || deep.on || aloft()) return;
+  if (story.ottarSeen || state.indoors || deep.on || aloft()) return;
   const n = merchant.npc;
   const s = merchant.ship;
   if (onScreen(n.x, n.y, cam.x, cam.y, 0) || onScreen(s.x, s.y, cam.x, cam.y, 0)) setStoryFlag('ottarSeen');
@@ -507,13 +507,13 @@ function coinsEl(c, small = false) {
 }
 
 function renderPurse() {
-  purseEl.hidden = !coins && !stats.sold;
-  purseEl.replaceChildren(coinsEl(coins));
-  purseEl.setAttribute('aria-label', coinWords(coins));
+  purseEl.hidden = !state.coins && !stats.sold;
+  purseEl.replaceChildren(coinsEl(state.coins));
+  purseEl.setAttribute('aria-label', coinWords(state.coins));
 }
 
 function pay(c) {
-  coins += c;
+  state.coins += c;
   renderPurse();
 }
 
@@ -588,7 +588,7 @@ function renderTrade() {
     tiers ? `Back to what ${shop.who} makes` : `Upgrades ${shop?.who} can make to your tools`,
   );
   tradePurse.hidden = !!shop && !selling && !coinShown();
-  tradePurse.replaceChildren(document.createTextNode('YOUR PURSE '), coinsEl(coins));
+  tradePurse.replaceChildren(document.createTextNode('YOUR PURSE '), coinsEl(state.coins));
   tradeSellTitle.textContent = selling ? `SELL TO ${shop.who.toUpperCase()}` : 'SELL';
   const made = tiers ? 'UPGRADES' : 'MADE HERE';
   tradeBuyTitle.textContent = !shop
@@ -689,7 +689,7 @@ function renderTrade() {
             'BUY',
             `Buy ${name.toLowerCase()} for ${coinWords(w.price)}`,
             `buy-${w.id}-${w.tier || 0}`,
-            coins >= w.price && room && !locked,
+            state.coins >= w.price && room && !locked,
             () => buyWare(w),
           ),
         );
@@ -764,8 +764,8 @@ function sellItem(id, k) {
 }
 
 function buyWare(w) {
-  if (!w.price || unseen() || coins < w.price || w.owned?.() || w.locked?.()) return;
-  coins -= w.price;
+  if (!w.price || unseen() || state.coins < w.price || w.owned?.() || w.locked?.()) return;
+  state.coins -= w.price;
   stats.bought++;
   if (w.buy) w.buy();
   else if (w.id === 'sail') {
@@ -803,7 +803,7 @@ function buyWare(w) {
 }
 
 function toggleTrade(open = !tradeOpen, farewell = true) {
-  if (open && (naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen)) return;
+  if (open && (state.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen)) return;
   tradeOpen = open;
   tradeEl.hidden = !open;
   keys.clear();

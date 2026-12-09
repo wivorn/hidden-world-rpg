@@ -5,9 +5,9 @@
 function fitHud() {
   const art = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-art')) || 36;
   const pixel = art < 36 ? dpr : 1;
-  if (art === hudArt && pixel === hudPixel) return;
-  hudArt = art;
-  hudPixel = pixel;
+  if (art === state.hudArt && pixel === state.hudPixel) return;
+  state.hudArt = art;
+  state.hudPixel = pixel;
   for (const btn of document.querySelectorAll('[data-icon]')) toggleIcon(btn, btn.dataset.icon);
   const bagImg = bagBtn.querySelector('img');
   if (bagImg.src) bagImg.style.width = `${iconOf('backpack').width * hudScale(iconOf('backpack'))}px`;
@@ -61,30 +61,34 @@ soundBtn.addEventListener('click', () => {
 });
 
 const hintsBtn = document.getElementById('hints');
-hintsBtn.setAttribute('aria-pressed', String(hintsOn));
+hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
 // a touch screen has the action buttons instead, so no hints and no button for them
 hintsBtn.hidden = touchScreen.matches;
 
 function toggleHints() {
-  hintsOn = !hintsOn;
-  hintsBtn.setAttribute('aria-pressed', String(hintsOn));
-  promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && hintsOn);
+  state.hintsOn = !state.hintsOn;
+  hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
+  promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && state.hintsOn);
 }
 
 const autoPickBtn = document.getElementById('autopick');
 
 function toggleAutoPick() {
-  autoPick = !autoPick;
-  autoPickBtn.setAttribute('aria-pressed', String(autoPick));
+  state.autoPick = !state.autoPick;
+  autoPickBtn.setAttribute('aria-pressed', String(state.autoPick));
   try {
-    localStorage.setItem('hw-autopick', autoPick ? '1' : '0');
+    localStorage.setItem('hw-autopick', state.autoPick ? '1' : '0');
   } catch (e) {
     /* storage unavailable */
   }
-  toast('AUTO PICK UP', autoPick ? 'On: walk over things to pick them up' : 'Off: press SPACE to pick things up', true);
+  toast(
+    'AUTO PICK UP',
+    state.autoPick ? 'On: walk over things to pick them up' : 'Off: press SPACE to pick things up',
+    true,
+  );
 }
 
-autoPickBtn.setAttribute('aria-pressed', String(autoPick));
+autoPickBtn.setAttribute('aria-pressed', String(state.autoPick));
 autoPickBtn.addEventListener('click', () => {
   toggleAutoPick();
   autoPickBtn.blur();

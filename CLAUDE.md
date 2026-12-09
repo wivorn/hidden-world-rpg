@@ -54,6 +54,9 @@ per file, so moved code brings its known problems with it as "new" ones: fix the
 - **Story progress** is one-time flags in `story` (`js/story/flags.js`, each listed with what sets it and what it opens), set
   with `setStoryFlag`. `stats` is for counters. A scripted line that should set a flag ends with a tag, like
   `"Don't forget your backpack!{set:momBag}"`; `npcSay` takes it out.
+- **A value more than one script changes** lives on `state` (`js/core/state.js`, which lists them by the script that
+  owns each): `state.indoors`, `state.sail`, `state.zoom`. A top-level `let` is only for what its own file changes;
+  other files can read it, but once the scripts are ES modules they won't be able to assign to it.
 - **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
   only for page timing, like toasts.
 

@@ -63,7 +63,7 @@ function blocked(x0, y0, x1, y1, self, swim = false) {
   for (const e of entities) {
     if (e !== self && !e.flying && !riding(e) && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
   }
-  if (swim && !sail) {
+  if (swim && !state.sail) {
     for (const [sx0, sy0, sx1, sy1] of shipBoxes(shipObj.facing, shipObj.x, shipObj.y)) {
       if (x1 > sx0 && x0 < sx1 && y1 > sy0 && y0 < sy1) return true;
     }

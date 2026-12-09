@@ -244,17 +244,23 @@ function seaArt(kind) {
   if (SEA_POSE[kind]) SEA_POSE[kind](item);
   const lists = {};
   for (const id of Object.keys(seaLife)) lists[id] = seaLife[id];
-  const saved = { time, viewW, viewH, drawWaves: window.drawWaves, drawFloaters: window.drawFloaters };
+  const saved = {
+    time: state.time,
+    viewW: state.viewW,
+    viewH: state.viewH,
+    drawWaves: window.drawWaves,
+    drawFloaters: window.drawFloaters,
+  };
   const ocean = hexToRgb(PAL.ocean);
   let best = null;
   try {
     for (const id of Object.keys(seaLife)) seaLife[id] = [];
     seaLife[kind] = [item];
-    viewW = W;
-    viewH = H;
+    state.viewW = W;
+    state.viewH = H;
     window.drawWaves = window.drawFloaters = () => {};
     for (let i = 0; i < 10; i++) {
-      time = i * 0.61;
+      state.time = i * 0.61;
       ctx.fillStyle = PAL.ocean;
       ctx.fillRect(0, 0, W, H);
       drawSeaUnder(0, 0);
@@ -274,7 +280,7 @@ function seaArt(kind) {
     }
   } finally {
     Object.assign(seaLife, lists);
-    ({ time, viewW, viewH } = saved);
+    ({ time: state.time, viewW: state.viewW, viewH: state.viewH } = saved);
     window.drawWaves = saved.drawWaves;
     window.drawFloaters = saved.drawFloaters;
   }
@@ -517,8 +523,8 @@ function settleTiles(tiles) {
       chunkSea[cj * CW + ci] = -1;
     }
   }
-  mapBase = null;
-  fogDirty = true;
+  state.mapBase = null;
+  state.fogDirty = true;
   changed();
 }
 
@@ -750,17 +756,17 @@ function toPlay(here) {
 // over, onto somewhere to stand; with `at`, on foot there instead.
 function resumePlay(at) {
   if (
-    (flight && !dragons.includes(flight.dragon)) ||
-    (sail && shipObj.hidden) ||
-    (plunder && !pirates.includes(plunder))
+    (state.flight && !dragons.includes(state.flight.dragon)) ||
+    (state.sail && shipObj.hidden) ||
+    (state.plunder && !pirates.includes(state.plunder))
   )
     calmPlayer();
-  const free = !flight && !sail && !hop && !player.swimming;
+  const free = !state.flight && !state.sail && !state.hop && !player.swimming;
   if (free && (at || !canStand(player, player.x, player.y))) {
     const spot = standableNear((at || player).x, (at || player).y);
     if (spot) Object.assign(player, spot);
   }
-  zoom = zoomTarget();
+  state.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
 }
@@ -774,7 +780,7 @@ function restartPlay() {
 // The game stands still where it is, to be edited and carried on with.
 function toEdit() {
   if (ed.mode === 'edit' && document.body.classList.contains('editing')) return;
-  const at = flight || (sail && shipObj) || player;
+  const at = state.flight || (state.sail && shipObj) || player;
   const here = at.y < MAP_H * TILE ? { x: at.x, y: at.y } : null;
   ed.mode = 'edit';
   keys.clear();
@@ -811,7 +817,7 @@ const PAN_KEYS = {
 };
 
 function editUpdate(dt) {
-  time += dt;
+  state.time += dt;
   for (const o of objects) if (o.shakeT > 0) o.shakeT -= dt;
   emitParticles(dt);
   updateParticles(dt);
@@ -832,16 +838,16 @@ function editUpdate(dt) {
   }
   ed.cx = Math.max(0, Math.min(MAP_W * TILE, ed.cx));
   ed.cy = Math.max(0, Math.min(MAP_H * TILE, ed.cy));
-  zoom = ed.zoom;
+  state.zoom = ed.zoom;
   applyView();
-  cam.x = ed.cx - viewW / 2;
-  cam.y = ed.cy - viewH / 2;
+  cam.x = ed.cx - state.viewW / 2;
+  cam.y = ed.cy - state.viewH / 2;
   if (ed.saveT > 0 && (ed.saveT -= dt) <= 0) saveLevel();
   if (ed.msgT > 0) ed.msgT -= dt;
   if ((ed.miniT -= dt) <= 0) {
     ed.miniT = 0.15;
     if (ed.miniDirty && !ed.drag) {
-      mapBase = null;
+      state.mapBase = null;
       ed.miniDirty = false;
     }
     drawMini();
@@ -876,12 +882,12 @@ function zoomBy(step, sx = window.innerWidth / 2, sy = window.innerHeight / 2) {
 
 function drawOverlay() {
   const g = screenCtx;
-  const s = zoom * dpr;
+  const s = state.zoom * dpr;
   const ox = Math.round(cam.x);
   const oy = Math.round(cam.y);
   const X = (x) => (x - ox) * s;
   const Y = (y) => (y - oy) * s;
-  const near = (x, y, m = 64) => x > ox - m && x < ox + viewW + m && y > oy - m && y < oy + viewH + m;
+  const near = (x, y, m = 64) => x > ox - m && x < ox + state.viewW + m && y > oy - m && y < oy + state.viewH + m;
   g.save();
   g.imageSmoothingEnabled = false;
 
@@ -889,11 +895,11 @@ function drawOverlay() {
     g.strokeStyle = 'rgba(255, 255, 255, 0.13)';
     g.lineWidth = 1;
     g.beginPath();
-    for (let x = Math.floor(ox / TILE) * TILE; x <= ox + viewW; x += TILE) {
+    for (let x = Math.floor(ox / TILE) * TILE; x <= ox + state.viewW; x += TILE) {
       g.moveTo(Math.round(X(x)) + 0.5, 0);
       g.lineTo(Math.round(X(x)) + 0.5, screenCanvas.height);
     }
-    for (let y = Math.floor(oy / TILE) * TILE; y <= oy + viewH; y += TILE) {
+    for (let y = Math.floor(oy / TILE) * TILE; y <= oy + state.viewH; y += TILE) {
       g.moveTo(0, Math.round(Y(y)) + 0.5);
       g.lineTo(screenCanvas.width, Math.round(Y(y)) + 0.5);
     }
@@ -1484,7 +1490,7 @@ const BREED_SLOTS = 2;
 const breed = { open: false, picked: [] };
 const distTo = (d) => Math.hypot(d.x - player.x, d.y - player.y);
 const grown = (d) => d.stage >= GROWN;
-const canBreedHere = () => !flight && !sail && !hop && !fade && !naming;
+const canBreedHere = () => !state.flight && !state.sail && !state.hop && !state.fade && !state.naming;
 
 function dragonIcon(d, box = 40) {
   const c = iconCanvas({ type: 'dragon', species: d.species, stage: d.stage });
@@ -1496,7 +1502,7 @@ function dragonIcon(d, box = 40) {
 function breedRow(d) {
   const sp = DRAGON_SPECIES[d.species];
   const k = breed.picked.indexOf(d);
-  const where = d === follower ? 'following you' : `${Math.round(distTo(d) / TILE)} steps away`;
+  const where = d === state.follower ? 'following you' : `${Math.round(distTo(d) / TILE)} steps away`;
   const li = el(
     'li',
     { class: k >= 0 ? 'picked' : '' },
@@ -1542,7 +1548,9 @@ function renderBreed() {
       return el('li', {}, b);
     }),
   );
-  const list = dragons.filter(grown).sort((a, b) => (b === follower) - (a === follower) || distTo(a) - distTo(b));
+  const list = dragons
+    .filter(grown)
+    .sort((a, b) => (b === state.follower) - (a === state.follower) || distTo(a) - distTo(b));
   ui.breedTitle.textContent = `GROWN DRAGONS ON THE MAP ${list.length}`;
   ui.breedList.replaceChildren(
     ...(list.length
@@ -1585,7 +1593,7 @@ function toggleBreed(open = !breed.open) {
   keys.clear();
   Sfx.drop();
   if (!open) return document.activeElement?.blur();
-  if (!breed.picked.length && follower && grown(follower)) breed.picked = [follower];
+  if (!breed.picked.length && state.follower && grown(state.follower)) breed.picked = [state.follower];
   renderBreed();
 }
 
@@ -1632,12 +1640,12 @@ function updateStatus() {
 }
 
 function drawMini() {
-  if (!mapBase) buildMapBase();
+  if (!state.mapBase) buildMapBase();
   const g = ui.mini.getContext('2d');
-  g.drawImage(mapBase, 0, 0);
+  g.drawImage(state.mapBase, 0, 0);
   g.strokeStyle = '#ffd36b';
   g.lineWidth = 3;
-  g.strokeRect(cam.x / TILE, cam.y / TILE, viewW / TILE, viewH / TILE);
+  g.strokeRect(cam.x / TILE, cam.y / TILE, state.viewW / TILE, state.viewH / TILE);
   if (ed.L.spawn) {
     g.fillStyle = '#ff5a4a';
     g.fillRect(ed.L.spawn.x / TILE - 3, ed.L.spawn.y / TILE - 3, 6, 6);
@@ -1679,11 +1687,11 @@ function newLevel(kind) {
 // In play mode: crack open the egg nearest the player (the one in hand, if any, set down first) and let the game
 // hatch it.
 function hatchNearest() {
-  if (carried) {
-    const e = carried;
+  if (state.carried) {
+    const e = state.carried;
     setDownEgg();
-    if (carried === e) {
-      carried = null;
+    if (state.carried === e) {
+      state.carried = null;
       Object.assign(e, { x: Math.round(player.x + 14), y: Math.round(player.y), hidden: false, state: 'down' });
       placeCollider(e);
       e.col.off = false;
@@ -1706,8 +1714,8 @@ function hatchNearest() {
 function growNearby() {
   const young = (d) => d.stage < GROWN;
   const d =
-    follower && young(follower)
-      ? follower
+    state.follower && young(state.follower)
+      ? state.follower
       : dragons
           .filter(young)
           .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
@@ -1770,12 +1778,12 @@ function buildUi() {
     min: '0',
     max: '0.999',
     step: '0.005',
-    value: String(clock),
+    value: String(state.clock),
     'aria-label': 'Time of day',
   });
   const clockOut = el('span', {}, clockLabel());
   clockIn.addEventListener('input', () => {
-    clock = Number(clockIn.value);
+    state.clock = Number(clockIn.value);
     renderClock();
     clockOut.textContent = clockLabel();
   });
@@ -2040,7 +2048,7 @@ window.addEventListener(
     if (
       e.code === 'Backquote' &&
       !typing(e) &&
-      !(ed.mode === 'play' && (naming || document.activeElement === chatInput))
+      !(ed.mode === 'play' && (state.naming || document.activeElement === chatInput))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -2074,7 +2082,10 @@ window.addEventListener(
 
 window.addEventListener('blur', () => ed.keys.clear());
 
-const toWorld = (e) => ({ x: Math.round(cam.x) + e.clientX / zoom, y: Math.round(cam.y) + e.clientY / zoom });
+const toWorld = (e) => ({
+  x: Math.round(cam.x) + e.clientX / state.zoom,
+  y: Math.round(cam.y) + e.clientY / state.zoom,
+});
 
 function startPan(e) {
   ed.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: ed.cx, cy: ed.cy };
@@ -2213,7 +2224,7 @@ applyLevel(ed.L, false);
 fitBuffer();
 standAtSpawn();
 if (ed.L.spawn) Object.assign(ed, { cx: ed.L.spawn.x, cy: ed.L.spawn.y });
-clock = 0.4;
+state.clock = 0.4;
 renderClock();
 document.body.classList.add('editing');
 buildUi();

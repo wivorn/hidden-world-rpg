@@ -23,14 +23,14 @@ const stewBowlAt = () => ({ x: stewTable.x, y: stewTable.y - 12 });
 const stewCooking = () => !!stew.step;
 const stewWaiting = () => !!stew.onTable;
 const stewStatus = () =>
-  stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stew.day === dayCount ? 'eaten' : 'none';
+  stewWaiting() ? 'onTable' : stewCooking() ? 'cooking' : stew.day === state.dayCount ? 'eaten' : 'none';
 
 // A new game starts with a bowl of stew on the table, and Mom won't let them out of the door until they've taken it.
 // Later bowls they can leave where they are.
 const breakfastWaiting = () => !!stew.breakfast && stewWaiting();
 
 function serveBreakfast() {
-  Object.assign(stew, { onTable: 1, day: dayCount, breakfast: 1 });
+  Object.assign(stew, { onTable: 1, day: state.dayCount, breakfast: 1 });
   setMomLines();
 }
 
@@ -38,12 +38,12 @@ function serveBreakfast() {
 // A pot she had on the fire when they went to bed has become this bowl.
 function serveMorningStew() {
   stew.step = null;
-  Object.assign(stew, { onTable: 1, day: dayCount });
+  Object.assign(stew, { onTable: 1, day: state.dayCount });
 }
 
 // Starts a pot unless one's on, a bowl's waiting, or she's cooked today already. Returns whether she started.
 function startStew() {
-  if (stew.step || stewWaiting() || stew.day === dayCount || !stewFurniture()) return false;
+  if (stew.step || stewWaiting() || stew.day === state.dayCount || !stewFurniture()) return false;
   Object.assign(stew, {
     step: 'toHearth',
     t: 0,
@@ -56,7 +56,7 @@ function startStew() {
 // Runs every frame: a bowl waiting on the table steams.
 function updateStew(dt) {
   if (!stewFurniture()) return;
-  if (stewWaiting() && indoors === ROOMS.home && Math.random() < dt * 2.5) {
+  if (stewWaiting() && state.indoors === ROOMS.home && Math.random() < dt * 2.5) {
     const b = stewBowlAt();
     particles.push({
       type: 'steam',
@@ -106,7 +106,7 @@ function momChore(n, dt) {
   Object.assign(stew, { step: null });
   Object.assign(n, { dir: 'right', frame: 0, state: 'idle', timer: 2 });
   stew.onTable = 1;
-  stew.day = dayCount;
+  stew.day = state.dayCount;
   if (sameSpace(n)) {
     Sfx.thunk(0.5);
     npcSay(
@@ -125,7 +125,7 @@ function momChore(n, dt) {
 const stewPotAt = () => ({ x: stewHearth.x, y: stewHearth.y - 8 });
 
 function nearStew() {
-  if (indoors !== ROOMS.home || !stewWaiting() || !stewFurniture()) return false;
+  if (state.indoors !== ROOMS.home || !stewWaiting() || !stewFurniture()) return false;
   const b = stewBowlAt();
   return Math.hypot(player.x - b.x, player.y - stewTable.y) < STEW_REACH;
 }
@@ -161,7 +161,7 @@ function stewLine() {
     return pickLine('stewWaiting', ["There's a bowl on the table with your name on it.", 'Stew. Table. Go on.']);
   if (stewCooking())
     return pickLine('stewCooking', ["It's on the fire. Patience, {name}.", 'Stirring as fast as I can, love.']);
-  if (stew.day === dayCount)
+  if (stew.day === state.dayCount)
     return pickLine('stewDone', [
       "One pot a day, love. I'm your mother, not the baker.",
       "You've had your stew. The baker sells bread, I hear.",
@@ -171,7 +171,7 @@ function stewLine() {
 
 // Things to draw among the room's furniture and people, sorted by depth with them.
 function stewItems(cx, cy) {
-  if (indoors !== ROOMS.home || !stewFurniture()) return [];
+  if (state.indoors !== ROOMS.home || !stewFurniture()) return [];
   const items = [];
   if (stew.step === 'stir') {
     items.push({ y: stewHearth.y, sortY: stewHearth.y + 0.1, draw: () => drawStewPot(cx, cy) });
@@ -205,7 +205,7 @@ function drawStewPot(cx, cy) {
   ellipse(ctx, sx, sy, 6, 4, '#2a2a2e');
   ellipse(ctx, sx, sy - 3, 6, 1.5, '#4a4a52');
   ellipse(ctx, sx, sy - 3, 4.5, 1, '#8a4a24');
-  const bub = Math.floor(time * 4) % 3;
+  const bub = Math.floor(state.time * 4) % 3;
   px(ctx, sx - 2 + bub * 2, sy - 3, '#c8823a');
   rect(ctx, sx - 6, sy - 2, 12, 1, '#1c1c20');
 }

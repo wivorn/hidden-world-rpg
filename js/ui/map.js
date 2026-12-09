@@ -169,32 +169,36 @@ function markEgg(id) {
 
 const seen = new Uint8Array(MAP_W * MAP_H);
 const VISIT = 5;
-let lastReveal = '';
-let fogDirty = true;
+state.lastReveal = '';
+state.fogDirty = true;
 
 // Clears the fog in a circle round wherever the player is looking from.
 function updateMap() {
-  if (indoors || !started) return;
-  const [x, y] = flight ? [flight.x, flight.y] : sail ? [shipObj.x, shipObj.y] : [player.x, player.y];
-  const r = flight ? 26 : sail ? 18 : 12;
+  if (state.indoors || !started) return;
+  const [x, y] = state.flight
+    ? [state.flight.x, state.flight.y]
+    : state.sail
+      ? [shipObj.x, shipObj.y]
+      : [player.x, player.y];
+  const r = state.flight ? 26 : state.sail ? 18 : 12;
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   const key = `${tx},${ty},${r}`;
-  if (key === lastReveal) return;
-  lastReveal = key;
+  if (key === state.lastReveal) return;
+  state.lastReveal = key;
   for (let j = -r; j <= r; j++) {
     for (let i = -r; i <= r; i++) {
       const X = tx + i;
       const Y = ty + j;
       if (X < 0 || Y < 0 || X >= MAP_W || Y >= MAP_H || i * i + j * j > r * r || seen[Y * MAP_W + X]) continue;
       seen[Y * MAP_W + X] = 1;
-      fogDirty = true;
+      state.fogDirty = true;
     }
   }
   for (const p of POIS) {
     const d = Math.hypot(p.x - tx, p.y - ty);
     if (d <= r) p.seen = true;
-    if (d <= (p.r || VISIT) && !flight) learnPlace(p);
+    if (d <= (p.r || VISIT) && !state.flight) learnPlace(p);
   }
 }
 
@@ -219,7 +223,7 @@ const hasMap = () => has('map');
 
 function nearWallMap() {
   const m = wallMap();
-  return indoors === ROOMS.hall && !m.hidden && Math.abs(player.x - m.x) < 18 && player.y - m.y < 22;
+  return state.indoors === ROOMS.hall && !m.hidden && Math.abs(player.x - m.x) < 18 && player.y - m.y < 22;
 }
 
 function takeMap() {
@@ -266,7 +270,7 @@ function revealHomeIsle() {
         if (k * k + j * j <= COAST * COAST && open(x + k, y + j)) seen[(y + j) * MAP_W + x + k] = 1;
     }
   }
-  fogDirty = true;
+  state.fogDirty = true;
   for (const p of POIS) {
     if (!open(Math.floor(p.x), Math.floor(p.y)) || !seen[Math.floor(p.y) * MAP_W + Math.floor(p.x)]) continue;
     p.seen = true;
@@ -350,7 +354,7 @@ function tileColor(t, i) {
   }
 }
 
-let mapBase = null;
+state.mapBase = null;
 
 const MAP_TREES = {
   pine: '#5d7f45',
@@ -374,8 +378,8 @@ const MAP_TREES = {
 
 // One pixel per tile, plus trees as dark dots and buildings as ink blocks; scaled up when shown.
 function buildMapBase() {
-  mapBase = makeCanvas(MAP_W, MAP_H);
-  const g = mapBase.getContext('2d');
+  state.mapBase = makeCanvas(MAP_W, MAP_H);
+  const g = state.mapBase.getContext('2d');
   const img = g.createImageData(MAP_W, MAP_H);
   const rgb = new Map();
   const put = (i, c) => {
@@ -819,7 +823,7 @@ const fog = makeCanvas(MAP_W, MAP_H);
 
 // Parchment wherever the player hasn't been: one pixel per tile, smoothed as it scales up.
 function paintFog() {
-  fogDirty = false;
+  state.fogDirty = false;
   const fg = fog.getContext('2d');
   const img = fg.createImageData(MAP_W, MAP_H);
   const [pr, pg, pb] = hexToRgb(PARCHMENT);
@@ -836,21 +840,21 @@ function paintFog() {
 
 // Where the player is; inside a building that's the building itself.
 function mapHere() {
-  if (flight) return [flight.x, flight.y];
-  if (sail) return [shipObj.x, shipObj.y];
-  if (!indoors) return [player.x, player.y];
-  const id = Object.keys(ROOMS).find((k) => ROOMS[k] === indoors);
+  if (state.flight) return [state.flight.x, state.flight.y];
+  if (state.sail) return [shipObj.x, shipObj.y];
+  if (!state.indoors) return [player.x, player.y];
+  const id = Object.keys(ROOMS).find((k) => ROOMS[k] === state.indoors);
   const b = objects.find((o) => o.room === id);
   return [b.x, b.y];
 }
 
 function drawMap() {
-  if (!mapBase) {
+  if (!state.mapBase) {
     buildMapBase();
     mapIcons = {};
     for (const [k, draw] of Object.entries(MAP_ICONS)) mapIcons[k] = sprite(12, 12, (g) => draw(g));
   }
-  if (fogDirty) paintFog();
+  if (state.fogDirty) paintFog();
   const fit = Math.min((innerWidth - 120) / MAP_W, (innerHeight - 190) / MAP_H);
   const W = Math.floor(MAP_W * fit);
   const H = Math.floor(MAP_H * fit);
@@ -878,7 +882,7 @@ function drawMap() {
   const g = mapCanvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = S < 2;
-  g.drawImage(mapBase, ox, oy, vw, vh, 0, 0, W, H);
+  g.drawImage(state.mapBase, ox, oy, vw, vh, 0, 0, W, H);
   g.imageSmoothingEnabled = true;
   g.drawImage(fog, ox, oy, vw, vh, 0, 0, W, H);
   g.imageSmoothingEnabled = false;
@@ -912,9 +916,9 @@ function drawMap() {
     if (p.learned) label(p.seen ? p.name : `${p.name}?`, x, y);
   }
   // where the ship lies at anchor, and the dragons left resting somewhere
-  const marks = sail ? [] : [{ icon: mapIcons.ship, name: 'Ship', x: shipObj.x, y: shipObj.y }];
+  const marks = state.sail ? [] : [{ icon: mapIcons.ship, name: 'Ship', x: shipObj.x, y: shipObj.y }];
   for (const d of dragons) {
-    if (d === follower || (flight && flight.dragon === d)) continue;
+    if (d === state.follower || (state.flight && state.flight.dragon === d)) continue;
     marks.push({ icon: mapDragonIcon(d.species), name: d.name, x: d.x, y: d.y });
   }
   // where pirate ships went down: faded once their treasure's been brought up
@@ -949,7 +953,7 @@ function drawMap() {
   const [hx, hy] = mapHere();
   const mx = Math.round((hx / TILE - ox) * S);
   const my = Math.round((hy / TILE - oy) * S);
-  const r = Math.max(3, Math.min(6, S)) + Math.round((Math.sin(time * 6) + 1) * 1.5);
+  const r = Math.max(3, Math.min(6, S)) + Math.round((Math.sin(state.time * 6) + 1) * 1.5);
   g.fillStyle = MAP_INK;
   g.beginPath();
   g.arc(mx, my, r + 1, 0, Math.PI * 2);
@@ -1094,7 +1098,7 @@ function drawX(g, x, y, r) {
 // Where the icons were last drawn, for clicks.
 const mapHits = [];
 let flyHit = null;
-const canFlyTo = () => !!flight && flight.mode === 'fly' && !sky.shift;
+const canFlyTo = () => !!state.flight && state.flight.mode === 'fly' && !sky.shift;
 
 function hitAt(e) {
   const b = mapCanvas.getBoundingClientRect();
@@ -1120,7 +1124,7 @@ const WARP_RISE = 70;
 
 function flyTo(p) {
   toggleMap(false);
-  const f = flight;
+  const f = state.flight;
   const dx = p.x * TILE;
   const dy = p.y * TILE + 8;
   const d = Math.hypot(dx - f.x, dy - f.y) || 1;
@@ -1142,7 +1146,7 @@ function updateWarp(f, dt) {
     f.x += w.ux * speed * dt;
     f.y += w.uy * speed * dt;
     f.alt = Math.min(FLY_ALT + WARP_RISE, f.alt + dt * 70);
-    if (w.t >= WARP_OUT && !fade) fade = { t: 0, act: () => warpIn(f), len: 0.3 };
+    if (w.t >= WARP_OUT && !state.fade) state.fade = { t: 0, act: () => warpIn(f), len: 0.3 };
   } else {
     const k = Math.min(1, w.t / WARP_IN);
     const e = 1 - (1 - k) ** 3;
@@ -1164,8 +1168,8 @@ function updateWarp(f, dt) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + Math.random() * viewW,
-      y: cam.y + Math.random() * viewH,
+      x: cam.x + Math.random() * state.viewW,
+      y: cam.y + Math.random() * state.viewH,
       dx: w.ux,
       dy: w.uy,
       vx: 0,
@@ -1182,22 +1186,22 @@ function warpIn(f) {
   const mw = MAP_W * TILE;
   const mh = MAP_H * TILE;
   w.cam = {
-    x: Math.max(0, Math.min(mw - viewW, w.dx - viewW / 2)),
-    y: Math.max(0, Math.min(mh - viewH, w.dy - FLY_ALT - 12 - viewH / 2)),
+    x: Math.max(0, Math.min(mw - state.viewW, w.dx - state.viewW / 2)),
+    y: Math.max(0, Math.min(mh - state.viewH, w.dy - FLY_ALT - 12 - state.viewH / 2)),
   };
-  w.dist = Math.hypot(viewW, viewH) * 0.6 + 40;
+  w.dist = Math.hypot(state.viewW, state.viewH) * 0.6 + 40;
   Object.assign(w, { phase: 'in', t: 0 });
   Object.assign(f, { x: w.dx - w.ux * w.dist, y: w.dy - w.uy * w.dist, alt: FLY_ALT + WARP_RISE });
   player.x = f.x;
   player.y = f.y;
-  lastReveal = '';
+  state.lastReveal = '';
   Sfx.whoosh();
 }
 
 function arriveWarp(f) {
   const { p, ux, uy } = f.warp;
   Object.assign(f, { warp: null, mode: 'fly', alt: FLY_ALT, vx: ux * 30, vy: uy * 30 });
-  const b = follower;
+  const b = state.follower;
   if (b && b !== f.dragon && b.stage < GROWN && !b.swoop) {
     const l = babyLeader();
     Object.assign(b, { x: l.x, y: l.y, alt: l.alt, flying: true, stuck: 0 });
@@ -1206,7 +1210,7 @@ function arriveWarp(f) {
 }
 
 function toggleMap(open = !mapOpen) {
-  if (open && (!hasMap() || naming)) return;
+  if (open && (!hasMap() || state.naming)) return;
   mapOpen = open;
   mapEl.hidden = !open;
   mapBtn.setAttribute('aria-expanded', String(open));

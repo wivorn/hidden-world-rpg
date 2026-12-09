@@ -7,19 +7,19 @@ const namingTitle = document.getElementById('naming-title');
 const namingPreview = /** @type {HTMLCanvasElement} */ (namingEl.querySelector('.dragon-preview'));
 const dragonNameInput = /** @type {HTMLInputElement} */ (document.getElementById('dragon-name'));
 const nameQueue = [];
-let naming = null;
+state.naming = null;
 
 function askName(d) {
   nameQueue.push(d);
-  if (!naming) nextName();
+  if (!state.naming) nextName();
 }
 
 function nextName() {
-  naming = nameQueue.shift() || null;
-  namingEl.hidden = !naming;
-  if (!naming) return;
-  const sp = DRAGON_SPECIES[naming.species];
-  const [, , w, h] = SPR.babyDragon[naming.species][0].box;
+  state.naming = nameQueue.shift() || null;
+  namingEl.hidden = !state.naming;
+  if (!state.naming) return;
+  const sp = DRAGON_SPECIES[state.naming.species];
+  const [, , w, h] = SPR.babyDragon[state.naming.species][0].box;
   namingTitle.textContent = `A ${sp.name.toUpperCase()} HATCHED!`;
   dragonNameInput.value = '';
   dragonNameInput.placeholder = sp.defaultName;
@@ -34,14 +34,14 @@ function nextName() {
 function drawNamingPreview() {
   const g = namingPreview.getContext('2d');
   g.clearRect(0, 0, namingPreview.width, namingPreview.height);
-  const set = SPR.babyDragon[naming.species][0];
+  const set = SPR.babyDragon[state.naming.species][0];
   const [x, y] = set.box;
-  g.drawImage(set.down[Math.floor(time * 3) % 2], -x, -y);
+  g.drawImage(set.down[Math.floor(state.time * 3) % 2], -x, -y);
 }
 
 namingForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const d = naming;
+  const d = state.naming;
   d.name = dragonNameInput.value.trim() || DRAGON_SPECIES[d.species].defaultName;
   d.emote = 'heart';
   d.emoteT = 1.8;

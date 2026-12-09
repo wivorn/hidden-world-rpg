@@ -20,7 +20,7 @@ const inPen = (s) => s.x > PEN.x0 && s.x < PEN.x1 && s.y > PEN.y0 && s.y < PEN.y
 
 const sheepLoose = () => sheep.some((s) => !inPen(s));
 
-const penOpen = () => hittables.some((o) => o.pen && o.broken && !o.mendNow);
+const penOpen = () => state.hittables.some((o) => o.pen && o.broken && !o.mendNow);
 
 // With a gap in the fence they graze further afield, and slip out through it.
 const PASTURE = { x0: PEN.x0 - 5 * TILE, y0: PEN.y0 - 4 * TILE, x1: PEN.x1 + 5 * TILE, y1: PEN.y1 + 4 * TILE };
@@ -35,7 +35,7 @@ let flockAsked = false;
 
 let flockDone = false;
 
-for (const o of hittables) {
+for (const o of state.hittables) {
   if (!o.gap) continue;
   Object.assign(o, { key: 'fenceHBroken', broken: true });
   o.col.off = true;
@@ -66,7 +66,7 @@ function herd(s, dt) {
 
 // The first round-up is the shepherd's errand and earns some wool; later escapes only earn thanks.
 function updateFlock() {
-  const near = !indoors && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 320;
+  const near = !state.indoors && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 320;
   if (!flockDone && !flockAsked && near && !unseen() && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 80) {
     flockAsked = true;
     npcSay(shepherd, FLOCK_ASK);
@@ -94,7 +94,7 @@ function finishFlock() {
   give('wool', 3);
   popIcon('wool', player.x, player.y - 30);
   Sfx.reward();
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     if (!o.pen || !o.broken) continue;
     o.mendNow = true;
     o.regrowT = 1.5;
@@ -158,8 +158,8 @@ function petSheep() {
   s.baaT = 8 + Math.random() * 12;
   Sfx.baa(1);
   // a happy sheep now and then sheds a tuft of wool
-  if (time >= (s.tuftAt || 0)) {
-    s.tuftAt = time + SHEAR_WAIT;
+  if (state.time >= (s.tuftAt || 0)) {
+    s.tuftAt = state.time + SHEAR_WAIT;
     spawnDrop('wool', s.x + (player.x > s.x ? -10 : 10), s.y + 3, 0, 10, 40);
   }
   return true;
@@ -168,7 +168,7 @@ function petSheep() {
 const SHEAR_WAIT = 90;
 
 function drawSheep(s, cx, cy) {
-  const chewing = (time + s.phase) % 3 < 0.6;
+  const chewing = (state.time + s.phase) % 3 < 0.6;
   const f = s.state === 'walk' ? Math.floor(s.anim) % 2 : s.state === 'graze' && !chewing ? 2 : 0;
   ctx.drawImage(SPR.sheep[s.dir][f], Math.round(s.x) - 13 - cx, Math.round(s.y) - 16 - cy);
 }
@@ -177,7 +177,7 @@ function restoreFlock(f) {
   flockAsked = f.asked;
   flockDone = f.done;
   if (!flockDone) return;
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     if (!o.pen || !o.broken) continue;
     Object.assign(o, { key: o.base, broken: false, mendNow: false, regrowT: 0 });
     placeCollider(o);

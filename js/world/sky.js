@@ -5,19 +5,19 @@
 
 const DAY_LENGTH = 600;
 // 0 is midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset.
-let clock = 0.3;
-let dayCount = 1;
+state.clock = 0.3;
+state.dayCount = 1;
 
 const smooth = (u) => u * u * (3 - 2 * u);
 const ramp = (c, a, b) => Math.max(0, Math.min(1, (c - a) / (b - a)));
 
 // 0 in daylight and 1 at night, easing through dusk (0.74-0.84) and dawn (0.16-0.26).
-const nightness = (c = clock) => smooth(Math.max(ramp(c, 0.74, 0.84), 1 - ramp(c, 0.16, 0.26)));
+const nightness = (c = state.clock) => smooth(Math.max(ramp(c, 0.74, 0.84), 1 - ramp(c, 0.16, 0.26)));
 // The warm glow of a low sun around sunrise and sunset.
-const golden = (c = clock) => Math.max(0, 1 - Math.abs(c - 0.23) / 0.07, 1 - Math.abs(c - 0.77) / 0.07);
+const golden = (c = state.clock) => Math.max(0, 1 - Math.abs(c - 0.23) / 0.07, 1 - Math.abs(c - 0.77) / 0.07);
 const isNight = () => nightness() > 0.5;
 
-function timeOfDay(c = clock) {
+function timeOfDay(c = state.clock) {
   if (c < 0.16 || c >= 0.84) return 'Night';
   if (c < 0.3) return 'Dawn';
   if (c < 0.45) return 'Morning';
@@ -31,9 +31,9 @@ function updateClock(dt) {
 }
 
 function advanceClock(days, dt = 0) {
-  const next = clock + days;
-  dayCount += Math.floor(next);
-  clock = next % 1;
+  const next = state.clock + days;
+  state.dayCount += Math.floor(next);
+  state.clock = next % 1;
   updateCalendar(dt);
   renderClock();
 }
@@ -71,14 +71,14 @@ const CLOCK_ICONS = {
 let clockShown = '';
 
 // Game minutes in steps of ten, so the readout ticks over a few times a real second at most.
-function clockLabel(c = clock) {
+function clockLabel(c = state.clock) {
   const mins = Math.floor((c * 24 * 60) / 10) * 10;
   return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 }
 
 function renderClock() {
   const icon = isNight() ? 'moon' : 'sun';
-  const text = `DAY ${dayCount}  ${clockLabel()}`;
+  const text = `DAY ${state.dayCount}  ${clockLabel()}`;
   const date = dateLabel();
   if (text + date + icon === clockShown) return;
   clockShown = text + date + icon;
@@ -88,7 +88,7 @@ function renderClock() {
   const d = dateOf();
   clockEl.setAttribute(
     'aria-label',
-    `Day ${dayCount}, ${d.month} ${d.day}, ${d.season.name.toLowerCase()}${festivalDay() ? `, ${d.season.feast}` : ''}, ${clockLabel()}, ${timeOfDay().toLowerCase()}`,
+    `Day ${state.dayCount}, ${d.month} ${d.day}, ${d.season.name.toLowerCase()}${festivalDay() ? `, ${d.season.feast}` : ''}, ${clockLabel()}, ${timeOfDay().toLowerCase()}`,
   );
 }
 
@@ -111,7 +111,7 @@ const weatherNow = (k) => {
 };
 
 function pickWeather() {
-  const dawn = clock > 0.14 && clock < 0.32;
+  const dawn = state.clock > 0.14 && state.clock < 0.32;
   const table = [
     ['clear', 40],
     ['cloudy', 22],
@@ -148,14 +148,14 @@ function updateSnowy(dt) {
     [6, 4],
   ]) {
     const t = tileAt(
-      Math.floor(cam.x / TILE + viewW / TILE / 2) + dx,
-      Math.floor(cam.y / TILE + viewH / TILE / 2) + dy,
+      Math.floor(cam.x / TILE + state.viewW / TILE / 2) + dx,
+      Math.floor(cam.y / TILE + state.viewH / TILE / 2) + dy,
     );
     if (t === T.SNOW || t === T.ICE) n++;
     else if (t === T.GRASS) grass++;
   }
-  snowField = !indoors && n >= 2;
-  snowy = snowField || (!indoors && wintry() && n + grass >= 2);
+  snowField = !state.indoors && n >= 2;
+  snowy = snowField || (!state.indoors && wintry() && n + grass >= 2);
 }
 
 // How hard it's coming down where the player is: rain, or snow over snowy ground.
@@ -175,12 +175,12 @@ function updateWeather(dt) {
   if (weather.kind === 'storm' && weather.level > 0.7 && !snowy && (weather.boltT -= dt) <= 0) {
     weather.boltT = 5 + Math.random() * 12;
     weather.flash = 1;
-    Sfx.thunder(indoors ? 0.5 : 1, 0.3 + Math.random() * 1.2);
+    Sfx.thunder(state.indoors ? 0.5 : 1, 0.3 + Math.random() * 1.2);
   }
   const wet = snowy ? 0 : weatherNow('rain');
   Sfx.weather(
-    started ? wet * (indoors ? 0.4 : aloft() ? 0.2 : 1) : 0,
-    started && !indoors ? weatherNow('wind') * (weather.kind === 'storm' ? 1 : 0.3) : 0,
+    started ? wet * (state.indoors ? 0.4 : aloft() ? 0.2 : 1) : 0,
+    started && !state.indoors ? weatherNow('wind') * (weather.kind === 'storm' ? 1 : 0.3) : 0,
   );
   updatePrecip(dt);
   updateFireflies(dt);
@@ -194,8 +194,8 @@ const splashes = [];
 let precipCam = null;
 
 function updatePrecip(dt) {
-  const p = started && !indoors && !aloft() && !deep.on ? precipitation() : 0;
-  const want = Math.round((p * (snowy ? 150 : 240) * (viewW * viewH)) / (320 * 240));
+  const p = started && !state.indoors && !aloft() && !deep.on ? precipitation() : 0;
+  const want = Math.round((p * (snowy ? 150 : 240) * (state.viewW * state.viewH)) / (320 * 240));
   const wind = (snowy ? 6 : 30) + weatherNow('wind') * (snowy ? 20 : 70);
   const dcx = precipCam ? cam.x - precipCam.x : 0;
   const dcy = precipCam ? cam.y - precipCam.y : 0;
@@ -206,13 +206,13 @@ function updatePrecip(dt) {
     d.x -= dcx;
     d.y -= dcy;
     if (snowy) {
-      d.x += (wind + Math.sin(time * 1.3 + d.phase) * 10) * dt;
+      d.x += (wind + Math.sin(state.time * 1.3 + d.phase) * 10) * dt;
       d.y += d.v * 0.18 * dt;
     } else {
       d.x += wind * dt;
       d.y += d.v * dt;
     }
-    if (d.y > viewH + 20 || d.y < -80) Object.assign(d, newDrop(true));
+    if (d.y > state.viewH + 20 || d.y < -80) Object.assign(d, newDrop(true));
     else if ((d.life -= dt) <= 0) {
       if (!snowy && splashes.length < 80) {
         const wx = d.x + cam.x;
@@ -221,17 +221,17 @@ function updatePrecip(dt) {
       }
       Object.assign(d, newDrop(false));
     }
-    d.x = (((d.x % (viewW + 40)) + viewW + 40) % (viewW + 40)) - 20;
+    d.x = (((d.x % (state.viewW + 40)) + state.viewW + 40) % (state.viewW + 40)) - 20;
   }
   for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i].t += dt) > 0.35) splashes.splice(i, 1);
 }
 
 function newDrop(anywhere) {
   return {
-    x: Math.random() * (viewW + 40) - 20,
-    y: anywhere ? Math.random() * viewH : -10 - Math.random() * 30,
+    x: Math.random() * (state.viewW + 40) - 20,
+    y: anywhere ? Math.random() * state.viewH : -10 - Math.random() * 30,
     v: 220 + Math.random() * 110,
-    life: 0.3 + Math.random() * (viewH / 260),
+    life: 0.3 + Math.random() * (state.viewH / 260),
     phase: Math.random() * 9,
     len: 5 + Math.random() * 4,
   };
@@ -260,11 +260,11 @@ function blob(r, rgb) {
 // Big soft shapes scattered on a grid in world space that wraps round the view, drifting with the wind.
 function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
   const r = img.width / 2;
-  const span = { x: viewW + r * 2, y: viewH + r * 2 };
+  const span = { x: state.viewW + r * 2, y: state.viewH + r * 2 };
   ctx.globalAlpha = alpha;
   for (let i = 0; i < n; i++) {
-    const wx = hash(i, seed, 3) * 4000 + time * drift;
-    const wy = hash(i, seed, 4) * 4000 + time * drift * 0.25;
+    const wx = hash(i, seed, 3) * 4000 + state.time * drift;
+    const wy = hash(i, seed, 4) * 4000 + state.time * drift * 0.25;
     const x = ((((wx - cx) % span.x) + span.x) % span.x) - r;
     const y = ((((wy - cy) % span.y) + span.y) % span.y) - r;
     ctx.drawImage(img, Math.round(x - r), Math.round(y - r));
@@ -274,13 +274,13 @@ function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
 
 // Rain, snow, fog and the grey of a cloudy sky, over the world but under the night.
 function drawWeather(cx, cy) {
-  if (indoors || aloft() || deep.on) return;
+  if (state.indoors || aloft() || deep.on) return;
   const clouds = weatherNow('clouds');
   if (clouds > 0) drawDrifting(cx, cy, blob(110, '20,28,40'), 5, 9, 0.13 * clouds, 1);
   const grey = weatherNow('grey');
   if (grey > 0) {
     ctx.fillStyle = `rgba(44,52,68,${grey})`;
-    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillRect(0, 0, state.viewW, state.viewH);
   }
   for (const s of splashes) {
     const u = s.t / 0.35;
@@ -314,7 +314,7 @@ function drawWeather(cx, cy) {
   const fog = weatherNow('fog');
   if (fog > 0) {
     ctx.fillStyle = `rgba(222,230,238,${0.2 * fog})`;
-    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillRect(0, 0, state.viewW, state.viewH);
     drawDrifting(cx, cy, blob(90, '236,240,244'), 9, 7, 0.4 * fog, 2);
   }
   drawRuinMist(cx, cy);
@@ -344,7 +344,8 @@ function lightCut(r) {
 // Everything that pushes back the dark: `r` is how far, `k` how strongly, and `glow` adds warm light on top.
 function nightLights(cx, cy, visible) {
   if (deep.on) return deepLights();
-  if (aloft()) return [...playerLights(flight.x, flight.y - flight.alt - 10), ...skyLights(), ...trailLights()];
+  if (aloft())
+    return [...playerLights(state.flight.x, state.flight.y - state.flight.alt - 10), ...skyLights(), ...trailLights()];
   const out = [];
   for (const o of visible) {
     const l = SPR[o.key].light;
@@ -361,14 +362,14 @@ function nightLights(cx, cy, visible) {
     if (ROOMS[b.room].cave || !onScreen(b.x, b.y, cx, cy, 120)) continue;
     out.push({ x: doorX(b), y: b.y - 8, r: 30, k: 0.85, glow: 22 });
   }
-  if (sail) {
+  if (state.sail) {
     const d = SPR.ship.dirs[shipObj.facing];
     out.push({ x: shipObj.x + d.seat[0] - d.ox, y: shipObj.y - 34, r: 64, k: 0.95, glow: 22 });
   }
   const x0 = Math.floor(cx / TILE);
   const y0 = Math.floor(cy / TILE);
-  for (let y = y0; y <= y0 + Math.ceil(viewH / TILE); y++) {
-    for (let x = x0; x <= x0 + Math.ceil(viewW / TILE); x++) {
+  for (let y = y0; y <= y0 + Math.ceil(state.viewH / TILE); y++) {
+    for (let x = x0; x <= x0 + Math.ceil(state.viewW / TILE); x++) {
       if (tileAt(x, y) === T.LAVA && (x + y) % 2 === 0)
         out.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, r: 26, k: 0.8 });
     }
@@ -380,15 +381,17 @@ function nightLights(cx, cy, visible) {
   for (const s of smoulder) out.push({ x: s.x, y: s.y - 3, r: 12, k: 0.7 * (1 - s.t / s.max) });
   for (const f of fireflies) out.push({ x: f.x, y: f.y, r: 7, k: 0.8 * fireflyGlow(f) });
   out.push(...festivalLights());
-  const [px0, py0] = flight ? [flight.x, flight.y - flight.alt - 10] : [player.x, player.y - 10];
+  const [px0, py0] = state.flight
+    ? [state.flight.x, state.flight.y - state.flight.alt - 10]
+    : [player.x, player.y - 10];
   return [...out.map(shrinkLight), ...playerLights(px0, py0), ...breathLights(), ...trailLights()];
 }
 
 // Darkens the world, cuts holes round every light, then lays warm glows, fireflies and lightning on top.
 // How strongly the low sun of sunrise or sunset lights things, 0 to 1; cloud cover all but puts it out.
-const lowSun = () => (indoors || deep.on ? 0 : Math.max(0, golden() * (1 - weatherNow('grey') * 2)));
+const lowSun = () => (state.indoors || deep.on ? 0 : Math.max(0, golden() * (1 - weatherNow('grey') * 2)));
 // Which way across the view the low sun lies: east, off the right, as it comes up; west, off the left, going down.
-const sunSide = () => (clock < 0.5 ? 1 : -1);
+const sunSide = () => (state.clock < 0.5 ? 1 : -1);
 
 // Rosy gold at sunrise and deep orange going to red at sunset: the colour the light comes in on the sun's side,
 // the dusky violet it fades to on the far side, and the glow of the sun itself spilling in at the edge.
@@ -401,48 +404,48 @@ const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
 function drawLowSun() {
   const k = lowSun();
   if (k <= 0) return;
-  const t = clock < 0.5 ? SUN_TINTS.rise : SUN_TINTS.set;
-  const [sunX, farX] = sunSide() > 0 ? [viewW, 0] : [0, viewW];
+  const t = state.clock < 0.5 ? SUN_TINTS.rise : SUN_TINTS.set;
+  const [sunX, farX] = sunSide() > 0 ? [state.viewW, 0] : [0, state.viewW];
   const wash = ctx.createLinearGradient(sunX, 0, farX, 0);
   wash.addColorStop(0, rgba(t.near, 0.38 * k));
   wash.addColorStop(0.5, rgba(t.near, 0.18 * k));
   wash.addColorStop(1, rgba(t.far, 0.26 * k));
   ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, viewW, viewH);
-  const R = viewW * 0.8;
-  const glow = ctx.createRadialGradient(sunX, viewH * 0.3, 0, sunX, viewH * 0.3, R);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  const R = state.viewW * 0.8;
+  const glow = ctx.createRadialGradient(sunX, state.viewH * 0.3, 0, sunX, state.viewH * 0.3, R);
   glow.addColorStop(0, rgba(t.glow, 0.28 * k));
   glow.addColorStop(1, rgba(t.glow, 0));
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
   ctx.globalCompositeOperation = 'source-over';
 }
 
 function drawNight(cx, cy, visible) {
   const cave = inCave();
-  const n = cave ? 1 : indoors ? 0 : deep.on ? deepShade() : nightness();
+  const n = cave ? 1 : state.indoors ? 0 : deep.on ? deepShade() : nightness();
   drawLowSun();
   if (n > 0.01) {
-    if (nightLayer.width !== viewW || nightLayer.height !== viewH) {
-      nightLayer.width = viewW;
-      nightLayer.height = viewH;
+    if (nightLayer.width !== state.viewW || nightLayer.height !== state.viewH) {
+      nightLayer.width = state.viewW;
+      nightLayer.height = state.viewH;
     }
     const g = nightLayer.getContext('2d');
     g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, viewW, viewH);
+    g.clearRect(0, 0, state.viewW, state.viewH);
     g.fillStyle = cave
-      ? indoors.sand
+      ? state.indoors.sand
         ? 'rgba(14,7,2,0.9)'
-        : indoors.fire
+        : state.indoors.fire
           ? 'rgba(18,4,0,0.7)'
-          : indoors.sea
+          : state.indoors.sea
             ? 'rgba(1,10,20,0.7)'
             : 'rgba(2,4,10,0.96)'
       : deep.on
         ? `rgba(2,12,30,${n})`
         : `rgba(6,10,36,${0.7 * n})`;
-    g.fillRect(0, 0, viewW, viewH);
+    g.fillRect(0, 0, state.viewW, state.viewH);
     g.globalCompositeOperation = 'destination-out';
     const lights = nightLights(cx, cy, visible);
     for (const L of lights) {
@@ -480,23 +483,26 @@ function drawNight(cx, cy, visible) {
 }
 
 // How bright the warm lights burn: brighter as night falls.
-const lampBoost = () => 1 + (inCave() ? 0.6 : indoors ? 0 : nightness() * 0.6);
+const lampBoost = () => 1 + (inCave() ? 0.6 : state.indoors ? 0 : nightness() * 0.6);
 
 function drawLightning() {
   if (weather.flash <= 0 || deep.on) return;
-  ctx.fillStyle = `rgba(235,242,255,${weather.flash * (indoors ? 0.12 : aloft() ? 0.22 : 0.55)})`;
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillStyle = `rgba(235,242,255,${weather.flash * (state.indoors ? 0.12 : aloft() ? 0.22 : 0.55)})`;
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
 }
 
 // ---------- fireflies ----------
 
 // A few drift over grass round the player on dry nights.
 const fireflies = [];
-const fireflyGlow = (f) => Math.max(0, Math.sin(time * 2.2 + f.phase)) * Math.min(1, f.life, (f.max - f.life) * 0.8);
+const fireflyGlow = (f) =>
+  Math.max(0, Math.sin(state.time * 2.2 + f.phase)) * Math.min(1, f.life, (f.max - f.life) * 0.8);
 
 function updateFireflies(dt) {
   const want =
-    started && !indoors && !sail && !aloft() && nightness() > 0.6 && weatherNow('rain') < 0.2 && !snowy ? 14 : 0;
+    started && !state.indoors && !state.sail && !aloft() && nightness() > 0.6 && weatherNow('rain') < 0.2 && !snowy
+      ? 14
+      : 0;
   for (let i = fireflies.length - 1; i >= 0; i--) {
     const f = fireflies[i];
     f.life += dt;
@@ -512,8 +518,8 @@ function updateFireflies(dt) {
     }
   }
   if (fireflies.length >= want || Math.random() > dt * 4) return;
-  const x = cam.x + Math.random() * viewW;
-  const y = cam.y + Math.random() * viewH;
+  const x = cam.x + Math.random() * state.viewW;
+  const y = cam.y + Math.random() * state.viewH;
   const t = tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
   if (t !== T.GRASS && t !== T.FIELD && t !== T.JUNGLE && t !== T.MUD) return;
   fireflies.push({ x, y, vx: 0, vy: 0, phase: Math.random() * 9, life: 0, max: 8 + Math.random() * 8 });
@@ -524,8 +530,9 @@ function updateFireflies(dt) {
 // Beds the player may sleep in: their own at home, or the spare one at the hermit's hut.
 const SLEEP_ROOMS = ['home', 'hut'];
 const bedHere = () =>
-  SLEEP_ROOMS.some((k) => ROOMS[k] === indoors) && objects.find((o) => o.key === 'bed' && inRoom(indoors, o));
-const sleepy = () => clock > 0.7 || clock < 0.2;
+  SLEEP_ROOMS.some((k) => ROOMS[k] === state.indoors) &&
+  objects.find((o) => o.key === 'bed' && inRoom(state.indoors, o));
+const sleepy = () => state.clock > 0.7 || state.clock < 0.2;
 
 function nearBed() {
   const b = bedHere();
@@ -534,16 +541,16 @@ function nearBed() {
 
 // A long fade to black, and it's morning; or by day, a nap till nightfall as in the tent. The game saves.
 function sleep() {
-  if (fade) return;
+  if (state.fade) return;
   if (!sleepy()) return napInBed();
   Sfx.yawn();
-  const hut = indoors === ROOMS.hut;
-  fade = {
+  const hut = state.indoors === ROOMS.hut;
+  state.fade = {
     t: 0,
     len: 1.4,
     act: () => {
-      if (clock > 0.5) dayCount++;
-      clock = 0.27;
+      if (state.clock > 0.5) state.dayCount++;
+      state.clock = 0.27;
       setWeather('clear', true);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
       emitEvent('morning', { atHome: !hut });
@@ -569,14 +576,14 @@ function sleep() {
 const NAP_DUSK = 0.86;
 const NAP_DAWN = 0.27;
 function napInTent() {
-  if (fade) return;
+  if (state.fade) return;
   Sfx.yawn();
   const night = isNight();
-  fade = {
+  state.fade = {
     t: 0,
     len: 1.4,
     act: () => {
-      advanceClock(((((night ? NAP_DAWN : NAP_DUSK) - clock) % 1) + 1) % 1);
+      advanceClock(((((night ? NAP_DAWN : NAP_DUSK) - state.clock) % 1) + 1) % 1);
       setWeather(night ? 'clear' : pickWeather(), true);
       restStamina(1);
       player.dir = 'down';
@@ -590,12 +597,12 @@ function napInTent() {
 
 function napInBed() {
   Sfx.yawn();
-  const hut = indoors === ROOMS.hut;
-  fade = {
+  const hut = state.indoors === ROOMS.hut;
+  state.fade = {
     t: 0,
     len: 1.4,
     act: () => {
-      advanceClock((((NAP_DUSK - clock) % 1) + 1) % 1);
+      advanceClock((((NAP_DUSK - state.clock) % 1) + 1) % 1);
       setWeather(pickWeather(), true);
       restStamina(1);
       const hermit = npcs.find((n) => n.look.id === 'hermit');
@@ -610,12 +617,14 @@ function napInBed() {
 }
 
 const inHotSpring = () =>
-  !indoors && player.swimming && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.SPRING;
+  !state.indoors &&
+  player.swimming &&
+  tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.SPRING;
 
 function chillInHotSpring() {
-  if (fade || !inHotSpring()) return;
+  if (state.fade || !inHotSpring()) return;
   Sfx.yawn();
-  fade = {
+  state.fade = {
     t: 0,
     len: 1.4,
     act: () => {
@@ -654,7 +663,7 @@ function skyLine(n) {
       ? weather.kind
       : isNight()
         ? 'night'
-        : clock > 0.2 && clock < 0.3
+        : state.clock > 0.2 && state.clock < 0.3
           ? 'dawn'
           : null;
   const lines = SKY_LINES[k];

@@ -11,28 +11,28 @@ function frame(now) {
     update(dt);
     render();
     if (!started) drawHeroPreviews();
-    if (naming) drawNamingPreview();
+    if (state.naming) drawNamingPreview();
     if (mapOpen) drawMap();
   } catch (e) {
     // the world may be half updated, so stop here rather than carry on from it
     crashGame(e);
     return;
   }
-  gameRunning = true;
+  markGameRunning();
   requestAnimationFrame(frame);
 }
 
 function update(dt) {
-  time += dt;
+  state.time += dt;
   updateSchedule(dt);
-  if (momNagT > 0) momNagT -= dt;
-  if (fade) updateFade(dt);
-  if (started && (hop || sail || flight || fade)) updateStamina(dt, false, false);
-  if (hop) updateHop(dt);
-  else if (plunder) player.anim = player.frame = 0;
-  else if (sail) updateSail(dt);
-  else if (flight) updateFlight(dt);
-  else if (fade) player.anim = player.frame = 0;
+  if (state.momNagT > 0) state.momNagT -= dt;
+  if (state.fade) updateFade(dt);
+  if (started && (state.hop || state.sail || state.flight || state.fade)) updateStamina(dt, false, false);
+  if (state.hop) updateHop(dt);
+  else if (state.plunder) player.anim = player.frame = 0;
+  else if (state.sail) updateSail(dt);
+  else if (state.flight) updateFlight(dt);
+  else if (state.fade) player.anim = player.frame = 0;
   else if (deep.on) updateDeep(dt);
   else if (player.seat) updateSeat(dt);
   else updatePlayer(dt);
@@ -70,9 +70,9 @@ function update(dt) {
     updateBaby(d, dt);
     updateDragonFace(d, dt);
   }
-  if (playerSayT > 0) {
-    playerSayT -= dt;
-    if (playerSayT <= 0) playerBubble.classList.remove('show');
+  if (state.playerSayT > 0) {
+    state.playerSayT -= dt;
+    if (state.playerSayT <= 0) playerBubble.classList.remove('show');
   }
   for (const c of clouds) c.x += c.v * dt;
   if (started) updateClock(dt);
@@ -89,4 +89,10 @@ function update(dt) {
   updateParticles(dt);
   updateZoom(dt);
   updateCamera(dt, false);
+}
+
+// Runs the first frame; js/boot.js calls it once everything has loaded.
+function startLoop() {
+  last = performance.now();
+  requestAnimationFrame(frame);
 }

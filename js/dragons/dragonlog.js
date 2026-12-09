@@ -217,9 +217,9 @@ function kindCard(id) {
 
 // Where a dragon is now, in words.
 function dragonWhere(d) {
-  if (flight && flight.dragon === d) return 'FLYING WITH YOU';
+  if (state.flight && state.flight.dragon === d) return 'FLYING WITH YOU';
   if (d.fishing) return 'OFF FISHING';
-  if (follower === d) return sail ? 'ON THE LONGSHIP WITH YOU' : 'FOLLOWING YOU';
+  if (state.follower === d) return state.sail ? 'ON THE LONGSHIP WITH YOU' : 'FOLLOWING YOU';
   if (d.roost !== null && d.roost !== undefined) return 'AT THE DRAGON ROOST';
   if (d.nursery) return 'AT THE NURSERY';
   let best = null;
@@ -298,7 +298,7 @@ function renderDragonLog() {
 }
 
 function toggleDragonLog(open = !dragonLogOpen) {
-  if (open && (!has('backpack') || naming || mapOpen || journalOpen || fishLogOpen || tradeOpen)) return;
+  if (open && (!has('backpack') || state.naming || mapOpen || journalOpen || fishLogOpen || tradeOpen)) return;
   dragonLogOpen = open;
   dragonLogEl.hidden = !open;
   dragonLogBtn.setAttribute('aria-expanded', String(open));

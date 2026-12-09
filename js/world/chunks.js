@@ -129,7 +129,7 @@ function animTile(t, x, y, X, Y) {
   const h = hash(x, y, 24);
   if (t === T.SPRING) {
     if (h > 0.4) return;
-    const ph = (time * 0.7 + h * 7) % 1;
+    const ph = (state.time * 0.7 + h * 7) % 1;
     ctx.globalAlpha = 0.7 * (1 - ph);
     ellipse(
       ctx,
@@ -141,7 +141,7 @@ function animTile(t, x, y, X, Y) {
     );
     ctx.globalAlpha = 1;
   } else {
-    const s = Math.sin(time * 2 + h * 30);
+    const s = Math.sin(state.time * 2 + h * 30);
     if (s <= 0.2) return;
     ctx.globalAlpha = (s - 0.2) * 0.9;
     rect(ctx, X + 3 + Math.floor(h * 9), Y + 4 + Math.floor(hash(x, y, 25) * 8), 4, 2, PAL.lavaLight);
@@ -175,7 +175,7 @@ function emitWorld(dt) {
   const near = (i, m) => {
     const x = (i % MAP_W) * TILE;
     const y = Math.floor(i / MAP_W) * TILE;
-    return x > cam.x - m && x < cam.x + viewW + m && y > cam.y - m && y < cam.y + viewH + m;
+    return x > cam.x - m && x < cam.x + state.viewW + m && y > cam.y - m && y < cam.y + state.viewH + m;
   };
   for (const i of springTiles) {
     if (Math.random() > dt * 0.8 || !near(i, 32)) continue;
@@ -204,7 +204,11 @@ function emitWorld(dt) {
   const vx = VOLCANO.x * TILE;
   const vy = VOLCANO.y * TILE - 96;
   plumeT -= dt;
-  if (plumeT <= 0 && Math.abs(vx - cam.x - viewW / 2) < viewW + 200 && Math.abs(vy - cam.y - viewH / 2) < viewH + 300) {
+  if (
+    plumeT <= 0 &&
+    Math.abs(vx - cam.x - state.viewW / 2) < state.viewW + 200 &&
+    Math.abs(vy - cam.y - state.viewH / 2) < state.viewH + 300
+  ) {
     plumeT = 0.16;
     particles.push({
       type: 'plume',

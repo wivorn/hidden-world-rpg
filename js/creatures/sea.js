@@ -552,12 +552,13 @@ function swimAlong(c, speed, minDepth, dt) {
 }
 
 function updatePod(p, dt) {
-  const ship = sail && Math.hypot(sail.vx, sail.vy) > 30 && Math.hypot(shipObj.x - p.x, shipObj.y - p.y) < 280;
+  const ship =
+    state.sail && Math.hypot(state.sail.vx, state.sail.vy) > 30 && Math.hypot(shipObj.x - p.x, shipObj.y - p.y) < 280;
   let vx;
   if (ship) {
-    const sp = Math.hypot(sail.vx, sail.vy);
-    const tx = shipObj.x - (sail.vy / sp) * 46 * p.side + (sail.vx / sp) * 20;
-    const ty = shipObj.y - 14 + (sail.vx / sp) * 46 * p.side + (sail.vy / sp) * 20;
+    const sp = Math.hypot(state.sail.vx, state.sail.vy);
+    const tx = shipObj.x - (state.sail.vy / sp) * 46 * p.side + (state.sail.vx / sp) * 20;
+    const ty = shipObj.y - 14 + (state.sail.vx / sp) * 46 * p.side + (state.sail.vy / sp) * 20;
     const k = Math.min(1, dt * 1.5);
     const max = sp + 50;
     let dvx = (tx - p.x) * 1.4;
@@ -587,7 +588,7 @@ function updatePod(p, dt) {
 
   const near = earshot(p.x, p.y);
   for (const m of p.members) {
-    const u = ((time + m.phase) % 2.6) / 0.75;
+    const u = ((state.time + m.phase) % 2.6) / 0.75;
     const up = u < 1;
     if (up !== m.up && near > 0) {
       seaSplash(p.x + m.ox, p.y + m.oy, 0.8);
@@ -691,13 +692,13 @@ function drawFloaters(cx, cy) {
     const rise = Math.min(1, f.t / 0.4);
     const sink = Math.max(0, (f.t - (FLOAT_LIFE - FLOAT_SINK)) / FLOAT_SINK);
     const x = Math.round(f.x - cx);
-    const y = Math.round(f.y - cy + Math.sin(time * 2 + f.phase) * 0.6);
+    const y = Math.round(f.y - cy + Math.sin(state.time * 2 + f.phase) * 0.6);
     ctx.globalAlpha = 0.5 * rise * (1 - sink);
-    strokeRing(x, y + 1, 7 + Math.sin(time * 3 + f.phase), 2.5, '#dbe7f2');
+    strokeRing(x, y + 1, 7 + Math.sin(state.time * 3 + f.phase), 2.5, '#dbe7f2');
     ctx.globalAlpha = rise * (1 - sink);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(Math.sin(time * 1.6 + f.phase) * 0.12);
+    ctx.rotate(Math.sin(state.time * 1.6 + f.phase) * 0.12);
     ctx.scale(f.face, -1);
     ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2));
     ctx.restore();
@@ -707,8 +708,9 @@ function drawFloaters(cx, cy) {
 
 function updateSchool(s, dt) {
   if (!s.fish.length && s.backT > 0 && (s.backT -= dt) <= 0) s.fish = s.spare;
-  const threat = player.swimming && !flight ? [player.x, player.y] : shipMoving() ? [shipObj.x, shipObj.y - 6] : null;
-  if (threat && s.fleeT <= 0 && Math.hypot(threat[0] - s.x, threat[1] - s.y) < (sail ? 60 : 36)) {
+  const threat =
+    player.swimming && !state.flight ? [player.x, player.y] : shipMoving() ? [shipObj.x, shipObj.y - 6] : null;
+  if (threat && s.fleeT <= 0 && Math.hypot(threat[0] - s.x, threat[1] - s.y) < (state.sail ? 60 : 36)) {
     const a = Math.atan2(s.y - threat[1], s.x - threat[0]);
     s.vx = Math.cos(a) * 90;
     s.vy = Math.sin(a) * 90;
@@ -717,8 +719,8 @@ function updateSchool(s, dt) {
   if (s.fleeT > 0) {
     s.fleeT -= dt;
   } else {
-    s.vx += ((s.hx - s.x) * 0.4 + Math.sin(time * 0.5 + s.hx) * 8 - s.vx) * Math.min(1, dt);
-    s.vy += ((s.hy - s.y) * 0.4 + Math.cos(time * 0.4 + s.hy) * 6 - s.vy) * Math.min(1, dt);
+    s.vx += ((s.hx - s.x) * 0.4 + Math.sin(state.time * 0.5 + s.hx) * 8 - s.vx) * Math.min(1, dt);
+    s.vy += ((s.hy - s.y) * 0.4 + Math.cos(state.time * 0.4 + s.hy) * 6 - s.vy) * Math.min(1, dt);
   }
   const nx = s.x + s.vx * dt;
   const ny = s.y + s.vy * dt;
@@ -743,9 +745,9 @@ function updateSchool(s, dt) {
   }
 }
 
-const shipMoving = () => !!sail && Math.hypot(sail.vx, sail.vy) > 20;
+const shipMoving = () => !!state.sail && Math.hypot(state.sail.vx, state.sail.vy) > 20;
 const shipNear = (x, y, r) => shipMoving() && Math.hypot(shipObj.x - x, shipObj.y - 10 - y) < r;
-const turtleUp = (t) => t.diveT <= 0 && (time + t.phase) % 14 < 10;
+const turtleUp = (t) => t.diveT <= 0 && (state.time + t.phase) % 14 < 10;
 
 function updateTurtle(t, dt) {
   t.heading += (Math.random() - 0.5) * dt * 0.6;
@@ -812,7 +814,7 @@ const ORCA_UP = 2.2;
 const BREACH_TIME = 1.2;
 const SPY_TIME = 3.4;
 const SPY_RISE = 0.2;
-const orcaUp = (m) => (time + m.phase) % ORCA_CYCLE < ORCA_UP;
+const orcaUp = (m) => (state.time + m.phase) % ORCA_CYCLE < ORCA_UP;
 const busy = (p, m) => (p.breach && p.breach.m === m) || (p.spy && p.spy.m === m);
 
 function updateOrcas(p, dt) {
@@ -903,9 +905,9 @@ function updateShark(s, dt) {
     player.swimming &&
     !pal.surf &&
     !deep.on &&
-    !indoors &&
-    !sail &&
-    !flight &&
+    !state.indoors &&
+    !state.sail &&
+    !state.flight &&
     !(s.restT > 0) &&
     d < SHARK_SCENT &&
     depthAt(player.x, player.y) >= 2;
@@ -920,7 +922,7 @@ function updateShark(s, dt) {
     if (depthAt(nx, ny) >= 2) Object.assign(s, { x: nx, y: ny });
     if (d < 12 * SHARK_K) sharkBite(s);
   } else {
-    s.heading += (Math.sin(time * 0.4 + s.phase) * 0.8 + (Math.random() - 0.5)) * dt;
+    s.heading += (Math.sin(state.time * 0.4 + s.phase) * 0.8 + (Math.random() - 0.5)) * dt;
     swimAlong(s, SHARK_CRUISE, 4, dt);
   }
   if (Math.abs(s.x - ox) > 0.01) s.face = s.x > ox ? 1 : -1;
@@ -975,7 +977,7 @@ function shoveShark(s, dt) {
 // swims about a while and hauls itself back out once they've gone. One brought down on land is gone till it respawns.
 const lionAlive = (s) => s.state !== 'down' && s.state !== 'gone';
 const lionStartled = (s) =>
-  (!flight && !player.swimming && !sail && Math.hypot(player.x - s.lx, player.y - s.ly) < 52) ||
+  (!state.flight && !player.swimming && !state.sail && Math.hypot(player.x - s.lx, player.y - s.ly) < 52) ||
   shipNear(s.lx, s.ly, 70);
 
 function updateLion(s, scared, dt) {
@@ -1050,15 +1052,15 @@ function updateWaves(dt) {
     w.y += 1.2 * dt;
     if (w.t >= w.max) waves.splice(i, 1);
   }
-  if (indoors) return;
+  if (state.indoors) return;
   // wind whips up more and bigger whitecaps
   const wind = weatherNow('wind');
   waveT -= dt * (1 + wind * 2.5);
   while (waveT <= 0) {
     waveT += 0.15 + Math.random() * 0.2;
-    if (waves.length >= ((viewW * viewH) / 12000) * (1 + wind * 2)) break;
-    const x = cam.x + Math.random() * viewW;
-    const y = cam.y + Math.random() * viewH;
+    if (waves.length >= ((state.viewW * state.viewH) / 12000) * (1 + wind * 2)) break;
+    const x = cam.x + Math.random() * state.viewW;
+    const y = cam.y + Math.random() * state.viewH;
     if (
       depthAt(x, y) < 2 ||
       depthAt(x + 14, y) < 2 ||
@@ -1096,7 +1098,8 @@ function updateSea(dt) {
   updateWaves(dt);
 }
 
-const onScreen = (x, y, cx, cy, m = 60) => x > cx - m && x < cx + viewW + m && y > cy - m && y < cy + viewH + m;
+const onScreen = (x, y, cx, cy, m = 60) =>
+  x > cx - m && x < cx + state.viewW + m && y > cy - m && y < cy + state.viewH + m;
 
 // Shapes seen through the water, drawn right after the ground.
 function drawSeaUnder(cx, cy) {
@@ -1105,7 +1108,7 @@ function drawSeaUnder(cx, cy) {
     const spread = s.fleeT > 0 ? 1.8 : 1;
     ctx.globalAlpha = 0.35;
     for (const f of s.fish) {
-      const a = time * f.s + f.a;
+      const a = state.time * f.s + f.a;
       const x = Math.round(s.x + Math.cos(a) * f.r * spread - cx);
       const y = Math.round(s.y + Math.sin(a) * f.r * 0.5 * spread - cy);
       rect(ctx, x - 1, y, 3, 1, '#16304f');
@@ -1166,7 +1169,7 @@ function drawSeaUnder(cx, cy) {
 function drawManta(m, cx, cy) {
   const c = Math.cos(m.heading);
   const s = Math.sin(m.heading);
-  const flap = Math.sin(time * 1.8 + m.phase) * 2.5;
+  const flap = Math.sin(state.time * 1.8 + m.phase) * 2.5;
   const at = ([fx, fy]) => [Math.round(m.x - cx + fx * c - fy * s), Math.round(m.y - cy + (fx * s + fy * c) * 0.7)];
   poly(
     ctx,
@@ -1181,14 +1184,14 @@ function drawManta(m, cx, cy) {
     '#16304f',
   );
   const [ax, ay] = at([-6, 0]);
-  const [bx, by] = at([-18, Math.sin(time * 2 + m.phase) * 2]);
+  const [bx, by] = at([-18, Math.sin(state.time * 2 + m.phase) * 2]);
   line(ctx, ax, ay, bx, by, '#16304f');
 }
 
 function drawSharkShadow(s, cx, cy) {
   const c = Math.cos(s.heading);
   const n = Math.sin(s.heading);
-  const sway = Math.sin(time * (s.rush ? 10 : 4) + s.phase) * 2;
+  const sway = Math.sin(state.time * (s.rush ? 10 : 4) + s.phase) * 2;
   const at = ([fx, fy]) => [
     Math.round(s.x - cx + (fx * c - fy * n) * SHARK_K),
     Math.round(s.y - cy + (fx * n + fy * c) * 0.7 * SHARK_K),
@@ -1238,8 +1241,8 @@ function drawSharkShadow(s, cx, cy) {
 function drawJellies(j, cx, cy) {
   const rim = shade(j.tint, 0.5);
   for (const m of j.members) {
-    const p = Math.sin(time * 2.2 + m.phase);
-    const x = Math.round(j.x + m.ox + Math.sin(time * 0.3 + m.phase) * 4 - cx);
+    const p = Math.sin(state.time * 2.2 + m.phase);
+    const x = Math.round(j.x + m.ox + Math.sin(state.time * 0.3 + m.phase) * 4 - cx);
     const y = Math.round(j.y + m.oy - (p > 0 ? p : 0) * 1.5 - cy);
     const squash = p < -0.3 ? 1 : 0;
     const r = m.r + squash;
@@ -1247,7 +1250,12 @@ function drawJellies(j, cx, cy) {
     ctx.globalAlpha = 0.35;
     for (let k = -1; k <= 1; k++) {
       for (let i = 0; i < 4 + (k === 0 ? 1 : 0); i++) {
-        px(ctx, x + k * (r - 1) + Math.round(Math.sin(time * 3 + m.phase + k + i * 0.9) * 0.7), y + 2 + i, j.tint);
+        px(
+          ctx,
+          x + k * (r - 1) + Math.round(Math.sin(state.time * 3 + m.phase + k + i * 0.9) * 0.7),
+          y + 2 + i,
+          j.tint,
+        );
       }
     }
     ctx.globalAlpha = 0.6;
@@ -1293,13 +1301,13 @@ function drawShoreFoam(cx, cy) {
   const open = (t) => t === T.WATER || t === T.WOOD;
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
-  const x1 = Math.min(MAP_W - 1, Math.floor((cx + viewW) / TILE));
-  const y1 = Math.min(MAP_H - 1, Math.floor((cy + viewH) / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.floor((cx + state.viewW) / TILE));
+  const y1 = Math.min(MAP_H - 1, Math.floor((cy + state.viewH) / TILE));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = y * MAP_W + x;
       if (map[i] !== T.WATER || seaDist[i] !== 1 || murk[i]) continue;
-      const s = Math.sin(time * 1.3 - (x + y) * 0.45 + hash(x, y, 9));
+      const s = Math.sin(state.time * 1.3 - (x + y) * 0.45 + hash(x, y, 9));
       if (s < 0.1) continue;
       const d = 1 + Math.round((1 - s) * 3);
       const X = x * TILE - cx;
@@ -1328,9 +1336,9 @@ function drawSeaSky(cx, cy) {
       ctx.globalAlpha = 0.15;
       rect(ctx, x - 2, y, 5, 1, '#000000');
       ctx.globalAlpha = 1;
-      const flapping = Math.sin(time * 0.7 + b.flap) > 0.2;
-      const frame = flapping ? Math.floor(time * 7 + b.flap) % 2 : 1;
-      ctx.drawImage(SEA_ART.gull[frame], x - 5, Math.round(y - b.alt + Math.sin(time * 1.3 + b.flap) * 2));
+      const flapping = Math.sin(state.time * 0.7 + b.flap) > 0.2;
+      const frame = flapping ? Math.floor(state.time * 7 + b.flap) % 2 : 1;
+      ctx.drawImage(SEA_ART.gull[frame], x - 5, Math.round(y - b.alt + Math.sin(state.time * 1.3 + b.flap) * 2));
     }
   }
 }
@@ -1342,7 +1350,7 @@ function seaSprites(cx, cy) {
     if (!onScreen(p.x, p.y, cx, cy)) continue;
     for (const m of p.members) {
       if (!m.up) continue;
-      const u = ((time + m.phase) % 2.6) / 0.75;
+      const u = ((state.time + m.phase) % 2.6) / 0.75;
       const x = p.x + m.ox + (u - 0.5) * 22 * p.face;
       const y = p.y + m.oy;
       out.push({ y, draw: () => drawDolphin(x - cx, y - cy, u, p.face) });
@@ -1398,9 +1406,9 @@ function drawSharkFin(s, cx, cy) {
   const f = s.face * SHARK_K;
   const x = Math.round(s.x - cx);
   const y = Math.round(s.y - cy);
-  const h = Math.round((s.rush ? 10 : 9 + Math.sin(time * 1.5 + s.phase) * 0.6) * SHARK_K);
+  const h = Math.round((s.rush ? 10 : 9 + Math.sin(state.time * 1.5 + s.phase) * 0.6) * SHARK_K);
   ctx.globalAlpha = 0.7;
-  ellipse(ctx, x, y, (s.rush ? 6 : 4 + Math.sin(time * 3 + s.phase)) * SHARK_K, 1.2 * SHARK_K, PAL.foam);
+  ellipse(ctx, x, y, (s.rush ? 6 : 4 + Math.sin(state.time * 3 + s.phase)) * SHARK_K, 1.2 * SHARK_K, PAL.foam);
   if (s.rush) {
     for (let i = 1; i <= 4; i++) {
       px(ctx, Math.round(x - f * (4 + i * 3)), Math.round(y - i * SHARK_K), PAL.foam);
@@ -1420,7 +1428,7 @@ function drawSharkFin(s, cx, cy) {
     '#4a5462',
   );
   line(ctx, Math.round(x + 3 * f), y - 1, Math.round(x - f), y - h + 1, '#8a97a8');
-  if (Math.sin(time * 2.2 + s.phase) < 0.4) return;
+  if (Math.sin(state.time * 2.2 + s.phase) < 0.4) return;
   const tx = Math.round(s.x - Math.cos(s.heading) * 14 * SHARK_K - cx);
   const ty = Math.round(s.y - Math.sin(s.heading) * 10 * SHARK_K - cy);
   poly(
@@ -1445,14 +1453,21 @@ function drawOrcaTop(s, face, h, x, y) {
 }
 
 // `u` is how far through rolling up and back down it is, 0.5 at the top.
-function drawOrcaBack(p, m, cx, cy, u = ((time + m.phase) % ORCA_CYCLE) / ORCA_UP) {
+function drawOrcaBack(p, m, cx, cy, u = ((state.time + m.phase) % ORCA_CYCLE) / ORCA_UP) {
   const s = orcaStill(m.look, 'back');
   const h = Math.round(Math.sin(u * Math.PI) * s.rise);
   const x = Math.round(p.x + m.ox + (u - 0.5) * 16 * ORCA_SEA_K * p.face - cx);
   const y = Math.round(p.y + m.oy - cy);
   if (h > 0) drawOrcaTop(s, p.face, h, x, y);
   ctx.globalAlpha = 0.7;
-  ellipse(ctx, x, y - 1, (12 * m.look.size + Math.sin(time * 3 + m.phase)) * ORCA_SEA_K, 1.5 * ORCA_SEA_K, PAL.foam);
+  ellipse(
+    ctx,
+    x,
+    y - 1,
+    (12 * m.look.size + Math.sin(state.time * 3 + m.phase)) * ORCA_SEA_K,
+    1.5 * ORCA_SEA_K,
+    PAL.foam,
+  );
   ctx.globalAlpha = 1;
 }
 
@@ -1460,7 +1475,7 @@ function drawBreach(p, m, cx, cy) {
   const u = p.breach.t / BREACH_TIME;
   const h = Math.sin(u * Math.PI) * 30 * ORCA_SEA_K;
   const v = orcaView(m.look, p.face > 0 ? ORCA_RIGHT : ORCA_LEFT, ORCA_SEA_LEN);
-  const f = Math.floor(time * 10) % ORCA_FRAMES;
+  const f = Math.floor(state.time * 10) % ORCA_FRAMES;
   const [mx, my] = v.at(f, 0.45, 0, 0);
   const x = p.x + m.ox + (u - 0.2) * 34 * ORCA_SEA_K * p.face - cx;
   const y = p.y + m.oy - cy;
@@ -1486,7 +1501,7 @@ function drawSpyHop(p, m, cx, cy) {
   const y = Math.round(p.y + m.oy - cy);
   drawOrcaTop(s, face, h, x, y);
   ctx.globalAlpha = 0.75;
-  ellipse(ctx, x, y, (7 * m.look.size + Math.sin(time * 4) * 0.7) * ORCA_SEA_K, 1.6 * ORCA_SEA_K, PAL.foam);
+  ellipse(ctx, x, y, (7 * m.look.size + Math.sin(state.time * 4) * 0.7) * ORCA_SEA_K, 1.6 * ORCA_SEA_K, PAL.foam);
   ctx.globalAlpha = 1;
 }
 
@@ -1503,7 +1518,7 @@ function drawLion(s, cx, cy) {
   }
   if (depthAt(s.x, s.y) > 0) {
     const img = s.face > 0 ? SEA_ART.lionHead : SEA_ART.lionHeadL;
-    const by = y + Math.round(Math.sin(time * 2.6 + s.phase) * 0.8);
+    const by = y + Math.round(Math.sin(state.time * 2.6 + s.phase) * 0.8);
     ctx.drawImage(img, x - 5, by - 7);
     ctx.globalAlpha = 0.6;
     ellipse(ctx, x, by, 6, 1, PAL.foam);
@@ -1511,19 +1526,19 @@ function drawLion(s, cx, cy) {
     return;
   }
   const moving = s.state === 'flop' || s.state === 'haul';
-  const up = moving || s.barkUp > 0 || (time + s.phase) % 11 > 4 ? 1 : 0;
-  const bob = moving ? Math.round(Math.abs(Math.sin(time * 8 + s.phase)) * -2) : 0;
+  const up = moving || s.barkUp > 0 || (state.time + s.phase) % 11 > 4 ? 1 : 0;
+  const bob = moving ? Math.round(Math.abs(Math.sin(state.time * 8 + s.phase)) * -2) : 0;
   drawShadow(x, y, 9, 2);
   ctx.drawImage((s.face > 0 ? SEA_ART.lion : SEA_ART.lionL)[up], x - 11, y - 15 + bob);
 }
 
 function drawTurtle(t, cx, cy) {
-  const f = Math.floor((time + t.phase) * 2.4) % 2;
+  const f = Math.floor((state.time + t.phase) * 2.4) % 2;
   const x = Math.round(t.x - cx);
-  const y = Math.round(t.y - cy + Math.sin(time * 2 + t.phase) * 0.6);
+  const y = Math.round(t.y - cy + Math.sin(state.time * 2 + t.phase) * 0.6);
   ctx.drawImage((t.face > 0 ? SEA_ART.turtle : SEA_ART.turtleL)[f], x - 9, y - 7);
   ctx.globalAlpha = 0.5;
-  const w = Math.round(Math.sin(time * 3 + t.phase));
+  const w = Math.round(Math.sin(state.time * 3 + t.phase));
   rect(ctx, x - 11 - w, y + 4, 3 + w, 1, PAL.foam);
   rect(ctx, x + 8, y + 4, 3 + w, 1, PAL.foam);
   ctx.globalAlpha = 1;
@@ -1532,12 +1547,12 @@ function drawTurtle(t, cx, cy) {
 function drawSeal(s, cx, cy) {
   const rise = Math.min(1, s.t / 0.35);
   const h = Math.max(1, Math.round(rise * 7));
-  const img = Math.sin(time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL;
+  const img = Math.sin(state.time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL;
   const x = Math.round(s.x - cx) - 4;
-  const y = Math.round(s.y - cy + Math.sin(time * 2.4 + s.phase) * 0.8);
+  const y = Math.round(s.y - cy + Math.sin(state.time * 2.4 + s.phase) * 0.8);
   ctx.drawImage(img, 0, 0, 9, h, x, y - h, 9, h);
   ctx.globalAlpha = 0.6;
-  ellipse(ctx, x + 4, y, 5 + Math.round(Math.sin(time * 3 + s.phase) * 0.6), 1, PAL.foam);
+  ellipse(ctx, x + 4, y, 5 + Math.round(Math.sin(state.time * 3 + s.phase) * 0.6), 1, PAL.foam);
   ctx.globalAlpha = 1;
 }
 
@@ -1560,7 +1575,7 @@ function drawHump(w, cx, cy) {
   const img = w.face > 0 ? SEA_ART.hump : SEA_ART.humpL;
   if (h > 0) ctx.drawImage(img, 0, 0, 42, h + 3, x, y - h - 3, 42, h + 3);
   ctx.globalAlpha = 0.7;
-  ellipse(ctx, x + 21, y - 1, 19 + Math.sin(time * 3), 2, PAL.foam);
+  ellipse(ctx, x + 21, y - 1, 19 + Math.sin(state.time * 3), 2, PAL.foam);
   ctx.globalAlpha = 1;
 }
 

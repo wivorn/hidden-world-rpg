@@ -49,7 +49,7 @@ function updateHens(dt) {
     const dx = h.x - player.x;
     const dy = h.y - player.y;
     const d = Math.hypot(dx, dy) || 1;
-    if (d < 22 && h.state !== 'flee' && !player.flying && !sail && !unseen() && sameSpace(h)) {
+    if (d < 22 && h.state !== 'flee' && !player.flying && !state.sail && !unseen() && sameSpace(h)) {
       Object.assign(h, { state: 'flee', timer: 0.9 });
       Sfx.cluck(earshot(h.x, h.y));
       if (h.featherT <= 0 && Math.random() < FEATHER_CHANCE) {
@@ -131,12 +131,13 @@ const CHALLENGES = [
     set: 'Second challenge: hit both targets, one after the other, within six seconds. Be quick!',
     reward: { coins: 50 },
     hit(o) {
-      if (archery.first && archery.first !== o && time - archery.firstT <= BOTH_TIME) return true;
+      if (archery.first && archery.first !== o && state.time - archery.firstT <= BOTH_TIME) return true;
       if (archery.first && archery.first !== o) archerCall('Too slow! That one counts as your first. Again!');
-      else if (archery.first === o && time - archery.firstT <= BOTH_TIME) archerCall('Same target! The OTHER one!');
+      else if (archery.first === o && state.time - archery.firstT <= BOTH_TIME)
+        archerCall('Same target! The OTHER one!');
       else archerCall("That's one. Now the other, quick!");
       archery.first = o;
-      archery.firstT = time;
+      archery.firstT = state.time;
       return false;
     },
   },
@@ -167,14 +168,14 @@ const CHALLENGES = [
 // While the long shot is set, a chalk line on the grass marks seven paces back, with a cross under each target.
 const LONG_SHOT = 2;
 function drawShootingLine(cx, cy) {
-  if (!archery.active || archery.stage !== LONG_SHOT || indoors) return;
-  const ts = hittables.filter((o) => o.axe === 'target');
+  if (!archery.active || archery.stage !== LONG_SHOT || state.indoors) return;
+  const ts = state.hittables.filter((o) => o.axe === 'target');
   if (!ts.length) return;
   const y = Math.round(ts[0].y + FAR_SHOT + 3) - cy;
   const x0 = Math.min(...ts.map((t) => t.x)) - 18 - cx;
   const x1 = Math.max(...ts.map((t) => t.x)) + 18 - cx;
-  if (y < -8 || y > viewH + 8 || x1 < 0 || x0 > viewW) return;
-  ctx.globalAlpha = 0.65 + 0.2 * Math.sin(time * 3);
+  if (y < -8 || y > state.viewH + 8 || x1 < 0 || x0 > state.viewW) return;
+  ctx.globalAlpha = 0.65 + 0.2 * Math.sin(state.time * 3);
   ctx.fillStyle = '#f4efe2';
   for (let x = Math.round(x0); x < x1; x += 6) ctx.fillRect(x, y, 4, 1);
   for (const t of ts) {
@@ -196,8 +197,8 @@ function arrowHit(o, a) {
   const archer = archerNpc();
   if (!archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 260) return;
   if (!archery.active) {
-    if (time > cheerT && Math.random() < 0.4) {
-      cheerT = time + 5;
+    if (state.time > cheerT && Math.random() < 0.4) {
+      cheerT = state.time + 5;
       archerCall(['Nice shot.', 'Not bad at all.', 'Good arm.'][Math.floor(Math.random() * 3)]);
     }
     return;

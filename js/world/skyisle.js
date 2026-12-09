@@ -79,7 +79,7 @@ const aloft = () => sky.on;
 const skyEgg = () => eggs.find((e) => e.species === 'cloudDragon');
 const ease = (u) => u * u * (3 - 2 * u);
 // the island and everything on it rise and fall together on their cloud
-const isleBob = () => Math.round(Math.sin(time * 0.7) * 2);
+const isleBob = () => Math.round(Math.sin(state.time * 0.7) * 2);
 
 function initSkyIsle() {
   const e = skyEgg();
@@ -91,7 +91,13 @@ function initSkyIsle() {
 
 // ---------- going up and coming down ----------
 
-const canRise = () => !!flight && flight.mode === 'fly' && !flight.warp && !indoors && !sky.shift && flight.loop < 0;
+const canRise = () =>
+  !!state.flight &&
+  state.flight.mode === 'fly' &&
+  !state.flight.warp &&
+  !state.indoors &&
+  !sky.shift &&
+  state.flight.loop < 0;
 
 function toggleAloft() {
   if (!canRise()) return;
@@ -137,9 +143,9 @@ function skyPitch(s) {
 // `scale` how near the eye it looks, `pitch` how far its nose is tipped up.
 function skyPose() {
   const s = sky.shift;
-  if (!s || !flight) return null;
+  if (!s || !state.flight) return null;
   const u = shiftU(s);
-  const face = flight.face || flight.dir;
+  const face = state.flight.face || state.flight.dir;
   const off = surge(s);
   const glide = s.up ? s.flipped && u < 0.55 : !s.flipped;
   return {
@@ -170,14 +176,14 @@ function skyFlap() {
 
 // How dark the dragon's shadow is: fading out as it climbs away from it.
 function shadowShown() {
-  return sky.shift && flight ? clamp01(1 - (flight.alt - FLY_ALT) / SKY_LIFT) : 1;
+  return sky.shift && state.flight ? clamp01(1 - (state.flight.alt - FLY_ALT) / SKY_LIFT) : 1;
 }
 
 // How big the world below looks: it falls away smaller and smaller as the dragon climbs, faster the higher it
 // gets, and stays small under the clouds; dropping back down it swells up to meet the dragon, then slows as it
 // levels off.
 function worldScale() {
-  if (!flight || indoors) return 1;
+  if (!state.flight || state.indoors) return 1;
   const s = sky.shift;
   if (!s) return sky.on ? WORLD_FAR : 1;
   const p = shiftP(s);
@@ -190,13 +196,16 @@ let worldSaved = null;
 function beginWorldView(cx, cy) {
   const s = worldScale();
   if (s === 1) return [cx, cy];
-  worldSaved = [viewW, viewH];
+  worldSaved = [state.viewW, state.viewH];
   ctx.save();
   ctx.scale(s, s);
   ctx.imageSmoothingEnabled = true;
-  viewW = Math.ceil(viewW / s);
-  viewH = Math.ceil(viewH / s);
-  return [Math.round(flight.x - (flight.x - cx) / s), Math.round(flight.y - (flight.y - cy) / s)];
+  state.viewW = Math.ceil(state.viewW / s);
+  state.viewH = Math.ceil(state.viewH / s);
+  return [
+    Math.round(state.flight.x - (state.flight.x - cx) / s),
+    Math.round(state.flight.y - (state.flight.y - cy) / s),
+  ];
 }
 
 // Where a light on the ground shows, and how far it reaches, with the world below shrunk away.
@@ -205,8 +214,8 @@ function shrinkLight(L) {
   if (s === 1) return L;
   return {
     ...L,
-    x: flight.x + (L.x - flight.x) * s,
-    y: flight.y + (L.y - flight.y) * s,
+    x: state.flight.x + (L.x - state.flight.x) * s,
+    y: state.flight.y + (L.y - state.flight.y) * s,
     r: Math.max(2, Math.round(L.r * s)),
     glow: L.glow && Math.max(2, Math.round(L.glow * s)),
   };
@@ -214,7 +223,7 @@ function shrinkLight(L) {
 
 function endWorldView() {
   if (!worldSaved) return;
-  [viewW, viewH] = worldSaved;
+  [state.viewW, state.viewH] = worldSaved;
   worldSaved = null;
   ctx.restore();
 }
@@ -231,8 +240,8 @@ function updateRush(dt) {
   if (r > 0.12 && Math.random() < dt * 90 * r) {
     const down = sky.rush > 0;
     rushLines.push({
-      x: Math.random() * viewW,
-      y: down ? -40 : viewH + 40,
+      x: Math.random() * state.viewW,
+      y: down ? -40 : state.viewH + 40,
       v: (down ? 1 : -1) * (520 + Math.random() * 360),
       len: 14 + Math.random() * 30,
       a: 0.2 + Math.random() * 0.25,
@@ -241,7 +250,7 @@ function updateRush(dt) {
   for (let i = rushLines.length - 1; i >= 0; i--) {
     const l = rushLines[i];
     l.y += l.v * dt * Math.max(0.35, r);
-    if (l.y < -80 || l.y > viewH + 80) rushLines.splice(i, 1);
+    if (l.y < -80 || l.y > state.viewH + 80) rushLines.splice(i, 1);
   }
 }
 
@@ -270,9 +279,9 @@ const skyDrift = () => (sky.shift ? SKY_DRIFT * (1 - skyFade()) : 0);
 
 // Draws the dragon (and a baby tagging along) as big as it looks going through the deck.
 function inSkyPose(cx, cy, draw) {
-  const p = flight && skyPose();
+  const p = state.flight && skyPose();
   if (!p || p.scale === 1) return draw();
-  const [bx, by] = dragonBody(flight);
+  const [bx, by] = dragonBody(state.flight);
   ctx.save();
   ctx.translate(Math.round(bx) - cx, Math.round(by) - cy);
   ctx.scale(p.scale, p.scale);
@@ -294,11 +303,11 @@ function skyFade() {
 function updateShift(dt) {
   const s = sky.shift;
   s.t += dt;
-  flight.alt = skyPose().alt;
+  state.flight.alt = skyPose().alt;
   if (shiftU(s) < 1) return;
   if (s.flipped) {
     sky.shift = null;
-    flight.alt = FLY_ALT;
+    state.flight.alt = FLY_ALT;
     return;
   }
   Object.assign(s, { flipped: true, t: 0 });
@@ -312,7 +321,7 @@ function arriveAloft() {
   if (stats.skyRises === 1)
     muse('Above the clouds! A whole sea of them, and the world gone under it. Nothing to land on up here.');
   // a bank can't be flown into, but one risen up inside is left freely
-  if (bankAt(flight.x, flight.y)) muse('Right in the middle of a cloud bank! Best fly clear of it.');
+  if (bankAt(state.flight.x, state.flight.y)) muse('Right in the middle of a cloud bank! Best fly clear of it.');
 }
 
 // ---------- the maze ----------
@@ -332,7 +341,7 @@ const bankNear = (x, y) =>
   ].some(([sx, sy]) => bankAt(x + sx * BANK_PAD, y + sy * BANK_PAD * 0.6));
 
 function skyBlocked(x, y) {
-  return aloft() && bankNear(x, y) && !bankNear(flight.x, flight.y);
+  return aloft() && bankNear(x, y) && !bankNear(state.flight.x, state.flight.y);
 }
 
 // ---------- the sunbeam ----------
@@ -408,7 +417,9 @@ function skyHit(x, y, el, pal, big) {
   const p =
     ready.filter((q) => Math.hypot(q.x - x, q.y - y) < PRISM_REACH).sort(byDist)[0] ||
     // a fireball that carries on past a prism still catches it on the way
-    (big && flight ? ready.filter((q) => pathDist(q, flight.x, flight.y, x, y) < PRISM_GRAZE).sort(byDist)[0] : null);
+    (big && state.flight
+      ? ready.filter((q) => pathDist(q, state.flight.x, state.flight.y, x, y) < PRISM_GRAZE).sort(byDist)[0]
+      : null);
   if (p) turnPrism(p, pal);
 }
 
@@ -436,7 +447,7 @@ function turnPrism(p, pal) {
 // ---------- each frame ----------
 
 function updateSkyIsle(dt) {
-  if (!flight) {
+  if (!state.flight) {
     sky.on = false;
     sky.shift = null;
   } else if (sky.shift) {
@@ -450,7 +461,7 @@ function updateSkyIsle(dt) {
   sky.beam = traceSunbeam();
   if (!aloft()) return;
 
-  const near = Math.hypot(flight.x - SKY_MID.x, flight.y - SKY_MID.y);
+  const near = Math.hypot(state.flight.x - SKY_MID.x, state.flight.y - SKY_MID.y);
   if (near < SKY_SEEN && !stats.skyIsle) {
     stats.skyIsle = 1;
     const poi = POIS.find((p) => p.id === 'skyIsle');
@@ -462,7 +473,7 @@ function updateSkyIsle(dt) {
         : 'An island, floating on the clouds! Cloud banks all round it like a maze, and a sunbeam shining in at the top.',
     );
   }
-  if (!sky.told.prism && skyPrisms.some((p) => Math.hypot(flight.x - p.x, flight.y - p.y) < 70)) {
+  if (!sky.told.prism && skyPrisms.some((p) => Math.hypot(state.flight.x - p.x, state.flight.y - p.y) < 70)) {
     sky.told.prism = true;
     muse('A crystal prism set in the cloud, catching the sun. Maybe a breath of fire would turn it?');
   }
@@ -528,12 +539,12 @@ function nearSkyEgg() {
     e.state !== 'wild' ||
     sky.melt < 1 ||
     carrying() ||
-    !flight ||
-    flight.mode !== 'fly' ||
+    !state.flight ||
+    state.flight.mode !== 'fly' ||
     sky.shift
   )
     return null;
-  return Math.hypot(flight.x - e.x, flight.y - e.y) < SKY_SCOOP ? e : null;
+  return Math.hypot(state.flight.x - e.x, state.flight.y - e.y) < SKY_SCOOP ? e : null;
 }
 
 function scoopSkyEgg(e) {
@@ -546,14 +557,18 @@ function scoopSkyEgg(e) {
 function skySpacePrompt() {
   if (nearSkyEgg()) return 'SPACE  Scoop up the egg  ·  U  Drop below the clouds';
   const down = 'U  Drop below the clouds';
-  return skyPrisms.some((p) => Math.hypot(flight.x - p.x, flight.y - p.y) < 70)
+  return skyPrisms.some((p) => Math.hypot(state.flight.x - p.x, state.flight.y - p.y) < 70)
     ? `Breathe on a prism to turn it  ·  ${down}`
     : down;
 }
 
 // A grown dragon left to follow while its rider is above the clouds circles below until they come back down.
 function skyWait() {
-  return { x: player.x + Math.cos(time * 0.6) * 60, y: player.y + 30 + Math.sin(time * 0.6) * 24, alt: FLY_ALT };
+  return {
+    x: player.x + Math.cos(state.time * 0.6) * 60,
+    y: player.y + 30 + Math.sin(state.time * 0.6) * 24,
+    alt: FLY_ALT,
+  };
 }
 
 // ---------- drawing above the clouds ----------
@@ -931,19 +946,19 @@ const SKY_DECKS = {
 // The clouds of a deck in view, back to front: [img, screen x, screen y] at each one's base, and its grid cell.
 function deckInView(deck, cx, cy) {
   const [GX, GY] = deck.G;
-  const ox = cx * deck.P - time * deck.drift;
+  const ox = cx * deck.P - state.time * deck.drift;
   const oy = cy * deck.P;
   // the far deck and the wisps take their gaps from their own stretch of sky, not the one at the dragon's height
   const off = deck === SKY_DECKS.near ? 0 : deck.seed * 977;
   const out = [];
-  for (let gy = Math.floor((oy - 120) / GY); gy <= Math.floor((oy + viewH + 120) / GY); gy++) {
-    for (let gx = Math.floor((ox - 140) / GX); gx <= Math.floor((ox + viewW + 140) / GX); gx++) {
+  for (let gy = Math.floor((oy - 120) / GY); gy <= Math.floor((oy + state.viewH + 120) / GY); gy++) {
+    for (let gx = Math.floor((ox - 140) / GX); gx <= Math.floor((ox + state.viewW + 140) / GX); gx++) {
       const lx = (gx + 0.15 + hash(gx, gy, deck.seed + 10) * 0.7) * GX;
       const ly = (gy + 0.15 + hash(gx, gy, deck.seed + 20) * 0.7) * GY;
       const img = deckCloud(deck, gx, gy, skyCover(lx + off, ly + off));
       if (!img) continue;
       const x = lx - ox;
-      const y = ly - oy + Math.sin(time * 0.9 + gx * 1.7 + gy * 2.3) * 1.5;
+      const y = ly - oy + Math.sin(state.time * 0.9 + gx * 1.7 + gy * 2.3) * 1.5;
       // the maze's corridors stay clear, so its banks read as walls
       if (deck.P < 1.1 && inMazeArea(x + cx, y + cy, img)) continue;
       out.push([img, x, y, gx, gy]);
@@ -1000,21 +1015,21 @@ function drawDeck(list, alpha, dark = 0) {
 const skyWash = makeCanvas(1, 1);
 const WASH_STEP = 40;
 function drawSkyWash(cx, cy) {
-  if (skyWash.width !== viewW || skyWash.height !== viewH) {
-    skyWash.width = viewW;
-    skyWash.height = viewH;
+  if (skyWash.width !== state.viewW || skyWash.height !== state.viewH) {
+    skyWash.width = state.viewW;
+    skyWash.height = state.viewH;
   }
   const g = skyWash.getContext('2d');
   g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, viewW, viewH);
+  g.clearRect(0, 0, state.viewW, state.viewH);
   const wet = skyRain();
   g.fillStyle = `rgba(${Math.round(164 - 82 * wet)},${Math.round(200 - 100 * wet)},${Math.round(240 - 110 * wet)},0.9)`;
-  g.fillRect(0, 0, viewW, viewH);
+  g.fillRect(0, 0, state.viewW, state.viewH);
   g.globalCompositeOperation = 'destination-out';
   const hole = blob(52, '0,0,0');
-  const ox = cx - time * CLOUD_DRIFT;
-  for (let y = Math.floor((cy - 52) / WASH_STEP) * WASH_STEP; y < cy + viewH + 52; y += WASH_STEP) {
-    for (let x = Math.floor((ox - 52) / WASH_STEP) * WASH_STEP; x < ox + viewW + 52; x += WASH_STEP) {
+  const ox = cx - state.time * CLOUD_DRIFT;
+  for (let y = Math.floor((cy - 52) / WASH_STEP) * WASH_STEP; y < cy + state.viewH + 52; y += WASH_STEP) {
+    for (let x = Math.floor((ox - 52) / WASH_STEP) * WASH_STEP; x < ox + state.viewW + 52; x += WASH_STEP) {
       const open = Math.min(1, (SKY_GAP + 0.04 - skyCover(x, y)) / 0.14);
       if (open <= 0) continue;
       g.globalAlpha = open * 0.13;
@@ -1061,12 +1076,15 @@ function drawThunderLight(heads, wet) {
   const near =
     weather.flash > 0
       ? heads.reduce((a, b) =>
-          Math.hypot(b[1] - viewW / 2, b[2] - viewH / 2) < Math.hypot(a[1] - viewW / 2, a[2] - viewH / 2) ? b : a,
+          Math.hypot(b[1] - state.viewW / 2, b[2] - state.viewH / 2) <
+          Math.hypot(a[1] - state.viewW / 2, a[2] - state.viewH / 2)
+            ? b
+            : a,
         )
       : null;
   for (const head of heads) {
     const [img, x, y, gx, gy] = head;
-    const beat = time * 1.5 + hash(gx, gy, 75) * 50;
+    const beat = state.time * 1.5 + hash(gx, gy, 75) * 50;
     const slot = Math.floor(beat);
     const u = beat - slot;
     let glow = hash(gx, gy, slot) < 0.12 * storm ? Math.max(0, 1 - u * 4) * (0.55 + 0.45 * Math.sin(u * 90)) : 0;
@@ -1118,8 +1136,8 @@ const shadeOnCloud = makeCanvas(160, 140);
 // The dragon's outline in `color` into shadeOutline, `far` times its size (what it falls on being further from
 // the eye than the dragon) and lying flat, so a dragon pitched up or down casts a shorter shadow, not a tilted one.
 function castOutline(far, color) {
-  const look = flightLook(flight);
-  const [, , rot] = loopPose(flight);
+  const look = flightLook(state.flight);
+  const [, , rot] = loopPose(state.flight);
   const g = shadeOutline.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'source-over';
@@ -1138,10 +1156,10 @@ function castOutline(far, color) {
 
 // Where the shadow's outline goes on screen: cast down and away from the sun, the further the higher it is.
 function shadeAt(h, cx, cy) {
-  const [ox] = loopPose(flight);
+  const [ox] = loopPose(state.flight);
   return [
-    Math.round(flight.x + ox - cx + SHADE_SUN[0] * h) - SHADE_MID[0],
-    Math.round(flight.y - cy + SHADE_SUN[1] * h) - SHADE_MID[1],
+    Math.round(state.flight.x + ox - cx + SHADE_SUN[0] * h) - SHADE_MID[0],
+    Math.round(state.flight.y - cy + SHADE_SUN[1] * h) - SHADE_MID[1],
   ];
 }
 
@@ -1150,7 +1168,7 @@ function shadeAt(h, cx, cy) {
 function drawGroundShade(cx, cy) {
   const k = shadowShown();
   if (!k) return;
-  const h = clamp01(flight.alt / FLY_ALT);
+  const h = clamp01(state.flight.alt / FLY_ALT);
   castOutline(0.98 - 0.1 * h, '#000');
   const m = shadeOnCloud.getContext('2d');
   m.globalCompositeOperation = 'source-over';
@@ -1167,9 +1185,9 @@ function drawGroundShade(cx, cy) {
 // on something, cloud tops or the isle (`under`: [img, screen x, screen y] at each one's corner); through a gap it
 // falls on the world far below, where little more than a faint smudge of it is left.
 function drawDragonShade(under, cx, cy) {
-  const k = flight ? shadowShown() : 0;
+  const k = state.flight ? shadowShown() : 0;
   if (!k) return;
-  const h = Math.max(0.3, flight.alt / FLY_ALT);
+  const h = Math.max(0.3, state.flight.alt / FLY_ALT);
   const [x, y] = shadeAt(h, cx, cy);
   const [w, ht] = [shadeOutline.width, shadeOutline.height];
   castOutline(0.88, '#24305e');
@@ -1213,7 +1231,12 @@ function drawSkyLayer(cx, cy) {
   const under = drawCloudSea(cx, cy).map(([img, x, y]) => [img, Math.round(x - img.ox), Math.round(y - img.oy)]);
   const w = SKY_COLS * SKY_MAZE.cell;
   const h = SKY_ROWS * SKY_MAZE.cell;
-  if (SKY_X0 + w + 80 > cx && SKY_X0 - 80 < cx + viewW && SKY_Y0 + h + 160 > cy && SKY_Y0 - 120 < cy + viewH) {
+  if (
+    SKY_X0 + w + 80 > cx &&
+    SKY_X0 - 80 < cx + state.viewW &&
+    SKY_Y0 + h + 160 > cy &&
+    SKY_Y0 - 120 < cy + state.viewH
+  ) {
     drawSkyIsle(cx, cy);
     under.push([isleSprite, Math.round(SKY_MID.x - 90 - cx), Math.round(SKY_MID.y + 28 - 50 - cy + isleBob())]);
   }
@@ -1237,7 +1260,7 @@ function drawSkyHigh(cx, cy) {
   drawDeck(deckInView(SKY_DECKS.high, cx, cy + skyDrift() * 1.6), SKY_DECKS.high.alpha * k, wet * 0.6);
   if (wet) {
     ctx.fillStyle = `rgba(28,32,52,${0.16 * wet * k})`;
-    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillRect(0, 0, state.viewW, state.viewH);
   }
 }
 
@@ -1262,7 +1285,7 @@ function drawSkyIsle(cx, cy) {
   for (let r = 0; r < SKY_ROWS; r++) {
     for (let c = 0; c < SKY_COLS; c++) {
       if (skyCell(c, r) !== '#') continue;
-      const dy = Math.round(Math.sin(time * 1.1 + c * 0.7 + r * 1.3) * 2);
+      const dy = Math.round(Math.sin(state.time * 1.1 + c * 0.7 + r * 1.3) * 2);
       ctx.drawImage(
         bankSprite(c, r),
         Math.round(SKY_X0 + c * SKY_MAZE.cell - 18 - cx),
@@ -1320,7 +1343,7 @@ function drawCrystals(cx, cy) {
     const x = Math.round(x0 - cx);
     const y = Math.round(y0 - cy);
     const on = i < lit || (wrong && i === 3);
-    const flick = wrong && i !== 3 && Math.sin(time * 23 + i * 5) > 0.6;
+    const flick = wrong && i !== 3 && Math.sin(state.time * 23 + i * 5) > 0.6;
     const c = on ? RAINBOW[i] : flick ? RAINBOW[6 - i] : shade(RAINBOW[i], -0.55);
     ellipse(ctx, x, y, 4, 1.5, '#6a7a9a');
     poly(
@@ -1345,7 +1368,7 @@ function drawCrystals(cx, cy) {
     px(ctx, x - 1, y - 8, on ? '#ffffff' : shade(c, 0.3));
     if (on || flick) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = on ? 0.8 + 0.2 * Math.sin(time * 4 + i) : 0.5;
+      ctx.globalAlpha = on ? 0.8 + 0.2 * Math.sin(state.time * 4 + i) : 0.5;
       ctx.drawImage(glowSprite(12, RAINBOW[on ? i : 6 - i]), x - 12, y - 18);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
@@ -1357,7 +1380,7 @@ function drawCrystals(cx, cy) {
 function drawPrism(p, cx, cy) {
   plinthSprite ||= buildPlinthSprite();
   const x = Math.round(p.x - cx);
-  const y = Math.round(p.y - cy + Math.sin(time * 1.3 + p.c) * 1.5);
+  const y = Math.round(p.y - cy + Math.sin(state.time * 1.3 + p.c) * 1.5);
   ctx.drawImage(plinthSprite, x - 18, y - 6);
   const a = (sky.facings[skyPrisms.indexOf(p)] - p.turnT / PRISM_TURN) * (Math.PI / 2);
   const cos = Math.cos(a);
@@ -1381,7 +1404,7 @@ function drawPrism(p, cx, cy) {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
-  if (Math.sin(time * 2.1 + p.c * 3 + p.r) > 0.97) px(ctx, x + 2, y - 10, '#ffffff');
+  if (Math.sin(state.time * 2.1 + p.c * 3 + p.r) > 0.97) px(ctx, x + 2, y - 10, '#ffffff');
 }
 
 function drawGreatPrism(cx, cy) {
@@ -1411,7 +1434,7 @@ function drawGreatPrism(cx, cy) {
   line(ctx, x - 9, y + 12, x + 9, y + 12, '#6aa0d0');
   const lit = sky.beam && sky.beam.end;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = lit ? 0.9 : 0.35 + 0.15 * Math.sin(time * 2);
+  ctx.globalAlpha = lit ? 0.9 : 0.35 + 0.15 * Math.sin(state.time * 2);
   ctx.drawImage(glowSprite(22, '#ffffff'), x - 22, y - 24);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -1421,7 +1444,7 @@ function drawSunbeam(cx, cy) {
   const b = sky.beam;
   if (!b) return;
   const pts = b.pts.map(([x, y]) => [x - cx, y - cy]);
-  const shimmer = 0.85 + 0.15 * Math.sin(time * 6);
+  const shimmer = 0.85 + 0.15 * Math.sin(state.time * 6);
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.25 * shimmer;
   strokePath(pts, 7, '#ffd86a');
@@ -1434,7 +1457,7 @@ function drawSunbeam(cx, cy) {
     const [gx, gy] = gemPoint();
     crystalSpots().forEach(([x, y], i) => {
       const c = RAINBOW[b.end === 'west' ? i : 6 - i];
-      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 5 + i);
+      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(state.time * 5 + i);
       strokePath(
         [
           [gx - cx, gy + 4 - cy],
@@ -1468,11 +1491,11 @@ function skyLights() {
 // From under the clouds, the knot of cloud the island sits on drifts high over the eastern sea, and once the
 // rainbow is lit, a rainbow arches over it.
 function drawSkyHint(cx, cy) {
-  if (aloft() || indoors) return;
+  if (aloft() || state.indoors) return;
   const P = 1.35;
-  const x = (SKY_MID.x - cx - viewW / 2) * P + viewW / 2;
-  const y = (SKY_MID.y - cy - viewH / 2) * P + viewH / 2;
-  if (x < -260 || x > viewW + 260 || y < -200 || y > viewH + 200) return;
+  const x = (SKY_MID.x - cx - state.viewW / 2) * P + state.viewW / 2;
+  const y = (SKY_MID.y - cy - state.viewH / 2) * P + state.viewH / 2;
+  if (x < -260 || x > state.viewW + 260 || y < -200 || y > state.viewH + 200) return;
   if (sky.solved) {
     ctx.globalAlpha = 0.35;
     RAINBOW.forEach((c, i) => {
@@ -1483,13 +1506,13 @@ function drawSkyHint(cx, cy) {
       ctx.stroke();
     });
   }
-  const a = flight ? 0.85 : 0.6;
+  const a = state.flight ? 0.85 : 0.6;
   for (let k = 0; k < 9; k++) {
     const img = SPR.clouds[k % SPR.clouds.length];
     const ox = (hash(k, 3, 91) - 0.5) * 200;
     const oy = (hash(k, 4, 91) - 0.5) * 70;
     ctx.globalAlpha = a;
-    ctx.drawImage(img, Math.round(x + ox - 48), Math.round(y + oy - 20 + Math.sin(time * 0.8 + k) * 2));
+    ctx.drawImage(img, Math.round(x + ox - 48), Math.round(y + oy - 20 + Math.sin(state.time * 0.8 + k) * 2));
   }
   ctx.globalAlpha = 1;
 }

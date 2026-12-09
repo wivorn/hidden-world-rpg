@@ -164,8 +164,8 @@ function buildTitle(W, H) {
 }
 
 function drawTitle(t) {
-  const W = viewW;
-  const H = viewH;
+  const W = state.viewW;
+  const H = state.viewH;
   if (!title || title.W !== W || title.H !== H) buildTitle(W, H);
   const { horizon, moon } = title;
   ctx.drawImage(title.sky, 0, 0);

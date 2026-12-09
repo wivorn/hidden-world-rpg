@@ -20,9 +20,9 @@ test('each story point in the dev console starts a game there', async ({ game })
   await game.at('firstDragon');
   expect(
     await game.run(() => ({
-      follower: follower?.species,
-      naming: !!naming,
-      near: Math.hypot(follower.x - player.x, follower.y - player.y) < 40,
+      follower: state.follower?.species,
+      naming: !!state.naming,
+      near: Math.hypot(state.follower.x - player.x, state.follower.y - player.y) < 40,
     })),
   ).toEqual({ follower: 'nightFury', naming: false, near: true });
 });
@@ -34,19 +34,19 @@ test('the dev console commands', async ({ game }) => {
       dev.give('wood', 3);
       dev.time(21);
       const night = isNight();
-      const day = dayCount;
+      const day = state.dayCount;
       dev.nextDay();
       dev.tp('room:home');
-      const inside = indoors === ROOMS.home;
+      const inside = state.indoors === ROOMS.home;
       dev.tp('home');
       dev.flag('momAxe', 1);
       return {
         wood: bag.wood,
         night,
-        nextDay: dayCount === day + 1,
+        nextDay: state.dayCount === day + 1,
         stew: stew.onTable,
         inside,
-        outside: !indoors,
+        outside: !state.indoors,
         momAxe: story.momAxe,
       };
     }),

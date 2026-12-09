@@ -201,14 +201,14 @@ const later = (t, fn) => sphinxQueue.push({ t, fn });
 function drawSphinxEyes(g, x, y) {
   if (sphinxTalkT <= 0) return;
   const k = Math.min(1, sphinxTalkT * 2);
-  g.globalAlpha = k * (0.75 + 0.25 * Math.sin(time * 8));
+  g.globalAlpha = k * (0.75 + 0.25 * Math.sin(state.time * 8));
   rect(g, Math.round(x) - 4, Math.round(y) - 30, 3, 1, '#ffd76a');
   rect(g, Math.round(x) + 1, Math.round(y) - 30, 3, 1, '#ffd76a');
   g.globalAlpha = 1;
 }
 
 function nearSphinx() {
-  if (!sphinxObj || indoors || sail || flight || hop || !grounded() || sphinxMove) return false;
+  if (!sphinxObj || state.indoors || state.sail || state.flight || state.hop || !grounded() || sphinxMove) return false;
   return boxDist(sphinxObj.col) < 18;
 }
 
@@ -269,7 +269,7 @@ function nextBonus() {
 
 // Anything said within earshot while a riddle hangs in the air is taken as an answer; returns true when it was.
 function sphinxHears(text) {
-  if (!sphinxObj || !sphinx.asking || indoors) return false;
+  if (!sphinxObj || !sphinx.asking || state.indoors) return false;
   if (Math.hypot(player.x - sphinxObj.x, player.y - sphinxObj.y) > 110) return false;
   const r = riddleNow();
   sphinxQueue = [];
@@ -373,14 +373,14 @@ function updateDunes(dt) {
 }
 
 function drawSphinxBubble(cx, cy) {
-  sphinxBubble.hidden = !!indoors;
-  if (indoors || sphinxTalkT <= 0) return;
-  sphinxBubble.style.left = `${(sphinxObj.x - cx) * zoom}px`;
-  sphinxBubble.style.top = `${(sphinxObj.y - cy - 46) * zoom}px`;
+  sphinxBubble.hidden = !!state.indoors;
+  if (state.indoors || sphinxTalkT <= 0) return;
+  sphinxBubble.style.left = `${(sphinxObj.x - cx) * state.zoom}px`;
+  sphinxBubble.style.top = `${(sphinxObj.y - cy - 46) * state.zoom}px`;
 }
 
 function nearTreasure() {
-  if ((indoors && indoors !== ROOMS.sandCave) || player.chop || !grounded()) return null;
+  if ((state.indoors && state.indoors !== ROOMS.sandCave) || player.chop || !grounded()) return null;
   let best = null;
   let bd = 14;
   for (const o of hoard) {

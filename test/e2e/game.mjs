@@ -24,14 +24,14 @@ class Game {
     await this.page.click('#start-form button[type="submit"]');
     await expect(this.page.locator('#start')).toHaveCount(0);
     // SPACE does nothing until the fade in from the start screen is over
-    await this.page.waitForFunction(() => !fade);
+    await this.page.waitForFunction(() => !state.fade);
   }
 
   // A new game at a story point from the dev console (js/dev/dev.js), past the start screen: 'newGame', 'leftHome',
   // 'firstDragon'. The dev console's commands are then there too, as `dev` in code passed to run().
   async at(point) {
     await this.page.goto(`/?dev&at=${point}`);
-    await this.page.waitForFunction(() => gameRunning && started && !fade);
+    await this.page.waitForFunction(() => gameRunning && started && !state.fade);
   }
 
   // Click on a desktop, tap on a touch screen: taps go through the page's own touch handling.

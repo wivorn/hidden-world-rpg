@@ -7,7 +7,7 @@ const promptEl = document.getElementById('prompt');
 const chatForm = document.getElementById('chat');
 const chatInput = /** @type {HTMLInputElement} */ (document.getElementById('chat-input'));
 
-let time = 0;
+state.time = 0;
 
 buildSprites();
 generateMap();
@@ -24,8 +24,8 @@ initCrafting();
 
 // 0..1 loudness for a sound at a world position, fading out past the edge of the view.
 function earshot(x, y) {
-  const d = Math.hypot(x - (cam.x + viewW / 2), y - (cam.y + viewH / 2));
-  return Math.max(0, Math.min(1, 1.3 - d / (viewW * 0.6)));
+  const d = Math.hypot(x - (cam.x + state.viewW / 2), y - (cam.y + state.viewH / 2));
+  return Math.max(0, Math.min(1, 1.3 - d / (state.viewW * 0.6)));
 }
 
 const VOICES = {
@@ -59,18 +59,18 @@ function surfaceUnder(x, y) {
 }
 
 const FLY_ALT = 46;
-let flight = null;
+state.flight = null;
 // the villager riding behind the player, while there's a flight to ride
-let passenger = null;
-const riding = (n) => !!n && n === passenger && !!flight;
-let sail = null;
-let hop = null;
+state.passenger = null;
+const riding = (n) => !!n && n === state.passenger && !!state.flight;
+state.sail = null;
+state.hop = null;
 // How far the dragon story has got, for NPC talk: ruin, carried, warming, hatched, grown. Never goes back.
-let eggStage = 'ruin';
-let carried = null;
+state.eggStage = 'ruin';
+state.carried = null;
 // Every hatched dragon; at most one of them, the `follower`, goes along with the player.
 const dragons = [];
-let follower = null;
+state.follower = null;
 const JUMP_TIME = 0.42;
 const JUMP_HEIGHT = 12;
 

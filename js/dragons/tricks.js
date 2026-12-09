@@ -15,11 +15,11 @@ const MOUTH = {
 };
 const FACE_VEC = { ...DIR_VEC, se: [0.71, 0.71], sw: [-0.71, 0.71], ne: [0.71, -0.71], nw: [-0.71, -0.71] };
 // Breath colours of the dragon being ridden.
-let PLASMA = DRAGON_SPECIES.nightFury.breath;
-let BREATH = 'plasma';
+state.PLASMA = DRAGON_SPECIES.nightFury.breath;
+state.BREATH = 'plasma';
 const fireballs = [];
 
-const flightBob = (f) => (f.mode === 'fly' ? Math.sin(time * 3) * 2 : 0);
+const flightBob = (f) => (f.mode === 'fly' ? Math.sin(state.time * 3) * 2 : 0);
 
 // A rainbow breather doesn't loop: it swings across the screen in a great round arch, climbing steeply, levelling
 // over the top and swooping down the far side, and leaves a rainbow standing where it went.
@@ -58,11 +58,11 @@ function overWater(f) {
 }
 
 function loopTrick() {
-  const f = flight;
+  const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || sky.shift) return;
   f.loop = 0;
   Sfx.whoosh();
-  if (BREATH !== 'rainbow') return;
+  if (state.BREATH !== 'rainbow') return;
   const s = Math.sign(FACE_VEC[f.face || f.dir][0] || f.vx) || 1;
   f.arc = { s };
   // it sets off too slowly at the foot of the arch to turn by its speed, so it's turned side on here
@@ -72,9 +72,9 @@ function loopTrick() {
 
 // The rider lets go and drops into the sea, and the dragon circles overhead till it's called back down.
 function leapOff() {
-  const f = flight;
+  const f = state.flight;
   const b = f.dragon;
-  flight = null;
+  state.flight = null;
   b.stayBy = true;
   Object.assign(player, { x: f.x, y: f.y });
   startHop(f.x, f.y + 6, f.alt + 10, 0, () => {
@@ -84,13 +84,13 @@ function leapOff() {
     seaSplash(player.x, player.y - 2, 1.4);
     Sfx.splash(1.2);
   });
-  hop.dur = 0.7;
+  state.hop.dur = 0.7;
   Sfx.whoosh();
   muse(`In I go! ${b.name} will circle up there till I call.`);
 }
 
 function splashDive() {
-  const f = flight;
+  const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || !overWater(f)) return;
   f.mode = 'dive';
   f.diveT = 0;

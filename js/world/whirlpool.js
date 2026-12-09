@@ -22,7 +22,7 @@ const JET_LIFT = 150;
 const whirl = { warned: false, sink: null, jet: null, churnT: 0, ventTold: false, dripT: 0 };
 const grottoEgg = () => eggs.find((e) => e.species === 'tideGlider');
 const jetAwake = () => grottoEgg().state !== 'wild';
-const inGrotto = () => indoors === ROOMS.grotto;
+const inGrotto = () => state.indoors === ROOMS.grotto;
 const grottoPx = (x, y) => [(ROOMS.grotto.rx + x) * TILE, (ROOMS.grotto.ry + y) * TILE];
 
 // ---------- the currents ----------
@@ -91,7 +91,7 @@ function seaCurrent(s, o, dt) {
   if (inGrotto()) {
     const f = flowAt(mx, my);
     if (f) [tx, ty, grip] = [f[0], f[1], CHANNEL_GRIP];
-  } else if (!indoors) {
+  } else if (!state.indoors) {
     const dx = WHIRL.x - mx;
     const dy = WHIRL.y - my;
     const d = Math.hypot(dx, dy) || 1;
@@ -105,7 +105,7 @@ function seaCurrent(s, o, dt) {
         whirl.warned = true;
         muse("The sea's turning round and round... a whirlpool! It's pulling us in! Full sail, or we're going under!");
       }
-      if (d < WHIRL.eye + 8 && !fade) goUnder(o);
+      if (d < WHIRL.eye + 8 && !state.fade) goUnder(o);
     } else if (d > WHIRL.pull + 40) {
       whirl.warned = false;
     }
@@ -128,18 +128,18 @@ function aimShip(o, a) {
 function goUnder(o) {
   const [mx, my] = hullMid(o);
   whirl.sink = { t: 0, a: Math.atan2(my - WHIRL.y, mx - WHIRL.x), r: Math.hypot(mx - WHIRL.x, my - WHIRL.y) };
-  fade = { t: 0, act: enterGrotto, len: SINK_TIME };
+  state.fade = { t: 0, act: enterGrotto, len: SINK_TIME };
   Sfx.whoosh();
   Sfx.churn(1);
 }
 
 function enterGrotto() {
   const o = shipObj;
-  indoors = ROOMS.grotto;
+  state.indoors = ROOMS.grotto;
   const [x, y] = grottoPx(GROTTO.basins.arrive[0], GROTTO.basins.arrive[1]);
   Object.assign(o, { x, y: y + 24, lift: 0 });
   aimShip(o, -Math.PI / 2);
-  Object.assign(sail, { vx: 0, vy: 0, cx: 0, cy: 0 });
+  Object.assign(state.sail, { vx: 0, vy: 0, cx: 0, cy: 0 });
   Object.assign(player, { x: o.x, y: o.y });
   whirl.sink = null;
   whirl.ventTold = false;
@@ -167,15 +167,15 @@ function enterGrotto() {
 
 // A young follower flutters along over the deck.
 function shipAlong() {
-  const f = follower;
+  const f = state.follower;
   if (f && f.stage < GROWN && !f.swoop)
     Object.assign(f, { x: shipObj.x, y: shipObj.y - 20, alt: 30, flying: true, stuck: 0 });
 }
 
 // While the player's down in the grotto, a grown follower circles over the maelstrom, waiting.
 const maelstromWait = () => ({
-  x: WHIRL.x + Math.cos(time * 0.6) * 110,
-  y: WHIRL.y + Math.sin(time * 0.6) * 60,
+  x: WHIRL.x + Math.cos(state.time * 0.6) * 110,
+  y: WHIRL.y + Math.sin(state.time * 0.6) * 60,
   alt: 60,
 });
 
@@ -193,13 +193,13 @@ function wakeJet() {
 
 function rideJet() {
   whirl.jet = { phase: 'up', t: 0 };
-  Object.assign(sail, { vx: 0, vy: 0, cx: 0, cy: 0 });
+  Object.assign(state.sail, { vx: 0, vy: 0, cx: 0, cy: 0 });
   Sfx.gush();
 }
 
 function leaveGrotto() {
   const o = shipObj;
-  indoors = null;
+  state.indoors = null;
   const a = Math.atan2(villageFire.y - WHIRL.y, villageFire.x - WHIRL.x);
   const x1 = WHIRL.x + Math.cos(a) * JET_THROW;
   const y1 = WHIRL.y + Math.sin(a) * JET_THROW;
@@ -245,7 +245,7 @@ function whirlSail(dt) {
     o.x += (x - mx) * k;
     o.y += (y - my) * k;
     o.lift = JET_LIFT * Math.min(1, j.t / JET_RISE) ** 2;
-    if (j.t > JET_RISE * 0.55 && !fade) fade = { t: 0, act: leaveGrotto, len: 0.45 };
+    if (j.t > JET_RISE * 0.55 && !state.fade) state.fade = { t: 0, act: leaveGrotto, len: 0.45 };
   } else {
     const u = Math.min(1, j.t / JET_FALL);
     o.x = WHIRL.x + (j.x1 - WHIRL.x) * u;
@@ -254,7 +254,7 @@ function whirlSail(dt) {
     if (u >= 1) {
       o.lift = 0;
       whirl.jet = null;
-      Object.assign(sail, { vx: Math.cos(j.a) * 60, vy: Math.sin(j.a) * 60, cx: 0, cy: 0 });
+      Object.assign(state.sail, { vx: Math.cos(j.a) * 60, vy: Math.sin(j.a) * 60, cx: 0, cy: 0 });
       seaSplash(o.x, o.y - 8, 2.5);
       splash(o.x, o.y);
       Sfx.splash(1);
@@ -286,14 +286,14 @@ function whirlSail(dt) {
 
 function updateWhirlpool(dt) {
   if (!started) return;
-  const near = !indoors && Math.hypot(player.x - WHIRL.x, player.y - WHIRL.y) < WHIRL.pull * 2;
+  const near = !state.indoors && Math.hypot(player.x - WHIRL.x, player.y - WHIRL.y) < WHIRL.pull * 2;
   if ((near || inGrotto()) && (whirl.churnT -= dt) <= 0) {
     whirl.churnT = 1.3;
     Sfx.churn(inGrotto() ? 0.25 : earshot(WHIRL.x, WHIRL.y));
   }
   if (!inGrotto()) return;
   // swimmers are carried along by the currents too, if more gently
-  if (player.swimming && !sail) {
+  if (player.swimming && !state.sail) {
     const f = flowAt(player.x, player.y - 2);
     if (f) move(player, f[0] * 0.6 * dt, f[1] * 0.6 * dt);
   }
@@ -329,7 +329,7 @@ function updateWhirlpool(dt) {
       max: 0.7,
     });
   }
-  if (!sail || whirl.jet || fade) return;
+  if (!state.sail || whirl.jet || state.fade) return;
   const [mx, my] = hullMid(shipObj);
   const d = Math.hypot(mx - jx, my - jy);
   if (jetAwake() && d < JET_REACH) rideJet();
@@ -354,7 +354,8 @@ function grottoLights() {
     const [x, y] = grottoPx(bx, by);
     out.push({ x, y, r: 48, k: 0.35 });
   }
-  const near = (x, y) => x > cam.x - 60 && x < cam.x + viewW + 60 && y > cam.y - 60 && y < cam.y + viewH + 60;
+  const near = (x, y) =>
+    x > cam.x - 60 && x < cam.x + state.viewW + 60 && y > cam.y - 60 && y < cam.y + state.viewH + 60;
   for (const [x, y] of channelGlows()) if (near(x, y)) out.push({ x, y, r: 40, k: 0.4 });
   return out;
 }
@@ -379,11 +380,11 @@ function channelGlows() {
 
 function drawWhirlpool(cx, cy) {
   if (inGrotto()) return drawGrotto(cx, cy);
-  if (indoors) return;
+  if (state.indoors) return;
   const x = Math.round(WHIRL.x - cx);
   const y = Math.round(WHIRL.y - cy);
   const R = WHIRL.pull * 0.7;
-  if (x < -R - 20 || y < -R - 20 || x > viewW + R + 20 || y > viewH + R + 20) return;
+  if (x < -R - 20 || y < -R - 20 || x > state.viewW + R + 20 || y > state.viewH + R + 20) return;
   // darker rings deepening towards the eye
   for (let i = 5; i >= 1; i--) {
     ctx.globalAlpha = 0.12;
@@ -397,7 +398,7 @@ function drawWhirlpool(cx, cy) {
   for (let arm = 0; arm < 5; arm++) {
     for (let i = 0; i < 46; i++) {
       const r = WHIRL.eye * 0.8 + (R - WHIRL.eye) * (i / 46);
-      const a = (arm / 5) * Math.PI * 2 + r * 0.03 + time * (0.8 + 60 / r);
+      const a = (arm / 5) * Math.PI * 2 + r * 0.03 + state.time * (0.8 + 60 / r);
       ctx.globalAlpha = 0.85 * (1 - i / 46);
       rect(
         ctx,
@@ -424,8 +425,8 @@ function drawSpout(x, y, h, k = 1) {
   rect(ctx, x - 6, y - h, 12, h, '#e8faff');
   rect(ctx, x - 2, y - h, 3, h, '#ffffff');
   for (let i = 0; i < 6; i++) {
-    const ph = (time * 3 + i / 6) % 1;
-    ellipse(ctx, x + Math.sin(i * 2.3 + time * 8) * 9, y - h * ph, 3, 2, '#ffffff');
+    const ph = (state.time * 3 + i / 6) % 1;
+    ellipse(ctx, x + Math.sin(i * 2.3 + state.time * 8) * 9, y - h * ph, 3, 2, '#ffffff');
   }
   ellipse(ctx, x, y - h, 14, 6, '#ffffff');
   ellipse(ctx, x, y, 18, 7, PAL.foam);
@@ -440,8 +441,8 @@ function drawCurrents(cx, cy) {
   const f = flowField();
   const x0 = Math.max(r.rx, Math.floor(cx / TILE));
   const y0 = Math.max(r.ry, Math.floor(cy / TILE));
-  const x1 = Math.min(r.rx + r.w - 1, Math.floor((cx + viewW) / TILE));
-  const y1 = Math.min(r.ry + r.h - 1, Math.floor((cy + viewH) / TILE));
+  const x1 = Math.min(r.rx + r.w - 1, Math.floor((cx + state.viewW) / TILE));
+  const y1 = Math.min(r.ry + r.h - 1, Math.floor((cy + state.viewH) / TILE));
   ctx.globalCompositeOperation = 'lighter';
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
@@ -453,7 +454,7 @@ function drawCurrents(cx, cy) {
       const ux = fx / s;
       const uy = fy / s;
       const h = hash(tx, ty, 141);
-      const ph = (time * 1.3 + h) % 1;
+      const ph = (state.time * 1.3 + h) % 1;
       const hx = tx * TILE + 3 + h * 10 + ux * (ph - 0.5) * 20 - cx;
       const hy = ty * TILE + 3 + hash(tx, ty, 142) * 10 + uy * (ph - 0.5) * 20 - cy;
       const a = Math.sin(ph * Math.PI);
@@ -481,7 +482,14 @@ function drawGrotto(cx, cy) {
   const awake = jetAwake();
   ellipse(ctx, Math.round(jx - cx), Math.round(jy - cy), awake ? 12 : 6, awake ? 5 : 3, awake ? PAL.foam : '#2a6a7a');
   if (awake)
-    ellipse(ctx, Math.round(jx - cx), Math.round(jy - cy - 2 - Math.abs(Math.sin(time * 9)) * 3), 6, 3, '#ffffff');
+    ellipse(
+      ctx,
+      Math.round(jx - cx),
+      Math.round(jy - cy - 2 - Math.abs(Math.sin(state.time * 9)) * 3),
+      6,
+      3,
+      '#ffffff',
+    );
   const j = whirl.jet;
   if (j && j.phase === 'up') drawSpout(Math.round(jx - cx), Math.round(jy - cy), shipObj.lift + 20);
   if (shipObj.lift > 0) drawShadow(Math.round(shipObj.x - cx), Math.round(shipObj.y - 6 - cy), 26, 7, 0.25);

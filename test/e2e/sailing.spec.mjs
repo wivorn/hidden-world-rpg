@@ -13,7 +13,7 @@ test('board the longship at the harbour, sail it, and go ashore again', async ({
   });
   await expect.poll(() => game.run(() => promptText)).toContain('Board the ship');
   await page.keyboard.press('Space');
-  await expect.poll(() => game.run(() => !!sail)).toBe(true);
+  await expect.poll(() => game.run(() => !!state.sail)).toBe(true);
 
   const at = await game.run(() => ({ x: shipObj.x, y: shipObj.y }));
   await page.keyboard.down('ArrowDown');
@@ -23,8 +23,8 @@ test('board the longship at the harbour, sail it, and go ashore again', async ({
   expect(moved).toBeGreaterThan(10);
 
   // back to the dock it left, and ashore
-  await game.run(({ x, y }) => Object.assign(shipObj, { x, y }) && Object.assign(sail, { vx: 0, vy: 0 }), at);
+  await game.run(({ x, y }) => Object.assign(shipObj, { x, y }) && Object.assign(state.sail, { vx: 0, vy: 0 }), at);
   await expect.poll(() => game.run(() => promptText)).toMatch(/SPACE {2}(Go ashore|Step ashore|Land)/);
   await page.keyboard.press('Space');
-  await expect.poll(() => game.run(() => !sail && !hop)).toBe(true);
+  await expect.poll(() => game.run(() => !state.sail && !state.hop)).toBe(true);
 });

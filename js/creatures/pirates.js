@@ -167,7 +167,7 @@ const pirateWrecks = [];
 // the days new ships are due to join the fleet
 const pirateCalls = [];
 // the pirate ship the player is standing on, plundering it
-let plunder = null;
+state.plunder = null;
 // the pirate in the dragon's claws, and the ship he was snatched off
 let clutched = null;
 // pirates (on deck or in the water) with a bubble up, and where each kind of line got to
@@ -256,12 +256,12 @@ function addPirate(home, size, rng = Math.random) {
 
 // Every ship the player beats brings word to the others, and in a few days another sails out to join them.
 function callPirates() {
-  if (pirates.length + pirateCalls.length < PIRATE_MAX) pirateCalls.push(dayCount + PIRATE_RETURN);
+  if (pirates.length + pirateCalls.length < PIRATE_MAX) pirateCalls.push(state.dayCount + PIRATE_RETURN);
 }
 
 // A ship that's due shows up somewhere out of the player's sight, so never pops into being in front of them.
 function answerCalls() {
-  const due = pirateCalls.findIndex((d) => dayCount >= d);
+  const due = pirateCalls.findIndex((d) => state.dayCount >= d);
   if (due < 0) return;
   for (let tries = 0; tries < 50; tries++) {
     const home = pirateWaters(Math.random, PIRATE_APART * 0.7);
@@ -314,13 +314,13 @@ function pirateDeck(p) {
 
 // What the crews shoot at: the player's ship under sail, or their dragon flying low enough to reach.
 function pirateTarget() {
-  if (indoors || deep.on || hop) return null;
-  if (sail) {
+  if (state.indoors || deep.on || state.hop) return null;
+  if (state.sail) {
     const d = deckPos();
-    return { x: d.x, y: shipObj.y, h: d.lift + 8, vx: sail.vx, vy: sail.vy, ship: true };
+    return { x: d.x, y: shipObj.y, h: d.lift + 8, vx: state.sail.vx, vy: state.sail.vy, ship: true };
   }
-  if (flight && flight.mode === 'fly' && !aloft())
-    return { x: flight.x, y: flight.y, h: flight.alt + 14, vx: flight.vx, vy: flight.vy };
+  if (state.flight && state.flight.mode === 'fly' && !aloft())
+    return { x: state.flight.x, y: state.flight.y, h: state.flight.alt + 14, vx: state.flight.vx, vy: state.flight.vy };
   return null;
 }
 
@@ -328,7 +328,7 @@ function updatePirates(dt) {
   initPirates();
   if (pirateSayT > 0) pirateSayT -= dt;
   answerCalls();
-  if (clutched && !flight) letGo();
+  if (clutched && !state.flight) letGo();
   updateLandedChests(dt);
   const tgt = pirateTarget();
   for (const p of pirates) {
@@ -347,8 +347,8 @@ function updatePirates(dt) {
     const spent = p.state !== 'sail' || p.chest.opened;
     if (
       spent &&
-      plunder !== p &&
-      dayCount >= p.day + PIRATE_RETURN &&
+      state.plunder !== p &&
+      state.dayCount >= p.day + PIRATE_RETURN &&
       Math.hypot(p.home.x - player.x, p.home.y - player.y) > 900
     )
       relaunch(p);
@@ -356,13 +356,14 @@ function updatePirates(dt) {
     if (p.flood > 0 && (p.flood -= dt * FLOOD_BAIL) <= 0) p.flood = p.hits = 0;
     const iced = p.iceT > 0;
     if (iced && (p.iceT -= dt) <= 0) thawPirate(p);
-    else if (!iced && !hop) rouse(p, "They're back on their feet!", "They're back on their feet! Back to my own ship!");
+    else if (!iced && !state.hop)
+      rouse(p, "They're back on their feet!", "They're back on their feet! Back to my own ship!");
     for (const c of p.crew) {
       if (c.down) {
         c.fallT = Math.min(1, c.fallT + dt * 3);
         // nobody gets up while he's frozen in
         if (!iced) c.downT = (c.downT || 0) + dt;
-        if (c.downT >= wakeAt(c) && onDeck(c) && !hop) wakePirate(p, c);
+        if (c.downT >= wakeAt(c) && onDeck(c) && !state.hop) wakePirate(p, c);
       }
       if (c.emoteT > 0) c.emoteT -= dt;
     }
@@ -407,14 +408,14 @@ const crewHead = (p, k) => () => {
 const castawayHead = (c) => () => [c.x, c.y - 12];
 
 function drawPirateTalk(cx, cy) {
-  const hide = !!indoors || deep.on || aloft() || worldScale() !== 1;
+  const hide = !!state.indoors || deep.on || aloft() || worldScale() !== 1;
   for (const who of pirateTalk) {
     const { el, at } = who.talk;
     el.hidden = hide;
     if (hide) continue;
     const [x, y] = at();
-    el.style.left = `${(Math.round(x) - cx) * zoom}px`;
-    el.style.top = `${(Math.round(y) - cy) * zoom}px`;
+    el.style.left = `${(Math.round(x) - cx) * state.zoom}px`;
+    el.style.top = `${(Math.round(y) - cy) * state.zoom}px`;
   }
 }
 
@@ -561,7 +562,16 @@ function arrowStruck(tgt, a) {
   renderInventory();
   const side = a.tx > a.x0 ? 1 : -1;
   if (tgt.ship) spawnDrop(id, tgt.x + side * 8, shipObj.y + 10, side * 20, tgt.h, 50, 20);
-  else spawnDrop(id, flight.x, flight.y + 4, flight.vx * 0.3, flight.alt + 10, 30, flight.vy * 0.3);
+  else
+    spawnDrop(
+      id,
+      state.flight.x,
+      state.flight.y + 4,
+      state.flight.vx * 0.3,
+      state.flight.alt + 10,
+      30,
+      state.flight.vy * 0.3,
+    );
   Object.assign(drops[drops.length - 1], { thrown: true, left: true });
   pirateSayT = 0;
   pirateMuse(HIT_SAYS[Math.floor(Math.random() * HIT_SAYS.length)].replace('{item}', itemName(id)));
@@ -603,7 +613,7 @@ function leadPoint(p) {
 
 // An arrow coming down onto a pirate deck knocks one of the crew over. One still climbing sails on over the top.
 function arrowAtPirates(a) {
-  if (indoors || a.t < a.life * 0.7) return false;
+  if (state.indoors || a.t < a.life * 0.7) return false;
   const p = pirates.find((q) => q.state === 'sail' && !(q.iceT > 0) && onHull(q, a.x, a.y, 8));
   if (!p) return false;
   knockPirate(p);
@@ -623,7 +633,7 @@ function knockDown(c, asleep) {
 function beatenNow(p, line) {
   if (p.state !== 'sail' || standing(p).length || p.crew.some((q) => q.taken)) return;
   p.state = 'beaten';
-  p.day = dayCount;
+  p.day = state.dayCount;
   stats.pirates++;
   callPirates();
   pirateSayT = 0;
@@ -679,7 +689,7 @@ function rouse(p, line, aboard) {
   if (p.state === 'sail' || p.iceT > 0 || !standing(p).length) return;
   Object.assign(p, { state: 'sail', spotted: true });
   pirateSayT = 0;
-  if (plunder === p) {
+  if (state.plunder === p) {
     leavePirate();
     muse(aboard);
   } else if (earshot(p.x, p.y) > 0.3) {
@@ -738,7 +748,7 @@ function floodPirate(p, beam) {
 
 function startFlood(p, time) {
   if (p.state === 'sail') callPirates();
-  Object.assign(p, { state: 'flooding', floodRate: (1 - p.flood) / time, iceT: 0, vx: 0, vy: 0, day: dayCount });
+  Object.assign(p, { state: 'flooding', floodRate: (1 - p.flood) / time, iceT: 0, vx: 0, vy: 0, day: state.dayCount });
   wreckOf(p);
   for (const c of p.crew) if (onDeck(c)) Object.assign(c, { emote: 'exclaim', emoteT: 2 });
   const k = earshot(p.x, p.y);
@@ -833,7 +843,7 @@ function setAlight(p) {
   if (p.state === 'sail') callPirates();
   const img = SPR.pirateShip.dirs[p.facing].img;
   p.fire = { t: 0, sparks: [], endT: FIRE_MIN, pts: deckFirePoints(img).map((q) => ({ ...q, at: Infinity })) };
-  Object.assign(p, { state: 'burning', vx: 0, vy: 0, day: dayCount, iceT: 0 });
+  Object.assign(p, { state: 'burning', vx: 0, vy: 0, day: state.dayCount, iceT: 0 });
   wreckOf(p);
   for (const c of p.crew) if (onDeck(c)) Object.assign(c, { emote: 'exclaim', emoteT: 2 });
   const first = p.crew.findIndex(onDeck);
@@ -962,7 +972,7 @@ function abandon(p, c, i, delay) {
 
 // A plasma beam slices her through where it crossed, sparks spitting from the cut, and she goes down in two halves.
 function cutPirate(p, x, y) {
-  if (plunder === p) return;
+  if (state.plunder === p) return;
   const [x0, , x1] = shipBox(p.facing, p.x, p.y);
   const reach = (x1 - x0) * CUT_MID;
   p.cut = { x: Math.max(-reach, Math.min(reach, x - p.x)) };
@@ -970,7 +980,7 @@ function cutPirate(p, x, y) {
   const deck = v.oy - v.seat[1];
   for (let h = 0; h < deck + 30; h += 6) {
     const [sx, sy] = [p.x + p.cut.x, p.y - h];
-    particles.push({ type: 'flash', layer: 'sky', x: sx, y: sy, vx: 0, vy: 0, c: PLASMA[1], life: 0, max: 0.25 });
+    particles.push({ type: 'flash', layer: 'sky', x: sx, y: sy, vx: 0, vy: 0, c: state.PLASMA[1], life: 0, max: 0.25 });
     for (let i = 0; i < 2; i++) {
       particles.push({
         type: 'plasma',
@@ -979,7 +989,7 @@ function cutPirate(p, x, y) {
         y: sy,
         vx: (Math.random() - 0.5) * 60,
         vy: -10 - Math.random() * 30,
-        pal: PLASMA,
+        pal: state.PLASMA,
         life: 0,
         max: 0.4 + Math.random() * 0.3,
       });
@@ -990,7 +1000,7 @@ function cutPirate(p, x, y) {
 }
 
 function sinkPirate(p) {
-  if (plunder === p) return;
+  if (state.plunder === p) return;
   if (p.state === 'sail') callPirates();
   const k = earshot(p.x, p.y);
   const how = p.cut ? 'cut' : p.state;
@@ -998,7 +1008,7 @@ function sinkPirate(p) {
     if (onDeck(c)) abandon(p, c, i, i * 0.25);
   });
   wreckOf(p);
-  Object.assign(p, { state: 'sinking', sinkT: 0, sinkFrom: p.lift || 0, iceT: 0, vx: 0, vy: 0, day: dayCount });
+  Object.assign(p, { state: 'sinking', sinkT: 0, sinkFrom: p.lift || 0, iceT: 0, vx: 0, vy: 0, day: state.dayCount });
   stats.sunkPirates++;
   Sfx.crash(k);
   Sfx.timber(k);
@@ -1131,7 +1141,7 @@ function swimBack(c, dt, i) {
 // What the dragon is passing low enough over to swoop down on: a standing pirate, or the chest on a ship whose
 // crew are all out cold. Clutched, `c` is the pirate and `loot` the chest's.
 function snatchable() {
-  const f = flight;
+  const f = state.flight;
   if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched) return null;
   let best = null;
   let bestD = SNATCH_REACH;
@@ -1150,8 +1160,11 @@ function snatchable() {
 }
 
 const overOpenSea = () =>
-  wetAt(flight.x, flight.y) && !pirates.some((p) => afloat(p) && onHull(p, flight.x, flight.y, 6));
-const overDryLand = () => !wetAt(flight.x, flight.y) && !blocked(flight.x - 6, flight.y - 4, flight.x + 6, flight.y);
+  wetAt(state.flight.x, state.flight.y) &&
+  !pirates.some((p) => afloat(p) && onHull(p, state.flight.x, state.flight.y, 6));
+const overDryLand = () =>
+  !wetAt(state.flight.x, state.flight.y) &&
+  !blocked(state.flight.x - 6, state.flight.y - 4, state.flight.x + 6, state.flight.y);
 const dropSpot = () => (clutched.loot ? overDryLand() : overOpenSea());
 
 // SPACE on a dragon: swoop on a pirate or a chest, or let go of what's in its claws.
@@ -1165,7 +1178,7 @@ function pirateFlightAct() {
   }
   const s = snatchable();
   if (!s) return false;
-  Object.assign(flight, { mode: 'dive', diveT: 0, splashed: true, snatch: s });
+  Object.assign(state.flight, { mode: 'dive', diveT: 0, splashed: true, snatch: s });
   Sfx.whoosh();
   return true;
 }
@@ -1179,8 +1192,8 @@ function pirateFlightPrompt() {
 
 // A wreck still holding her treasure, under the dragon, for the rider to drop into the sea over and dive down to.
 function wreckBelow() {
-  const f = flight;
-  if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched || passenger || carrying()) return null;
+  const f = state.flight;
+  if (!f || f.mode !== 'fly' || f.loop >= 0 || aloft() || clutched || state.passenger || carrying()) return null;
   return (
     pirateWrecks.find((w) => w.settled && !w.chest.opened && Math.hypot(w.x - f.x, w.y - 6 - f.y) < WRECK_REACH) || null
   );
@@ -1195,7 +1208,7 @@ function grabPirate(f) {
   if (s.loot) {
     if (!subdued(s.p) || s.p.chest.opened) return;
     Object.assign(s.p.chest, { opened: true, taken: true });
-    Object.assign(s.p, { state: 'looted', day: dayCount });
+    Object.assign(s.p, { state: 'looted', day: state.dayCount });
     clutched = s;
     Sfx.thunk(k);
     Sfx.swish(k);
@@ -1237,9 +1250,9 @@ function dropPirate() {
     ship: p,
     dir: 'down',
     frame: 0,
-    x: flight.x,
-    y: flight.y,
-    h: flight.alt - 10,
+    x: state.flight.x,
+    y: state.flight.y,
+    h: state.flight.alt - 10,
     vz: 0,
     t: 0,
   });
@@ -1248,7 +1261,14 @@ function dropPirate() {
 }
 
 function dropChest() {
-  landedChests.push({ x: flight.x, y: flight.y, h: flight.alt - 10, vz: 0, loot: clutched.loot, opened: false });
+  landedChests.push({
+    x: state.flight.x,
+    y: state.flight.y,
+    h: state.flight.alt - 10,
+    vz: 0,
+    loot: clutched.loot,
+    opened: false,
+  });
   clutched = null;
   Sfx.whoosh();
   muse("Bombs away! I'll land and see what's inside.");
@@ -1277,7 +1297,7 @@ function updateLandedChests(dt) {
 
 // An unopened pirate chest the player's standing at, on foot.
 function landedChestNear() {
-  if (indoors || flight || sail || player.swimming || hop || carrying()) return null;
+  if (state.indoors || state.flight || state.sail || player.swimming || state.hop || carrying()) return null;
   return landedChests.find((c) => !c.opened && c.h <= 0 && Math.hypot(c.x - player.x, c.y - 4 - player.y) < 20) || null;
 }
 
@@ -1310,7 +1330,7 @@ function drawLandedChest(c, cx, cy) {
 // ---------- boarding ----------
 
 function pirateToBoard() {
-  if (!sail || hop) return null;
+  if (!state.sail || state.hop) return null;
   const mine = shipBoxes(shipObj.facing, shipObj.x, shipObj.y);
   return pirates.find((p) => subdued(p) && hullGap(mine, shipBoxes(p.facing, p.x, p.y)) < BOARD_REACH) || null;
 }
@@ -1319,13 +1339,13 @@ function boardPirate(p) {
   const from = deckPos();
   const to = pirateDeck(p);
   shipObj.rider = null;
-  sail = null;
+  state.sail = null;
   player.fishing = null;
   player.nock = null;
   player.x = from.x;
   player.y = shipObj.y;
   startHop(to.x, p.y, from.lift, to.lift, () => {
-    plunder = p;
+    state.plunder = p;
     p.rider = player.look;
     p.dir = player.dir;
     player.flying = true;
@@ -1334,13 +1354,13 @@ function boardPirate(p) {
 }
 
 function leavePirate() {
-  const p = plunder;
+  const p = state.plunder;
   const from = pirateDeck(p);
   const to = deckPos();
   p.rider = null;
-  plunder = null;
+  state.plunder = null;
   startHop(to.x, shipObj.y, from.lift, to.lift, () => {
-    sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
+    state.sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
     shipObj.rider = player.look;
     player.flying = true;
     Sfx.thunk();
@@ -1352,7 +1372,7 @@ function openPirateChest(p) {
   const s = deckSpot(p, CHEST_SPOT);
   p.chest.opened = true;
   p.state = 'looted';
-  p.day = dayCount;
+  p.day = state.dayCount;
   pay(coins);
   for (const id of items) give(id);
   stats.treasure++;
@@ -1365,16 +1385,17 @@ function openPirateChest(p) {
 }
 
 function plunderAct() {
-  if (!plunder.chest.opened) openPirateChest(plunder);
+  if (!state.plunder.chest.opened) openPirateChest(state.plunder);
   else leavePirate();
 }
 
-const plunderPrompt = () => (plunder.chest.opened ? 'SPACE  Hop back to your ship' : "SPACE  Open the pirates' chest");
+const plunderPrompt = () =>
+  state.plunder.chest.opened ? 'SPACE  Hop back to your ship' : "SPACE  Open the pirates' chest";
 
 // ---------- drawing ----------
 
 function pirateSprites(cx, cy) {
-  if (indoors || deep.on) return [];
+  if (state.indoors || deep.on) return [];
   const out = [];
   for (const p of pirates) {
     if (p.state === 'sunk' || !onScreen(p.x, p.y, cx, cy, 110)) continue;
@@ -1403,7 +1424,7 @@ function drawPirateShip(p, cx, cy) {
   if (low) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, viewW, Math.round(p.y - cy + 3));
+    ctx.rect(0, 0, state.viewW, Math.round(p.y - cy + 3));
     ctx.clip();
     ctx.globalAlpha = 1 - u * 0.4;
   }
@@ -1440,7 +1461,7 @@ function drawHalves(p, cx, cy, u) {
 
 function drawHull(p, cx, cy, sinking, u) {
   drawObject(p, cx, cy);
-  const dy = Math.round(Math.sin(time * 1.4 + p.phase) * SPR.pirateShip.bob) - (p.lift || 0);
+  const dy = Math.round(Math.sin(state.time * 1.4 + p.phase) * SPR.pirateShip.bob) - (p.lift || 0);
   const v = SPR.pirateShip.dirs[p.facing];
   const [sx, sy] = [Math.round(p.x - v.ox) - cx, Math.round(p.y - v.oy) - cy + dy];
   if (p.fire) drawScorch(p.fire, v.img, sx, sy);
@@ -1478,7 +1499,7 @@ function drawHull(p, cx, cy, sinking, u) {
     // keeled over across the gunwale, seeing stars or snoring, stirring as he comes round and then swinging back
     // upright
     const left = wakeAt(c) - (c.downT || 0);
-    const stir = left < 2 ? Math.sin(time * 18) * 0.08 : 0;
+    const stir = left < 2 ? Math.sin(state.time * 18) * 0.08 : 0;
     ctx.save();
     ctx.translate(x, y - 2);
     ctx.rotate((k % 2 ? 1 : -1) * ((c.fallT * Math.min(1, left / PIRATE_RISE) * Math.PI) / 2 + stir));
@@ -1493,7 +1514,7 @@ function drawHull(p, cx, cy, sinking, u) {
       return;
     }
     for (let j = 0; j < 2; j++) {
-      const a = time * 4 + j * Math.PI + k;
+      const a = state.time * 4 + j * Math.PI + k;
       px(ctx, Math.round(hx + Math.cos(a) * 4), Math.round(y - 8 + Math.sin(a) * 1.5), '#fff27a');
     }
   });
@@ -1534,7 +1555,7 @@ function drawFloodWater(p, v, sx, sy) {
   ctx.save();
   ctx.beginPath();
   for (let x = 0; x < v.img.width; x += 4) {
-    const wave = Math.round(Math.sin(time * 3 + x * 0.15 + p.phase) * 1.5);
+    const wave = Math.round(Math.sin(state.time * 3 + x * 0.15 + p.phase) * 1.5);
     ctx.rect(sx + x, sy + top + wave, 4, v.oy - top + 4);
   }
   ctx.clip();
@@ -1577,7 +1598,7 @@ function drawShipFlames(f, sx, sy, fade) {
   const flare = (q) => {
     const age = f.t - q.at;
     const settle = age < 1.2 ? 1 : Math.max(0.4, 1 - (age - 1.2) * 0.4);
-    return Math.min(1, age * 4) * settle * (0.85 + 0.15 * Math.sin(time * 5 + q.seed)) * q.size * fade;
+    return Math.min(1, age * 4) * settle * (0.85 + 0.15 * Math.sin(state.time * 5 + q.seed)) * q.size * fade;
   };
   let [mx, my] = [0, 0];
   for (const q of lit) [mx, my] = [mx + q.x, my + q.y];
@@ -1606,7 +1627,7 @@ function drawCastaway(c, cx, cy) {
   ctx.globalAlpha = Math.min(1, (CASTAWAY_LIFE - c.t) / 2);
   if (c.mode === 'back') ctx.globalAlpha = 1;
   if (c.mode === 'jump' || c.mode === 'fall') {
-    const dir = c.mode === 'fall' ? ['left', 'down', 'right', 'down'][Math.floor(time * 10) % 4] : c.dir;
+    const dir = c.mode === 'fall' ? ['left', 'down', 'right', 'down'][Math.floor(state.time * 10) % 4] : c.dir;
     ctx.drawImage(charSprite(c.look, dir, 1), Math.round(c.x) - 8 - cx, Math.round(c.y - c.h) - 24 - cy);
   } else {
     drawSwimmer(c, cx, cy);
@@ -1618,22 +1639,22 @@ function drawCastaway(c, cx, cy) {
 
 // Kicking and wriggling, or swinging heavily, held under the dragon's belly.
 function drawClutched(cx, cy) {
-  const f = flight;
+  const f = state.flight;
   const x = Math.round(f.x) - cx;
   const y = Math.round(f.y - f.alt - flightBob(f)) - cy + 2;
   ctx.save();
   ctx.translate(x, y);
   if (clutched.loot) {
     const img = SPR.chest.img;
-    ctx.rotate(Math.sin(time * 3) * 0.12);
+    ctx.rotate(Math.sin(state.time * 3) * 0.12);
     ctx.drawImage(img, Math.round(-img.width / 2), 0);
     rect(ctx, -5, -1, 3, 3, '#2a2a30');
     rect(ctx, 3, -1, 3, 3, '#2a2a30');
     ctx.restore();
     return;
   }
-  ctx.rotate(Math.sin(time * 7) * 0.25);
-  ctx.drawImage(charSprite(clutched.c.look, 'down', Math.floor(time * 8) % 4), -8, -4);
+  ctx.rotate(Math.sin(state.time * 7) * 0.25);
+  ctx.drawImage(charSprite(clutched.c.look, 'down', Math.floor(state.time * 8) % 4), -8, -4);
   // the dragon's talons round his shoulders
   rect(ctx, -6, 0, 3, 2, '#2a2a30');
   rect(ctx, 4, 0, 3, 2, '#2a2a30');
@@ -1643,15 +1664,15 @@ function drawClutched(cx, cy) {
 // Planks and bubbles on the surface over a wreck, to show a diver where to go down.
 function drawFlotsam(w, cx, cy) {
   for (let i = 0; i < 3; i++) {
-    const x = Math.round(w.x - 18 + i * 15 + Math.sin(time * 0.5 + i * 2) * 3) - cx;
-    const y = Math.round(w.y - 8 + (i % 2) * 7 + Math.sin(time * 1.6 + i) * 0.8) - cy;
+    const x = Math.round(w.x - 18 + i * 15 + Math.sin(state.time * 0.5 + i * 2) * 3) - cx;
+    const y = Math.round(w.y - 8 + (i % 2) * 7 + Math.sin(state.time * 1.6 + i) * 0.8) - cy;
     rect(ctx, x, y, 9 - i, 2, '#7a5232');
     rect(ctx, x, y + 2, 9 - i, 1, '#4a2e18');
     ctx.globalAlpha = 0.6;
     rect(ctx, x - 1, y + 3, 11 - i, 1, PAL.foam);
     ctx.globalAlpha = 1;
   }
-  const b = (time * 0.7 + w.x * 0.01) % 1;
+  const b = (state.time * 0.7 + w.x * 0.01) % 1;
   ctx.globalAlpha = 1 - b;
   ellipse(ctx, Math.round(w.x + 6) - cx, Math.round(w.y + 2) - cy, 1 + b * 4, 0.5 + b * 1.5, PAL.foam);
   ctx.globalAlpha = 1;
@@ -1669,7 +1690,7 @@ function drawPirateArrows(cx, cy) {
 
 // Where on the water a bow drawn this far will put the arrow down.
 function drawPirateAim(cx, cy) {
-  if (!sail || !player.nock || primary() !== 'bow') return;
+  if (!state.sail || !player.nock || primary() !== 'bow') return;
   const [ux, uy] = shotDir();
   const d = ARROW_MIN + (bowTier().reach - ARROW_MIN) * drawPower();
   const x = Math.round(player.x + ux * d) - cx;

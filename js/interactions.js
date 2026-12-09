@@ -49,7 +49,7 @@ const INTERACTIONS = [
   {
     id: 'roostFull',
     when: () => roostFull(),
-    prompt: () => `The roost holds two dragons. Say "follow me" by one to make room for ${follower.name}`,
+    prompt: () => `The roost holds two dragons. Say "follow me" by one to make room for ${state.follower.name}`,
   },
   {
     id: 'leaveAtNursery',
@@ -59,7 +59,7 @@ const INTERACTIONS = [
   },
   {
     id: 'throwEgg',
-    when: () => carried && nearPool(),
+    when: () => state.carried && nearPool(),
     prompt: () => 'SPACE or F  Throw the egg into the lava',
     act: () => throwEgg(),
   },
@@ -163,7 +163,7 @@ const INTERACTIONS = [
     id: 'bed',
     when: () => nearBed(),
     prompt: () => {
-      const hut = indoors === ROOMS.hut;
+      const hut = state.indoors === ROOMS.hut;
       if (sleepy()) return hut ? "SPACE  Sleep over at the hermit's until morning" : 'SPACE  Sleep until morning';
       return hut ? "SPACE  Nap at the hermit's until nightfall" : 'SPACE  Nap until nightfall';
     },
@@ -282,7 +282,7 @@ const INTERACTIONS = [
   { id: 'swimming', when: () => player.swimming, prompt: () => swimHint() },
   {
     id: 'carryingEgg',
-    when: () => carried,
+    when: () => state.carried,
     prompt: () => "Carry the egg up through the fire mountain's cave and throw it into the lava   ·   F  Set it down",
   },
   {
@@ -325,10 +325,10 @@ function interact() {
 }
 
 function action() {
-  if (hop || fade || player.downT > 0) return;
+  if (state.hop || state.fade || player.downT > 0) return;
   if (deep.on) return deepAct();
-  if (flight) {
-    if (flight.mode !== 'fly' || sky.shift) return;
+  if (state.flight) {
+    if (state.flight.mode !== 'fly' || sky.shift) return;
     if (aloft()) {
       if (nearSkyEgg()) scoopSkyEgg(nearSkyEgg());
       return;
@@ -336,14 +336,14 @@ function action() {
     if (pirateFlightAct()) return;
     if (wreckBelow()) leapOff();
     else if (overCrater()) dropInCrater();
-    else if (swoopable(flight)) splashDive();
+    else if (swoopable(state.flight)) splashDive();
     else if (landingSpot()) land();
     else splashDive();
     return;
   }
   if (player.seat) standUp();
-  else if (plunder) plunderAct();
-  else if (sail) shipAct();
+  else if (state.plunder) plunderAct();
+  else if (state.sail) shipAct();
   // everything else nearby, in INTERACTIONS (js/interactions.js); with nothing there, talk, pet a sheep or jump
   else if (!interact() && !talk() && !petSheep()) jump();
 }

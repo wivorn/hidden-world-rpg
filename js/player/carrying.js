@@ -2,7 +2,7 @@
 
 // `top` is the top edge of the carrier's sprite, in screen pixels. Drawn before the carrier,
 // so the raised hands overlap the egg.
-const heldImg = () => (carried ? SPR.heldEgg[carried.species] : SPR.dogHeld);
+const heldImg = () => (state.carried ? SPR.heldEgg[state.carried.species] : SPR.dogHeld);
 
 function drawHeldEgg(x, top) {
   ctx.drawImage(heldImg(), Math.round(x) - 6, Math.round(top) - 11);
@@ -14,4 +14,4 @@ function drawCarriedItem(id, x, top) {
   ctx.drawImage(img, Math.round(x) - Math.round(img.width / 2), Math.round(top) - img.height + 3);
 }
 
-const carrying = () => !!carried || dog.state === 'carried';
+const carrying = () => !!state.carried || dog.state === 'carried';

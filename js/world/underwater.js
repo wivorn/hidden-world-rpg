@@ -150,21 +150,21 @@ function shipMid() {
   const [x0, y0, x1, y1] = shipBox(shipObj.facing, shipObj.x, shipObj.y);
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
 }
-const shipStopped = () => !!sail && shipStill();
+const shipStopped = () => !!state.sail && shipStill();
 
 // ---------- going down and coming up ----------
 
 // `how`: ship (diving off it, so coming back up aboard), bell (in the diving bell) and ride (on the orca's back).
 function startDive(how = {}) {
-  if (fade || deep.on) return;
-  fade = {
+  if (state.fade || deep.on) return;
+  state.fade = {
     t: 0,
     len: DIVE_FADE,
     act: () => {
       const from = how.ship ? shipMid() : { x: player.x, y: player.y };
       if (how.ship) {
         shipObj.rider = null;
-        sail = null;
+        state.sail = null;
         player.flying = false;
       }
       Object.assign(deep, {
@@ -202,8 +202,8 @@ function startDive(how = {}) {
 
 // `why`: 'gasp' out of air, 'orca' carried up by it.
 function swimUp(why = '') {
-  if (!deep.on || fade) return;
-  fade = {
+  if (!deep.on || state.fade) return;
+  state.fade = {
     t: 0,
     len: DIVE_FADE,
     act: () => {
@@ -214,7 +214,7 @@ function swimUp(why = '') {
       deep.bubbles.length = 0;
       if (aboard) {
         const deck = deckPos();
-        sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
+        state.sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
         shipObj.rider = player.look;
         Object.assign(player, { x: deck.x, y: shipObj.y, flying: true, swimming: false });
       } else {
@@ -337,7 +337,7 @@ function updateDeep(dt) {
     b.t += dt;
     if (b.t < 0) continue;
     b.y -= (16 + b.r * 6) * dt;
-    b.x += Math.sin(time * 4 + b.ph) * dt * 6;
+    b.x += Math.sin(state.time * 4 + b.ph) * dt * 6;
   }
   deep.bubbles = deep.bubbles.filter((b) => b.t < 2.2);
   deep.dark += (darkFor(seaDepth(player.x, player.y)) - deep.dark) * (1 - Math.exp(-dt * 1.5));
@@ -427,7 +427,7 @@ function deepNear() {
   if (!b.trench.taken && reach(b.trench, 22)) return { kind: 'trench', o: b.trench };
   const clam = b.clams.find((c) => clamReady(c) && reach(c, 16));
   if (clam) return { kind: 'clam', o: clam };
-  const shell = b.shells.find((s) => s.day !== dayCount && reach(s, 12));
+  const shell = b.shells.find((s) => s.day !== state.dayCount && reach(s, 12));
   return shell ? { kind: 'shell', o: shell } : null;
 }
 
@@ -442,7 +442,7 @@ function openClam(c) {
 }
 
 function takeShell(s) {
-  s.day = dayCount;
+  s.day = state.dayCount;
   give('seashell');
   stats.shells++;
   popIcon('seashell', s.x, s.y - 10);
@@ -487,7 +487,7 @@ function takeDeepPearl(t) {
 // ---------- SPACE and U underwater ----------
 
 function deepAct() {
-  if (fade) return;
+  if (state.fade) return;
   const n = deepNear();
   if (n) ({ chest: openSunkChest, trench: takeDeepPearl, clam: openClam, shell: takeShell })[n.kind](n.o);
   else if (deep.ride) letGoOfFin();
@@ -507,7 +507,7 @@ function letGoOfFin() {
 }
 
 function deepPrompt() {
-  if (fade) return '';
+  if (state.fade) return '';
   const n = deepNear();
   const space = n
     ? `SPACE  ${DEEP_ACTS[n.kind]}`
@@ -528,20 +528,20 @@ const fishInBag = () => FISH_IDS.find((id) => has(id));
 // A spy-hopping orca close enough to toss a fish to, not yet fed this time up.
 function spyNear() {
   if (pal.friend || deep.on) return null;
-  const at = sail ? shipMid() : player;
-  const reach = sail ? 90 : 60;
+  const at = state.sail ? shipMid() : player;
+  const reach = state.sail ? 90 : 60;
   return (
     seaLife.orcas.find(
       (p) => p.spy && !p.spy.fed && Math.hypot(p.x + p.spy.m.ox - at.x, p.y + p.spy.m.oy - at.y) < reach,
     ) || null
   );
 }
-const orcaFeedable = () => (!!sail || player.swimming) && !deep.on && !!fishInBag() && !!spyNear();
+const orcaFeedable = () => (!!state.sail || player.swimming) && !deep.on && !!fishInBag() && !!spyNear();
 
 // Orcas come up for a look far more often at someone out on the water with a fish to spare.
 function orcaCurious(p) {
-  if (pal.friend || deep.on || !(sail || player.swimming) || !fishInBag()) return false;
-  const at = sail ? shipMid() : player;
+  if (pal.friend || deep.on || !(state.sail || player.swimming) || !fishInBag()) return false;
+  const at = state.sail ? shipMid() : player;
   return Math.hypot(p.x - at.x, p.y - at.y) < 240;
 }
 
@@ -597,9 +597,9 @@ function befriendOrca(p, m) {
 
 // Close enough to the orca to grab its fin: from the ship, swimming or underwater.
 function palNear() {
-  if (!pal.shown || deep.ride || pal.breach || fade) return false;
-  const at = sail ? shipMid() : player;
-  return Math.hypot(pal.x - at.x, pal.y - at.y) < (deep.on ? 56 : (sail ? 80 : 40) * ORCA_SEA_K);
+  if (!pal.shown || deep.ride || pal.breach || state.fade) return false;
+  const at = state.sail ? shipMid() : player;
+  return Math.hypot(pal.x - at.x, pal.y - at.y) < (deep.on ? 56 : (state.sail ? 80 : 40) * ORCA_SEA_K);
 }
 
 function shipDiveOk() {
@@ -609,7 +609,7 @@ function shipDiveOk() {
   return d > 0 && d <= DEEP_ZONES[gearZone()].to;
 }
 const canLowerBell = () =>
-  upgrades.bell && shipStopped() && !player.fishing && !fade && seaDepth(shipMid().x, shipMid().y) >= 4;
+  upgrades.bell && shipStopped() && !player.fishing && !state.fade && seaDepth(shipMid().x, shipMid().y) >= 4;
 
 function lowerBell() {
   Sfx.clang(0.5);
@@ -629,7 +629,7 @@ function shipSpaceHint() {
   if (pirateToBoard()) return 'SPACE  Board the pirate ship';
   if (orcaFeedable()) return 'SPACE  Toss a fish to the orca';
   if (player.fishing) return '';
-  if (sail.shore) return 'SPACE  Go ashore';
+  if (state.sail.shore) return 'SPACE  Go ashore';
   if (overboardSpot()) return 'SPACE  Jump overboard';
   return '';
 }
@@ -657,7 +657,7 @@ function jumpOverboard() {
   if (!spot) return;
   const deck = deckPos();
   shipObj.rider = null;
-  sail = null;
+  state.sail = null;
   Object.assign(player, { x: deck.x, y: shipObj.y });
   startHop(spot.x, spot.y, deck.lift, 0, () => {
     player.flying = false;
@@ -670,8 +670,8 @@ function jumpOverboard() {
 
 // What U does on the water, as [label, do it]: down with the orca, or a dive of your own (off the ship once it's stopped).
 function diveAct() {
-  if (deep.on || indoors || fade || hop || flight) return null;
-  if (sail) {
+  if (deep.on || state.indoors || state.fade || state.hop || state.flight) return null;
+  if (state.sail) {
     if (player.fishing) return null;
     if (palNear()) return ['Dive with the orca', () => startDive({ ship: true, ride: true })];
     return shipDiveOk() ? ['Dive', () => startDive({ ship: true })] : null;
@@ -693,7 +693,7 @@ const bellHint = () => (canLowerBell() ? '   ·   B  Lower the diving bell' : ''
 // What SPACE does for a swimmer out at sea, as [label, do it]: the orca first, then a rock to climb, then the
 // dragon overhead to call down.
 function swimAct() {
-  if (!player.swimming || deep.on || indoors || fade) return null;
+  if (!player.swimming || deep.on || state.indoors || state.fade) return null;
   if (pal.surf) return ['Jump off the orca', hopOffOrca];
   if (swimFloater()) return [swimGrabLabel(swimFloater()), grabFloater];
   if (orcaFeedable()) return ['Toss a fish to the orca', feedOrca];
@@ -818,7 +818,7 @@ function updateSurf(dt) {
   if (surfFree(player.x, ny)) player.y = ny;
   else surfBlocked('vy');
   Object.assign(pal, { x: player.x, y: player.y });
-  if (!hop) surfRam();
+  if (!state.hop) surfRam();
   if (moving) faceToward(player, ix, iy);
   player.frame = 0;
   const v = Math.hypot(pal.vx, pal.vy);
@@ -867,7 +867,7 @@ function surfBlocked(axis) {
 function drawSurf(cx, cy) {
   const v = surfView(pal.dir);
   const speed = Math.hypot(pal.vx, pal.vy);
-  const f = Math.floor(time * (speed > SURF_SPEED * 1.15 ? 14 : speed > 20 ? 9 : 4)) % ORCA_FRAMES;
+  const f = Math.floor(state.time * (speed > SURF_SPEED * 1.15 ? 14 : speed > 20 ? 9 : 4)) % ORCA_FRAMES;
   const fr = v.frame(f);
   const [mx, my] = v.at(0, 0.45, 0, 0);
   const x = Math.round(pal.x - mx) - cx;
@@ -888,7 +888,7 @@ function drawSurf(cx, cy) {
   }
   ctx.globalAlpha = 1;
   ctx.drawImage(fr.img, x, y);
-  if (hop) {
+  if (state.hop) {
     if (orcaAhead(pal.dir)) ctx.drawImage(fr.over, x, y);
     return;
   }
@@ -937,19 +937,23 @@ function updateUnderwater(dt) {
 
 // Wanted out sailing, diving, or swimming once out past the shallows; it stays while the swimmer heads back in.
 function palWanted() {
-  if (!pal.friend || indoors || flight) return false;
-  if (sail || deep.on) return true;
+  if (!pal.friend || state.indoors || state.flight) return false;
+  if (state.sail || deep.on) return true;
   return player.swimming && (pal.shown || seaDepth(player.x, player.y) >= PAL_DEPTH);
 }
-const palAnchor = () => (sail ? shipMid() : player);
+const palAnchor = () => (state.sail ? shipMid() : player);
 
 function updatePal(dt) {
   // off its back however the swim ended: boarding the ship, a dive, a dragon swooping down
-  if (pal.surf && (deep.on || flight || sail || indoors || !pal.shown || (!hop && !player.swimming))) pal.surf = false;
+  if (
+    pal.surf &&
+    (deep.on || state.flight || state.sail || state.indoors || !pal.shown || (!state.hop && !player.swimming))
+  )
+    pal.surf = false;
   if (!pal.friend) return;
   const want = palWanted();
   if (!pal.shown) {
-    if (want && !fade) spawnPal();
+    if (want && !state.fade) spawnPal();
     return;
   }
   if (deep.ride || pal.surf) return;
@@ -971,8 +975,8 @@ function updatePal(dt) {
   }
   if (palGuard(dt)) return;
   const [tx, ty] = palTarget(at);
-  const speed = sail ? Math.hypot(sail.vx, sail.vy) : 0;
-  steerPal(tx, ty, sail ? speed * 1.1 + 70 : 85, dt);
+  const speed = state.sail ? Math.hypot(state.sail.vx, state.sail.vy) : 0;
+  steerPal(tx, ty, state.sail ? speed * 1.1 + 70 : 85, dt);
   if (deep.on) return;
   const up = orcaUp(pal.m);
   if (up && !pal.m.up && !pal.breach) {
@@ -1004,7 +1008,7 @@ const PAL_RAM_HIT = 16 * ORCA_SEA_K;
 const PAL_RAM_GIVEUP = 3;
 
 function palGuard(dt) {
-  if (!player.swimming || sail || deep.on || hop || pal.breach) {
+  if (!player.swimming || state.sail || deep.on || state.hop || pal.breach) {
     pal.ram = null;
     return false;
   }
@@ -1145,11 +1149,11 @@ function palTurn(vx, vy, dt) {
 function palTarget(at) {
   let tx;
   let ty;
-  if (sail) {
-    const v = Math.hypot(sail.vx, sail.vy);
+  if (state.sail) {
+    const v = Math.hypot(state.sail.vx, state.sail.vy);
     if (v > 20) {
-      const ux = sail.vx / v;
-      const uy = sail.vy / v;
+      const ux = state.sail.vx / v;
+      const uy = state.sail.vy / v;
       tx = at.x + (-uy * 44 * pal.side + ux * 10) * ORCA_SEA_K;
       ty = at.y + (ux * 30 * pal.side + uy * 10) * ORCA_SEA_K;
     } else {
@@ -1157,7 +1161,7 @@ function palTarget(at) {
       ty = at.y + 20 * ORCA_SEA_K;
     }
   } else if (deep.on) {
-    const a = time * 0.5;
+    const a = state.time * 0.5;
     tx = at.x + Math.cos(a) * 84;
     ty = at.y + Math.sin(a) * 50;
   } else {
@@ -1176,7 +1180,7 @@ function palTarget(at) {
 // In from just out of sight, in water deep enough for it.
 function spawnPal() {
   const at = palAnchor();
-  const R = Math.max(viewW, viewH) * 0.5 + 30;
+  const R = Math.max(state.viewW, state.viewH) * 0.5 + 30;
   const a0 = Math.random() * Math.PI * 2;
   for (const r of [R, R * 0.7, R * 1.3, R * 0.45]) {
     for (let i = 0; i < 16; i++) {
@@ -1700,11 +1704,11 @@ function drawSeagrass(g, x, y, h) {
 
 function drawSeabed(cx, cy) {
   ctx.fillStyle = '#0b1a2c';
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
   const i0 = Math.max(0, Math.floor(cx / BED_PX));
   const j0 = Math.max(0, Math.floor(cy / BED_PX));
-  const i1 = Math.min(Math.ceil(MAP_W / BED) - 1, Math.floor((cx + viewW - 1) / BED_PX));
-  const j1 = Math.min(Math.ceil(MAP_H / BED) - 1, Math.floor((cy + viewH - 1) / BED_PX));
+  const i1 = Math.min(Math.ceil(MAP_W / BED) - 1, Math.floor((cx + state.viewW - 1) / BED_PX));
+  const j1 = Math.min(Math.ceil(MAP_H / BED) - 1, Math.floor((cy + state.viewH - 1) / BED_PX));
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++) ctx.drawImage(bedChunk(i, j), i * BED_PX - cx, j * BED_PX - cy);
 }
@@ -1737,13 +1741,13 @@ function drawCaustics(cx, cy) {
   const S = img.width;
   ctx.globalAlpha = 0.13 * k;
   for (const [sx, sy] of [
-    [time * 5, time * 3],
-    [-time * 4, time * 4.5],
+    [state.time * 5, state.time * 3],
+    [-state.time * 4, state.time * 4.5],
   ]) {
     const ox = ((((-cx - sx) % S) + S) % S) - S;
     const oy = ((((-cy - sy) % S) + S) % S) - S;
-    for (let y = oy; y < viewH; y += S)
-      for (let x = ox; x < viewW; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
+    for (let y = oy; y < state.viewH; y += S)
+      for (let x = ox; x < state.viewW; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
   }
   ctx.globalAlpha = 1;
 }
@@ -1753,21 +1757,22 @@ function drawLightRays(cx) {
   if (k <= 0.02) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const span = viewW + 260;
-  const slant = viewH * 0.45;
+  const span = state.viewW + 260;
+  const slant = state.viewH * 0.45;
   for (let i = 0; i < 6; i++) {
     const w = 14 + (i % 3) * 12;
-    const x = ((((i * 173 - cx * 0.35 + Math.sin(time * 0.25 + i * 1.7) * 24) % span) + span) % span) - 130 + slant / 2;
-    const a = 0.07 * k * (0.6 + 0.4 * Math.sin(time * 0.6 + i * 2.3));
-    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+    const x =
+      ((((i * 173 - cx * 0.35 + Math.sin(state.time * 0.25 + i * 1.7) * 24) % span) + span) % span) - 130 + slant / 2;
+    const a = 0.07 * k * (0.6 + 0.4 * Math.sin(state.time * 0.6 + i * 2.3));
+    const grad = ctx.createLinearGradient(0, 0, 0, state.viewH);
     grad.addColorStop(0, `rgba(200,235,255,${a})`);
     grad.addColorStop(1, 'rgba(200,235,255,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + w, 0);
-    ctx.lineTo(x + w - slant, viewH);
-    ctx.lineTo(x - slant - w * 0.6, viewH);
+    ctx.lineTo(x + w - slant, state.viewH);
+    ctx.lineTo(x - slant - w * 0.6, state.viewH);
     ctx.closePath();
     ctx.fill();
   }
@@ -1776,13 +1781,13 @@ function drawLightRays(cx) {
 
 // Specks drifting in the water, nearer ones sliding past faster.
 function drawMotes(cx, cy) {
-  const W = viewW + 40;
-  const H = viewH + 40;
+  const W = state.viewW + 40;
+  const H = state.viewH + 40;
   ctx.fillStyle = '#d8ecf4';
   for (let i = 0; i < 46; i++) {
     const p = 0.8 + hash(i, 2, 3) * 0.4;
-    const x = ((((hash(i, 1, 3) * W * 3 - cx * p + Math.sin(time * 0.4 + i) * 6) % W) + W) % W) - 20;
-    const y = ((((hash(i, 4, 3) * H * 3 - cy * p - time * (2 + hash(i, 5, 3) * 3)) % H) + H) % H) - 20;
+    const x = ((((hash(i, 1, 3) * W * 3 - cx * p + Math.sin(state.time * 0.4 + i) * 6) % W) + W) % W) - 20;
+    const y = ((((hash(i, 4, 3) * H * 3 - cy * p - state.time * (2 + hash(i, 5, 3) * 3)) % H) + H) % H) - 20;
     ctx.globalAlpha = 0.2 + hash(i, 6, 3) * 0.3;
     ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
@@ -1812,7 +1817,7 @@ function drawKelp(x, y, h) {
   const ph = h * 40;
   let sx = x;
   for (let k = 0; k < n; k++) {
-    sx = x + Math.sin(time * 1.2 + ph + k * 0.45) * k * 0.7;
+    sx = x + Math.sin(state.time * 1.2 + ph + k * 0.45) * k * 0.7;
     const sy = y - k * 6;
     ctx.fillStyle = k % 2 ? '#4e7e24' : '#5a8a2a';
     ctx.fillRect(Math.round(sx), Math.round(sy - 6), 2, 6);
@@ -1828,7 +1833,7 @@ function drawKelp(x, y, h) {
 function drawReefFish(x, y, h) {
   const [body, fin] = REEF_FISH[Math.floor(h * REEF_FISH.length) % REEF_FISH.length];
   for (let k = 0; k < 3; k++) {
-    const a = time * (0.8 + k * 0.25) + h * 10 + k * 2.1;
+    const a = state.time * (0.8 + k * 0.25) + h * 10 + k * 2.1;
     const fx = Math.round(x + Math.cos(a) * (6 + k * 3));
     const fy = Math.round(y + Math.sin(a) * (3 + k));
     const dir = Math.sin(a) > 0 ? -1 : 1;
@@ -1841,9 +1846,9 @@ function drawReefFish(x, y, h) {
 // Scenery that sways or swims, from the tiles in view; kelp grows up from below the view's bottom edge too.
 function sceneryItems(cx, cy, out) {
   const x0 = Math.floor(cx / TILE) - 1;
-  const x1 = Math.floor((cx + viewW) / TILE) + 1;
+  const x1 = Math.floor((cx + state.viewW) / TILE) + 1;
   const y0 = Math.floor(cy / TILE) - 1;
-  const y1 = Math.floor((cy + viewH) / TILE) + 5;
+  const y1 = Math.floor((cy + state.viewH) / TILE) + 5;
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       if (kelpAt(tx, ty)) {
@@ -1868,7 +1873,7 @@ function drawBig(img, x, y, cx, cy) {
 function drawSchoolDeep(s, cx, cy) {
   const spread = s.fleeT > 0 ? 1.8 : 1;
   for (const f of s.fish) {
-    const a = time * f.s + f.a;
+    const a = state.time * f.s + f.a;
     const x = Math.round(s.x + Math.cos(a) * f.r * spread - cx);
     const y = Math.round(s.y + Math.sin(a) * f.r * 0.5 * spread - cy);
     const dir = Math.sin(a) > 0 ? -1 : 1;
@@ -1880,7 +1885,7 @@ function drawSchoolDeep(s, cx, cy) {
 function drawMantaDeep(m, cx, cy) {
   const c = Math.cos(m.heading);
   const s = Math.sin(m.heading);
-  const flap = Math.sin(time * 1.8 + m.phase) * 4;
+  const flap = Math.sin(state.time * 1.8 + m.phase) * 4;
   const at = ([fx, fy]) => [
     Math.round(m.x - cx + (fx * c - fy * s) * 1.6),
     Math.round(m.y - cy + (fx * s + fy * c) * 1.1),
@@ -1909,7 +1914,7 @@ function drawMantaDeep(m, cx, cy) {
     '#3a4c68',
   );
   const [ax, ay] = at([-6, 0]);
-  const [bx, by] = at([-18, Math.sin(time * 2 + m.phase) * 2]);
+  const [bx, by] = at([-18, Math.sin(state.time * 2 + m.phase) * 2]);
   line(ctx, ax, ay, bx, by, '#2a3850');
 }
 
@@ -1920,7 +1925,7 @@ function lifeItems(cx, cy, out) {
   for (const p of seaLife.pods) {
     if (!onScreen(p.x, p.y, cx, cy, 80)) continue;
     for (const m of p.members) {
-      const y = p.y + m.oy + Math.sin(time * 2 + m.phase) * 2;
+      const y = p.y + m.oy + Math.sin(state.time * 2 + m.phase) * 2;
       out.push({ y, draw: () => drawBig(p.face > 0 ? A.dolphin : A.dolphinL, p.x + m.ox, y, cx, cy) });
     }
   }
@@ -1929,7 +1934,7 @@ function lifeItems(cx, cy, out) {
       out.push({ y: w.y, draw: () => drawBig(w.face > 0 ? A.whale : A.whaleL, w.x, w.y, cx, cy) });
   for (const t of seaLife.turtles) {
     if (!onScreen(t.x, t.y, cx, cy)) continue;
-    const f = Math.floor((time + t.phase) * 2.4) % 2;
+    const f = Math.floor((state.time + t.phase) * 2.4) % 2;
     out.push({
       y: t.y,
       draw: () =>
@@ -1956,7 +1961,7 @@ function lifeItems(cx, cy, out) {
         y: s.y,
         draw: () =>
           ctx.drawImage(
-            Math.sin(time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL,
+            Math.sin(state.time * 0.8 + s.phase) > 0 ? SEA_ART.seal : SEA_ART.sealL,
             Math.round(s.x - 4 - cx),
             Math.round(s.y - 4 - cy),
           ),
@@ -1970,9 +1975,9 @@ function lifeItems(cx, cy, out) {
       if (busy(p, m)) continue;
       // spread wider than at the surface, as they're drawn bigger down here
       const k = ORCA_DEEP_LEN / ORCA_SEA_LEN;
-      const y = p.y + m.oy * k * 0.75 + Math.sin(time * 1.4 + m.phase) * 2;
+      const y = p.y + m.oy * k * 0.75 + Math.sin(state.time * 1.4 + m.phase) * 2;
       // the big ones beat their tails slower
-      const f = Math.floor((time * 6) / m.look.size + m.phase * 2) % ORCA_FRAMES;
+      const f = Math.floor((state.time * 6) / m.look.size + m.phase * 2) % ORCA_FRAMES;
       out.push({
         y,
         draw: () => drawOrcaDeep(m.look, p.dir ?? (p.face > 0 ? ORCA_RIGHT : ORCA_LEFT), f, p.x + m.ox * k, y, cx, cy),
@@ -1992,14 +1997,14 @@ function drawShellDeep(s, cx, cy) {
   px(ctx, x, y - 1, '#d8846a');
   px(ctx, x - 1, y + 1, '#c06a50');
   px(ctx, x + 1, y + 1, '#c06a50');
-  if (Math.sin(time * 2 + s.x * 0.37) > 0.94) px(ctx, x + 1, y - 2, '#ffffff');
+  if (Math.sin(state.time * 2 + s.x * 0.37) > 0.94) px(ctx, x + 1, y - 2, '#ffffff');
 }
 
 function bedItems(cx, cy, out) {
   const b = seabed();
   const A = deepArt();
   for (const s of b.shells)
-    if (s.day !== dayCount && onScreen(s.x, s.y, cx, cy, 10))
+    if (s.day !== state.dayCount && onScreen(s.x, s.y, cx, cy, 10))
       out.push({ y: s.y - 4, draw: () => drawShellDeep(s, cx, cy) });
   for (const c of b.clams) {
     if (!onScreen(c.x, c.y, cx, cy, 16)) continue;
@@ -2010,7 +2015,7 @@ function bedItems(cx, cy, out) {
         const y = Math.round(c.y - 8 - cy);
         const ready = clamReady(c);
         ctx.drawImage(ready ? A.clam : A.clamOpen, x, y);
-        if (ready && Math.sin(time * 1.6 + c.x * 0.21) > 0.9) px(ctx, x + 9, y + 4, '#ffffff');
+        if (ready && Math.sin(state.time * 1.6 + c.x * 0.21) > 0.9) px(ctx, x + 9, y + 4, '#ffffff');
       },
     });
   }
@@ -2047,7 +2052,7 @@ function bedItems(cx, cy, out) {
         const x = Math.round(bl.x - cx);
         const y = Math.round(bl.y - cy);
         rect(ctx, x, 0, 1, Math.max(0, y - 20), '#c4a46a');
-        ctx.drawImage(A.bell, x - 10, y - 18 + Math.round(Math.sin(time * 0.9) * 1.5));
+        ctx.drawImage(A.bell, x - 10, y - 18 + Math.round(Math.sin(state.time * 0.9) * 1.5));
       },
     });
   }
@@ -2608,17 +2613,17 @@ function diverPose() {
   const dir = player.dir;
   const side = dir === 'left' || dir === 'right';
   const r = dir === 'right';
-  const bob = Math.round(Math.sin(time * 2.2) * 1.2);
+  const bob = Math.round(Math.sin(state.time * 2.2) * 1.2);
   const moving = Math.hypot(deep.vx, deep.vy) > 6;
   if (deep.ride) {
     const v = Math.hypot(deep.vx, deep.vy);
-    const f = Math.floor(time * (v > RIDE_SPEED * 1.3 ? 28 : moving ? 16 : 6)) % ORCA_FRAMES;
+    const f = Math.floor(state.time * (v > RIDE_SPEED * 1.3 ? 28 : moving ? 16 : 6)) % ORCA_FRAMES;
     const s = rideSprite(pal.dir, f);
     const dx = -Math.round(s.ax);
     const dy = -Math.round(s.ay) + bob;
     return { img: s.img, dx, dy, head: [s.head[0] + dx, s.head[1] + dy], top: s.head[1] + dy - 9 };
   }
-  const f = moving ? player.frame : Math.floor(time * 1.5) % 4;
+  const f = moving ? player.frame : Math.floor(state.time * 1.5) % 4;
   if (side) return { img: swimSprite(dir, f), dx: -18, dy: -16 + bob, head: [r ? 8 : -9, -9 + bob], top: -16 + bob };
   return {
     img: swimSprite(dir, f),
@@ -2649,8 +2654,8 @@ function drawOrcaDeep(look, dir, f, x, y, cx, cy) {
 }
 
 function drawPalDeep(cx, cy) {
-  const f = Math.floor(time * 8) % ORCA_FRAMES;
-  drawOrcaDeep(pal.m.look, pal.dir, f, pal.x, pal.y + Math.round(Math.sin(time * 1.5) * 2), cx, cy);
+  const f = Math.floor(state.time * 8) % ORCA_FRAMES;
+  drawOrcaDeep(pal.m.look, pal.dir, f, pal.x, pal.y + Math.round(Math.sin(state.time * 1.5) * 2), cx, cy);
 }
 
 function drawBubbles(cx, cy) {
@@ -2682,7 +2687,7 @@ function drawDeep(cx, cy) {
   for (const it of items) it.draw();
   drawBubbles(cx, cy);
   ctx.fillStyle = 'rgba(18,84,150,0.16)';
-  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.fillRect(0, 0, state.viewW, state.viewH);
   drawLightRays(cx);
   drawMotes(cx, cy);
   // without a mask everything's a blur
@@ -2690,8 +2695,8 @@ function drawDeep(cx, cy) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.35;
-    ctx.drawImage(buffer, 0, 0, viewW, viewH, 1, 0, viewW, viewH);
-    ctx.drawImage(buffer, 0, 0, viewW, viewH, -1, 1, viewW, viewH);
+    ctx.drawImage(buffer, 0, 0, state.viewW, state.viewH, 1, 0, state.viewW, state.viewH);
+    ctx.drawImage(buffer, 0, 0, state.viewW, state.viewH, -1, 1, state.viewW, state.viewH);
     ctx.restore();
   }
   return { visible: [], flock: [], skyBaby: null };
@@ -2719,15 +2724,15 @@ function deepLights() {
 
 // Air left, as a row of bubbles just under the clock: one for every five seconds, drawn over the dark.
 function drawDeepHud() {
-  if (!deep.on || fade) return;
+  if (!deep.on || state.fade) return;
   const max = airMax();
   const n = Math.ceil(max / 5);
   const left = Math.ceil(deep.air / 5);
   const r = clockEl.getBoundingClientRect();
-  const x0 = Math.round((r.left + r.right) / 2 / zoom - (n * 6 - 2) / 2);
-  const y = Math.ceil(r.bottom / zoom) + 4;
+  const x0 = Math.round((r.left + r.right) / 2 / state.zoom - (n * 6 - 2) / 2);
+  const y = Math.ceil(r.bottom / state.zoom) + 4;
   const low = deep.air < max * 0.3 && !inBell();
-  const blink = low && Math.floor(time * 4) % 2;
+  const blink = low && Math.floor(state.time * 4) % 2;
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 6 + 2;
     if (i >= left) {
@@ -2750,7 +2755,7 @@ function saveDeep() {
     pal: { friend: pal.friend, fed: pal.fed, look: [pal.m.look.seed, pal.m.look.role] },
     found: { ...deep.found },
     clams: b.clams.flatMap((c, i) => (c.day > -99 ? [[i, +c.day.toFixed(2)]] : [])),
-    shells: b.shells.flatMap((s, i) => (s.day === dayCount ? [i] : [])),
+    shells: b.shells.flatMap((s, i) => (s.day === state.dayCount ? [i] : [])),
     chests: b.chests.flatMap((c, i) => (c.opened ? [i] : [])),
     trench: b.trench.taken,
   };
@@ -2764,7 +2769,7 @@ function restoreDeep(s) {
   Object.assign(deep.found, s.found);
   const b = seabed();
   for (const [i, day] of s.clams || []) if (b.clams[i]) b.clams[i].day = day;
-  for (const i of s.shells || []) if (b.shells[i]) b.shells[i].day = dayCount;
+  for (const i of s.shells || []) if (b.shells[i]) b.shells[i].day = state.dayCount;
   for (const i of s.chests || []) if (b.chests[i]) b.chests[i].opened = true;
   b.trench.taken = !!s.trench;
 }

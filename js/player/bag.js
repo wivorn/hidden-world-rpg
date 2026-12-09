@@ -6,7 +6,7 @@
 
 const hotbar = [];
 // The tool F works with.
-let hand = null;
+state.hand = null;
 // What the player has out of the backpack, held up over their head.
 let carriedItem = null;
 
@@ -27,24 +27,25 @@ const iconUrl = (id) => (iconUrls[id] ||= iconOf(id).toDataURL());
 // Every button round the screen is the same size, its pixel art blown up a whole number of times to about hudArt px
 // (--hud-art). Phones blow it up a whole number of screen pixels instead, as whole CSS pixels are too coarse a step
 // at their size.
-let hudArt = 36;
-let hudPixel = 1;
-const hudScale = (s) => Math.max(1, Math.floor((hudArt * hudPixel) / Math.max(s.width, s.height))) / hudPixel;
+state.hudArt = 36;
+state.hudPixel = 1;
+const hudScale = (s) =>
+  Math.max(1, Math.floor((state.hudArt * state.hudPixel) / Math.max(s.width, s.height))) / state.hudPixel;
 const keyOf = (i) => String(i + 1);
-const primary = () => (hand && has(hand) ? hand : null);
+const primary = () => (state.hand && has(state.hand) ? state.hand : null);
 
 // With the tool in hand gone, the first one left is picked up instead.
 function syncHotbar() {
   hotbar.splice(0, hotbar.length, ...TOOLS.filter(has));
-  if (!hotbar.includes(hand)) hand = hotbar[0] || null;
+  if (!hotbar.includes(state.hand)) state.hand = hotbar[0] || null;
 }
 
 // The key that readies `id`.
 const slotKey = (id) => keyOf(hotbar.indexOf(id));
 
 function selectHand(i) {
-  if (!hotbar[i] || hotbar[i] === hand || !has('backpack')) return;
-  hand = hotbar[i];
+  if (!hotbar[i] || hotbar[i] === state.hand || !has('backpack')) return;
+  state.hand = hotbar[i];
   renderInventory();
   Sfx.drop();
 }
@@ -54,7 +55,7 @@ const pickTool = (n) => n >= 1 && selectHand(n - 1);
 // Tab steps to the next tool, Shift+Tab back, wrapping round.
 function cycleSelection(step) {
   const n = hotbar.length;
-  if (n) selectHand((hotbar.indexOf(hand) + step + n) % n);
+  if (n) selectHand((hotbar.indexOf(state.hand) + step + n) % n);
 }
 
 // Arrows show as a count on the bow, wherever it is.
@@ -98,7 +99,7 @@ function renderInventory(changed) {
   hotbarSlots.replaceChildren(
     ...hotbar.map((id, i) => {
       const li = document.createElement('li');
-      const live = id === hand;
+      const live = id === state.hand;
       li.classList.toggle('primary', live);
       const key = document.createElement('b');
       key.textContent = keyOf(i);
@@ -182,7 +183,7 @@ function toggleTray(open = !trayOpen) {
 
 // Only shown, and only dropped, while the hands are free on solid ground.
 const handsFree = () =>
-  !carrying() && !sail && !flight && !player.swimming && !player.chop && !player.fishing && !player.cook;
+  !carrying() && !state.sail && !state.flight && !player.swimming && !player.chop && !player.fishing && !player.cook;
 const carriedOut = () => (carriedItem && has(carriedItem) && handsFree() ? carriedItem : null);
 
 function carryItem(id) {
@@ -232,7 +233,7 @@ function toggleToolsFold(folded = !toolsFolded) {
 const picking = () => !toolsFolded && hotbar.length > 1;
 
 function pickSlot(btn) {
-  hand = hotbar[+btn.dataset.slot] || hand;
+  state.hand = hotbar[+btn.dataset.slot] || state.hand;
   toggleToolsFold(true);
 }
 
@@ -341,7 +342,7 @@ function toggleBag(open = !bagOpen, pick = null) {
   if (
     open &&
     (!has('backpack') ||
-      naming ||
+      state.naming ||
       mapOpen ||
       journalOpen ||
       fishLogOpen ||
@@ -446,12 +447,12 @@ function emptySlot() {
 
 function renderBag() {
   if (bagPick && !bagHas(bagPick)) bagPick = null;
-  bagPurse.replaceChildren(document.createTextNode('PURSE '), coinsEl(coins));
-  bagPurse.setAttribute('aria-label', `Purse: ${coinWords(coins)}`);
+  bagPurse.replaceChildren(document.createTextNode('PURSE '), coinsEl(state.coins));
+  bagPurse.setAttribute('aria-label', `Purse: ${coinWords(state.coins)}`);
   const g = bagHero.getContext('2d');
   g.clearRect(0, 0, bagHero.width, bagHero.height);
-  g.drawImage(charSprite(player.look, 'down', Math.floor(time * 4) % 4 === 1 ? 1 : 0), 0, 0);
-  const worn = outfit || tunicId();
+  g.drawImage(charSprite(player.look, 'down', Math.floor(state.time * 4) % 4 === 1 ? 1 : 0), 0, 0);
+  const worn = state.outfit || tunicId();
   bagOutfits.replaceChildren(
     ...[tunicId(), ...OUTFIT_IDS.filter(has)].map((id) => {
       const li = bagTile(id, id === worn ? ', wearing' : '');
@@ -493,9 +494,9 @@ function renderPick() {
   };
   if (id === tunicId() || ITEMS[id].outfit) {
     const name = id === tunicId() ? 'Your tunic' : ITEMS[id].name;
-    bagWhat.textContent = `${name}. ${OUTFIT_NOTE[id] || ''}${(outfit || tunicId()) === id ? ' You have it on.' : ''}`;
-    if ((outfit || tunicId()) !== id) btn('WEAR', () => wear(id === tunicId() ? null : id));
-    else if (outfit === id) btn('TAKE OFF', () => wear(null));
+    bagWhat.textContent = `${name}. ${OUTFIT_NOTE[id] || ''}${(state.outfit || tunicId()) === id ? ' You have it on.' : ''}`;
+    if ((state.outfit || tunicId()) !== id) btn('WEAR', () => wear(id === tunicId() ? null : id));
+    else if (state.outfit === id) btn('TAKE OFF', () => wear(null));
   } else {
     const where = ITEMS[id].worn
       ? 'Worn, so it takes no backpack slot.'

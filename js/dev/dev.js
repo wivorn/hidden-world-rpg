@@ -26,7 +26,7 @@ const DEV_SCENARIOS = {
     ruin.solved = true;
     syncRuin();
     hatch(egg);
-    if (naming) namingForm.requestSubmit();
+    if (state.naming) namingForm.requestSubmit();
     const d = dragons.at(-1);
     Object.assign(d, standSpotNear(d, player.x + 14, player.y));
   },
@@ -35,20 +35,20 @@ const DEV_SCENARIOS = {
 // A building's front door by its room's name (dev.tp('home')), inside it with room: (dev.tp('room:home')), the map's
 // places by id (dev.tp('falls')), or a tile (dev.tp(80, 60)).
 function devTeleport(place, y) {
-  if (sail || flight || deep.on || hop || player.seat)
+  if (state.sail || state.flight || deep.on || state.hop || player.seat)
     throw new Error('dev.tp works on foot only: land, get off the ship or stand up first');
-  if (indoors === ROOMS.home) endMomSession();
+  if (state.indoors === ROOMS.home) endMomSession();
   if (typeof place === 'number') {
-    indoors = null;
+    state.indoors = null;
     Object.assign(player, standSpotNear(player, place * TILE, y * TILE));
   } else if (place.startsWith('room:')) {
     const r = ROOMS[place.slice(5)];
     if (!r) throw new Error(`No room "${place.slice(5)}". Rooms: ${Object.keys(ROOMS).join(', ')}`);
-    indoors = r;
+    state.indoors = r;
     Object.assign(player, { x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 2, dir: 'up' });
   } else if (ROOMS[place]?.building) {
     // a building: outside its front door, where walking out of it puts you
-    indoors = null;
+    state.indoors = null;
     Object.assign(player, outsideDoor(ROOMS[place]), { dir: 'down' });
   } else {
     const p = POIS.find((q) => q.id === place);
@@ -56,12 +56,12 @@ function devTeleport(place, y) {
       throw new Error(
         `No place "${place}". Places: ${POIS.map((q) => q.id).join(', ')}, or room:<${Object.keys(ROOMS).join('|')}>, or tile x, y`,
       );
-    indoors = null;
+    state.indoors = null;
     Object.assign(player, standSpotNear(player, p.x * TILE, p.y * TILE));
   }
   Object.assign(player, { swimming: false, flying: false, jumpT: -1, dir: player.dir || 'down' });
   bringAlong();
-  zoom = zoomTarget();
+  state.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
 }
@@ -101,16 +101,16 @@ const dev = {
   },
 
   time(hour) {
-    clock = (((hour / 24) % 1) + 1) % 1;
+    state.clock = (((hour / 24) % 1) + 1) % 1;
     renderClock();
-    return `Day ${dayCount}, ${timeOfDay()} (${hour}:00)`;
+    return `Day ${state.dayCount}, ${timeOfDay()} (${hour}:00)`;
   },
 
   nextDay() {
-    advanceClock(1 - clock + 0.27);
+    advanceClock(1 - state.clock + 0.27);
     setWeather('clear', true);
     emitEvent('morning', { atHome: true });
-    return `Day ${dayCount}, morning`;
+    return `Day ${state.dayCount}, morning`;
   },
 
   // a story flag (js/story/flags.js) or a counter in stats; dev.flag() lists both
@@ -153,9 +153,9 @@ const dev = {
 
   state() {
     return {
-      day: dayCount,
+      day: state.dayCount,
       time: timeOfDay(),
-      place: indoors ? `room:${roomId()}` : 'outdoors',
+      place: state.indoors ? `room:${roomId()}` : 'outdoors',
       tile: [Math.floor(player.x / TILE), Math.floor(player.y / TILE)],
       carrying: Object.fromEntries(Object.entries(bag).filter(([, n]) => n > 0)),
       dragons: dragons.map((d) => d.name),
@@ -170,11 +170,13 @@ const dev = {
 const DEV_BOX_REACHES = [
   ['stool', (o) => o.key === 'stool', () => STOOL_REACH],
   ['chest', (o) => CHESTS.some((c) => chestObjOf(c) === o), () => CHEST_REACH],
-  ['tool target', (o) => hittables.includes(o), () => 9],
+  ['tool target', (o) => state.hittables.includes(o), () => 9],
 ];
 const devPointReaches = () => [
   ...(backpack.hidden ? [] : [[backpack.x, backpack.y, 22]]),
-  ...(indoors === ROOMS.home && stewWaiting() && stewFurniture() ? [[stewBowlAt().x, stewTable.y, STEW_REACH]] : []),
+  ...(state.indoors === ROOMS.home && stewWaiting() && stewFurniture()
+    ? [[stewBowlAt().x, stewTable.y, STEW_REACH]]
+    : []),
   ...drops.filter((d) => d.z <= 0).map((d) => [d.x, d.y - 2, 18]),
 ];
 
@@ -207,11 +209,11 @@ window.devDraw = (cx, cy) => {
     o.col &&
     !o.col.off &&
     !o.hidden &&
-    (!indoors || inRoom(indoors, o)) &&
+    (!state.indoors || inRoom(state.indoors, o)) &&
     o.x > cx - 60 &&
-    o.x < cx + viewW + 60 &&
+    o.x < cx + state.viewW + 60 &&
     o.y > cy - 60 &&
-    o.y < cy + viewH + 60;
+    o.y < cy + state.viewH + 60;
   const shown = objects.filter(onScreen);
   ctx.save();
   ctx.lineWidth = 1;
@@ -249,8 +251,8 @@ window.devDraw = (cx, cy) => {
     ctx.stroke();
   }
   // the room's bounds
-  if (indoors) {
-    const { x0, y0, x1, y1 } = indoors.px;
+  if (state.indoors) {
+    const { x0, y0, x1, y1 } = state.indoors.px;
     ctx.strokeStyle = 'rgba(255, 211, 107, 0.9)';
     ctx.strokeRect(Math.round(x0 - cx) + 0.5, Math.round(y0 - cy) + 0.5, x1 - x0 - 1, y1 - y0 - 1);
   }
@@ -266,7 +268,7 @@ window.devDraw = (cx, cy) => {
     const worst = Math.max(0, ...devFrames.times);
     devStats.textContent = [
       `${(1000 / ms).toFixed(0)} fps   ${ms.toFixed(1)} ms/frame   worst ${worst.toFixed(0)} ms`,
-      `x ${player.x.toFixed(1)}  y ${player.y.toFixed(1)}  tile ${Math.floor(player.x / TILE)}, ${Math.floor(player.y / TILE)}  ${indoors ? 'room:' + roomId() : 'outdoors'}`,
+      `x ${player.x.toFixed(1)}  y ${player.y.toFixed(1)}  tile ${Math.floor(player.x / TILE)}, ${Math.floor(player.y / TILE)}  ${state.indoors ? 'room:' + roomId() : 'outdoors'}`,
       `${shown.length} colliders on screen   red: collision   blue: reach   green: in reach`,
     ].join('\n');
   }

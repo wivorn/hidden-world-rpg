@@ -711,7 +711,7 @@ function spawnDrop(item, x, y, vx = 0, z = 0, vz = 70, vy = 0) {
 
 // The `i`th of several dropped at once lands a little to the side of the last, in a heap of three across.
 function dropItem(id, i = 0) {
-  if (!has(id) || !started || naming || flight || sail || hop || player.swimming) return;
+  if (!has(id) || !started || state.naming || state.flight || state.sail || state.hop || player.swimming) return;
   if (!i && SEED_CROP[id] && plantSpot()) return plantSeed(id, plantSpot());
   bag[id]--;
   renderInventory();
@@ -733,10 +733,11 @@ function dropAll(id) {
   for (let i = 0; i < n; i++) dropItem(id, i);
 }
 
-const canReach = (d) => !flight && !sail && !hop && Math.hypot(d.x - player.x, d.y - player.y) < REACH && sameSpace(d);
+const canReach = (d) =>
+  !state.flight && !state.sail && !state.hop && Math.hypot(d.x - player.x, d.y - player.y) < REACH && sameSpace(d);
 
 function nearDrop() {
-  if (flight || sail || hop || player.swimming) return null;
+  if (state.flight || state.sail || state.hop || player.swimming) return null;
   let best = null;
   let bd = 18;
   for (const d of drops) {
@@ -765,7 +766,7 @@ function dropAt(wx, wy) {
 // What's on the ground within reach of Space, a kind at a time: [{ item, drops }].
 const PILE_REACH = 26;
 function pileNear() {
-  if (flight || sail || hop || player.swimming) return [];
+  if (state.flight || state.sail || state.hop || player.swimming) return [];
   const kinds = new Map();
   for (const d of drops) {
     if (d.z > 0 || !sameSpace(d) || Math.hypot(d.x - player.x, d.y - 2 - player.y) >= PILE_REACH) continue;
@@ -883,7 +884,7 @@ function pickUp(d, auto = false, quiet = false) {
 // put until they've moved away from them, and so does a fish a dragon is making for.
 const AUTO_REACH = 16;
 const HULL_REACH = 8;
-let autoPick = localStorage.getItem('hw-autopick') === '1';
+state.autoPick = localStorage.getItem('hw-autopick') === '1';
 
 const byHull = (d, pad) =>
   shipBoxes(shipObj.facing, shipObj.x, shipObj.y).some(
@@ -891,23 +892,23 @@ const byHull = (d, pad) =>
   );
 
 function autoPickUp() {
-  if (!autoPick || !started || fade || flight || hop || deep.on) return;
+  if (!state.autoPick || !started || state.fade || state.flight || state.hop || deep.on) return;
   for (const d of [...drops]) {
     const dist = Math.hypot(d.x - player.x, d.y - 2 - player.y);
     if (d.left) {
-      if (sail ? !byHull(d, HULL_REACH + AUTO_REACH) : dist > AUTO_REACH * 2 || !sameSpace(d)) d.left = false;
+      if (state.sail ? !byHull(d, HULL_REACH + AUTO_REACH) : dist > AUTO_REACH * 2 || !sameSpace(d)) d.left = false;
       continue;
     }
     if (
       d.z > 0 ||
-      !(sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) ||
+      !(state.sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) ||
       !sameSpace(d) ||
       bagFull(d.item) ||
       dragons.some((b) => b.meal === d || b.fetch?.drop === d)
     )
       continue;
     pickUp(d, true);
-    if (!sail) continue;
+    if (!state.sail) continue;
     popIcon(d.item, d.x, d.y - 10);
     if (d.floating) skipRipple(d.x, d.y);
   }
@@ -926,7 +927,7 @@ function updateDrops(dt) {
     if (d.float) d.vz = Math.max(d.vz - 120 * dt, -14);
     else d.vz -= DROP_GRAVITY * dt;
     d.z += d.vz * dt;
-    moveDrop(d, (d.vx + (d.float ? Math.sin(time * 4 + d.phase) * 16 : 0)) * dt, (d.vy || 0) * dt);
+    moveDrop(d, (d.vx + (d.float ? Math.sin(state.time * 4 + d.phase) * 16 : 0)) * dt, (d.vy || 0) * dt);
     if (d.z > 0) continue;
     d.z = 0;
     d.vz = 0;
@@ -1002,8 +1003,8 @@ const wetAt = (x, y) => y >= 0 && y < MAP_H * TILE && tileAt(Math.floor(x / TILE
 // A floating log bobs about and drifts slowly, until it washes up on a shore.
 function driftLog(d, dt) {
   const k = Math.exp(-dt * 1.2);
-  d.vx = d.vx * k + Math.sin(time * 0.4 + d.phase) * 6 * (1 - k);
-  d.vy = (d.vy || 0) * k + Math.cos(time * 0.3 + d.phase) * 3 * (1 - k);
+  d.vx = d.vx * k + Math.sin(state.time * 0.4 + d.phase) * 6 * (1 - k);
+  d.vy = (d.vy || 0) * k + Math.cos(state.time * 0.3 + d.phase) * 3 * (1 - k);
   const [x, y] = [d.x + d.vx * dt, d.y + d.vy * dt];
   if (wetAt(x, y)) Object.assign(d, { x, y });
   else Object.assign(d, { floating: false, vx: 0, vy: 0 });
@@ -1043,7 +1044,7 @@ function drawDrop(d, cx, cy) {
     // the bottom of it under the water, with foam round the waterline
     const h = img.height - 3;
     const x = Math.round(d.x - img.width / 2) - cx;
-    const y = Math.round(d.y - h + Math.sin(time * 2.5 + d.phase)) - cy;
+    const y = Math.round(d.y - h + Math.sin(state.time * 2.5 + d.phase)) - cy;
     ctx.drawImage(img, 0, 0, img.width, h, x, y, img.width, h);
     rect(ctx, x - 1, y + h, img.width + 2, 1, PAL.foam);
     return;
@@ -1198,7 +1199,7 @@ function spinWool(n, text = '') {
     dyeIn(text) ||
     STRINGS.find((s) => new RegExp(`\\b(${DYES[s].words})\\b`).test(text.toLowerCase()) && s !== 'string');
   if (dye) {
-    dyeFor = n;
+    state.dyeFor = n;
     spinIn(dye);
     return true;
   }
@@ -1420,12 +1421,12 @@ const CHOP_TIME = 0.36;
 const CHOP_HIT = 0.55;
 const FALL_TIME = 0.7;
 const REGROW_TIME = 240;
-let hittables = [];
+state.hittables = [];
 
 function initCrafting() {
   anvil = objects.find((o) => o.key === 'anvil');
   placeOre();
-  hittables = objects.filter((o) => {
+  state.hittables = objects.filter((o) => {
     if (o.roostFence) return false;
     if (TREES[o.key]) o.tree = o.key;
     else if (AXE_KINDS[o.key]) Object.assign(o, { axe: AXE_KINDS[o.key], base: o.key });
@@ -1435,12 +1436,12 @@ function initCrafting() {
 }
 
 // Iron ore deposits on the volcano isle's black rock, clear of lava and of each other.
-let ores = [];
+state.ores = [];
 function placeOre() {
   const isl = ISLANDS.find((i) => i.id === 'volcano');
   if (!isl) return;
   const rng = mulberry32(57);
-  const placed = ores;
+  const placed = state.ores;
   const ash = (x, y) => tileAt(Math.floor(x), Math.floor(y)) === T.ASH;
   for (let i = 0; i < 3000 && placed.length < 8; i++) {
     const a = rng() * Math.PI * 2;
@@ -1545,12 +1546,12 @@ const EDIBLE = {
 };
 
 const canUseTool = () =>
-  !flight && !sail && !hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
+  !state.flight && !state.sail && !state.hop && !carrying() && !player.swimming && grounded() && !(player.downT > 0);
 // The rod is the one tool that also works from the deck, once the ship has all but stopped.
-const shipStill = () => Math.hypot(sail.vx, sail.vy) < 20;
-const canCast = () => (sail ? !hop && !carrying() && shipStill() : canUseTool());
+const shipStill = () => Math.hypot(state.sail.vx, state.sail.vy) < 20;
+const canCast = () => (state.sail ? !state.hop && !carrying() && shipStill() : canUseTool());
 // The bow works from the deck too, under way or not.
-const canShoot = () => (sail ? !hop && !carrying() : canUseTool());
+const canShoot = () => (state.sail ? !state.hop && !carrying() : canUseTool());
 const mendable = (o) => o.broken && o.axe === 'fence' && !o.mendNow;
 
 // The closest thing within arm's length that `tool` can deal with. A log patches a broken fence.
@@ -1558,7 +1559,7 @@ function nearTarget(tool) {
   if (!has(tool) || !canUseTool()) return null;
   let best = null;
   let bd = 9;
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     if (!(tool === 'wood' ? mendable(o) : TOOL_FOR[kindOf(o)]?.includes(tool))) continue;
     const d = boxDist(o.col);
     if (d < bd) {
@@ -1592,9 +1593,9 @@ const itemName = (id) => ITEMS[id].name.toLowerCase();
 
 // F: uses the selected tool. At sea only the rod works.
 function useTool() {
-  if (hop || fade || naming || player.cook) return;
+  if (state.hop || state.fade || state.naming || player.cook) return;
   const id = primary();
-  if (sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
+  if (state.sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
   if (!id || !canUseTool()) return;
   if (id === 'rod') return useRod();
   player.fishing = null;
@@ -1672,8 +1673,8 @@ function toolHint() {
   const readyRod =
     id === 'rod' ? `F  Cast your line   ·   Hold F to cast farther${lure}` : `${slotKey('rod')}  Ready the rod to fish`;
   const need = EXPOSE[exposedTo()]?.outfit;
-  if (need && outfit !== need && has(need)) return `E  Put on your ${itemName(need)}`;
-  if (sail && aimedPirate() && has('bow')) {
+  if (need && state.outfit !== need && has(need)) return `E  Put on your ${itemName(need)}`;
+  if (state.sail && aimedPirate() && has('bow')) {
     if (id !== 'bow') return `${slotKey('bow')}  Ready the bow`;
     if (player.nock)
       return drawPower() < 1 ? 'Drawing...   ·   Let go of F to shoot' : 'Full draw!   ·   Let go of F to shoot';
@@ -1681,7 +1682,7 @@ function toolHint() {
       ? 'Hold F to draw, let go to shoot at the pirates. The longer the draw, the farther it flies'
       : 'Out of arrows!';
   }
-  if (sail) return has('rod') && castSpot() ? readyRod : '';
+  if (state.sail) return has('rod') && castSpot() ? readyRod : '';
   if (!canUseTool()) return '';
   const build = buildHint(id) || farmHint(id);
   if (build) return build;
@@ -1707,7 +1708,8 @@ function toolHint() {
   if (has('rod') && id !== 'pickaxe' && iceAhead()?.near === false)
     return `${slotKey('pickaxe')}  Ready the pickaxe to chop a fishing hole`;
   const vein =
-    !has('pickaxe') && hittables.find((o) => ['ore', 'gold', 'crystal'].includes(kindOf(o)) && boxDist(o.col) < 9);
+    !has('pickaxe') &&
+    state.hittables.find((o) => ['ore', 'gold', 'crystal'].includes(kindOf(o)) && boxDist(o.col) < 9);
   if (vein)
     return vein.axe === 'crystal'
       ? 'An ice crystal. A pickaxe would break it'
@@ -1742,14 +1744,14 @@ const BOAT_CAST = {
 const CAST_TIME = 1;
 const CAST_REACH = 96;
 function castSpot(power = 0) {
-  if ((indoors && !inCave()) || !canCast()) return null;
+  if ((state.indoors && !inCave()) || !canCast()) return null;
   const water = (x, y) => isFishable(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
   let x0;
   let y0;
   let vx;
   let vy;
   let near = 0;
-  if (sail) {
+  if (state.sail) {
     const [dx, dy] = BOAT_CAST[shipObj.facing];
     const n = Math.hypot(dx, dy);
     [x0, y0, vx, vy] = [shipObj.x, shipObj.y, dx / n, dy / n];
@@ -1817,8 +1819,18 @@ function releaseCast() {
   if (!spot) return;
   const [x, y] = spot;
   const lure = lureOn();
-  if (lure) lureChoice = lure;
-  player.fishing = { x, y, px: player.x, py: player.y, boat: !!sail, t: 0, bite: biteWait(x, y, lure), missT: 0, lure };
+  if (lure) state.lureChoice = lure;
+  player.fishing = {
+    x,
+    y,
+    px: player.x,
+    py: player.y,
+    boat: !!state.sail,
+    t: 0,
+    bite: biteWait(x, y, lure),
+    missT: 0,
+    lure,
+  };
   Sfx.swish(0.6 + 0.4 * power);
 }
 
@@ -1879,7 +1891,7 @@ function updateFishing(dt) {
   const f = player.fishing;
   if (!f) return;
   const moved = f.boat
-    ? !sail || !shipStill() || Math.hypot(player.x - f.px, player.y - f.py) > 12
+    ? !state.sail || !shipStill() || Math.hypot(player.x - f.px, player.y - f.py) > 12
     : Math.hypot(player.x - f.px, player.y - f.py) > 0.5;
   if (moved || !has('rod') || !canCast()) {
     player.fishing = null;
@@ -1953,10 +1965,10 @@ function loose() {
   renderInventory();
   stats.shots++;
   player.bowT = 0.45;
-  const [vx, vy] = sail ? shotDir() : DIR_VEC[player.dir];
+  const [vx, vy] = state.sail ? shotDir() : DIR_VEC[player.dir];
   const { reach, speed } = bowTier();
   const life = (ARROW_MIN + (reach - ARROW_MIN) * power) / speed;
-  const h0 = sail ? deckPos().lift + 9 : 9;
+  const h0 = state.sail ? deckPos().lift + 9 : 9;
   arrows.push({
     x: player.x + vx * 6,
     y: player.y + 1 + vy * 4,
@@ -2040,7 +2052,7 @@ function updateArrows(dt) {
       hurtAnimal(prey, ARROW_DAMAGE);
       continue;
     }
-    const target = hittables.find(
+    const target = state.hittables.find(
       (o) =>
         o.axe === 'target' &&
         !o.hidden &&
@@ -2066,9 +2078,9 @@ function updateArrows(dt) {
       arrowHit(target, a);
     } else if (
       a.t > a.life ||
-      (!((!indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
+      (!((!state.indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
     ) {
-      if ((!indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
+      if ((!state.indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
         seaSplash(a.x, a.y, 0.3);
         arrows.splice(i, 1);
       } else {
@@ -2226,7 +2238,7 @@ function updateCooking(dt) {
   }
   const c = player.cook;
   if (!c) return;
-  if (Math.hypot(player.x - c.px, player.y - c.py) > 2 || flight || sail || hop || player.swimming) {
+  if (Math.hypot(player.x - c.px, player.y - c.py) > 2 || state.flight || state.sail || state.hop || player.swimming) {
     player.cook = null;
     give(c.id);
     return;
@@ -2265,7 +2277,7 @@ function drawCooking(cx, cy) {
   const c = player.cook;
   if (!c || !sameSpace(player)) return;
   const [fx, fy] = cookSpot(c);
-  const x = Math.round(fx + Math.sin(time * 5) * 0.8) - cx;
+  const x = Math.round(fx + Math.sin(state.time * 5) * 0.8) - cx;
   const y = Math.round(fy) - cy;
   line(ctx, Math.round(player.x) - cx, Math.round(player.y) - 12 - cy, x, y, PAL.woodDark);
   const img = SPR.icon[c.t > COOK_TIME * 0.6 ? COOKS[c.id] : c.id];
@@ -2311,7 +2323,16 @@ function throwsWet(x, y, dir, all) {
 // spread. Wood by a fire goes on the fire instead; thrown anywhere else, the dragon following goes after it (see
 // askToFetch). Throwing the last of it folds the backpack's slots away.
 function throwItem(id, all = false) {
-  if (player.chop || player.bowT > 0 || player.throwT > 0 || !has(id) || flight || sail || hop || player.swimming)
+  if (
+    player.chop ||
+    player.bowT > 0 ||
+    player.throwT > 0 ||
+    !has(id) ||
+    state.flight ||
+    state.sail ||
+    state.hop ||
+    player.swimming
+  )
     return;
   if (id === 'wood' && fireNear(player.x, player.y)) return all ? dropAll('wood') : dropItem('wood');
   const dir = DIR_VEC[player.dir];
@@ -2595,8 +2616,8 @@ let quipT = 0;
 function hitTarget(o) {
   Sfx.thunk(earshot(o.x, o.y));
   const archer = npcs.find((n) => n.look.id === 'archer');
-  if (time < quipT || !archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 200) return;
-  quipT = time + 4;
+  if (state.time < quipT || !archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 200) return;
+  quipT = state.time + 4;
   npcSay(archer, ARCHER_QUIPS[Math.floor(Math.random() * ARCHER_QUIPS.length)]);
 }
 
@@ -2611,7 +2632,7 @@ function updateChopping(dt) {
     if (c.t >= c.len) player.chop = null;
   }
   updateTools(dt);
-  for (const o of hittables) {
+  for (const o of state.hittables) {
     if (o.fall) {
       o.fall.t += dt;
       if (!o.fall.landed && o.fall.t >= FALL_TIME) landTree(o);
@@ -2632,7 +2653,7 @@ function drawFallingTree(o, cx, cy) {
   ctx.globalAlpha = f.landed ? Math.max(0, 1 - (f.t - FALL_TIME) / 0.5) : 1;
   ctx.translate(Math.round(o.x - cx), Math.round(o.y - cy) - 4);
   ctx.rotate(f.dir * (Math.PI / 2) * u * u);
-  ctx.drawImage(seasonalImg(s.pick ? s.pick(time, o) : s.img, o, o.tree), -s.ox, -s.oy + 4);
+  ctx.drawImage(seasonalImg(s.pick ? s.pick(state.time, o) : s.img, o, o.tree), -s.ox, -s.oy + 4);
   ctx.restore();
 }
 
@@ -2672,7 +2693,7 @@ function drawHeld(e, img, x, top) {
 // The lit torch, gripped low on its stick and leaning forward, so its flame stays clear of the face.
 const TORCH_TILT = 0.5;
 function drawHeldTorch(e, x, top) {
-  const img = SPR.held.torch[Math.floor(time * 7) % 2];
+  const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
   const out = e.dir === 'left' || e.dir === 'up' ? -1 : 1;
   const side = e.dir === 'right' || e.dir === 'left';
   ctx.save();
@@ -2694,10 +2715,10 @@ function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + 
   const u = Math.min(1, f.t / 0.3);
   const bx = Math.round(x + tx + (rx - x - tx) * u);
   const dip = f.fight
-    ? 2 + Math.round(Math.sin(time * 45) * 2)
+    ? 2 + Math.round(Math.sin(state.time * 45) * 2)
     : f.biting
-      ? 1 + Math.round(Math.sin(time * 30))
-      : Math.round(Math.sin(time * 4));
+      ? 1 + Math.round(Math.sin(state.time * 30))
+      : Math.round(Math.sin(state.time * 4));
   const by = Math.round(top + ty + (ry - top - ty) * u - Math.sin(u * Math.PI) * 10) + (u === 1 ? dip : 0);
   const mx = (x + tx + bx) / 2;
   const my = (top + ty + by) / 2 + (u === 1 ? 4 : 0);

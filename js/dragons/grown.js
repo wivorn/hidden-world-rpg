@@ -42,7 +42,7 @@ function settleLeader(b) {
 function grownLeader(b) {
   if (inGrotto()) return maelstromWait();
   if (aloft()) return skyWait();
-  if (sail) {
+  if (state.sail) {
     const [sx, sy] = sternPos();
     return { x: sx, y: sy, alt: 52 };
   }
@@ -63,7 +63,7 @@ function grownLeader(b) {
 const onSeaIce = () => iced.get(tileY(player.y) * MAP_W + tileX(player.x))?.was === T.WATER;
 function escortLeader(b) {
   if (!onSeaIce() && !player.swimming) return grownLeader(b);
-  const a = time * 0.9;
+  const a = state.time * 0.9;
   return { x: player.x + Math.cos(a) * 56, y: player.y - 10 + Math.sin(a) * 26, alt: 40 };
 }
 
@@ -81,8 +81,14 @@ function takeOff(b) {
 const GROWN_FLY = 320;
 function updateGrown(b, dt) {
   const d = b.obj;
-  if (flight && flight.dragon === b) {
-    Object.assign(b, { x: flight.x, y: flight.y, alt: flight.alt, dir: flight.dir, ridden: true });
+  if (state.flight && state.flight.dragon === b) {
+    Object.assign(b, {
+      x: state.flight.x,
+      y: state.flight.y,
+      alt: state.flight.alt,
+      dir: state.flight.dir,
+      ridden: true,
+    });
     return;
   }
   if (b.ridden) {
@@ -104,22 +110,22 @@ function updateGrown(b, dt) {
       if (b.fetch.phase === 'go') takeOff(b);
       return;
     }
-    if (hop) Object.assign(d, { walking: false, pose: null, lift: 0 });
+    if (state.hop) Object.assign(d, { walking: false, pose: null, lift: 0 });
     else idleGrown(b, dt);
     b.x = d.x;
     b.y = d.y;
-    if (hop || b !== follower) return;
+    if (state.hop || b !== state.follower) return;
     const p = leadSpot();
-    if (sail || player.swimming || flight || Math.hypot(p.x - d.x, p.y - d.y) > 150) takeOff(b);
+    if (state.sail || player.swimming || state.flight || Math.hypot(p.x - d.x, p.y - d.y) > 150) takeOff(b);
     return;
   }
-  if (hop) return;
+  if (state.hop) return;
   const log = fetching && b.fetch.phase === 'go' ? b.fetch.drop : null;
   const L = log
     ? { x: log.x, y: log.y, alt: 3 }
     : b.stayBy
       ? escortLeader(b)
-      : b === follower
+      : b === state.follower
         ? grownLeader(b)
         : settleLeader(b);
   const dx = L.x - b.x;
@@ -153,7 +159,7 @@ function updateGrown(b, dt) {
     if (b.fetch?.phase === 'back') endFetch(b, true);
     if (b.settleOnLand) {
       b.settleOnLand = false;
-      if (follower === b) follower = null;
+      if (state.follower === b) state.follower = null;
     }
   }
 }
@@ -191,10 +197,10 @@ function idleNow(b, kind, t) {
 function pickIdle(b, w, near) {
   /** @type {Record<string, number>} */
   const weights = { ...IDLE_WEIGHTS[moodBand(b)] };
-  if (inRoostPen(b.obj.x, b.obj.y) && b !== follower) weights.pace *= 2;
-  if (b === follower) weights.pace = 0;
+  if (inRoostPen(b.obj.x, b.obj.y) && b !== state.follower) weights.pace *= 2;
+  if (b === state.follower) weights.pace = 0;
   if (!near) weights.look = 0;
-  if (isNight() && !(b === follower && near)) weights.nap = 10;
+  if (isNight() && !(b === state.follower && near)) weights.nap = 10;
   const kinds = Object.keys(weights);
   let r = Math.random() * kinds.reduce((s, k) => s + weights[k], 0);
   const kind = kinds.find((k) => (r -= weights[k]) < 0) || 'stand';
@@ -207,7 +213,7 @@ function idleGrown(b, dt) {
   const w = (b.idle ||= { kind: 'stand', t: 1 + Math.random() * 2 });
   w.home ||= { x: o.x, y: o.y };
   const band = moodBand(b);
-  const near = !flight && !sail && Math.hypot(player.x - o.x, player.y - o.y) < 70;
+  const near = !state.flight && !state.sail && Math.hypot(player.x - o.x, player.y - o.y) < 70;
   Object.assign(o, {
     walking: false,
     pose: null,
@@ -268,7 +274,7 @@ function strollTo(b, to, dt, w, speed = PEN_PACE) {
 // In the roost's pen it wanders the pen and goes for snacks; anywhere else it paces about near where it landed.
 function pace(b, w, dt) {
   const o = b.obj;
-  if (inRoostPen(o.x, o.y) && b !== follower) return roam(b, dt);
+  if (inRoostPen(o.x, o.y) && b !== state.follower) return roam(b, dt);
   if (!w.to) {
     if ((w.wait = (w.wait ?? 0) - dt) > 0) return;
     const a = Math.random() * Math.PI * 2;
@@ -359,8 +365,9 @@ const FISH_LIFT = 0.9;
 const FISH_GIVE_UP = 45;
 
 function wantsToFish(b) {
-  if (!dragonHungry(b) || time < (b.fishAgain ?? 0) || hop || b.hunt || b.fetch || b.meal || b.stayBy) return false;
-  return b !== follower || (!inGrotto() && !indoors);
+  if (!dragonHungry(b) || state.time < (b.fishAgain ?? 0) || state.hop || b.hunt || b.fetch || b.meal || b.stayBy)
+    return false;
+  return b !== state.follower || (!inGrotto() && !state.indoors);
 }
 
 // The nearest school out at sea: rivers and lakes are the player's to fish. A school is at sea if it keeps within
@@ -396,14 +403,14 @@ function nearestSchool(x, y) {
 }
 
 function startFishTrip(b) {
-  b.fishAgain = time + FISH_WAIT;
+  b.fishAgain = state.time + FISH_WAIT;
   const s = nearestSchool(b.x, b.y);
   if (!s) return false;
   const home = b.perched ? { x: b.obj.x, y: b.obj.y } : null;
   if (b.perched) takeOff(b);
   b.fishing = { s, phase: 'out', t: 0, tries: 0, wait: 0, spin: Math.random() * Math.PI * 2, home };
   Object.assign(b, { emote: 'exclaim', emoteT: 1.8 });
-  if (b === follower) muse(`${b.name}'s off to catch itself a fish.`);
+  if (b === state.follower) muse(`${b.name}'s off to catch itself a fish.`);
   return true;
 }
 
@@ -480,7 +487,7 @@ function endFishTrip(b) {
   const { home } = b.fishing;
   b.fishing = null;
   b.catch = null;
-  if (home && b !== follower && b.roost == null && dragonFits(home.x, home.y)) b.spot = home;
+  if (home && b !== state.follower && b.roost == null && dragonFits(home.x, home.y)) b.spot = home;
 }
 
 // Told to hunt, the grown dragon following the player goes for the nearest game within HUNT_RANGE of them: it

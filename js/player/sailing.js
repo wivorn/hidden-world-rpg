@@ -114,7 +114,7 @@ function shipDist() {
   return Math.hypot(dx, dy);
 }
 
-const nearShip = () => !sail && !flight && !hop && shipDist() < 56;
+const nearShip = () => !state.sail && !state.flight && !state.hop && shipDist() < 56;
 
 // What SPACE climbs aboard: the ship or a perched dragon, whichever is closer when both are in reach.
 function nearMount() {
@@ -137,7 +137,7 @@ function board() {
   player.swimming = false;
   stowPack();
   startHop(deck.x, shipObj.y, 0, deck.lift, () => {
-    sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
+    state.sail = { vx: 0, vy: 0, wakeT: 0, shoreT: 0, shore: null };
     shipObj.rider = player.look;
     player.flying = true;
     Sfx.thunk();
@@ -172,7 +172,7 @@ function disembark() {
   if (!spot) return;
   const deck = deckPos();
   shipObj.rider = null;
-  sail = null;
+  state.sail = null;
   player.x = deck.x;
   player.y = shipObj.y;
   startHop(spot.x, spot.y, deck.lift, 0, () => {
@@ -195,7 +195,7 @@ function sternPos() {
 // the way it's going.
 function updateSail(dt) {
   if (whirlSail(dt)) return;
-  const s = sail;
+  const s = state.sail;
   const o = shipObj;
   const [ix, iy] = readInput();
   const full = boosting() && (ix || iy);
