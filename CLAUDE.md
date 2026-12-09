@@ -27,7 +27,7 @@ game scripts. The deploy workflow runs it too, so a clash blocks the deploy.
 `js/core/` is the engine (features and events, timers, collision, view and camera, particles, input, the frame loop,
 audio, canvas helpers, the crash screen); `js/world/` the map, rooms, sky and islands; `js/player/` the player's
 movement, tools and inventory; `js/dragons/`, `js/creatures/` and `js/npcs/`; `js/story/` story flags, quests and
-shops; `js/ui/` the HUD, prompt, keys and touch controls and the panels; `js/art/sprites.js` the art; `js/dev/` the
+shops; `js/ui/` the HUD, prompt, keys and touch controls and the panels; `js/art/` the art; `js/dev/` the
 dev console, gallery and level editor. `js/main.js` only sets the world up as the page loads, `js/render.js` draws a
 frame, `js/interactions.js` is what SPACE does, `js/save.js` saves, and `js/boot.js` (loaded last) starts the game.
 

@@ -134,7 +134,7 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 - [x] **The rest into place.** `js/core/` (features, timers, collision, view, particles, input, loop, audio, pixel,
   crash), `js/world/` (terrain, rooms, tiles, chunks, objects, buildings, sky, seasons, emitters, ambience, one file per
   island), `js/player/`, `js/creatures/`, `js/story/` (flags, home, stew, journal, trade), `js/npcs/`, `js/ui/`
-  (prompt, menu, keys, touch, icons, start, naming, title, map), `js/art/sprites.js` and `js/dev/` (the dev console,
+  (prompt, menu, keys, touch, icons, start, naming, title, map), `js/art/` and `js/dev/` (the dev console,
   gallery and level editor). At the top of `js/` only `main.js`, `interactions.js`, `render.js`, `save.js`, `boot.js`
   and `analytics.js` are left.
 - [ ] **Content tables** (`js/content/`: items, recipes, prices, lines, looks, species): Phase 6, content as data.

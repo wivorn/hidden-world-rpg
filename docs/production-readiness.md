@@ -133,7 +133,7 @@ calls with extra arguments.)
 - [ ] Remove `// @ts-nocheck` from the remaining files one by one and clear their problems. `js/art/sprites.js` can stay
   unchecked; its drawing code gains little.
 
-**Done when** only `js/art/sprites.js` is unchecked.
+**Done when** only `js/art/` is unchecked.
 
 ### B3. Linting and formatting
 - [ ] ESLint for what the type checker misses (unused variables, unreachable code, assignment inside conditions).
@@ -272,7 +272,7 @@ Needs B2 and D2.
 - [ ] When all are modules: Vite's hashed bundles replace the A6 join step, and the editor switches systems off with
   flags instead of overwriting globals (`window[name] = () => {}` in `js/dev/level.js`).
 
-**Done when** every game script except `js/art/sprites.js` is a `.ts` module.
+**Done when** every game script except `js/art/` is a `.ts` module.
 
 ## Stage E: a bigger world
 
