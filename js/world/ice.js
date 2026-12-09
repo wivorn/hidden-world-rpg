@@ -41,15 +41,15 @@ function updateIce(dt) {
     o.meltT += dt;
     if (o.meltT < 0) continue;
     if (was < 0) Sfx.splash(0.25 * earshot(o.x, o.y));
-    if (Math.random() < dt * 16)
+    if (rand() < dt * 16)
       particles.push({
         type: 'steam',
-        x: o.x + (Math.random() - 0.5) * 14,
-        y: o.y - 6 - Math.random() * 10,
-        vx: (Math.random() - 0.5) * 6,
+        x: o.x + (rand() - 0.5) * 14,
+        y: o.y - 6 - rand() * 10,
+        vx: (rand() - 0.5) * 6,
         vy: -18,
         life: 0,
-        max: 0.9 + Math.random() * 0.5,
+        max: 0.9 + rand() * 0.5,
       });
     if (o.meltT >= MELT_TIME / 2) o.key = 'iceWallMelting';
     if (o.meltT < MELT_TIME) continue;

@@ -986,7 +986,7 @@ const lastReply = new Map();
 
 // One of `lines`, never the same one twice running for `key`.
 function pickLine(key, lines) {
-  let i = Math.floor(Math.random() * lines.length);
+  let i = Math.floor(rand() * lines.length);
   if (lines.length > 1 && i === lastReply.get(key)) i = (i + 1) % lines.length;
   lastReply.set(key, i);
   return lines[i];

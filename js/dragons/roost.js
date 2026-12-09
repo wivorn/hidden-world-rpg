@@ -176,10 +176,10 @@ function penFits(b, x, y) {
 function penSpot(b, near = null) {
   for (let i = 0; i < 24; i++) {
     const x = Math.round(
-      near ? near.x + (Math.random() - 0.5) * 140 : roostObj.x + (Math.random() - 0.5) * 2 * (ROOST_PEN.x * TILE - 26),
+      near ? near.x + (rand() - 0.5) * 140 : roostObj.x + (rand() - 0.5) * 2 * (ROOST_PEN.x * TILE - 26),
     );
     const y = Math.round(
-      near ? near.y + (Math.random() - 0.5) * 80 : roostObj.y + 16 + Math.random() * (ROOST_PEN.bottom * TILE - 22),
+      near ? near.y + (rand() - 0.5) * 80 : roostObj.y + 16 + rand() * (ROOST_PEN.bottom * TILE - 22),
     );
     if (penFits(b, x, y)) return { x, y };
   }
@@ -195,7 +195,7 @@ function roostLanding(b) {
 // A dragon standing in the pen strolls to a free spot nearby, stands about a while, and goes again.
 function roam(b, dt) {
   const d = b.obj;
-  const w = (b.roam ||= { wait: 1 + Math.random() * 3, fx: d.x, fy: d.y, to: null });
+  const w = (b.roam ||= { wait: 1 + rand() * 3, fx: d.x, fy: d.y, to: null });
   if (Math.abs(w.fx - d.x) > 1 || Math.abs(w.fy - d.y) > 1)
     Object.assign(w, { fx: d.x, fy: d.y, to: null, snack: null });
   if (!w.to) {
@@ -206,7 +206,7 @@ function roam(b, dt) {
     }
     w.snack = null;
     if ((w.wait -= dt) > 0) return;
-    if (Math.random() < SNACK_CHANCE) w.snack = snackSpot('roost', GROWN_REACH, (x, y) => penFits(b, x, y), d);
+    if (rand() < SNACK_CHANCE) w.snack = snackSpot('roost', GROWN_REACH, (x, y) => penFits(b, x, y), d);
     w.to = w.snack ? w.snack.to : penSpot(b, d);
     w.wait = 1;
     return;
@@ -220,7 +220,7 @@ function roam(b, dt) {
   if (dist < 0.5 || !penFits(b, Math.round(nx), Math.round(ny))) {
     if (w.snack && dist < 0.5) startSnack(w.snack, b);
     else w.snack = null;
-    Object.assign(w, { to: null, wait: dist < 0.5 ? 2 + Math.random() * 5 : 0.5 + Math.random() });
+    Object.assign(w, { to: null, wait: dist < 0.5 ? 2 + rand() * 5 : 0.5 + rand() });
     d.walking = false;
     return;
   }
@@ -252,7 +252,7 @@ function updateRoost(dt) {
   if (here.length < 2 || nestFull()) return;
   roost.days += passed;
   for (const d of here) {
-    if (d.emoteT > 0 || Math.random() > dt * 0.05) continue;
+    if (d.emoteT > 0 || rand() > dt * 0.05) continue;
     Object.assign(d, { emote: 'heart', emoteT: 1.6 });
   }
   if (roost.days >= ROOST_DAYS) layEgg(here[0], here[1]);
@@ -262,7 +262,7 @@ function layEgg(d1, d2) {
   roost.days = 0;
   const n = roost.bred.length;
   const id = `bred${n + 1}`;
-  const pal = breedSpecies(d1, d2, Math.floor(Math.random() * 1e9));
+  const pal = breedSpecies(d1, d2, Math.floor(rand() * 1e9));
   roost.bred.push({ id, pal });
   registerSpecies(id, pal);
   const e = placeRoostEgg(id);
@@ -303,8 +303,7 @@ const SNACK_TIME = { eat: 2.4, drink: 3.2 };
 const GROWN_REACH = { reach: 38, sip: 42, sipY: 8 };
 const BABY_REACH = { reach: 20, sip: 26, sipY: -6 };
 const PLATE_KINDS = ['fish', 'fish', 'cod', 'cod', 'trout', 'trout', 'eel', 'cavefish'];
-const plateFish = () =>
-  Math.random() < 0.05 ? 'goldenFish' : PLATE_KINDS[Math.floor(Math.random() * PLATE_KINDS.length)];
+const plateFish = () => (rand() < 0.05 ? 'goldenFish' : PLATE_KINDS[Math.floor(rand() * PLATE_KINDS.length)]);
 
 // Somewhere for a dragon to stand with its head at a plate with fish on it, or at the pool's edge: `reach` across
 // from a plate's middle, `sip` across and `sipY` down from the pool's. Null when nothing in `pen` is free to get at.
@@ -313,7 +312,7 @@ function snackSpot(pen, { reach, sip, sipY }, fits, from) {
   const pools = dragonPools.filter((o) => o.dragonPen === pen);
   const options = [...plates.map((at) => ({ at, kind: 'eat' })), ...pools.map((at) => ({ at, kind: 'drink' }))];
   for (let i = options.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [options[i], options[j]] = [options[j], options[i]];
   }
   for (const s of options) {

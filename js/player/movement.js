@@ -24,7 +24,7 @@ function jump() {
   if (!spot) {
     player.jumpT = 0;
     if (onIce()) iceSkid();
-    for (const n of npcs) if (n.followT > 0 && n.jumpT < 0) n.jumpDelay = 0.12 + Math.random() * 0.1;
+    for (const n of npcs) if (n.followT > 0 && n.jumpT < 0) n.jumpDelay = 0.12 + rand() * 0.1;
     const f = state.follower;
     if (f && f.stage < GROWN && !f.flying && f.jumpT < 0) f.jumpDelay = 0.15;
     return;
@@ -138,20 +138,20 @@ function lavaSplash(x, y) {
       x: x + Math.cos(a) * 4,
       y: y - 2,
       vx: Math.cos(a) * 40,
-      vy: -30 - Math.random() * 50,
+      vy: -30 - rand() * 50,
       life: 0,
-      max: 0.5 + Math.random() * 0.5,
+      max: 0.5 + rand() * 0.5,
     });
   }
   for (let i = 0; i < 8; i++) {
     particles.push({
       type: 'plume',
-      x: x + (Math.random() - 0.5) * 12,
-      y: y - 6 - Math.random() * 8,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -18 - Math.random() * 14,
+      x: x + (rand() - 0.5) * 12,
+      y: y - 6 - rand() * 8,
+      vx: (rand() - 0.5) * 14,
+      vy: -18 - rand() * 14,
       life: 0,
-      max: 1.2 + Math.random() * 0.8,
+      max: 1.2 + rand() * 0.8,
     });
   }
 }
@@ -160,16 +160,16 @@ function lavaSplash(x, y) {
 function updateSinged(dt) {
   if (!(player.smokeT > 0)) return;
   player.smokeT -= dt;
-  if (Math.random() < dt * 20) {
-    const type = Math.random() < 0.4 ? 'plume' : 'smoke';
+  if (rand() < dt * 20) {
+    const type = rand() < 0.4 ? 'plume' : 'smoke';
     particles.push({
       type,
-      x: player.x + (Math.random() - 0.5) * 8,
-      y: player.y - 8 - Math.random() * 14,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -16 - Math.random() * 8,
+      x: player.x + (rand() - 0.5) * 8,
+      y: player.y - 8 - rand() * 14,
+      vx: (rand() - 0.5) * 6,
+      vy: -16 - rand() * 8,
       life: 0,
-      max: 0.9 + Math.random() * 0.5,
+      max: 0.9 + rand() * 0.5,
     });
   }
 }
@@ -191,10 +191,10 @@ function splash(x, y) {
   for (let i = 0; i < 12; i++) {
     particles.push({
       type: 'drop',
-      x: x + (Math.random() - 0.5) * 8,
+      x: x + (rand() - 0.5) * 8,
       y: y - 3,
-      vx: (Math.random() - 0.5) * 50,
-      vy: -40 - Math.random() * 50,
+      vx: (rand() - 0.5) * 50,
+      vy: -40 - rand() * 50,
       life: 0,
       max: 0.55,
     });
@@ -224,8 +224,8 @@ function strokeSplash(side) {
       type: 'drop',
       x,
       y,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -25 - Math.random() * 25,
+      vx: (rand() - 0.5) * 30,
+      vy: -25 - rand() * 25,
       life: 0,
       max: 0.4,
     });
@@ -258,7 +258,7 @@ function updateSwim(dt) {
   } else if (Math.floor(player.anim) !== prev && player.frame % 2 === 0) {
     Sfx.swim();
   }
-  if (Math.random() < dt * 14) {
+  if (rand() < dt * 14) {
     particles.push({
       type: 'wake',
       layer: 'water',
@@ -346,10 +346,10 @@ function updatePlayer(dt) {
           type: 'dust',
           x: player.x - ix * 4,
           y: player.y - 1,
-          vx: -ix * 20 + (Math.random() - 0.5) * 14,
-          vy: -iy * 10 - Math.random() * 6,
+          vx: -ix * 20 + (rand() - 0.5) * 14,
+          vy: -iy * 10 - rand() * 6,
           life: 0,
-          max: 0.3 + Math.random() * 0.15,
+          max: 0.3 + rand() * 0.15,
         });
       }
     }
@@ -404,13 +404,13 @@ function slideOnIce(dt, tx, ty) {
     g.vx = g.vy = 0;
     g.run = 0;
   }
-  if (sp > 40 && Math.random() < dt * 14) {
+  if (sp > 40 && rand() < dt * 14) {
     particles.push({
       type: 'steam',
-      x: player.x + (Math.random() - 0.5) * 6,
+      x: player.x + (rand() - 0.5) * 6,
       y: player.y - 1,
       vx: -g.vx * 0.15,
-      vy: -6 - Math.random() * 6,
+      vy: -6 - rand() * 6,
       life: 0,
       max: 0.35,
     });

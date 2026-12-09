@@ -706,7 +706,7 @@ const DROP_GRAVITY = 320;
 
 // Starts `z` above the ground and tossed up at `vz`; lands at `y`.
 function spawnDrop(item, x, y, vx = 0, z = 0, vz = 70, vy = 0) {
-  drops.push({ item, x, y, z, vz, vx, vy, phase: Math.random() * 6 });
+  drops.push({ item, x, y, z, vz, vx, vy, phase: rand() * 6 });
 }
 
 // The `i`th of several dropped at once lands a little to the side of the last, in a heap of three across.
@@ -1008,7 +1008,7 @@ function driftLog(d, dt) {
   const [x, y] = [d.x + d.vx * dt, d.y + d.vy * dt];
   if (wetAt(x, y)) Object.assign(d, { x, y });
   else Object.assign(d, { floating: false, vx: 0, vy: 0 });
-  if (Math.random() < dt * 0.6) skipRipple(d.x, d.y);
+  if (rand() < dt * 0.6) skipRipple(d.x, d.y);
 }
 
 function skipRipple(x, y) {
@@ -1028,10 +1028,10 @@ function skipRipple(x, y) {
   for (let i = 0; i < 3; i++) {
     particles.push({
       type: 'drop',
-      x: x + (Math.random() - 0.5) * 4,
+      x: x + (rand() - 0.5) * 4,
       y,
-      vx: (Math.random() - 0.5) * 20,
-      vy: -25 - Math.random() * 20,
+      vx: (rand() - 0.5) * 20,
+      vy: -25 - rand() * 20,
       life: 0,
       max: 0.35,
     });
@@ -1308,14 +1308,14 @@ function updateCraft(n, dt) {
       for (let i = 0; i < 9; i++) {
         particles.push({
           type: 'spark',
-          x: anvil.x + (Math.random() - 0.5) * 6,
+          x: anvil.x + (rand() - 0.5) * 6,
           y: anvil.y - 9,
-          vx: (Math.random() - 0.5) * 90,
-          vy: -30 - Math.random() * 50,
+          vx: (rand() - 0.5) * 90,
+          vy: -30 - rand() * 50,
           c: '#fff0a0',
           c2: '#ff8a2a',
           life: 0,
-          max: 0.3 + Math.random() * 0.3,
+          max: 0.3 + rand() * 0.3,
         });
       }
     } else if (c.r.maker === 'baker') {
@@ -1324,12 +1324,12 @@ function updateCraft(n, dt) {
       for (let i = 0; i < 2; i++) {
         particles.push({
           type: 'steam',
-          x: n.x + (Math.random() - 0.5) * 10,
+          x: n.x + (rand() - 0.5) * 10,
           y: n.y - 16,
-          vx: (Math.random() - 0.5) * 6,
+          vx: (rand() - 0.5) * 6,
           vy: -12,
           life: 0,
-          max: 0.9 + Math.random() * 0.4,
+          max: 0.9 + rand() * 0.4,
         });
       }
     } else {
@@ -1340,8 +1340,8 @@ function updateCraft(n, dt) {
           type: 'chip',
           x: n.x + 4,
           y: n.y - 10,
-          vx: 10 + Math.random() * 25,
-          vy: -20 - Math.random() * 25,
+          vx: 10 + rand() * 25,
+          vy: -20 - rand() * 25,
           c: i % 2 ? '#d9b07a' : '#f4f1ea',
           life: 0,
           max: 0.4,
@@ -1884,7 +1884,7 @@ function escapeFight(f) {
 // Seconds until the next nibble; a school nearby bites much sooner, and so does a lure.
 function biteWait(x, y, lure) {
   const school = seaLife.schools.some((s) => s.fish.length && Math.hypot(s.x - x, s.y - y) < 90);
-  return ((school ? 0.8 : 2) + Math.random() * (school ? 1.5 : 3)) * (LURES[lure]?.bite || 1);
+  return ((school ? 0.8 : 2) + rand() * (school ? 1.5 : 3)) * (LURES[lure]?.bite || 1);
 }
 
 function updateFishing(dt) {
@@ -1904,7 +1904,7 @@ function updateFishing(dt) {
     if ((g.restT += dt) > FIGHT_REST) g.fill = Math.max(0, g.fill - FIGHT_SLIP * dt);
     g.tugT -= dt;
     if ((g.left -= dt) <= 0) escapeFight(f);
-    else if (Math.random() < dt * 6) seaSplash(f.x + (Math.random() - 0.5) * 8, f.y, 0.2);
+    else if (rand() < dt * 6) seaSplash(f.x + (rand() - 0.5) * 8, f.y, 0.2);
     return;
   }
   if (f.biting) {
@@ -2048,7 +2048,7 @@ function updateArrows(dt) {
     const prey = animalAt(a.x, a.y);
     if (prey) {
       arrows.splice(i, 1);
-      if (Math.random() < 0.5) spawnDrop('arrow', prey.x, prey.y + 2);
+      if (rand() < 0.5) spawnDrop('arrow', prey.x, prey.y + 2);
       hurtAnimal(prey, ARROW_DAMAGE);
       continue;
     }
@@ -2065,8 +2065,8 @@ function updateArrows(dt) {
       target.shakeT = 0.25;
       Sfx.thunk(earshot(target.x, target.y));
       a.stuck = 0.01;
-      const r = 6 * Math.sqrt(Math.random());
-      const ang = Math.random() * Math.PI * 2;
+      const r = 6 * Math.sqrt(rand());
+      const ang = rand() * Math.PI * 2;
       a.x = target.x + Math.max(-6, Math.min(6, (a.x - target.x) * 0.5 + r * Math.cos(ang)));
       a.y = target.y + 1;
       a.h = TARGET_FACE + 1 + r * Math.sin(ang);
@@ -2074,7 +2074,7 @@ function updateArrows(dt) {
         a.pinned = target;
         const pinned = arrows.filter((p) => p.pinned === target);
         if (pinned.length > PINNED_MAX) arrows.splice(arrows.indexOf(pinned[0]), 1);
-      } else a.keep = { x: target.x + (Math.random() - 0.5) * 8, y: target.y + 6 };
+      } else a.keep = { x: target.x + (rand() - 0.5) * 8, y: target.y + 6 };
       arrowHit(target, a);
     } else if (
       a.t > a.life ||
@@ -2085,7 +2085,7 @@ function updateArrows(dt) {
         arrows.splice(i, 1);
       } else {
         a.stuck = 0.01;
-        if (Math.random() < 0.5) a.keep = { x: a.x, y: a.y + 2 };
+        if (rand() < 0.5) a.keep = { x: a.x, y: a.y + 2 };
         Sfx.thunk(0.4 * earshot(a.x, a.y));
       }
       arrowMiss(a);
@@ -2130,13 +2130,13 @@ function eat(id) {
   for (let i = 0; i < 6; i++) {
     particles.push({
       type: 'chip',
-      x: player.x + (Math.random() - 0.5) * 4,
+      x: player.x + (rand() - 0.5) * 4,
       y: player.y - 12,
-      vx: (Math.random() - 0.5) * 40,
-      vy: -30 - Math.random() * 30,
+      vx: (rand() - 0.5) * 40,
+      vy: -30 - rand() * 30,
       c: EDIBLE[id],
       life: 0,
-      max: 0.4 + Math.random() * 0.2,
+      max: 0.4 + rand() * 0.2,
     });
   }
   if (id === 'lemon') muse('Sour! My whole face just folded up.');
@@ -2224,11 +2224,11 @@ function startCook(id) {
 function updateCooking(dt) {
   if (player.fedT > 0) {
     player.fedT -= dt;
-    if (Math.random() < dt * 6 && !player.flying) {
+    if (rand() < dt * 6 && !player.flying) {
       particles.push({
         type: 'sparkle',
-        x: player.x + (Math.random() - 0.5) * 12,
-        y: player.y - 4 - Math.random() * 16,
+        x: player.x + (rand() - 0.5) * 12,
+        y: player.y - 4 - rand() * 16,
         vx: 0,
         vy: -10,
         life: 0,
@@ -2250,9 +2250,9 @@ function updateCooking(dt) {
     const [x, y] = cookSpot(c);
     particles.push({
       type: 'steam',
-      x: x + (Math.random() - 0.5) * 4,
+      x: x + (rand() - 0.5) * 4,
       y: y - 4,
-      vx: (Math.random() - 0.5) * 4,
+      vx: (rand() - 0.5) * 4,
       vy: -14,
       life: 0,
       max: 1.1,
@@ -2349,8 +2349,8 @@ function throwItem(id, all = false) {
   if (!has(id)) stowPack();
   const thrown = [];
   for (let i = 0; i < n; i++) {
-    const [vx, vy] = turnVec(dir, i ? (Math.random() * 2 - 1) * THROW_FAN : 0);
-    const speed = THROW_SPEED * (i ? 1 - Math.random() * THROW_SHORT : 1);
+    const [vx, vy] = turnVec(dir, i ? (rand() * 2 - 1) * THROW_FAN : 0);
+    const speed = THROW_SPEED * (i ? 1 - rand() * THROW_SHORT : 1);
     spawnDrop(id, x, y, vx * speed, THROW_Z, THROW_VZ, vy * speed);
     thrown.push(Object.assign(drops[drops.length - 1], { thrown: true }));
   }
@@ -2375,11 +2375,11 @@ function chips(o, colors, n, y = 5) {
       type: 'chip',
       x: o.x + side * 3,
       y: o.y - y,
-      vx: side * (20 + Math.random() * 40),
-      vy: -40 - Math.random() * 40,
+      vx: side * (20 + rand() * 40),
+      vy: -40 - rand() * 40,
       c: colors[i % colors.length],
       life: 0,
-      max: 0.45 + Math.random() * 0.2,
+      max: 0.45 + rand() * 0.2,
     });
   }
 }
@@ -2418,12 +2418,12 @@ function shakeFruit(o) {
   if (!t?.fruit || o.shaken || o.key !== o.tree) return 0;
   o.shaken = true;
   o.ripenT = RIPEN_TIME;
-  const n = Math.max(1, t.crop - (Math.random() < 0.35 ? 1 : 0));
+  const n = Math.max(1, t.crop - (rand() < 0.35 ? 1 : 0));
   const away = Math.sign(o.x - player.x) || 1;
   for (let i = 0; i < n; i++) {
     const side = n === 1 ? away : i % 2 ? 1 : -1;
-    const x = o.x + side * (6 + Math.random() * 6) + (Math.random() - 0.5) * 4;
-    spawnDrop(t.fruit, x, o.y + 3 + Math.random() * 5, side * (8 + Math.random() * 10), 24 + Math.random() * 12, 0);
+    const x = o.x + side * (6 + rand() * 6) + (rand() - 0.5) * 4;
+    spawnDrop(t.fruit, x, o.y + 3 + rand() * 5, side * (8 + rand() * 10), 24 + rand() * 12, 0);
   }
   return n;
 }
@@ -2443,13 +2443,13 @@ function shedLeaves(o, n) {
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'leaf',
-      x: o.x + (Math.random() - 0.5) * img.width * 0.7,
-      y: o.y - img.height * (0.45 + Math.random() * 0.4),
-      vx: (Math.random() - 0.5) * 10,
-      vy: 12 + Math.random() * 10,
+      x: o.x + (rand() - 0.5) * img.width * 0.7,
+      y: o.y - img.height * (0.45 + rand() * 0.4),
+      vx: (rand() - 0.5) * 10,
+      vy: 12 + rand() * 10,
       c: colors[(i + 1) % colors.length],
       life: 0,
-      max: 1 + Math.random() * 0.8,
+      max: 1 + rand() * 0.8,
     });
   }
 }
@@ -2507,7 +2507,7 @@ function mineOre(o) {
   o.col.off = true;
   Sfx.smash(earshot(o.x, o.y));
   chips(o, ['#b0603a', '#d88a4a', PAL.rockDark], 10, 6);
-  const n = Math.random() < 0.4 ? 2 : 1;
+  const n = rand() < 0.4 ? 2 : 1;
   for (let i = 0; i < n; i++) spawnDrop('iron', o.x + (i - (n - 1) / 2) * 9, o.y + 4, (i - (n - 1) / 2) * 24, 6, 60);
 }
 
@@ -2517,7 +2517,7 @@ function mineGold(o) {
   o.col.off = true;
   Sfx.smash(earshot(o.x, o.y));
   chips(o, ['#f2c94a', '#fff0a0', '#3a4252'], 10, 6);
-  const n = Math.random() < 0.3 ? 2 : 1;
+  const n = rand() < 0.3 ? 2 : 1;
   for (let i = 0; i < n; i++) spawnDrop('gold', o.x + (i - (n - 1) / 2) * 9, o.y + 4, (i - (n - 1) / 2) * 24, 6, 60);
 }
 
@@ -2550,15 +2550,15 @@ function smash(o) {
       type: 'chip',
       x: o.x + Math.cos(a) * 4,
       y: o.y - 6,
-      vx: Math.cos(a) * (30 + Math.random() * 40),
-      vy: -50 - Math.random() * 60,
+      vx: Math.cos(a) * (30 + rand() * 40),
+      vy: -50 - rand() * 60,
       c: i % 4 === 0 ? METAL_D : i % 2 ? PAL.wood : PAL.woodDark,
       life: 0,
-      max: 0.55 + Math.random() * 0.3,
+      max: 0.55 + rand() * 0.3,
     });
   }
   dust(o.x, o.y);
-  spawnDrop(FOODS[Math.floor(Math.random() * FOODS.length)], o.x, o.y + 3, (Math.random() - 0.5) * 30);
+  spawnDrop(FOODS[Math.floor(rand() * FOODS.length)], o.x, o.y + 3, (rand() - 0.5) * 30);
 }
 
 function digStump(o) {
@@ -2566,7 +2566,7 @@ function digStump(o) {
   o.col.off = true;
   Sfx.thunk(earshot(o.x, o.y));
   dust(o.x, o.y);
-  spawnDrop('wood', o.x, o.y + 3, (Math.random() - 0.5) * 20);
+  spawnDrop('wood', o.x, o.y + 3, (rand() - 0.5) * 20);
 }
 
 function cutBush(o) {
@@ -2574,7 +2574,7 @@ function cutBush(o) {
   o.col.off = true;
   Sfx.swish();
   shedLeaves(o, 6);
-  const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+  const n = 1 + (rand() < 0.5 ? 1 : 0);
   for (let i = 0; i < n; i++) spawnDrop('berries', o.x + (i ? 6 : -4), o.y + 3, (i ? 1 : -1) * 15);
 }
 
@@ -2597,7 +2597,7 @@ function breakFence(o) {
   Object.assign(o, { key: o.base === 'fenceV' ? 'fenceVBroken' : 'fenceHBroken', broken: true, regrowT: REGROW_TIME });
   o.col.off = true;
   Sfx.smash(0.6 * earshot(o.x, o.y));
-  spawnDrop('wood', o.x, o.y + 4, (Math.random() - 0.5) * 20);
+  spawnDrop('wood', o.x, o.y + 4, (rand() - 0.5) * 20);
   const who = npcs.find((n) => n.look.id === (o.pen ? 'villager' : 'guard'));
   if (who && Math.hypot(who.x - o.x, who.y - o.y) < 320) {
     npcSay(who, o.pen ? 'Hey! My fence! The sheep will get out!' : 'Oi! That fence keeps the wolves out!');
@@ -2618,7 +2618,7 @@ function hitTarget(o) {
   const archer = npcs.find((n) => n.look.id === 'archer');
   if (state.time < quipT || !archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 200) return;
   quipT = state.time + 4;
-  npcSay(archer, ARCHER_QUIPS[Math.floor(Math.random() * ARCHER_QUIPS.length)]);
+  npcSay(archer, ARCHER_QUIPS[Math.floor(rand() * ARCHER_QUIPS.length)]);
 }
 
 function updateChopping(dt) {

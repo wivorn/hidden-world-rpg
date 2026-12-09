@@ -112,7 +112,7 @@ function updateDog(dt) {
   const near = Math.hypot(dog.x - player.x, dog.y - player.y) < 120;
   if (dog.state === 'lost') {
     if (dog.barkT > 0) return;
-    dog.barkT = near ? 2.5 + Math.random() * 2 : 5 + Math.random() * 5;
+    dog.barkT = near ? 2.5 + rand() * 2 : 5 + rand() * 5;
     Sfx.bark(0.7 * earshot(dog.x, dog.y));
     Object.assign(dog, { emote: near ? 'exclaim' : 'question', emoteT: 1.2 });
     if (near && Math.abs(player.x - dog.x) > 2) dog.dir = player.x > dog.x ? 'right' : 'left';
@@ -122,7 +122,7 @@ function updateDog(dt) {
   const n = dogOwner;
   // the veil cloak hides the player from eyes, not from a nose
   if (unseen() && !state.indoors && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
-    dog.barkT = 3 + Math.random() * 2;
+    dog.barkT = 3 + rand() * 2;
     Sfx.bark(earshot(dog.x, dog.y));
     Object.assign(dog, { emote: 'exclaim', emoteT: 1.2, dir: player.x > dog.x ? 'right' : 'left' });
     if (!(n.talkT > 0)) {
@@ -151,7 +151,7 @@ function updateDog(dt) {
     if (Math.abs(n.x - dog.x) > 3) dog.dir = n.x > dog.x ? 'right' : 'left';
   }
   if (dog.barkT <= 0) {
-    dog.barkT = 12 + Math.random() * 14;
+    dog.barkT = 12 + rand() * 14;
     Sfx.bark(0.5 * earshot(dog.x, dog.y));
   }
 }

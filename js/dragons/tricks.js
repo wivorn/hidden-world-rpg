@@ -190,8 +190,8 @@ function updateTricks(f, dt) {
       particles.push({
         type: 'sparkle',
         layer: 'sky',
-        x: bx + (Math.random() - 0.5) * 20,
-        y: by + (Math.random() - 0.5) * 10,
+        x: bx + (rand() - 0.5) * 20,
+        y: by + (rand() - 0.5) * 10,
         vx: 0,
         vy: 0,
         life: 0,

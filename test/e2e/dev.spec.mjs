@@ -86,3 +86,14 @@ test('the level editor opens over the game', async ({ page }) => {
   );
   expect(await page.evaluate(() => document.documentElement.classList.contains('editor'))).toBe(true);
 });
+
+test('the same seed in the address gives the same random numbers from the start', async ({ page }) => {
+  const run = async () => {
+    await page.goto('/?seed=1234');
+    await page.waitForFunction(() => gameRunning);
+    return page.evaluate(() => ({ seed: randomSeed, sheep: sheep.map((s) => [s.dir, s.phase]) }));
+  };
+  const first = await run();
+  expect(first.seed).toBe(1234);
+  expect(await run()).toEqual(first);
+});

@@ -212,7 +212,7 @@ function hear(text) {
   const maker = makerId && near.find((n) => n.look.id === makerId);
   const speaker = near.find((n) => addresses(n.look.id, text)) || maker || near[0];
   for (const n of near) {
-    n.pending = { t: 0.35 + Math.random() * 0.35 + (n === speaker ? 0.25 : 0), topic, text, reply: n === speaker };
+    n.pending = { t: 0.35 + rand() * 0.35 + (n === speaker ? 0.25 : 0), topic, text, reply: n === speaker };
   }
 }
 

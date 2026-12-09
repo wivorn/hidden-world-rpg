@@ -149,12 +149,12 @@ function enterGrotto() {
     particles.push({
       type: 'drop',
       big: true,
-      x: x + (Math.random() - 0.5) * 60,
-      y: y - 20 - Math.random() * 40,
-      vx: (Math.random() - 0.5) * 20,
-      vy: 40 + Math.random() * 60,
+      x: x + (rand() - 0.5) * 60,
+      y: y - 20 - rand() * 40,
+      vx: (rand() - 0.5) * 20,
+      vy: 40 + rand() * 60,
       life: 0,
-      max: 0.5 + Math.random() * 0.4,
+      max: 0.5 + rand() * 0.4,
     });
   schedule(0.9, () =>
     muse(
@@ -222,12 +222,12 @@ function whirlSail(dt) {
     o.y = WHIRL.y + Math.sin(s.a) * r * 0.7 + 12;
     aimShip(o, s.a + Math.PI / 2);
     Object.assign(player, { x: o.x, y: o.y });
-    if (Math.random() < dt * 30)
+    if (rand() < dt * 30)
       particles.push({
         type: 'wake',
         layer: 'water',
-        x: o.x + (Math.random() - 0.5) * 40,
-        y: o.y - Math.random() * 20,
+        x: o.x + (rand() - 0.5) * 40,
+        y: o.y - rand() * 20,
         vx: 0,
         vy: 0,
         life: 0,
@@ -272,10 +272,10 @@ function whirlSail(dt) {
       type: 'drop',
       layer: 'sky',
       big: true,
-      x: o.x + (Math.random() - 0.5) * 50,
-      y: o.y - o.lift - Math.random() * 10,
-      vx: (Math.random() - 0.5) * 50,
-      vy: -20 - Math.random() * 30,
+      x: o.x + (rand() - 0.5) * 50,
+      y: o.y - o.lift - rand() * 10,
+      vx: (rand() - 0.5) * 50,
+      vy: -20 - rand() * 30,
       life: 0,
       max: 0.6,
     });
@@ -299,12 +299,12 @@ function updateWhirlpool(dt) {
   }
   // water dripping and falling in from the eye of the maelstrom overhead
   if ((whirl.dripT -= dt) <= 0) {
-    whirl.dripT = 0.15 + Math.random() * 0.3;
+    whirl.dripT = 0.15 + rand() * 0.3;
     const [x, y] = grottoPx(GROTTO.basins.arrive[0], GROTTO.basins.arrive[1]);
     particles.push({
       type: 'drop',
       big: true,
-      x: x + (Math.random() - 0.5) * 70,
+      x: x + (rand() - 0.5) * 70,
       y: y - 60,
       vx: 0,
       vy: 60,
@@ -313,12 +313,12 @@ function updateWhirlpool(dt) {
     });
   }
   const [jx, jy] = grottoPx(GROTTO.basins.jet[0], GROTTO.basins.jet[1]);
-  if (Math.random() < dt * (jetAwake() ? 30 : 4)) {
+  if (rand() < dt * (jetAwake() ? 30 : 4)) {
     particles.push({
       type: 'ring',
       layer: 'water',
-      x: jx + (Math.random() - 0.5) * 16,
-      y: jy + (Math.random() - 0.5) * 10,
+      x: jx + (rand() - 0.5) * 16,
+      y: jy + (rand() - 0.5) * 10,
       vx: 0,
       vy: 0,
       r: 2,

@@ -208,7 +208,7 @@ function stormBolt(f) {
   const main = strikeBolt({ x0, y0, h0, face }, x, y, state.PLASMA, true, 1.6);
   main.ring = r;
   main.life = STORM_TIME;
-  const turn = Math.random() * Math.PI * 2;
+  const turn = rand() * Math.PI * 2;
   const spread = Array.from({ length: B.strikes }, (_, i) => {
     const a = turn + (i / B.strikes) * Math.PI * 2;
     return { x: x + Math.cos(a) * r * 0.7, y: y + Math.sin(a) * r * 0.7 };
@@ -259,8 +259,8 @@ function boltStart(b) {
 
 function sparksAt(x, y, n) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const v = 40 + Math.random() * 70;
+    const a = rand() * Math.PI * 2;
+    const v = 40 + rand() * 70;
     particles.push({
       type: 'spark',
       layer: 'sky',
@@ -271,7 +271,7 @@ function sparksAt(x, y, n) {
       c: '#ffffff',
       c2: state.PLASMA[0],
       life: 0,
-      max: 0.3 + Math.random() * 0.25,
+      max: 0.3 + rand() * 0.25,
     });
   }
 }
@@ -346,15 +346,15 @@ function updateShocks(dt) {
       stunSchool(o.s);
     }
     const live = s.tiles.filter((t) => s.t >= t.d * SHOCK_STEP && s.t < t.d * SHOCK_STEP + SHOCK_SHOW);
-    if (live.length && Math.random() < dt * 30) {
-      const t = live[Math.floor(Math.random() * live.length)];
+    if (live.length && rand() < dt * 30) {
+      const t = live[Math.floor(rand() * live.length)];
       particles.push({
         type: 'spark',
         layer: 'sky',
-        x: (t.tx + Math.random()) * TILE,
-        y: (t.ty + Math.random()) * TILE,
-        vx: (Math.random() - 0.5) * 40,
-        vy: -20 - Math.random() * 30,
+        x: (t.tx + rand()) * TILE,
+        y: (t.ty + rand()) * TILE,
+        vx: (rand() - 0.5) * 40,
+        vy: -20 - rand() * 30,
         c: '#ffffff',
         c2: '#7fd8ff',
         life: 0,
@@ -378,7 +378,7 @@ function drawShocks(cx, cy) {
       ctx.globalAlpha = 0.35 * bright;
       ellipse(ctx, Math.round(x - cx), Math.round(y - cy), 8, 5, '#3f7fff');
       ctx.globalCompositeOperation = 'source-over';
-      if (t.from && Math.random() < 0.8) {
+      if (t.from && rand() < 0.8) {
         const [fx, fy] = mid(t.from);
         strokeJag(jag(fx, fy, x, y, 3, 4), cx, cy, bright * 0.8);
       }
@@ -438,7 +438,7 @@ function updateBeams(dt) {
       continue;
     }
     for (let k = 0; k < 4; k++) {
-      const u = Math.random();
+      const u = rand();
       trail(
         b.el,
         b.pal,
@@ -451,36 +451,35 @@ function updateBeams(dt) {
 }
 
 function trail(el, pal, x, y, spread) {
-  x += (Math.random() - 0.5) * spread;
-  y += (Math.random() - 0.5) * spread;
+  x += (rand() - 0.5) * spread;
+  y += (rand() - 0.5) * spread;
   if (el === 'fire') {
-    if (Math.random() < 0.7)
+    if (rand() < 0.7)
       particles.push({
         type: 'ember',
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 20,
-        vy: -20 - Math.random() * 30,
+        vx: (rand() - 0.5) * 20,
+        vy: -20 - rand() * 30,
         life: 0,
-        max: 0.4 + Math.random() * 0.3,
+        max: 0.4 + rand() * 0.3,
       });
-    else
-      particles.push({ type: 'smoke', layer: 'sky', x, y, vx: (Math.random() - 0.5) * 6, vy: -16, life: 0, max: 0.9 });
+    else particles.push({ type: 'smoke', layer: 'sky', x, y, vx: (rand() - 0.5) * 6, vy: -16, life: 0, max: 0.9 });
   } else if (el === 'frost') {
     particles.push({
       type: 'flake',
       layer: 'sky',
       x,
       y,
-      vx: (Math.random() - 0.5) * 10,
-      vy: 6 + Math.random() * 10,
+      vx: (rand() - 0.5) * 10,
+      vy: 6 + rand() * 10,
       pal,
       life: 0,
-      max: 0.6 + Math.random() * 0.4,
+      max: 0.6 + rand() * 0.4,
     });
   } else if (el === 'sonic') {
-    if (Math.random() < 0.35)
+    if (rand() < 0.35)
       particles.push({
         type: 'ring',
         layer: 'sky',
@@ -496,17 +495,17 @@ function trail(el, pal, x, y, spread) {
         max: 0.35,
       });
   } else if (el === 'water') {
-    if (Math.random() < 0.6)
+    if (rand() < 0.6)
       particles.push({
         type: 'drop',
         layer: 'sky',
         big: true,
         x,
         y,
-        vx: (Math.random() - 0.5) * 24,
-        vy: -10 - Math.random() * 20,
+        vx: (rand() - 0.5) * 24,
+        vy: -10 - rand() * 20,
         life: 0,
-        max: 0.35 + Math.random() * 0.2,
+        max: 0.35 + rand() * 0.2,
       });
     else
       particles.push({
@@ -514,26 +513,26 @@ function trail(el, pal, x, y, spread) {
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 16,
-        vy: 4 + Math.random() * 10,
+        vx: (rand() - 0.5) * 16,
+        vy: 4 + rand() * 10,
         pal,
         life: 0,
         max: 0.3,
       });
   } else if (el === 'steam') {
-    if (Math.random() < 0.6)
+    if (rand() < 0.6)
       particles.push({
         type: 'steam',
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 10,
-        vy: -12 - Math.random() * 10,
+        vx: (rand() - 0.5) * 10,
+        vy: -12 - rand() * 10,
         life: 0,
-        max: 0.6 + Math.random() * 0.4,
+        max: 0.6 + rand() * 0.4,
       });
   } else if (el === 'thunder') {
-    if (Math.random() < 0.3)
+    if (rand() < 0.3)
       particles.push({
         type: 'ring',
         layer: 'sky',
@@ -548,32 +547,32 @@ function trail(el, pal, x, y, spread) {
         life: 0,
         max: 0.35,
       });
-    else if (Math.random() < 0.5)
+    else if (rand() < 0.5)
       particles.push({
         type: 'spark',
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 50,
-        vy: (Math.random() - 0.5) * 30,
+        vx: (rand() - 0.5) * 50,
+        vy: (rand() - 0.5) * 30,
         c: '#ffffff',
         c2: pal[0],
         life: 0,
         max: 0.2,
       });
   } else if (el === 'moonbeam') {
-    if (Math.random() < 0.5)
+    if (rand() < 0.5)
       particles.push({
         type: 'spark',
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 14,
-        vy: 4 + Math.random() * 8,
+        vx: (rand() - 0.5) * 14,
+        vy: 4 + rand() * 8,
         c: '#ffffff',
         c2: pal[1],
         life: 0,
-        max: 0.5 + Math.random() * 0.3,
+        max: 0.5 + rand() * 0.3,
       });
     else
       particles.push({
@@ -581,25 +580,25 @@ function trail(el, pal, x, y, spread) {
         layer: 'sky',
         x,
         y,
-        vx: (Math.random() - 0.5) * 10,
-        vy: 2 + Math.random() * 6,
+        vx: (rand() - 0.5) * 10,
+        vy: 2 + rand() * 6,
         pal,
         life: 0,
         max: 0.4,
       });
   } else if (el === 'rainbow') {
-    const c = RAINBOW[Math.floor(Math.random() * RAINBOW.length)];
+    const c = RAINBOW[Math.floor(rand() * RAINBOW.length)];
     particles.push({
       type: 'spark',
       layer: 'sky',
       x,
       y,
-      vx: (Math.random() - 0.5) * 20,
-      vy: -6 + Math.random() * 14,
+      vx: (rand() - 0.5) * 20,
+      vy: -6 + rand() * 14,
       c,
       c2: '#ffffff',
       life: 0,
-      max: 0.4 + Math.random() * 0.3,
+      max: 0.4 + rand() * 0.3,
     });
   } else {
     particles.push({
@@ -607,11 +606,11 @@ function trail(el, pal, x, y, spread) {
       layer: 'sky',
       x,
       y,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -10 - Math.random() * 20,
+      vx: (rand() - 0.5) * 30,
+      vy: -10 - rand() * 20,
       pal,
       life: 0,
-      max: 0.3 + Math.random() * 0.2,
+      max: 0.3 + rand() * 0.2,
     });
   }
 }
@@ -630,9 +629,9 @@ function updateCharge(f, dt) {
     Sfx.charge(step);
     if (step === 3) burst(x, y - h, state.PLASMA, 14, 50);
   }
-  if (Math.random() < dt * (20 + 40 * f.charge)) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 12 + Math.random() * 10;
+  if (rand() < dt * (20 + 40 * f.charge)) {
+    const a = rand() * Math.PI * 2;
+    const r = 12 + rand() * 10;
     const life = 0.25;
     const p = {
       x: x + Math.cos(a) * r,
@@ -719,8 +718,8 @@ function hitWater(x, y, el, big, near, beam) {
         type: 'chip',
         x,
         y: y - 2,
-        vx: (Math.random() - 0.5) * 60,
-        vy: -30 - Math.random() * 30,
+        vx: (rand() - 0.5) * 60,
+        vy: -30 - rand() * 30,
         c: [PAL.iceLight, '#ffffff'][i % 2],
         life: 0,
         max: 0.4,
@@ -798,12 +797,12 @@ function hitWater(x, y, el, big, near, beam) {
   for (let i = 0; i < n; i++)
     particles.push({
       type: 'steam',
-      x: x + (Math.random() - 0.5) * 12,
+      x: x + (rand() - 0.5) * 12,
       y: y - 4,
-      vx: (Math.random() - 0.5) * 8,
-      vy: -18 - Math.random() * 12,
+      vx: (rand() - 0.5) * 8,
+      vy: -18 - rand() * 12,
       life: 0,
-      max: 1 + Math.random() * 0.6,
+      max: 1 + rand() * 0.6,
     });
   if (big) {
     Sfx.splash(0.8 * near);
@@ -816,10 +815,10 @@ function hitGround(x, y, el, pal, big, tile, beam) {
     for (let i = 0; i < n; i++)
       particles.push({
         type: 'steam',
-        x: x + (Math.random() - 0.5) * 12,
+        x: x + (rand() - 0.5) * 12,
         y: y - 4,
-        vx: (Math.random() - 0.5) * 8,
-        vy: -14 - Math.random() * 10,
+        vx: (rand() - 0.5) * 8,
+        vy: -14 - rand() * 10,
         life: 0,
         max: 1.2,
       });
@@ -836,10 +835,10 @@ function hitGround(x, y, el, pal, big, tile, beam) {
           layer: 'sky',
           x,
           y: y - 2,
-          vx: (Math.random() - 0.5) * 60,
-          vy: -40 - Math.random() * 50,
+          vx: (rand() - 0.5) * 60,
+          vy: -40 - rand() * 50,
           life: 0,
-          max: 0.6 + Math.random() * 0.4,
+          max: 0.6 + rand() * 0.4,
         });
     }
     return;
@@ -847,16 +846,16 @@ function hitGround(x, y, el, pal, big, tile, beam) {
   const cold = tile === T.SNOW || tile === T.ICE;
   if (el === 'water') {
     for (let i = 0; i < (big ? 14 : 4); i++) {
-      const a = Math.random() * Math.PI * 2;
+      const a = rand() * Math.PI * 2;
       particles.push({
         type: 'drop',
         big: true,
         x,
         y: y - 2,
-        vx: Math.cos(a) * (30 + Math.random() * 40),
-        vy: -40 - Math.random() * 50,
+        vx: Math.cos(a) * (30 + rand() * 40),
+        vy: -40 - rand() * 50,
         life: 0,
-        max: 0.5 + Math.random() * 0.2,
+        max: 0.5 + rand() * 0.2,
       });
     }
     particles.push({
@@ -887,10 +886,10 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       for (let i = 0; i < 3; i++)
         particles.push({
           type: 'smoke',
-          x: x + (Math.random() - 0.5) * 8,
+          x: x + (rand() - 0.5) * 8,
           y: y - 4,
-          vx: (Math.random() - 0.5) * 10,
-          vy: -14 - Math.random() * 8,
+          vx: (rand() - 0.5) * 10,
+          vy: -14 - rand() * 8,
           life: 0,
           max: 1.2,
         });
@@ -902,10 +901,10 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       for (let i = 0; i < 5; i++)
         particles.push({
           type: 'smoke',
-          x: x + (Math.random() - 0.5) * 8,
+          x: x + (rand() - 0.5) * 8,
           y: y - 4,
-          vx: (Math.random() - 0.5) * 10,
-          vy: -14 - Math.random() * 8,
+          vx: (rand() - 0.5) * 10,
+          vy: -14 - rand() * 8,
           life: 0,
           max: 1.4,
         });
@@ -915,20 +914,20 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       particles.push({
         type: 'ember',
         layer: 'sky',
-        x: x + (Math.random() - 0.5) * 10,
+        x: x + (rand() - 0.5) * 10,
         y: y - 3,
-        vx: (Math.random() - 0.5) * (big ? 80 : 40),
-        vy: -30 - Math.random() * 40,
+        vx: (rand() - 0.5) * (big ? 80 : 40),
+        vy: -30 - rand() * 40,
         life: 0,
-        max: 0.5 + Math.random() * 0.4,
+        max: 0.5 + rand() * 0.4,
       });
     for (let i = 0; i < (big ? 6 : 1); i++)
       particles.push({
         type: 'smoke',
-        x: x + (Math.random() - 0.5) * 10,
+        x: x + (rand() - 0.5) * 10,
         y: y - 6,
-        vx: (Math.random() - 0.5) * 8,
-        vy: -16 - Math.random() * 8,
+        vx: (rand() - 0.5) * 8,
+        vy: -16 - rand() * 8,
         life: 0,
         max: 1.6,
       });
@@ -939,8 +938,8 @@ function hitGround(x, y, el, pal, big, tile, beam) {
         type: 'chip',
         x,
         y: y - 3,
-        vx: (Math.random() - 0.5) * 70,
-        vy: -30 - Math.random() * 40,
+        vx: (rand() - 0.5) * 70,
+        vy: -30 - rand() * 40,
         c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3],
         life: 0,
         max: 0.45,
@@ -949,9 +948,9 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       particles.push({
         type: 'flake',
         layer: 'sky',
-        x: x + (Math.random() - 0.5) * 20,
-        y: y - 6 - Math.random() * 10,
-        vx: (Math.random() - 0.5) * 12,
+        x: x + (rand() - 0.5) * 20,
+        y: y - 6 - rand() * 10,
+        vx: (rand() - 0.5) * 12,
         vy: 8,
         pal,
         life: 0,
@@ -1019,9 +1018,9 @@ function affect(x, y, el, r, beam) {
     } else if (o.snowy > 0) {
       unsnow(o);
     } else if (k === 'bramble' || k === 'log') {
-      ignite(o, Math.random() * 0.2);
+      ignite(o, rand() * 0.2);
     } else if (el === 'fire' || el === 'lightning') {
-      if (k === 'tree' || k === 'bush') ignite(o, Math.random() * 0.3, true);
+      if (k === 'tree' || k === 'bush') ignite(o, rand() * 0.3, true);
       else if (el === 'lightning') blastApart(o, k);
     } else {
       blastApart(o, k);
@@ -1097,10 +1096,10 @@ function douse(o) {
   for (let k = 0; k < 6; k++)
     particles.push({
       type: 'steam',
-      x: o.x + (Math.random() - 0.5) * 14,
+      x: o.x + (rand() - 0.5) * 14,
       y: o.y - 8,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -16 - Math.random() * 8,
+      vx: (rand() - 0.5) * 6,
+      vy: -16 - rand() * 8,
       life: 0,
       max: 1.2,
     });
@@ -1119,10 +1118,10 @@ function thaw(a) {
   for (let i = 0; i < 10; i++)
     particles.push({
       type: 'chip',
-      x: a.x + (Math.random() - 0.5) * 10,
+      x: a.x + (rand() - 0.5) * 10,
       y: a.y - 6,
-      vx: (Math.random() - 0.5) * 60,
-      vy: -30 - Math.random() * 30,
+      vx: (rand() - 0.5) * 60,
+      vy: -30 - rand() * 30,
       c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3],
       life: 0,
       max: 0.45,
@@ -1210,7 +1209,7 @@ const FUSED_HITS = {
     const r = BREATHS.moonbeam.radius * (big ? 1 : 0.7);
     addMark('moon', x, y, big ? 16 : 10).c = pal[1];
     for (let i = 0; i < (big ? 10 : 3); i++) {
-      const a = Math.random() * Math.PI * 2;
+      const a = rand() * Math.PI * 2;
       particles.push({
         type: 'spark',
         layer: 'sky',
@@ -1221,7 +1220,7 @@ const FUSED_HITS = {
         c: '#ffffff',
         c2: pal[1],
         life: 0,
-        max: 0.5 + Math.random() * 0.3,
+        max: 0.5 + rand() * 0.3,
       });
     }
     if (wet) for (const s of seaLife.schools) if (within(s, x, y, r + 10)) stunSchool(s);
@@ -1244,7 +1243,7 @@ function puffSteam(x, y, r) {
     return;
   }
   if (steamClouds.length > 24) steamClouds.shift();
-  steamClouds.push({ x, y, r, t: 0, tick: 0, seed: Math.random() * 100 });
+  steamClouds.push({ x, y, r, t: 0, tick: 0, seed: rand() * 100 });
 }
 
 function scald(x, y, r) {
@@ -1266,17 +1265,17 @@ function updateSteam(dt) {
       c.tick = 0;
       scald(c.x, c.y, c.r);
     }
-    if (Math.random() < dt * 10 && onScreen(c.x, c.y, cam.x, cam.y, 40)) {
-      const a = Math.random() * Math.PI * 2;
-      const d = Math.random() * c.r;
+    if (rand() < dt * 10 && onScreen(c.x, c.y, cam.x, cam.y, 40)) {
+      const a = rand() * Math.PI * 2;
+      const d = rand() * c.r;
       particles.push({
         type: 'steam',
         x: c.x + Math.cos(a) * d,
         y: c.y + Math.sin(a) * d * 0.5 - 2,
-        vx: (Math.random() - 0.5) * 8,
-        vy: -10 - Math.random() * 8,
+        vx: (rand() - 0.5) * 8,
+        vy: -10 - rand() * 8,
         life: 0,
-        max: 1.2 + Math.random() * 0.6,
+        max: 1.2 + rand() * 0.6,
       });
     }
   }
@@ -1305,7 +1304,7 @@ const CHARM_TIME = 5;
 function rainbowHit(x, y, big, wet) {
   addMark('rainbow', x, y, big ? 16 : 10);
   for (let i = 0; i < (big ? 14 : 4); i++) {
-    const a = Math.random() * Math.PI * 2;
+    const a = rand() * Math.PI * 2;
     particles.push({
       type: 'spark',
       layer: 'sky',
@@ -1316,7 +1315,7 @@ function rainbowHit(x, y, big, wet) {
       c: RAINBOW[i % RAINBOW.length],
       c2: '#ffffff',
       life: 0,
-      max: 0.5 + Math.random() * 0.3,
+      max: 0.5 + rand() * 0.3,
     });
   }
   if (wet) seaSplash(x, y - 2, big ? 0.8 : 0.3);
@@ -1366,13 +1365,13 @@ function updateRainbowTrails(dt) {
       rainbowTrails.splice(i, 1);
       continue;
     }
-    if (r.pts.length && r.t < TRAIL_LINGER && Math.random() < dt * 10) {
-      const [x, y] = r.pts[Math.floor(Math.random() * r.pts.length)];
+    if (r.pts.length && r.t < TRAIL_LINGER && rand() < dt * 10) {
+      const [x, y] = r.pts[Math.floor(rand() * r.pts.length)];
       particles.push({
         type: 'sparkle',
         layer: 'sky',
-        x: x + (Math.random() - 0.5) * 8,
-        y: y + (Math.random() - 0.5) * 8,
+        x: x + (rand() - 0.5) * 8,
+        y: y + (rand() - 0.5) * 8,
         vx: 0,
         vy: -5,
         life: 0,
@@ -1444,7 +1443,7 @@ const SLEEP_TIME = 6;
 
 function lull(a) {
   if (a.frozenT > 0 || WILD[a.kind].night) return;
-  a.sleepT = SLEEP_TIME + Math.random() * 2;
+  a.sleepT = SLEEP_TIME + rand() * 2;
   a.lift = 0;
 }
 
@@ -1465,10 +1464,10 @@ function addMark(kind, x, y, r, gen = 0) {
     kind,
     x,
     y,
-    r: r * (0.85 + Math.random() * 0.3),
+    r: r * (0.85 + rand() * 0.3),
     t: 0,
     max: MARK_LIFE[kind],
-    seed: Math.random() * 100,
+    seed: rand() * 100,
     gen,
   };
   marks.push(m);
@@ -1497,11 +1496,11 @@ function creepFire(m, lit) {
       Math.hypot(o.x - m.x, o.y - m.y) > m.r + 10
     )
       continue;
-    ignite(o, Math.random() * 0.3, true);
+    ignite(o, rand() * 0.3, true);
   }
-  if (m.gen >= GRASS_FIRE_GENS || Math.random() > GRASS_FIRE_ODDS) return;
-  const a = Math.random() * Math.PI * 2;
-  const d = 10 + Math.random() * 6;
+  if (m.gen >= GRASS_FIRE_GENS || rand() > GRASS_FIRE_ODDS) return;
+  const a = rand() * Math.PI * 2;
+  const d = 10 + rand() * 6;
   const x = m.x + Math.cos(a) * d;
   const y = m.y + Math.sin(a) * d * 0.7;
   if (GRASSY.has(tileUnder(x, y))) lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
@@ -1523,10 +1522,10 @@ function updateMarks(dt) {
         layer: 'sky',
         x,
         y: y - 2,
-        vx: (Math.random() - 0.5) * 30,
-        vy: -25 - Math.random() * 25,
+        vx: (rand() - 0.5) * 30,
+        vy: -25 - rand() * 25,
         life: 0,
-        max: 0.5 + Math.random() * 0.3,
+        max: 0.5 + rand() * 0.3,
       });
   }
   thawIce(dt);
@@ -1579,7 +1578,7 @@ function freezeGround(x, y, r) {
     if (!FREEZES.has(map[i])) return;
     if (map[i] === T.WATER && shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40)
       return;
-    iced.set(i, { tx, ty, was: map[i], t: 0, max: ICE_TIME + Math.random() * 8 });
+    iced.set(i, { tx, ty, was: map[i], t: 0, max: ICE_TIME + rand() * 8 });
     map[i] = T.ICE;
     retiles.push([tx, ty]);
   });
@@ -1640,10 +1639,10 @@ function thawIce(dt) {
       for (let k = 0; k < 2; k++)
         particles.push({
           type: 'drop',
-          x: x + (Math.random() - 0.5) * 12,
+          x: x + (rand() - 0.5) * 12,
           y: y - 2,
-          vx: (Math.random() - 0.5) * 20,
-          vy: -30 - Math.random() * 20,
+          vx: (rand() - 0.5) * 20,
+          vy: -30 - rand() * 20,
           life: 0,
           max: 0.4,
         });
@@ -1661,7 +1660,7 @@ function thawIce(dt) {
 
 function snowOver(o) {
   if (!(o.snowy > 0)) shedSnow(o, 6);
-  o.snowy = SNOWY_TIME + Math.random() * 8;
+  o.snowy = SNOWY_TIME + rand() * 8;
   snowyTrees.add(o);
 }
 
@@ -1676,13 +1675,13 @@ function shedSnow(o, n) {
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'flake',
-      x: o.x + (Math.random() - 0.5) * img.width * 0.7,
-      y: o.y - img.height * (0.4 + Math.random() * 0.5),
-      vx: (Math.random() - 0.5) * 8,
-      vy: 14 + Math.random() * 10,
+      x: o.x + (rand() - 0.5) * img.width * 0.7,
+      y: o.y - img.height * (0.4 + rand() * 0.5),
+      vx: (rand() - 0.5) * 8,
+      vy: 14 + rand() * 10,
       pal: ['#dceefa'],
       life: 0,
-      max: 1 + Math.random() * 0.6,
+      max: 1 + rand() * 0.6,
     });
   }
 }
@@ -2149,10 +2148,10 @@ function drawBolts(cx, cy) {
     const sx = x0;
     const sy = y0 - h0;
     const len = Math.hypot(b.x - sx, b.y - sy);
-    if (!b.pts || Math.random() < 0.3) {
+    if (!b.pts || rand() < 0.3) {
       b.pts = jag(sx, sy, b.x, b.y, Math.max(4, Math.round(len / 14)), 6 * b.width);
       b.forkPts = b.forks.map(([fx, fy]) => {
-        const from = b.ring ? [b.x, b.y] : b.pts[Math.max(1, b.pts.length - 2 - Math.floor(Math.random() * 3))];
+        const from = b.ring ? [b.x, b.y] : b.pts[Math.max(1, b.pts.length - 2 - Math.floor(rand() * 3))];
         return jag(from[0], from[1], fx, fy, 5, 6);
       });
       if (b.ring) b.ringPts = ringJag(b.x, b.y, b.ring);
@@ -2198,7 +2197,7 @@ function ringJag(x, y, r) {
   const pts = [];
   for (let i = 0; i <= n; i++) {
     const a = (i / n) * Math.PI * 2;
-    const k = i === n ? 1 : 1 + (Math.random() - 0.5) * 0.12;
+    const k = i === n ? 1 : 1 + (rand() - 0.5) * 0.12;
     pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]);
   }
   pts[n] = pts[0];

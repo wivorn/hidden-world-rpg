@@ -61,16 +61,16 @@ function updateTor(dt) {
   if ((tor.left -= dt) <= 0) {
     tor.wet = !tor.wet;
     const [a, b] = tor.wet ? TOR_WET : TOR_DRY;
-    tor.left = a + Math.random() * (b - a);
+    tor.left = a + rand() * (b - a);
   }
   tor.level = Math.max(0, Math.min(1, tor.level + (tor.wet ? dt : -dt) / TOR_FADE));
   if (!started) return;
   const near = torSky();
   // thunder rolling round the Tor while it rains
   if (near > 0.3 && tor.level > 0.7 && !tor.strike && (tor.boltT -= dt) <= 0) {
-    tor.boltT = 6 + Math.random() * 10;
+    tor.boltT = 6 + rand() * 10;
     weather.flash = Math.max(weather.flash, 0.45 * near);
-    Sfx.thunder(0.6 * near, 0.4 + Math.random() * 1.2);
+    Sfx.thunder(0.6 * near, 0.4 + rand() * 1.2);
   }
   if (!story.torLanded && onTor() && grounded() && !state.sail && !state.flight) setStoryFlag('torLanded');
   syncRods();
@@ -159,21 +159,21 @@ function updateStrike(dt) {
   const was = s.t;
   s.t += dt;
   const at = (k) => was < k && s.t >= k;
-  if (s.t < STRIKE.bolt && Math.random() < dt * (12 + s.t * 14)) {
-    const p = s.ring[Math.floor(Math.random() * s.ring.length)];
+  if (s.t < STRIKE.bolt && rand() < dt * (12 + s.t * 14)) {
+    const p = s.ring[Math.floor(rand() * s.ring.length)];
     particles.push({
       type: 'spark',
       layer: 'sky',
-      x: p.x + (Math.random() - 0.5) * 4,
+      x: p.x + (rand() - 0.5) * 4,
       y: p.y,
-      vx: (Math.random() - 0.5) * 40,
-      vy: -20 - Math.random() * 40,
+      vx: (rand() - 0.5) * 40,
+      vy: -20 - rand() * 40,
       c: '#ffffff',
       c2: '#7fd8ff',
       life: 0,
       max: 0.35,
     });
-    if (Math.random() < 0.25) Sfx.zap(0.3 + s.t * 0.15);
+    if (rand() < 0.25) Sfx.zap(0.3 + s.t * 0.15);
   }
   if (at(STRIKE.arcs)) Sfx.zap(0.8);
   if (at(STRIKE.spokes)) Sfx.zap(1);
@@ -194,20 +194,20 @@ function updateStrike(dt) {
 function rodSparks(dt) {
   if (!torRaining()) return;
   for (const o of torRods) {
-    if (o.hidden || Math.random() > dt * 1.5) continue;
+    if (o.hidden || rand() > dt * 1.5) continue;
     particles.push({
       type: 'spark',
       layer: 'sky',
-      x: o.x + (Math.random() - 0.5) * 3,
+      x: o.x + (rand() - 0.5) * 3,
       y: o.y - ROD_TIP,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -10 - Math.random() * 25,
+      vx: (rand() - 0.5) * 30,
+      vy: -10 - rand() * 25,
       c: '#e6f6ff',
       c2: '#7fd8ff',
       life: 0,
       max: 0.3,
     });
-    if (Math.random() < 0.15) Sfx.zap(0.15);
+    if (rand() < 0.15) Sfx.zap(0.15);
   }
 }
 
@@ -243,21 +243,21 @@ function updateBuzz(dt) {
   if (torEgg.state !== 'wild' || !torRaining() || !onTor() || state.sail || state.flight || tor.strike) return;
   const metal = METALS.find(has);
   if (!metal || (tor.buzzT -= dt) > 0) return;
-  tor.buzzT = 0.15 + Math.random() * 0.4;
+  tor.buzzT = 0.15 + rand() * 0.4;
   const back = player.dir === 'left' ? 3 : player.dir === 'right' ? -3 : 0;
   particles.push({
     type: 'spark',
     layer: 'sky',
-    x: player.x + back + (Math.random() - 0.5) * 8,
-    y: player.y - 9 - Math.random() * 6,
-    vx: (Math.random() - 0.5) * 30,
-    vy: -10 - Math.random() * 20,
+    x: player.x + back + (rand() - 0.5) * 8,
+    y: player.y - 9 - rand() * 6,
+    vx: (rand() - 0.5) * 30,
+    vy: -10 - rand() * 20,
     c: '#e6f6ff',
     c2: '#7fd8ff',
     life: 0,
     max: 0.3,
   });
-  if (Math.random() < 0.3) Sfx.zap(0.2);
+  if (rand() < 0.3) Sfx.zap(0.2);
   if (!stats.torBuzz && nearBarrow(10)) {
     stats.torBuzz = 1;
     muse(`My pack's crackling... it's the ${ITEMS[metal].name.toLowerCase()} in it! The storm wants metal.`);
@@ -333,7 +333,7 @@ function jag(x0, y0, x1, y1, n, wob) {
   const ny = (x1 - x0) / len;
   for (let i = 1; i < n; i++) {
     const u = i / n;
-    const w = (Math.random() - 0.5) * 2 * wob;
+    const w = (rand() - 0.5) * 2 * wob;
     pts.push([x0 + (x1 - x0) * u + nx * w, y0 + (y1 - y0) * u + ny * w]);
   }
   pts.push([x1, y1]);
@@ -363,23 +363,22 @@ function drawTorBolts(cx, cy) {
   if (s.t >= STRIKE.arcs && s.t < STRIKE.bolt) {
     const k = Math.min(1, (s.t - STRIKE.arcs) / (STRIKE.spokes - STRIKE.arcs));
     for (let i = 0; i < ring.length; i++) {
-      if (Math.random() > 0.35 + k * 0.6) continue;
+      if (rand() > 0.35 + k * 0.6) continue;
       const a = ring[i];
       const b = ring[(i + 1) % ring.length];
       strokeJag(jag(a.x, a.y, b.x, b.y, 8, 6), cx, cy, 0.5 + k * 0.5);
     }
-    if (s.t >= STRIKE.spokes)
-      for (const p of ring) if (Math.random() < 0.7) strokeJag(jag(p.x, p.y, ex, ey, 5, 5), cx, cy);
+    if (s.t >= STRIKE.spokes) for (const p of ring) if (rand() < 0.7) strokeJag(jag(p.x, p.y, ex, ey, 5, 5), cx, cy);
   }
   const u = s.t - STRIKE.bolt;
   if (u < 0 || u > 0.8) return;
   // the bolt flickers: a first stroke, then two return strokes down the same channel
   if ((s.seed += 1) % 3 === 0 || !s.pts) {
     const top = cy - 30;
-    s.pts = jag(ex + (Math.random() - 0.5) * 30, top, ex, ey, Math.max(6, Math.round((ey - top) / 14)), 10);
+    s.pts = jag(ex + (rand() - 0.5) * 30, top, ex, ey, Math.max(6, Math.round((ey - top) / 14)), 10);
     s.forks = [0, 1].map(() => {
-      const from = s.pts[2 + Math.floor(Math.random() * (s.pts.length - 4))];
-      return jag(from[0], from[1], from[0] + (Math.random() - 0.5) * 70, from[1] + 30 + Math.random() * 40, 5, 6);
+      const from = s.pts[2 + Math.floor(rand() * (s.pts.length - 4))];
+      return jag(from[0], from[1], from[0] + (rand() - 0.5) * 70, from[1] + 30 + rand() * 40, 5, 6);
     });
   }
   const on = u < 0.14 || (u > 0.24 && u < 0.32) || (u > 0.42 && u < 0.5);

@@ -472,7 +472,7 @@ function steer(a, ux, uy, sp, dt, rate) {
   if (gone() < s * 0.5) {
     // scraping along a wall or into a corner: veer round, the same side it last did, as little as will get it going
     Object.assign(a, { x: x0, y: y0 });
-    const side = a.dodge || (a.dodge = Math.random() < 0.5 ? 1 : -1);
+    const side = a.dodge || (a.dodge = rand() < 0.5 ? 1 : -1);
     let found = false;
     for (const sd of [side, -side]) {
       for (const ang of DETOURS) {
@@ -524,7 +524,7 @@ function startle(a) {
       continue;
     }
     if (b.kind === 'hedgehog') {
-      if (b.state !== 'curl') Object.assign(b, { state: 'curl', timer: 4 + Math.random() * 3, lift: 0 });
+      if (b.state !== 'curl') Object.assign(b, { state: 'curl', timer: 4 + rand() * 3, lift: 0 });
       continue;
     }
     if (b.kind === 'owl') {
@@ -535,15 +535,15 @@ function startle(a) {
       if (b.state !== 'ready' && b.state !== 'strike' && b.state !== 'flee') crocFlee(b);
       continue;
     }
-    if (b.state !== 'flee') Object.assign(b, { state: 'flee', fleeT: 1.6 + Math.random() });
+    if (b.state !== 'flee') Object.assign(b, { state: 'flee', fleeT: 1.6 + rand() });
   }
 }
 
 function pickWander(a) {
   const w = WILD[a.kind];
   for (let i = 0; i < 8; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const r = Math.random() * w.range;
+    const ang = rand() * Math.PI * 2;
+    const r = rand() * w.range;
     const x = a.home.x + Math.cos(ang) * r;
     const y = a.home.y + Math.sin(ang) * r * 0.7;
     if (habitat(a.kind, x, y) && canStand(a, x, y)) return { x, y };
@@ -618,7 +618,7 @@ function updateAnimal(a, dt) {
     if (a.stuck > 0.8) Object.assign(a, { dodge: -(a.dodge || 1), stuck: 0 });
     a.lift = w.hops && !pinned(a) ? Math.abs(Math.sin(a.anim * Math.PI)) * 4 : 0;
     if ((a.fleeT -= dt) <= 0 && !(near && dist < shy * 1.5))
-      Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2, lift: 0 });
+      Object.assign(a, { state: 'idle', timer: 1 + rand() * 2, lift: 0 });
     return;
   }
   // a deer that hears you coming lifts its head and stares; a fox sits and watches
@@ -635,8 +635,8 @@ function updateAnimal(a, dt) {
     const d = Math.hypot(dx, dy);
     if (d < 2 || a.stuck > 0.6) {
       Object.assign(a, {
-        state: Math.random() < 0.6 ? 'graze' : 'idle',
-        timer: 2 + Math.random() * 4,
+        state: rand() < 0.6 ? 'graze' : 'idle',
+        timer: 2 + rand() * 4,
         lift: 0,
         stuck: 0,
       });
@@ -647,7 +647,7 @@ function updateAnimal(a, dt) {
     return;
   }
   if ((a.timer -= dt) > 0) return;
-  if (a.kind === 'fox' && Math.random() < 0.3 && habitat('fox', a.x, a.y)) {
+  if (a.kind === 'fox' && rand() < 0.3 && habitat('fox', a.x, a.y)) {
     Object.assign(a, { state: 'pounce', t: 0, from: { x: a.x, y: a.y } });
     return;
   }
@@ -690,7 +690,7 @@ function updateOwl(a, dt, dist, close) {
     a.y += a.vy * dt;
     a.lift += dt * 26;
     a.anim += dt * 9;
-    if (a.t > 3) Object.assign(a, { state: 'gone', respawnT: 40 + Math.random() * 40 });
+    if (a.t > 3) Object.assign(a, { state: 'gone', respawnT: 40 + rand() * 40 });
     return;
   }
   if (close || kindOf(a.tree) !== 'tree' || a.tree.burnT !== undefined) return flyOff(a);
@@ -709,14 +709,14 @@ function flyOff(a) {
 function updateBat(a, dt) {
   const w = WILD.bat;
   if (!a.target || Math.hypot(a.target.x - a.x, a.target.y - a.y) < 8) {
-    a.target = { x: a.home.x + (Math.random() - 0.5) * 2 * w.range, y: a.home.y + (Math.random() - 0.5) * w.range };
+    a.target = { x: a.home.x + (rand() - 0.5) * 2 * w.range, y: a.home.y + (rand() - 0.5) * w.range };
   }
   const dx = a.target.x - a.x;
   const dy = a.target.y - a.y;
   const d = Math.hypot(dx, dy) || 1;
   const k = Math.min(1, dt * 3);
-  a.vx = (a.vx || 0) + ((dx / d) * w.fly - (a.vx || 0)) * k + (Math.random() - 0.5) * 500 * dt;
-  a.vy = (a.vy || 0) + ((dy / d) * w.fly - (a.vy || 0)) * k + (Math.random() - 0.5) * 500 * dt;
+  a.vx = (a.vx || 0) + ((dx / d) * w.fly - (a.vx || 0)) * k + (rand() - 0.5) * 500 * dt;
+  a.vy = (a.vy || 0) + ((dy / d) * w.fly - (a.vy || 0)) * k + (rand() - 0.5) * 500 * dt;
   a.x += a.vx * dt;
   a.y += a.vy * dt;
   a.lift = 24 + Math.sin(state.time * 2.3 + a.phase) * 7 + (a.leaveT >= 0 ? a.leaveT * 30 : 0);
@@ -733,7 +733,7 @@ function updateLeap(a, dt) {
   a.lift = Math.sin(k * Math.PI) * 7;
   if (Math.abs(a.pond.x - a.from.x) > 1) a.dir = a.pond.x > a.from.x ? 'right' : 'left';
   if (k < 1) return;
-  Object.assign(a, { state: 'dive', t: 6 + Math.random() * 6, lift: 0 });
+  Object.assign(a, { state: 'dive', t: 6 + rand() * 6, lift: 0 });
   seaSplash(a.pond.x, a.pond.y, 0.35);
   Sfx.plip(0.6 * earshot(a.x, a.y), 1);
 }
@@ -753,14 +753,14 @@ function updatePounce(a, dt) {
       type: snow ? 'steam' : 'dust',
       x: a.x + (step > 0 ? 6 : -6),
       y: a.y - 2,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -10 - Math.random() * 16,
+      vx: (rand() - 0.5) * 30,
+      vy: -10 - rand() * 16,
       life: 0,
-      max: 0.5 + Math.random() * 0.3,
+      max: 0.5 + rand() * 0.3,
     });
   }
   Sfx.land(0.4 * earshot(a.x, a.y));
-  Object.assign(a, { state: 'sit', timer: 1.5 + Math.random() * 2, lift: 0 });
+  Object.assign(a, { state: 'sit', timer: 1.5 + rand() * 2, lift: 0 });
 }
 
 // Penguins waddle about the snow, and out on the ice flop onto their bellies for a long glide. One that's startled
@@ -790,32 +790,32 @@ function updatePenguin(a, dt, dist, close) {
       a.vx *= -0.25;
       a.vy *= -0.25;
     }
-    if (Math.random() < dt * 8) {
+    if (rand() < dt * 8) {
       particles.push({
         type: 'steam',
         x: a.x - Math.sign(a.vx) * 7,
         y: a.y - 1,
         vx: -a.vx * 0.2,
-        vy: -6 - Math.random() * 8,
+        vy: -6 - rand() * 8,
         life: 0,
         max: 0.4,
       });
     }
-    if (Math.hypot(a.vx, a.vy) < 7) Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2, vx: 0, vy: 0 });
+    if (Math.hypot(a.vx, a.vy) < 7) Object.assign(a, { state: 'idle', timer: 1 + rand() * 2, vx: 0, vy: 0 });
     return;
   }
   if (a.state === 'walk') {
     const dx = a.target.x - a.x;
     const dy = a.target.y - a.y;
     const d = Math.hypot(dx, dy);
-    if (d < 2 || a.stuck > 0.6) return Object.assign(a, { state: 'idle', timer: 1.5 + Math.random() * 3, stuck: 0 });
-    if (iceUnder(a) && Math.random() < dt * 0.8) return bellySlide(a, dx / d, dy / d, w.slide);
+    if (d < 2 || a.stuck > 0.6) return Object.assign(a, { state: 'idle', timer: 1.5 + rand() * 3, stuck: 0 });
+    if (iceUnder(a) && rand() < dt * 0.8) return bellySlide(a, dx / d, dy / d, w.slide);
     steer(a, dx / d, dy / d, w.walk, dt, 6);
     return;
   }
   if ((a.timer -= dt) > 0) return;
-  if (iceUnder(a) && Math.random() < 0.6) {
-    const ang = Math.random() * Math.PI * 2;
+  if (iceUnder(a) && rand() < 0.6) {
+    const ang = rand() * Math.PI * 2;
     return bellySlide(a, Math.cos(ang), Math.sin(ang) * 0.7, w.slide);
   }
   a.target = pickWander(a);
@@ -862,7 +862,7 @@ function updateBoar(a, dt, dist, near) {
     const dy = a.target.y - a.y;
     const d = Math.hypot(dx, dy);
     if (d < 2 || a.stuck > 0.6) {
-      Object.assign(a, { state: Math.random() < 0.7 ? 'graze' : 'idle', timer: 2 + Math.random() * 4, stuck: 0 });
+      Object.assign(a, { state: rand() < 0.7 ? 'graze' : 'idle', timer: 2 + rand() * 4, stuck: 0 });
       return;
     }
     steer(a, dx / d, dy / d, w.walk, dt, 5);
@@ -939,7 +939,7 @@ function updateSnake(a, dt, dist, near) {
     const dx = a.target.x - a.x;
     const dy = a.target.y - a.y;
     const d = Math.hypot(dx, dy);
-    if (d < 2 || a.stuck > 0.6) return Object.assign(a, { state: 'idle', timer: 3 + Math.random() * 5, stuck: 0 });
+    if (d < 2 || a.stuck > 0.6) return Object.assign(a, { state: 'idle', timer: 3 + rand() * 5, stuck: 0 });
     steer(a, dx / d, dy / d, w.walk, dt, 4);
     return;
   }
@@ -1000,12 +1000,12 @@ function updateDown(dt) {
   player.downT -= dt;
   player.anim = 0;
   player.frame = 0;
-  if (Math.random() < dt * 3)
+  if (rand() < dt * 3)
     particles.push({
       type: 'sparkle',
       layer: 'sky',
-      x: player.x + (Math.random() - 0.5) * 16,
-      y: player.y - 10 - Math.random() * 6,
+      x: player.x + (rand() - 0.5) * 16,
+      y: player.y - 10 - rand() * 6,
       vx: 0,
       vy: -8,
       life: 0,
@@ -1060,7 +1060,7 @@ function updateCroc(a, dt, dist) {
     return;
   }
   if (a.state === 'rest' || a.state === 'stun') {
-    if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 + Math.random() * 2 });
+    if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 + rand() * 2 });
     return;
   }
   if (w.lunge && prey && dist < w.lunge) {
@@ -1075,7 +1075,7 @@ function updateCroc(a, dt, dist) {
     const dy = a.target.y - a.y;
     const d = Math.hypot(dx, dy);
     if (d < 3 || a.stuck > 0.7) {
-      Object.assign(a, { state: 'idle', timer: (wet ? 6 : 8) + Math.random() * 10, stuck: 0 });
+      Object.assign(a, { state: 'idle', timer: (wet ? 6 : 8) + rand() * 10, stuck: 0 });
       if (wet && a.fled) seaSplash(a.x, a.y - 2, 0.35);
       a.fled = false;
       return;
@@ -1093,10 +1093,10 @@ function updateCroc(a, dt, dist) {
 // Somewhere to go next: as often as not, out of the water onto a muddy bank or back into it.
 function crocWander(a, wet) {
   const w = WILD[a.kind];
-  const want = Math.random() < 0.5 ? !wet : wet;
+  const want = rand() < 0.5 ? !wet : wet;
   for (let i = 0; i < 12; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const r = 12 + Math.random() * w.range;
+    const ang = rand() * Math.PI * 2;
+    const r = 12 + rand() * w.range;
     const x = a.home.x + Math.cos(ang) * r;
     const y = a.home.y + Math.sin(ang) * r * 0.7;
     const tx = Math.floor(x / TILE);
@@ -1111,7 +1111,7 @@ function crocWander(a, wet) {
 function crocFlee(a) {
   if (crocWet(a)) {
     if (a.state !== 'idle') seaSplash(a.x, a.y - 2, 0.35);
-    return Object.assign(a, { state: 'idle', timer: 6 + Math.random() * 6 });
+    return Object.assign(a, { state: 'idle', timer: 6 + rand() * 6 });
   }
   const tx = Math.floor(a.x / TILE);
   const ty = Math.floor((a.y - 1) / TILE);
@@ -1193,7 +1193,7 @@ function crocFrame(a) {
 function ambientCall(a, dt) {
   const w = WILD[a.kind];
   if (!w.call || (a.callT -= dt * (a.kind === 'frog' && nightness() > 0.5 ? 2.5 : 1)) > 0) return;
-  a.callT = w.every[0] + Math.random() * w.every[1];
+  a.callT = w.every[0] + rand() * w.every[1];
   const k = earshot(a.x, a.y);
   if (k < 0.15 || state.indoors) return;
   Sfx[w.call](0.5 * k);
@@ -1204,7 +1204,7 @@ function ambientCall(a, dt) {
   if (a.chorus) return (a.chorus = false);
   for (const b of animals) {
     if (b !== a && b.kind === 'wolf' && alive(b) && Math.hypot(b.x - a.x, b.y - a.y) < 160)
-      Object.assign(b, { callT: 0.5 + Math.random() * 1.2, chorus: true });
+      Object.assign(b, { callT: 0.5 + rand() * 1.2, chorus: true });
   }
 }
 
@@ -1308,8 +1308,8 @@ function hurtAnimal(a, dmg) {
       type: 'chip',
       x: a.x,
       y: a.y - 6,
-      vx: (Math.random() - 0.5) * 60,
-      vy: -30 - Math.random() * 30,
+      vx: (rand() - 0.5) * 60,
+      vy: -30 - rand() * 30,
       c: ['#ffffff', '#e8e0c8'][i % 2],
       life: 0,
       max: 0.4,
@@ -1349,12 +1349,12 @@ function dropMeat(a) {
   for (let i = 0; i < 8; i++) {
     particles.push({
       type: 'dust',
-      x: a.x + (Math.random() - 0.5) * 12,
+      x: a.x + (rand() - 0.5) * 12,
       y: a.y - 4,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -8 - Math.random() * 10,
+      vx: (rand() - 0.5) * 30,
+      vy: -8 - rand() * 10,
       life: 0,
-      max: 0.5 + Math.random() * 0.3,
+      max: 0.5 + rand() * 0.3,
     });
   }
   const w = WILD[a.kind];

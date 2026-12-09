@@ -695,7 +695,7 @@ function breedKind(d1, d2) {
   let n = 1;
   while (DRAGON_SPECIES[`lvl${n}`]) n++;
   const id = `lvl${n}`;
-  const pal = breedSpecies(d1, d2, Math.floor(Math.random() * 1e9));
+  const pal = breedSpecies(d1, d2, Math.floor(rand() * 1e9));
   registerSpecies(id, pal);
   ed.L.species[id] = pal;
   changed();

@@ -164,15 +164,15 @@ function dust(x, y) {
       vx: Math.cos(a) * 34,
       vy: Math.sin(a) * 12,
       life: 0,
-      max: 0.5 + Math.random() * 0.3,
+      max: 0.5 + rand() * 0.3,
     });
   }
 }
 
 function burst(x, y, colors, n, speed) {
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
-    const sp = speed * (0.6 + Math.random() * 0.4);
+    const a = (i / n) * Math.PI * 2 + rand() * 0.2;
+    const sp = speed * (0.6 + rand() * 0.4);
     particles.push({
       type: 'spark',
       layer: 'sky',
@@ -183,7 +183,7 @@ function burst(x, y, colors, n, speed) {
       c: colors[i % colors.length],
       c2: colors[(i + 1) % colors.length],
       life: 0,
-      max: 0.9 + Math.random() * 0.5,
+      max: 0.9 + rand() * 0.5,
     });
   }
 }

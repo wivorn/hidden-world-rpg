@@ -48,8 +48,8 @@ function updateNpc(n, dt) {
     n.timer -= dt;
     if (n.timer > 0) return;
     for (let i = 0; i < 10; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * n.roam;
+      const a = rand() * Math.PI * 2;
+      const r = rand() * n.roam;
       const tx = n.home.x + Math.cos(a) * r;
       const ty = n.home.y + Math.sin(a) * r;
       if (canStand(n, tx, ty)) {
@@ -67,7 +67,7 @@ function updateNpc(n, dt) {
   const dist = Math.hypot(dx, dy);
   if (dist < 2 || n.stuck > 0.4) {
     n.state = 'idle';
-    n.timer = 1.5 + Math.random() * 3.5;
+    n.timer = 1.5 + rand() * 3.5;
     return;
   }
   const sp = 28 * dt;
@@ -144,7 +144,7 @@ function updateJob(n, dt) {
   if (n.timer > 0) return;
   j.working = !j.working;
   n.stuck = 0;
-  n.timer = j.working ? 6 + Math.random() * 4 : 8 + Math.random() * 8;
+  n.timer = j.working ? 6 + rand() * 4 : 8 + rand() * 8;
 }
 
 // What each trade looks and sounds like at its workstation; returns the delay until the next beat.
@@ -153,12 +153,12 @@ const WORK = {
     for (let i = 0; i < 3; i++) {
       particles.push({
         type: 'ember',
-        x: o.x + (Math.random() - 0.5) * 8,
+        x: o.x + (rand() - 0.5) * 8,
         y: o.y - 8,
-        vx: (Math.random() - 0.5) * 10,
-        vy: -18 - Math.random() * 14,
+        vx: (rand() - 0.5) * 10,
+        vy: -18 - rand() * 14,
         life: 0,
-        max: 0.6 + Math.random() * 0.4,
+        max: 0.6 + rand() * 0.4,
       });
     }
     return 0.5;
@@ -170,8 +170,8 @@ const WORK = {
   seamstress(n, o) {
     particles.push({
       type: 'sparkle',
-      x: o.x + (Math.random() - 0.5) * 8,
-      y: o.y - 8 - Math.random() * 14,
+      x: o.x + (rand() - 0.5) * 8,
+      y: o.y - 8 - rand() * 14,
       vx: 0,
       vy: -4,
       life: 0,
@@ -184,10 +184,10 @@ const WORK = {
     for (let i = 0; i < 3; i++) {
       particles.push({
         type: 'chip',
-        x: o.x + (Math.random() - 0.5) * 10,
+        x: o.x + (rand() - 0.5) * 10,
         y: o.y - 9,
-        vx: (Math.random() - 0.5) * 40,
-        vy: -20 - Math.random() * 20,
+        vx: (rand() - 0.5) * 40,
+        vy: -20 - rand() * 20,
         c: i % 2 ? '#d9b07a' : '#f4e0b0',
         life: 0,
         max: 0.4,
@@ -199,10 +199,10 @@ const WORK = {
     for (let i = 0; i < 4; i++) {
       particles.push({
         type: 'drop',
-        x: o.x + (Math.random() - 0.5) * 16,
+        x: o.x + (rand() - 0.5) * 16,
         y: o.y - 12,
-        vx: (Math.random() - 0.5) * 10,
-        vy: 10 + Math.random() * 10,
+        vx: (rand() - 0.5) * 10,
+        vy: 10 + rand() * 10,
         life: 0,
         max: 0.25,
       });
@@ -217,8 +217,8 @@ const WORK = {
         type: 'chip',
         x: o.x - 2,
         y: o.y - 14,
-        vx: 10 + Math.random() * 20,
-        vy: -20 - Math.random() * 20,
+        vx: 10 + rand() * 20,
+        vy: -20 - rand() * 20,
         c: '#d8b484',
         life: 0,
         max: 0.4,

@@ -311,27 +311,27 @@ function updateDeep(dt) {
     const uy = deep.vy / v;
     const back = Math.abs(ux) > Math.abs(uy) ? 40 : 30;
     deep.bubbles.push({
-      x: player.x - ux * back + (Math.random() - 0.5) * 6,
-      y: player.y - 12 - uy * back + (Math.random() - 0.5) * 6,
+      x: player.x - ux * back + (rand() - 0.5) * 6,
+      y: player.y - 12 - uy * back + (rand() - 0.5) * 6,
       t: 0,
-      r: Math.random() < 0.3 ? 2 : 1,
-      ph: Math.random() * 6,
+      r: rand() < 0.3 ? 2 : 1,
+      ph: rand() * 6,
     });
   }
   if ((deep.bubbleT -= dt) <= 0) {
-    deep.bubbleT = 0.7 + Math.random() * 1.1;
-    const n = 1 + Math.floor(Math.random() * 3);
+    deep.bubbleT = 0.7 + rand() * 1.1;
+    const n = 1 + Math.floor(rand() * 3);
     const [hx, hy] = diverHead();
     for (let i = 0; i < n; i++) {
       deep.bubbles.push({
-        x: hx + (Math.random() - 0.5) * 4,
+        x: hx + (rand() - 0.5) * 4,
         y: hy - 3 + i * 3,
         t: -i * 0.12,
-        r: Math.random() < 0.4 ? 2 : 1,
-        ph: Math.random() * 6,
+        r: rand() < 0.4 ? 2 : 1,
+        ph: rand() * 6,
       });
     }
-    if (Math.random() < 0.3) Sfx.plip(0.12);
+    if (rand() < 0.3) Sfx.plip(0.12);
   }
   for (const b of deep.bubbles) {
     b.t += dt;
@@ -829,31 +829,31 @@ function updateSurf(dt) {
   const ux = pal.vx / v;
   const uy = pal.vy / v;
   const back = SURF_LEN * pal.m.look.size * 0.5;
-  if (Math.random() < dt * v * 0.2) {
+  if (rand() < dt * v * 0.2) {
     particles.push({
       type: 'wake',
       layer: 'water',
-      x: player.x - ux * back + (Math.random() - 0.5) * 8,
-      y: player.y - uy * back * 0.6 + (Math.random() - 0.5) * 4,
+      x: player.x - ux * back + (rand() - 0.5) * 8,
+      y: player.y - uy * back * 0.6 + (rand() - 0.5) * 4,
       vx: -ux * 12,
       vy: -uy * 12,
       life: 0,
       max: 1,
     });
   }
-  if (v > SURF_SPEED * 1.15 && Math.random() < dt * 30) {
-    const s = Math.random() < 0.5 ? 1 : -1;
+  if (v > SURF_SPEED * 1.15 && rand() < dt * 30) {
+    const s = rand() < 0.5 ? 1 : -1;
     particles.push({
       type: 'drop',
       x: player.x + ux * back * 0.8,
       y: player.y - 2 + uy * back * 0.5,
       vx: -uy * s * 30 + ux * 20,
-      vy: ux * s * 10 - 30 - Math.random() * 20,
+      vy: ux * s * 10 - 30 - rand() * 20,
       life: 0,
       max: 0.4,
     });
   }
-  if (Math.random() < dt * 1.5) Sfx.swim(0.7);
+  if (rand() < dt * 1.5) Sfx.swim(0.7);
 }
 
 function surfBlocked(axis) {
@@ -981,7 +981,7 @@ function updatePal(dt) {
   const up = orcaUp(pal.m);
   if (up && !pal.m.up && !pal.breach) {
     seaSplash(pal.x, pal.y, 0.5);
-    if (Math.random() < 0.3) Sfx.orca(0.6 * earshot(pal.x, pal.y));
+    if (rand() < 0.3) Sfx.orca(0.6 * earshot(pal.x, pal.y));
   }
   pal.m.up = up;
   if (pal.breach) {
@@ -991,8 +991,8 @@ function updatePal(dt) {
       Sfx.splash(0.6 * earshot(pal.x, pal.y));
     }
   } else if ((pal.breachT -= dt) <= 0) {
-    pal.breachT = 12 + Math.random() * 16;
-    if (speed > 50 || Math.random() < 0.4) {
+    pal.breachT = 12 + rand() * 16;
+    if (speed > 50 || rand() < 0.4) {
       pal.breach = { m: pal.m, t: 0 };
       seaSplash(pal.x, pal.y, 1.2);
       Sfx.orca(earshot(pal.x, pal.y));
@@ -1037,7 +1037,7 @@ function palGuard(dt) {
     7,
     10,
   );
-  if (Math.random() < dt * 25)
+  if (rand() < dt * 25)
     particles.push({
       type: 'wake',
       layer: 'water',
@@ -1062,7 +1062,7 @@ function ramFromPal(s, ux, uy) {
     vx: pal.vx * 0.3,
     vy: pal.vy * 0.3,
     breach: { m: pal.m, t: 0 },
-    breachT: 12 + Math.random() * 16,
+    breachT: 12 + rand() * 16,
   });
   if (Math.abs(ux) > 0.2) pal.face = ux > 0 ? 1 : -1;
   ramSplash(s);
@@ -1181,7 +1181,7 @@ function palTarget(at) {
 function spawnPal() {
   const at = palAnchor();
   const R = Math.max(state.viewW, state.viewH) * 0.5 + 30;
-  const a0 = Math.random() * Math.PI * 2;
+  const a0 = rand() * Math.PI * 2;
   for (const r of [R, R * 0.7, R * 1.3, R * 0.45]) {
     for (let i = 0; i < 16; i++) {
       const a = a0 + (i / 16) * Math.PI * 2;

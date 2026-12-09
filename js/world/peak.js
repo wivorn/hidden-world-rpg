@@ -43,12 +43,12 @@ function craterLand(e) {
   for (let i = 0; i < 16; i++)
     particles.push({
       type: 'ember',
-      x: c.x + (Math.random() - 0.5) * 20,
+      x: c.x + (rand() - 0.5) * 20,
       y: c.y - 2,
-      vx: (Math.random() - 0.5) * 40,
-      vy: -40 - Math.random() * 40,
+      vx: (rand() - 0.5) * 40,
+      vy: -40 - rand() * 40,
       life: 0,
-      max: 0.6 + Math.random() * 0.6,
+      max: 0.6 + rand() * 0.6,
     });
   Sfx.splash(0.5);
   Sfx.stoke(1);
@@ -105,12 +105,12 @@ function sinkEgg(e) {
   for (let i = 0; i < 16; i++)
     particles.push({
       type: 'ember',
-      x: e.x + (Math.random() - 0.5) * 20,
+      x: e.x + (rand() - 0.5) * 20,
       y: e.y - 2,
-      vx: (Math.random() - 0.5) * 40,
-      vy: -40 - Math.random() * 40,
+      vx: (rand() - 0.5) * 40,
+      vy: -40 - rand() * 40,
       life: 0,
-      max: 0.6 + Math.random() * 0.6,
+      max: 0.6 + rand() * 0.6,
     });
   Sfx.splash(0.5);
   Sfx.stoke(1);

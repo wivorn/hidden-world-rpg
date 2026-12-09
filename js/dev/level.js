@@ -280,27 +280,27 @@ function levelSteam(dt) {
     return x > cam.x - 32 && x < cam.x + state.viewW + 32 && y > cam.y - 32 && y < cam.y + state.viewH + 32;
   };
   for (const i of springTiles) {
-    if (Math.random() > dt * 0.8 || !near(i)) continue;
+    if (rand() > dt * 0.8 || !near(i)) continue;
     particles.push({
       type: 'steam',
-      x: ((i % MAP_W) + Math.random()) * TILE,
-      y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
-      vx: 2 + Math.random() * 4,
-      vy: -9 - Math.random() * 6,
+      x: ((i % MAP_W) + rand()) * TILE,
+      y: (Math.floor(i / MAP_W) + rand()) * TILE,
+      vx: 2 + rand() * 4,
+      vy: -9 - rand() * 6,
       life: 0,
-      max: 1.8 + Math.random() * 1.2,
+      max: 1.8 + rand() * 1.2,
     });
   }
   for (const i of lavaShore) {
-    if (Math.random() > dt * 2 || !near(i)) continue;
+    if (rand() > dt * 2 || !near(i)) continue;
     particles.push({
       type: 'steam',
-      x: ((i % MAP_W) + Math.random()) * TILE,
+      x: ((i % MAP_W) + rand()) * TILE,
       y: (Math.floor(i / MAP_W) + 1) * TILE,
       vx: 3,
-      vy: -14 - Math.random() * 8,
+      vy: -14 - rand() * 8,
       life: 0,
-      max: 2 + Math.random(),
+      max: 2 + rand(),
     });
   }
 }

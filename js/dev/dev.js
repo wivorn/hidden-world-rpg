@@ -85,6 +85,7 @@ const dev = {
       'dev.skip(point)': `jump to a story point: ${Object.keys(DEV_SCENARIOS).join(', ')}`,
       'dev.start(point)': 'start a new game at a story point (or ?dev&at=point in the address)',
       'dev.state()': 'where and when the player is, and what they carry',
+      'dev.seed(n)': 'start the random numbers again from a seed (?seed=n in the address for a whole run)',
       'dev.overlay()': 'collision boxes, reaches, room bounds and frame time (also the ` key)',
     });
   },
@@ -119,6 +120,13 @@ const dev = {
     setWeather('clear', true);
     emitEvent('morning', { atHome: true });
     return `Day ${state.dayCount}, morning`;
+  },
+
+  // start the random numbers again from a seed (dev.seed() says which one this run started from)
+  seed(n) {
+    if (n === undefined) return randomSeed;
+    seedRandom(n);
+    return `random numbers from seed ${n}`;
   },
 
   // a story flag (js/story/flags.js) or a counter in stats; dev.flag() lists both

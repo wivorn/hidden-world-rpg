@@ -177,23 +177,23 @@ function warnExposure(e, kind) {
 function puff(kind) {
   const x = player.x + (player.dir === 'left' ? -4 : player.dir === 'right' ? 4 : 0);
   if (kind === 'cold') {
-    particles.push({ type: 'steam', x, y: player.y - 17, vx: (Math.random() - 0.5) * 8, vy: -8, life: 0, max: 0.9 });
+    particles.push({ type: 'steam', x, y: player.y - 17, vx: (rand() - 0.5) * 8, vy: -8, life: 0, max: 0.9 });
   } else {
     particles.push({
       type: 'smoke',
-      x: player.x + (Math.random() - 0.5) * 10,
-      y: player.y - 8 - Math.random() * 10,
-      vx: (Math.random() - 0.5) * 6,
+      x: player.x + (rand() - 0.5) * 10,
+      y: player.y - 8 - rand() * 10,
+      vx: (rand() - 0.5) * 6,
       vy: -14,
       life: 0,
       max: 0.9,
     });
-    if (Math.random() < 0.5)
+    if (rand() < 0.5)
       particles.push({
         type: 'spark',
         x,
         y: player.y - 18,
-        vx: (Math.random() - 0.5) * 20,
+        vx: (rand() - 0.5) * 20,
         vy: 10,
         c: '#bfe6ff',
         c2: '#7ab8e0',

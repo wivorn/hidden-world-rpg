@@ -107,7 +107,7 @@ const npcs = NPCS.map((d) =>
     lineI: 0,
     dir: d.fixed || 'down',
     state: 'idle',
-    timer: 1 + Math.random() * 3,
+    timer: 1 + rand() * 3,
     target: null,
     stuck: 0,
     talkT: 0,

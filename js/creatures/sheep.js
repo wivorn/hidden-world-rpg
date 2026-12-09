@@ -4,14 +4,14 @@
 const sheep = SHEEP.map((s) => ({
   x: s.x * TILE,
   y: s.y * TILE,
-  dir: Math.random() < 0.5 ? 'left' : 'right',
+  dir: rand() < 0.5 ? 'left' : 'right',
   state: 'graze',
-  timer: Math.random() * 3,
+  timer: rand() * 3,
   target: null,
   anim: 0,
   stuck: 0,
-  phase: Math.random() * 3,
-  baaT: 3 + Math.random() * 12,
+  phase: rand() * 3,
+  baaT: 3 + rand() * 12,
   emote: null,
   emoteT: 0,
 }));
@@ -105,7 +105,7 @@ function updateSheep(s, dt) {
   if (s.emoteT > 0) s.emoteT -= dt;
   s.baaT -= dt;
   if (s.baaT <= 0) {
-    s.baaT = 8 + Math.random() * 14;
+    s.baaT = 8 + rand() * 14;
     Sfx.baa(0.6 * earshot(s.x, s.y));
   }
   if (herd(s, dt)) return;
@@ -116,7 +116,7 @@ function updateSheep(s, dt) {
     const out = !inPen(s) || (penOpen() && flockDone);
     const area = out ? PASTURE : PEN;
     for (let i = 0; i < 8; i++) {
-      s.target = { x: area.x0 + Math.random() * (area.x1 - area.x0), y: area.y0 + Math.random() * (area.y1 - area.y0) };
+      s.target = { x: area.x0 + rand() * (area.x1 - area.x0), y: area.y0 + rand() * (area.y1 - area.y0) };
       if (!out || !inPen(s.target)) break;
     }
     s.state = 'walk';
@@ -127,8 +127,8 @@ function updateSheep(s, dt) {
   const dy = s.target.y - s.y;
   const d = Math.hypot(dx, dy);
   if (d < 2 || s.stuck > 0.5) {
-    s.state = Math.random() < 0.6 ? 'graze' : 'idle';
-    s.timer = 2 + Math.random() * 4;
+    s.state = rand() < 0.6 ? 'graze' : 'idle';
+    s.timer = 2 + rand() * 4;
     return;
   }
   const sp = 14 * dt;
@@ -155,7 +155,7 @@ function petSheep() {
   const s = nearSheep();
   if (!s) return false;
   Object.assign(s, { dir: player.x > s.x ? 'right' : 'left', state: 'idle', timer: 1.5, emote: 'heart', emoteT: 1.8 });
-  s.baaT = 8 + Math.random() * 12;
+  s.baaT = 8 + rand() * 12;
   Sfx.baa(1);
   // a happy sheep now and then sheds a tuft of wool
   if (state.time >= (s.tuftAt || 0)) {

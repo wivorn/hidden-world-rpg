@@ -164,12 +164,12 @@ function emitWorld(dt) {
     mistT = 0.12;
     particles.push({
       type: 'mist',
-      x: (FALLS.x + Math.random() * FALLS.w) * TILE,
+      x: (FALLS.x + rand() * FALLS.w) * TILE,
       y: FALLS.y * TILE + 2,
-      vx: (Math.random() - 0.5) * 8,
-      vy: -6 - Math.random() * 6,
+      vx: (rand() - 0.5) * 8,
+      vy: -6 - rand() * 6,
       life: 0,
-      max: 1 + Math.random(),
+      max: 1 + rand(),
     });
   }
   const near = (i, m) => {
@@ -178,27 +178,27 @@ function emitWorld(dt) {
     return x > cam.x - m && x < cam.x + state.viewW + m && y > cam.y - m && y < cam.y + state.viewH + m;
   };
   for (const i of springTiles) {
-    if (Math.random() > dt * 0.8 || !near(i, 32)) continue;
+    if (rand() > dt * 0.8 || !near(i, 32)) continue;
     particles.push({
       type: 'steam',
-      x: ((i % MAP_W) + Math.random()) * TILE,
-      y: (Math.floor(i / MAP_W) + Math.random()) * TILE,
-      vx: 2 + Math.random() * 4,
-      vy: -9 - Math.random() * 6,
+      x: ((i % MAP_W) + rand()) * TILE,
+      y: (Math.floor(i / MAP_W) + rand()) * TILE,
+      vx: 2 + rand() * 4,
+      vy: -9 - rand() * 6,
       life: 0,
-      max: 1.8 + Math.random() * 1.2,
+      max: 1.8 + rand() * 1.2,
     });
   }
   for (const i of lavaShore) {
-    if (Math.random() > dt * 2 || !near(i, 32)) continue;
+    if (rand() > dt * 2 || !near(i, 32)) continue;
     particles.push({
       type: 'steam',
-      x: ((i % MAP_W) + Math.random()) * TILE,
+      x: ((i % MAP_W) + rand()) * TILE,
       y: (Math.floor(i / MAP_W) + 1) * TILE,
       vx: 3,
-      vy: -14 - Math.random() * 8,
+      vy: -14 - rand() * 8,
       life: 0,
-      max: 2 + Math.random(),
+      max: 2 + rand(),
     });
   }
   const vx = VOLCANO.x * TILE;
@@ -212,22 +212,22 @@ function emitWorld(dt) {
     plumeT = 0.16;
     particles.push({
       type: 'plume',
-      x: vx + (Math.random() - 0.5) * 14,
+      x: vx + (rand() - 0.5) * 14,
       y: vy,
-      vx: 4 + Math.random() * 5,
-      vy: -16 - Math.random() * 8,
+      vx: 4 + rand() * 5,
+      vy: -16 - rand() * 8,
       life: 0,
-      max: 4 + Math.random() * 2,
+      max: 4 + rand() * 2,
     });
-    if (Math.random() < 0.4)
+    if (rand() < 0.4)
       particles.push({
         type: 'ember',
-        x: vx + (Math.random() - 0.5) * 16,
+        x: vx + (rand() - 0.5) * 16,
         y: vy + 2,
-        vx: (Math.random() - 0.5) * 30,
-        vy: -30 - Math.random() * 30,
+        vx: (rand() - 0.5) * 30,
+        vy: -30 - rand() * 30,
         life: 0,
-        max: 0.8 + Math.random() * 0.6,
+        max: 0.8 + rand() * 0.6,
       });
   }
 }

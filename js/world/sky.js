@@ -119,14 +119,14 @@ function pickWeather() {
     ['storm', 7],
     ['fog', dawn ? 30 : 7],
   ];
-  let r = Math.random() * table.reduce((s, [, w]) => s + w, 0);
+  let r = rand() * table.reduce((s, [, w]) => s + w, 0);
   for (const [k, w] of table) if ((r -= w) < 0) return k;
   return 'clear';
 }
 
 function setWeather(kind, now = false) {
   weather.want = kind;
-  weather.left = 100 + Math.random() * 140;
+  weather.left = 100 + rand() * 140;
   if (now) Object.assign(weather, { kind, level: 1 });
 }
 
@@ -173,9 +173,9 @@ function updateWeather(dt) {
   // lightning in a storm, with the thunder a moment behind
   weather.flash = Math.max(0, weather.flash - dt * 3.5);
   if (weather.kind === 'storm' && weather.level > 0.7 && !snowy && (weather.boltT -= dt) <= 0) {
-    weather.boltT = 5 + Math.random() * 12;
+    weather.boltT = 5 + rand() * 12;
     weather.flash = 1;
-    Sfx.thunder(state.indoors ? 0.5 : 1, 0.3 + Math.random() * 1.2);
+    Sfx.thunder(state.indoors ? 0.5 : 1, 0.3 + rand() * 1.2);
   }
   const wet = snowy ? 0 : weatherNow('rain');
   Sfx.weather(
@@ -228,12 +228,12 @@ function updatePrecip(dt) {
 
 function newDrop(anywhere) {
   return {
-    x: Math.random() * (state.viewW + 40) - 20,
-    y: anywhere ? Math.random() * state.viewH : -10 - Math.random() * 30,
-    v: 220 + Math.random() * 110,
-    life: 0.3 + Math.random() * (state.viewH / 260),
-    phase: Math.random() * 9,
-    len: 5 + Math.random() * 4,
+    x: rand() * (state.viewW + 40) - 20,
+    y: anywhere ? rand() * state.viewH : -10 - rand() * 30,
+    v: 220 + rand() * 110,
+    life: 0.3 + rand() * (state.viewH / 260),
+    phase: rand() * 9,
+    len: 5 + rand() * 4,
   };
 }
 
@@ -506,8 +506,8 @@ function updateFireflies(dt) {
   for (let i = fireflies.length - 1; i >= 0; i--) {
     const f = fireflies[i];
     f.life += dt;
-    f.vx += (Math.random() - 0.5) * 40 * dt;
-    f.vy += (Math.random() - 0.5) * 40 * dt;
+    f.vx += (rand() - 0.5) * 40 * dt;
+    f.vy += (rand() - 0.5) * 40 * dt;
     f.vx *= Math.exp(-dt);
     f.vy *= Math.exp(-dt);
     f.x += f.vx * dt;
@@ -517,12 +517,12 @@ function updateFireflies(dt) {
       if (f.life >= f.max) fireflies.splice(i, 1);
     }
   }
-  if (fireflies.length >= want || Math.random() > dt * 4) return;
-  const x = cam.x + Math.random() * state.viewW;
-  const y = cam.y + Math.random() * state.viewH;
+  if (fireflies.length >= want || rand() > dt * 4) return;
+  const x = cam.x + rand() * state.viewW;
+  const y = cam.y + rand() * state.viewH;
   const t = tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
   if (t !== T.GRASS && t !== T.FIELD && t !== T.JUNGLE && t !== T.MUD) return;
-  fireflies.push({ x, y, vx: 0, vy: 0, phase: Math.random() * 9, life: 0, max: 8 + Math.random() * 8 });
+  fireflies.push({ x, y, vx: 0, vy: 0, phase: rand() * 9, life: 0, max: 8 + rand() * 8 });
 }
 
 // ---------- sleeping ----------
@@ -667,5 +667,5 @@ function skyLine(n) {
           ? 'dawn'
           : null;
   const lines = SKY_LINES[k];
-  return lines ? lines[Math.floor(Math.random() * lines.length)] : null;
+  return lines ? lines[Math.floor(rand() * lines.length)] : null;
 }

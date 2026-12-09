@@ -528,10 +528,10 @@ function seaSplash(x, y, size = 1) {
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'drop',
-      x: x + (Math.random() - 0.5) * 6,
+      x: x + (rand() - 0.5) * 6,
       y,
-      vx: (Math.random() - 0.5) * 30 * size,
-      vy: -30 - Math.random() * 40 * size,
+      vx: (rand() - 0.5) * 30 * size,
+      vy: -30 - rand() * 40 * size,
       life: 0,
       max: 0.45,
     });
@@ -542,7 +542,7 @@ function seaSplash(x, y, size = 1) {
 function swimAlong(c, speed, minDepth, dt) {
   const lookX = c.x + Math.cos(c.heading) * 40;
   const lookY = c.y + Math.sin(c.heading) * 40;
-  if (depthAt(lookX, lookY) < minDepth) c.heading += Math.PI * (0.6 + Math.random() * 0.3);
+  if (depthAt(lookX, lookY) < minDepth) c.heading += Math.PI * (0.6 + rand() * 0.3);
   const nx = c.x + Math.cos(c.heading) * speed * dt;
   const ny = c.y + Math.sin(c.heading) * speed * dt;
   if (depthAt(nx, ny) >= minDepth) {
@@ -577,7 +577,7 @@ function updatePod(p, dt) {
     p.heading = Math.atan2(p.vy, p.vx);
     vx = p.vx;
   } else {
-    p.heading += (Math.random() - 0.5) * dt * 1.2;
+    p.heading += (rand() - 0.5) * dt * 1.2;
     const ox = p.x;
     swimAlong(p, 36, 4, dt);
     vx = (p.x - ox) / dt;
@@ -592,7 +592,7 @@ function updatePod(p, dt) {
     const up = u < 1;
     if (up !== m.up && near > 0) {
       seaSplash(p.x + m.ox, p.y + m.oy, 0.8);
-      if (up && Math.random() < 0.35) Sfx.dolphin(near);
+      if (up && rand() < 0.35) Sfx.dolphin(near);
     }
     m.up = up;
   }
@@ -600,7 +600,7 @@ function updatePod(p, dt) {
 
 function updateWhale(w, dt) {
   w.t = (w.t + dt) % 16;
-  w.heading += (Math.random() - 0.5) * dt * 0.4;
+  w.heading += (rand() - 0.5) * dt * 0.4;
   const ox = w.x;
   swimAlong(w, 11, 7, dt);
   if (Math.abs(w.x - ox) > 0.01) w.face = w.x > ox ? 1 : -1;
@@ -611,7 +611,7 @@ function updateWhale(w, dt) {
   }
   if (w.t > 4 && !w.sang) {
     w.sang = true;
-    if (near > 0.05 && Math.random() < 0.6) Sfx.whale(near);
+    if (near > 0.05 && rand() < 0.6) Sfx.whale(near);
   }
   const spoutAt = [8.6, 11];
   if (w.spouts < 2 && w.t > spoutAt[w.spouts]) {
@@ -622,12 +622,12 @@ function updateWhale(w, dt) {
         particles.push({
           type: 'drop',
           big: i % 2 === 0,
-          x: hx + (Math.random() - 0.5) * 4,
+          x: hx + (rand() - 0.5) * 4,
           y: w.y - 9,
-          vx: (Math.random() - 0.5) * 30,
-          vy: -95 - Math.random() * 45,
+          vx: (rand() - 0.5) * 30,
+          vy: -95 - rand() * 45,
           life: 0,
-          max: 0.85 + Math.random() * 0.3,
+          max: 0.85 + rand() * 0.3,
         });
       }
       Sfx.spout(near);
@@ -649,8 +649,8 @@ function stunSchool(s, cooked = false) {
   if (!s.fish.length) return;
   const n = Math.min(3, Math.ceil(s.fish.length / 2));
   for (let i = 0; i < n; i++) {
-    const x = s.x + (Math.random() - 0.5) * 28;
-    const y = s.y + (Math.random() - 0.5) * 14;
+    const x = s.x + (rand() - 0.5) * 28;
+    const y = s.y + (rand() - 0.5) * 14;
     const id = pickFish({ x, y });
     floaters.push({
       x,
@@ -658,8 +658,8 @@ function stunSchool(s, cooked = false) {
       id: cooked ? COOKS[id] || id : id,
       cooked,
       t: -i * 0.15,
-      phase: Math.random() * 6,
-      face: Math.random() < 0.5 ? 1 : -1,
+      phase: rand() * 6,
+      face: rand() < 0.5 ? 1 : -1,
     });
   }
   Object.assign(s, { spare: s.fish, fish: [], backT: SCHOOL_BACK, jump: null });
@@ -671,13 +671,13 @@ function updateFloaters(dt) {
     const f = floaters[i];
     f.t += dt;
     if (f.t >= FLOAT_LIFE) floaters.splice(i, 1);
-    else if (f.cooked && f.t > 0 && Math.random() < dt * 1.5)
+    else if (f.cooked && f.t > 0 && rand() < dt * 1.5)
       particles.push({
         type: 'steam',
         x: f.x,
         y: f.y - 3,
-        vx: (Math.random() - 0.5) * 4,
-        vy: -10 - Math.random() * 6,
+        vx: (rand() - 0.5) * 4,
+        vy: -10 - rand() * 6,
         life: 0,
         max: 1,
       });
@@ -736,10 +736,10 @@ function updateSchool(s, dt) {
       s.jump = null;
     }
   } else if (s.fish.length && (s.jumpT -= dt) <= 0) {
-    s.jumpT = 5 + Math.random() * 10;
+    s.jumpT = 5 + rand() * 10;
     const near = earshot(s.x, s.y);
     if (near > 0) {
-      s.jump = { x: s.x, y: s.y, t: 0, dir: Math.random() < 0.5 ? -1 : 1 };
+      s.jump = { x: s.x, y: s.y, t: 0, dir: rand() < 0.5 ? -1 : 1 };
       seaSplash(s.x, s.y, 0.4);
     }
   }
@@ -750,7 +750,7 @@ const shipNear = (x, y, r) => shipMoving() && Math.hypot(shipObj.x - x, shipObj.
 const turtleUp = (t) => t.diveT <= 0 && (state.time + t.phase) % 14 < 10;
 
 function updateTurtle(t, dt) {
-  t.heading += (Math.random() - 0.5) * dt * 0.6;
+  t.heading += (rand() - 0.5) * dt * 0.6;
   const ox = t.x;
   swimAlong(t, t.diveT > 0 ? 20 : 7, 2, dt);
   if (Math.abs(t.x - ox) > 0.001) t.face = t.x > ox ? 1 : -1;
@@ -767,7 +767,7 @@ function updateTurtle(t, dt) {
 }
 
 function updateJellies(j, dt) {
-  j.heading += (Math.random() - 0.5) * dt * 0.3;
+  j.heading += (rand() - 0.5) * dt * 0.3;
   swimAlong(j, 3, 3, dt);
 }
 
@@ -778,8 +778,8 @@ function updateSeal(s, dt) {
   if (s.up) {
     if (s.t < 3 + (s.phase % 3) && !scared) return;
     Object.assign(s, { up: false, t: 0 });
-    const a = Math.random() * Math.PI * 2;
-    const r = 20 + Math.random() * 40;
+    const a = rand() * Math.PI * 2;
+    const r = 20 + rand() * 40;
     const tx = s.hx + Math.cos(a) * r;
     const ty = s.hy + Math.sin(a) * r * 0.6;
     if (depthAt(tx, ty) >= 1) Object.assign(s, { tx, ty });
@@ -803,7 +803,7 @@ function updateGulls(f, dt) {
 }
 
 function updateManta(m, dt) {
-  m.heading += (Math.random() - 0.5) * dt * 0.5;
+  m.heading += (rand() - 0.5) * dt * 0.5;
   swimAlong(m, 13, 5, dt);
 }
 
@@ -822,7 +822,7 @@ function updateOrcas(p, dt) {
   const near = earshot(p.x, p.y);
   const spying = updateSpyHop(p, near, dt);
   if (!spying) {
-    p.heading += (Math.random() - 0.5) * dt * 0.7;
+    p.heading += (rand() - 0.5) * dt * 0.7;
     const ox = p.x;
     swimAlong(p, 30, 6, dt);
     if (Math.abs(p.x - ox) > 0.01) p.face = p.x > ox ? 1 : -1;
@@ -833,7 +833,7 @@ function updateOrcas(p, dt) {
     const up = orcaUp(m);
     if (up && !m.up && near > 0 && !busy(p, m)) {
       seaSplash(p.x + m.ox, p.y + m.oy, 0.5);
-      if (Math.random() < 0.25) Sfx.orca(near);
+      if (rand() < 0.25) Sfx.orca(near);
     }
     m.up = up;
   }
@@ -848,9 +848,9 @@ function updateOrcas(p, dt) {
       }
     }
   } else if (!spying && (p.breachT -= dt) <= 0) {
-    p.breachT = 10 + Math.random() * 18;
+    p.breachT = 10 + rand() * 18;
     if (near > 0) {
-      const m = p.members[Math.floor(Math.random() * p.members.length)];
+      const m = p.members[Math.floor(rand() * p.members.length)];
       p.breach = { m, t: 0 };
       seaSplash(p.x + m.ox, p.y + m.oy, 1.2);
       Sfx.orca(near);
@@ -870,16 +870,16 @@ function updateSpyHop(p, near, dt) {
     }
     return true;
   }
-  if (p.breach || (p.spyT = (p.spyT ?? 8 + Math.random() * 20) - dt * (orcaCurious(p) ? 5 : 1)) > 0) return false;
-  p.spyT = 14 + Math.random() * 24;
+  if (p.breach || (p.spyT = (p.spyT ?? 8 + rand() * 20) - dt * (orcaCurious(p) ? 5 : 1)) > 0) return false;
+  p.spyT = 14 + rand() * 24;
   if (near <= 0) return false;
   // calves stay down with their mothers
   const up = p.members.filter((o) => o.look.role !== 'calf');
   if (!up.length) return false;
-  const m = up[Math.floor(Math.random() * up.length)];
+  const m = up[Math.floor(rand() * up.length)];
   p.spy = { m, t: 0, face: p.face };
   seaSplash(p.x + m.ox, p.y + m.oy, 0.6);
-  if (Math.random() < 0.5) Sfx.orca(near);
+  if (rand() < 0.5) Sfx.orca(near);
   return true;
 }
 
@@ -922,7 +922,7 @@ function updateShark(s, dt) {
     if (depthAt(nx, ny) >= 2) Object.assign(s, { x: nx, y: ny });
     if (d < 12 * SHARK_K) sharkBite(s);
   } else {
-    s.heading += (Math.sin(state.time * 0.4 + s.phase) * 0.8 + (Math.random() - 0.5)) * dt;
+    s.heading += (Math.sin(state.time * 0.4 + s.phase) * 0.8 + (rand() - 0.5)) * dt;
     swimAlong(s, SHARK_CRUISE, 4, dt);
   }
   if (Math.abs(s.x - ox) > 0.01) s.face = s.x > ox ? 1 : -1;
@@ -968,7 +968,7 @@ function shoveShark(s, dt) {
   const k = Math.exp(-dt * 2.5);
   v.vx *= k;
   v.vy *= k;
-  if (Math.random() < dt * 20)
+  if (rand() < dt * 20)
     particles.push({ type: 'wake', layer: 'water', x: s.x, y: s.y, vx: 0, vy: 0, life: 0, max: 0.8 });
   if (Math.hypot(v.vx, v.vy) < SHARK_CRUISE) s.shove = null;
 }
@@ -1012,7 +1012,7 @@ function updateLion(s, scared, dt) {
       return;
     }
     if ((s.barkT -= dt) <= 0) {
-      s.barkT = 6 + Math.random() * 12;
+      s.barkT = 6 + rand() * 12;
       s.barkUp = 1.2;
       const k = earshot(s.x, s.y);
       if (k > 0) Sfx.sealion(0.8 * k);
@@ -1057,10 +1057,10 @@ function updateWaves(dt) {
   const wind = weatherNow('wind');
   waveT -= dt * (1 + wind * 2.5);
   while (waveT <= 0) {
-    waveT += 0.15 + Math.random() * 0.2;
+    waveT += 0.15 + rand() * 0.2;
     if (waves.length >= ((state.viewW * state.viewH) / 12000) * (1 + wind * 2)) break;
-    const x = cam.x + Math.random() * state.viewW;
-    const y = cam.y + Math.random() * state.viewH;
+    const x = cam.x + rand() * state.viewW;
+    const y = cam.y + rand() * state.viewH;
     if (
       depthAt(x, y) < 2 ||
       depthAt(x + 14, y) < 2 ||
@@ -1072,9 +1072,9 @@ function updateWaves(dt) {
       x,
       y,
       t: 0,
-      max: 2.4 + Math.random() * 1.8,
-      len: 7 + Math.floor(Math.random() * (8 + wind * 8)),
-      cap: Math.random() < 0.35 + wind * 0.4,
+      max: 2.4 + rand() * 1.8,
+      len: 7 + Math.floor(rand() * (8 + wind * 8)),
+      cap: rand() < 0.35 + wind * 0.4,
     });
   }
 }

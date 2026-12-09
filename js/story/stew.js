@@ -56,14 +56,14 @@ function startStew() {
 // Runs every frame: a bowl waiting on the table steams.
 function updateStew(dt) {
   if (!stewFurniture()) return;
-  if (stewWaiting() && state.indoors === ROOMS.home && Math.random() < dt * 2.5) {
+  if (stewWaiting() && state.indoors === ROOMS.home && rand() < dt * 2.5) {
     const b = stewBowlAt();
     particles.push({
       type: 'steam',
-      x: b.x + (Math.random() - 0.5) * 6,
+      x: b.x + (rand() - 0.5) * 6,
       y: b.y - 3,
-      vx: (Math.random() - 0.5) * 3,
-      vy: -8 - Math.random() * 4,
+      vx: (rand() - 0.5) * 3,
+      vy: -8 - rand() * 4,
       life: 0,
       max: 1,
     });
@@ -87,15 +87,15 @@ function momChore(n, dt) {
       const p = stewPotAt();
       particles.push({
         type: 'steam',
-        x: p.x + (Math.random() - 0.5) * 8,
+        x: p.x + (rand() - 0.5) * 8,
         y: p.y - 4,
-        vx: (Math.random() - 0.5) * 4,
-        vy: -12 - Math.random() * 6,
+        vx: (rand() - 0.5) * 4,
+        vy: -12 - rand() * 6,
         life: 0,
         max: 1.1,
       });
-      if (sameSpace(n) && Math.random() < 0.4) Sfx.sizzle(0.6);
-      if (Math.random() < 0.12) Object.assign(n, { emote: 'note', emoteT: 1.2 });
+      if (sameSpace(n) && rand() < 0.4) Sfx.sizzle(0.6);
+      if (rand() < 0.12) Object.assign(n, { emote: 'note', emoteT: 1.2 });
     }
     if (stew.t >= STEW_COOK)
       Object.assign(stew, { step: 'toTable', spot: standSpotNear(n, stewTable.x - 24, stewTable.y + 8) });

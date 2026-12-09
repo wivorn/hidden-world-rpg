@@ -11,18 +11,18 @@ function emitParticles(dt) {
       o.emitT = 0.3;
       particles.push({
         type: 'smoke',
-        x: o.x + (Math.random() - 0.5) * 3,
+        x: o.x + (rand() - 0.5) * 3,
         y: o.y - 28,
-        vx: 4 + Math.random() * 4,
-        vy: -12 - Math.random() * 5,
+        vx: 4 + rand() * 4,
+        vy: -12 - rand() * 5,
         life: 0,
-        max: 1.8 + Math.random(),
+        max: 1.8 + rand(),
       });
     } else if (o.key === 'vat') {
-      o.emitT = 0.9 + Math.random() * 0.6;
+      o.emitT = 0.9 + rand() * 0.6;
       particles.push({
         type: 'stink',
-        x: o.x + (Math.random() - 0.5) * 10,
+        x: o.x + (rand() - 0.5) * 10,
         y: o.y - 8,
         vx: 0,
         vy: -9,
@@ -33,31 +33,31 @@ function emitParticles(dt) {
       o.emitT = 0.18;
       particles.push({
         type: 'smoke',
-        x: o.x - 28 + (Math.random() - 0.5) * 6,
+        x: o.x - 28 + (rand() - 0.5) * 6,
         y: o.y - 76,
-        vx: 5 + Math.random() * 6,
-        vy: -14 - Math.random() * 6,
+        vx: 5 + rand() * 6,
+        vy: -14 - rand() * 6,
         life: 0,
-        max: 2.4 + Math.random(),
+        max: 2.4 + rand(),
       });
     } else {
       const k = o.blaze || 0;
       o.emitT = 0.07 / (1 + k * 2.5);
       particles.push({
         type: 'ember',
-        x: o.x + (Math.random() - 0.5) * (12 + k * 12),
+        x: o.x + (rand() - 0.5) * (12 + k * 12),
         y: o.y - 10 - k * 8,
-        vx: (Math.random() - 0.5) * (10 + k * 20),
-        vy: -22 - Math.random() * (18 + k * 30),
+        vx: (rand() - 0.5) * (10 + k * 20),
+        vy: -22 - rand() * (18 + k * 30),
         life: 0,
-        max: 0.8 + Math.random() * (0.7 + k),
+        max: 0.8 + rand() * (0.7 + k),
       });
-      if (Math.random() < 0.12 + k * 0.1)
+      if (rand() < 0.12 + k * 0.1)
         particles.push({
           type: 'smoke',
           x: o.x,
           y: o.y - 22 - k * 16,
-          vx: 3 + Math.random() * 4,
+          vx: 3 + rand() * 4,
           vy: -12 - k * 6,
           life: 0,
           max: 1.8 + k,
@@ -68,11 +68,11 @@ function emitParticles(dt) {
     e.emitT = (e.emitT ?? 0) - dt;
     if (e.hidden || e.emitT > 0) continue;
     const warm = e.state === 'warming';
-    e.emitT = warm ? 0.08 + Math.random() * 0.1 : 0.35 + Math.random() * 0.4;
+    e.emitT = warm ? 0.08 + rand() * 0.1 : 0.35 + rand() * 0.4;
     particles.push({
       type: 'sparkle',
-      x: e.x + (Math.random() - 0.5) * (warm ? 24 : 18),
-      y: e.y - 4 - Math.random() * 18,
+      x: e.x + (rand() - 0.5) * (warm ? 24 : 18),
+      y: e.y - 4 - rand() * 18,
       vx: 0,
       vy: -6,
       life: 0,

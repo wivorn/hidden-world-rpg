@@ -157,12 +157,12 @@ function hatch(e) {
     particles.push({
       type: 'sparkle',
       layer: 'sky',
-      x: x + (Math.random() - 0.5) * 30,
-      y: y - 6 - Math.random() * 26,
+      x: x + (rand() - 0.5) * 30,
+      y: y - 6 - rand() * 26,
       vx: 0,
       vy: -10,
       life: 0,
-      max: 0.6 + Math.random() * 0.6,
+      max: 0.6 + rand() * 0.6,
     });
   }
   const d = {
@@ -194,7 +194,7 @@ function hatch(e) {
   setFollower(d);
   for (const n of npcs) {
     if (Math.hypot(n.x - x, n.y - y) > 90) continue;
-    n.emote = Math.random() < 0.5 ? 'heart' : 'exclaim';
+    n.emote = rand() < 0.5 ? 'heart' : 'exclaim';
     n.emoteT = 1.8;
     faceToward(n, x - n.x, y - n.y);
   }

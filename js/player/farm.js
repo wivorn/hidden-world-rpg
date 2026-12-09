@@ -99,10 +99,10 @@ function tillSoil(spot) {
   for (let i = 0; i < 8; i++) {
     particles.push({
       type: 'chip',
-      x: plotX(p) + (Math.random() - 0.5) * 10,
+      x: plotX(p) + (rand() - 0.5) * 10,
       y: plotY(p),
-      vx: (Math.random() - 0.5) * 60,
-      vy: -30 - Math.random() * 30,
+      vx: (rand() - 0.5) * 60,
+      vy: -30 - rand() * 30,
       c: ['#7a5232', '#5a3a22', '#4a8a2a'][i % 3],
       life: 0,
       max: 0.45,
@@ -222,8 +222,8 @@ function ripenPlot(p) {
     particles.push({
       type: 'sparkle',
       layer: 'sky',
-      x: plotX(p) + (Math.random() - 0.5) * 14,
-      y: plotY(p) - 4 - Math.random() * 14,
+      x: plotX(p) + (rand() - 0.5) * 14,
+      y: plotY(p) - 4 - rand() * 14,
       vx: 0,
       vy: -12,
       life: -i * 0.06,
@@ -269,7 +269,7 @@ function harvest(p) {
   const id = p.crop;
   const c = CROPS[id];
   give(id, c.yield);
-  const seed = c.fruit || Math.random() < 0.5;
+  const seed = c.fruit || rand() < 0.5;
   if (seed) give(seedOf(id));
   popIcon(id, plotX(p), plotY(p) - 12);
   if (seed) popIcon(seedOf(id), plotX(p), plotY(p) - 12, 0.3);
@@ -284,8 +284,8 @@ function harvest(p) {
       type: 'chip',
       x: plotX(p),
       y: plotY(p),
-      vx: (Math.random() - 0.5) * 50,
-      vy: -30 - Math.random() * 30,
+      vx: (rand() - 0.5) * 50,
+      vy: -30 - rand() * 30,
       c: ['#7a5232', c.leaf][i % 2],
       life: 0,
       max: 0.4,
@@ -302,7 +302,7 @@ const ripeHint = (p) => `SPACE  Pick the ${cropName(p.crop)}`;
 let pipsTold = false;
 function leaveSeeds(id) {
   if (!CROPS[id]?.fruit || state.flight || state.sail || state.hop || player.swimming) return;
-  const side = Math.random() < 0.5 ? -1 : 1;
+  const side = rand() < 0.5 ? -1 : 1;
   spawnDrop(seedOf(id), player.x + side * 7, player.y + 3, side * 14, 10, 50);
   drops[drops.length - 1].left = true;
   if (!pipsTold && !stats.planted) {
@@ -325,13 +325,13 @@ function updateFarm(dt) {
   const pour = player.pour;
   if (pour) {
     pour.t += dt;
-    if (pour.t > 0.2 && Math.random() < dt * 40) {
+    if (pour.t > 0.2 && rand() < dt * 40) {
       const [sx, sy] = spoutAt(player);
       const p = pour.plot;
       pourDrops.push({
         x: sx,
         y: sy,
-        vx: (plotX(p) - sx) * 1.6 + (Math.random() - 0.5) * 10,
+        vx: (plotX(p) - sx) * 1.6 + (rand() - 0.5) * 10,
         vy: 10,
         gy: plotY(p),
         life: 0,
@@ -351,7 +351,7 @@ function updateFarm(dt) {
     d.x += d.vx * dt;
     d.y += d.vy * dt;
     if (d.y >= d.gy || d.life > 1) {
-      if (Math.random() < 0.4)
+      if (rand() < 0.4)
         particles.push({
           type: 'ring',
           layer: 'water',
@@ -371,11 +371,11 @@ function updateFarm(dt) {
   }
   if (!openAir()) return;
   for (const p of plots) {
-    if (p.stage >= RIPE && Math.random() < dt * 0.8) {
+    if (p.stage >= RIPE && rand() < dt * 0.8) {
       particles.push({
         type: 'sparkle',
-        x: plotX(p) + (Math.random() - 0.5) * 12,
-        y: plotY(p) - 6 - Math.random() * 10,
+        x: plotX(p) + (rand() - 0.5) * 12,
+        y: plotY(p) - 6 - rand() * 10,
         vx: 0,
         vy: -8,
         life: 0,

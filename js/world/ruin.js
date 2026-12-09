@@ -174,8 +174,8 @@ function touchStone(o) {
   for (let i = 0; i < 8; i++)
     particles.push({
       type: 'sparkle',
-      x: o.x + (Math.random() - 0.5) * 10,
-      y: o.y - 14 - Math.random() * 10,
+      x: o.x + (rand() - 0.5) * 10,
+      y: o.y - 14 - rand() * 10,
       vx: 0,
       vy: -10,
       life: 0,

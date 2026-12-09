@@ -202,15 +202,15 @@ function pickIdle(b, w, near) {
   if (!near) weights.look = 0;
   if (isNight() && !(b === state.follower && near)) weights.nap = 10;
   const kinds = Object.keys(weights);
-  let r = Math.random() * kinds.reduce((s, k) => s + weights[k], 0);
+  let r = rand() * kinds.reduce((s, k) => s + weights[k], 0);
   const kind = kinds.find((k) => (r -= weights[k]) < 0) || 'stand';
   const [lo, hi] = IDLE_TIMES[kind];
-  Object.assign(w, { kind, t: lo + Math.random() * (hi - lo), hopT: 0, to: null });
+  Object.assign(w, { kind, t: lo + rand() * (hi - lo), hopT: 0, to: null });
 }
 
 function idleGrown(b, dt) {
   const o = b.obj;
-  const w = (b.idle ||= { kind: 'stand', t: 1 + Math.random() * 2 });
+  const w = (b.idle ||= { kind: 'stand', t: 1 + rand() * 2 });
   w.home ||= { x: o.x, y: o.y };
   const band = moodBand(b);
   const near = !state.flight && !state.sail && Math.hypot(player.x - o.x, player.y - o.y) < 70;
@@ -277,13 +277,13 @@ function pace(b, w, dt) {
   if (inRoostPen(o.x, o.y) && b !== state.follower) return roam(b, dt);
   if (!w.to) {
     if ((w.wait = (w.wait ?? 0) - dt) > 0) return;
-    const a = Math.random() * Math.PI * 2;
-    const r = 10 + Math.random() * (PACE_REACH - 10);
+    const a = rand() * Math.PI * 2;
+    const r = 10 + rand() * (PACE_REACH - 10);
     w.to = { x: Math.round(w.home.x + Math.cos(a) * r), y: Math.round(w.home.y + Math.sin(a) * r * 0.5) };
   }
   if (strollTo(b, w.to, dt, w) === 'walking') return;
   w.to = null;
-  w.wait = 0.8 + Math.random() * 2;
+  w.wait = 0.8 + rand() * 2;
 }
 
 // Hop after hop on the spot, turning round now and then at the top.
@@ -304,18 +304,18 @@ function hopAbout(b, w, dt) {
   }
   const u = (ph - HOP_CROUCH) / HOP_AIR;
   o.lift = Math.round(Math.sin(u * Math.PI) * HOP_HEIGHT);
-  if (u >= 0.5 && (prev - HOP_CROUCH) / HOP_AIR < 0.5 && Math.random() < 0.3) o.faceRight = !o.faceRight;
+  if (u >= 0.5 && (prev - HOP_CROUCH) / HOP_AIR < 0.5 && rand() < 0.3) o.faceRight = !o.faceRight;
 }
 
 // Now and then its mood shows over its head: more often with the player by. Asleep, it snores.
 function idleEmote(b, w, near, dt) {
   if (b.emoteT > 0) return;
   if (w.kind === 'nap') {
-    if (Math.random() < dt * 0.5) Object.assign(b, { emote: 'zzz', emoteT: 1.8 });
+    if (rand() < dt * 0.5) Object.assign(b, { emote: 'zzz', emoteT: 1.8 });
     return;
   }
-  if (Math.random() > dt / (near ? 9 : 20)) return;
-  const e = moodEmote(b) || (near ? (Math.random() < 0.5 ? 'heart' : 'note') : null);
+  if (rand() > dt / (near ? 9 : 20)) return;
+  const e = moodEmote(b) || (near ? (rand() < 0.5 ? 'heart' : 'note') : null);
   if (!e) return;
   Object.assign(b, { emote: e, emoteT: 1.8 });
   if (e === 'sad') Sfx.whimper(0.6 * earshot(b.x, b.y));
@@ -408,7 +408,7 @@ function startFishTrip(b) {
   if (!s) return false;
   const home = b.perched ? { x: b.obj.x, y: b.obj.y } : null;
   if (b.perched) takeOff(b);
-  b.fishing = { s, phase: 'out', t: 0, tries: 0, wait: 0, spin: Math.random() * Math.PI * 2, home };
+  b.fishing = { s, phase: 'out', t: 0, tries: 0, wait: 0, spin: rand() * Math.PI * 2, home };
   Object.assign(b, { emote: 'exclaim', emoteT: 1.8 });
   if (b === state.follower) muse(`${b.name}'s off to catch itself a fish.`);
   return true;
@@ -458,7 +458,7 @@ function diveIn(b) {
   splash(b.x, b.y);
   seaSplash(b.x, b.y - 2, 1.4);
   Sfx.splash(earshot(b.x, b.y));
-  const a = Math.random() * Math.PI * 2;
+  const a = rand() * Math.PI * 2;
   Object.assign(s, { vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, fleeT: 0.8 });
   if (!s.fish.length) {
     f.phase = 'out';
@@ -534,7 +534,7 @@ function askToHunt(b) {
     muse(`Nothing for ${b.name} to hunt around here.`);
     return;
   }
-  b.hunt = { a, t: 0, how: Math.random() < 0.5 ? 'fire' : 'swoop', shots: 0, fireCd: 0.8 };
+  b.hunt = { a, t: 0, how: rand() < 0.5 ? 'fire' : 'swoop', shots: 0, fireCd: 0.8 };
   b.emote = 'exclaim';
   Sfx.roar();
 }

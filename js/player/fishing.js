@@ -91,11 +91,11 @@ function fishZone(x, y) {
 // What takes the bait at the bobber's water.
 function pickFish(f) {
   const lure = LURES[f.lure];
-  if (Math.random() < (lure ? lure.golden : GOLDEN_CHANCE)) return 'goldenFish';
+  if (rand() < (lure ? lure.golden : GOLDEN_CHANCE)) return 'goldenFish';
   const zone = fishZone(f.x, f.y);
   const pool = FISH_IDS.filter((k) => FISH[k].zone === zone);
   const odds = pool.map((k) => RARITY[FISH[k].rarity] * (lure?.boost[FISH[k].rarity] || 1));
-  let r = Math.random() * odds.reduce((a, b) => a + b, 0);
+  let r = rand() * odds.reduce((a, b) => a + b, 0);
   return pool.find((k, i) => (r -= odds[i]) < 0) || pool[0];
 }
 
@@ -105,7 +105,7 @@ function catchFish(f, keep = true) {
   const golden = id === 'goldenFish';
   const legend = FISH[id].rarity === 'legendary';
   const [a, b] = FISH[id].size;
-  const size = Math.round(a + (b - a) * Math.random() ** 1.6);
+  const size = Math.round(a + (b - a) * rand() ** 1.6);
   if (keep) give(id);
   const log = fishLog.caught[id];
   if (!log) {

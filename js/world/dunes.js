@@ -166,8 +166,8 @@ const HOARD = {
       for (let i = 0; i < 10; i++)
         particles.push({
           type: 'sparkle',
-          x: o.x + (Math.random() - 0.5) * 16,
-          y: o.y - 8 - Math.random() * 10,
+          x: o.x + (rand() - 0.5) * 16,
+          y: o.y - 8 - rand() * 10,
           vx: 0,
           vy: -12,
           life: 0,
@@ -262,7 +262,7 @@ function nextBonus() {
   const left = BONUS_RIDDLES.map((_, i) => i).filter((i) => !sphinx.bonus.includes(i));
   if (!left.length) return false;
   const pool = left.length > 1 ? left.filter((i) => i !== sphinx.extra) : left;
-  sphinx.extra = pool[Math.floor(Math.random() * pool.length)];
+  sphinx.extra = pool[Math.floor(rand() * pool.length)];
   sphinx.misses = 0;
   return true;
 }
@@ -355,13 +355,13 @@ function updateDunes(dt) {
     sphinxMove.t = Math.min(1, sphinxMove.t + dt / 2.2);
     const u = sphinxMove.t;
     placeSphinx(u * u * (3 - 2 * u));
-    if (Math.random() < 0.5)
+    if (rand() < 0.5)
       particles.push({
         type: 'dust',
-        x: sphinxObj.x + (Math.random() - 0.5) * 50,
+        x: sphinxObj.x + (rand() - 0.5) * 50,
         y: sphinxObj.y - 2,
-        vx: (Math.random() - 0.5) * 30,
-        vy: -10 - Math.random() * 10,
+        vx: (rand() - 0.5) * 30,
+        vy: -10 - rand() * 10,
         life: 0,
         max: 0.6,
       });

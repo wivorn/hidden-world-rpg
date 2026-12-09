@@ -99,7 +99,7 @@ function boardPassenger() {
   state.passenger = n;
   dust(n.x, n.y);
   Object.assign(n, {
-    chatT: 6 + Math.random() * 3,
+    chatT: 6 + rand() * 3,
     looped: false,
     jumpT: -1,
     danceT: 0,
@@ -117,7 +117,7 @@ function updatePassenger(n, dt) {
   n.looped = f.loop >= 0;
   n.chatT -= dt;
   if (n.chatT > 0 || n.talkT > 0 || state.playerSayT > 0 || f.mode !== 'fly') return;
-  n.chatT = 14 + Math.random() * 10;
+  n.chatT = 14 + rand() * 10;
   npcSay(n, npcReply(n.look.id, 'aboard'));
 }
 
@@ -351,12 +351,12 @@ function updateFlight(dt) {
   player.y = f.y;
   player.dir = f.dir;
 
-  if (speed > 170 && Math.random() < dt * 40) {
+  if (speed > 170 && rand() < dt * 40) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + Math.random() * state.viewW,
-      y: cam.y + Math.random() * state.viewH,
+      x: cam.x + rand() * state.viewW,
+      y: cam.y + rand() * state.viewH,
       dx: f.vx / speed,
       dy: f.vy / speed,
       vx: 0,
@@ -366,7 +366,7 @@ function updateFlight(dt) {
     });
   }
   if (boost && f.mode === 'fly' && f.loop < 0 && speed > 150) wingWind(f, speed, dt);
-  if (state.BREATH === 'rainbow' && f.mode === 'fly' && Math.random() < dt * (speed > 60 ? 16 : 6)) glitter(f, speed);
+  if (state.BREATH === 'rainbow' && f.mode === 'fly' && rand() < dt * (speed > 60 ? 16 : 6)) glitter(f, speed);
 }
 
 // A dragon that breathes rainbow leaves a faint glitter of colour drifting in the air behind it.
@@ -374,17 +374,17 @@ const GLITTER = RAINBOW.map((c) => shade(c, 0.45));
 function glitter(f, speed) {
   const [bx, by] = dragonBody(f);
   const [ux, uy] = speed > 20 ? [f.vx / speed, f.vy / speed] : FACE_VEC[f.face || f.dir];
-  const off = (Math.random() - 0.5) * 26;
+  const off = (rand() - 0.5) * 26;
   particles.push({
     type: 'mote',
     layer: 'sky',
     x: bx - ux * 18 - uy * off,
     y: by - uy * 14 + ux * off * 0.6,
-    vx: (Math.random() - 0.5) * 6,
-    vy: -4 - Math.random() * 6,
-    c: GLITTER[Math.floor(Math.random() * GLITTER.length)],
+    vx: (rand() - 0.5) * 6,
+    vy: -4 - rand() * 6,
+    c: GLITTER[Math.floor(rand() * GLITTER.length)],
     life: 0,
-    max: 0.8 + Math.random() * 0.6,
+    max: 0.8 + rand() * 0.6,
   });
 }
 
@@ -406,11 +406,11 @@ function wingWind(f, speed, dt) {
       vx: -uy * s * 14,
       vy: ux * s * 14,
       life: 0,
-      max: 0.32 + Math.random() * 0.08,
+      max: 0.32 + rand() * 0.08,
     });
   }
-  if (Math.random() < dt * 12) {
-    const off = (Math.random() - 0.5) * 20;
+  if (rand() < dt * 12) {
+    const off = (rand() - 0.5) * 20;
     particles.push({
       type: 'wind',
       layer: 'sky',

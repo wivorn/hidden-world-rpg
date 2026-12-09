@@ -115,8 +115,8 @@ function updateMood(d, dt) {
 function moodEmote(d) {
   if (dragonHungry(d)) return 'question';
   const band = moodBand(d);
-  if (band === 'sad') return Math.random() < 0.6 ? 'sad' : 'dots';
-  if (band === 'okay') return Math.random() < 0.5 ? 'smile' : 'note';
+  if (band === 'sad') return rand() < 0.6 ? 'sad' : 'dots';
+  if (band === 'okay') return rand() < 0.5 ? 'smile' : 'note';
   return null;
 }
 
@@ -154,12 +154,12 @@ function feedDragon(d, id, saw = true) {
       particles.push({
         type: 'sparkle',
         layer: 'sky',
-        x: d.x + (Math.random() - 0.5) * 24,
-        y: d.y - 14 - Math.random() * 20,
+        x: d.x + (rand() - 0.5) * 24,
+        y: d.y - 14 - rand() * 20,
         vx: 0,
         vy: -14,
         life: 0,
-        max: 0.6 + Math.random() * 0.4,
+        max: 0.6 + rand() * 0.4,
       });
     }
     if (saw && !d.favKnown) {

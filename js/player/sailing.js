@@ -227,7 +227,7 @@ function updateSail(dt) {
   if (speed > 20 && s.wakeT <= 0) {
     s.wakeT = full ? 0.025 : 0.045;
     const [wx, wy] = sternPos();
-    const r = (Math.random() - 0.5) * 6;
+    const r = (rand() - 0.5) * 6;
     const a = shipAngle(o.facing);
     const spread = [-Math.sin(a) * r, Math.cos(a) * r];
     particles.push({
@@ -240,13 +240,13 @@ function updateSail(dt) {
       life: 0,
       max: 1.4,
     });
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const t = Math.random() * 2 - 1;
+    const side = rand() < 0.5 ? -1 : 1;
+    const t = rand() * 2 - 1;
     const [hx, hy] = !onAxis(o.facing)
       ? [o.x + t * 37 * Math.cos(a), o.y - 14 + t * 21 * Math.sin(a) + side * 6]
       : isHorizontal(o.facing)
-        ? [o.x + (Math.random() - 0.5) * 70, o.y + 2]
-        : [o.x + side * 15, o.y - Math.random() * 48];
+        ? [o.x + (rand() - 0.5) * 70, o.y + 2]
+        : [o.x + side * 15, o.y - rand() * 48];
     particles.push({ type: 'wake', layer: 'water', x: hx, y: hy, vx: 0, vy: 0, life: 0, max: 0.8 });
   }
 

@@ -172,9 +172,7 @@ state.plunder = null;
 let clutched = null;
 // pirates (on deck or in the water) with a bubble up, and where each kind of line got to
 const pirateTalk = [];
-const sayNext = Object.fromEntries(
-  Object.entries(PIRATE_SAYS).map(([k, v]) => [k, Math.floor(Math.random() * v.length)]),
-);
+const sayNext = Object.fromEntries(Object.entries(PIRATE_SAYS).map(([k, v]) => [k, Math.floor(rand() * v.length)]));
 let pirateSayT = 0;
 
 function newCrew(p) {
@@ -190,8 +188,8 @@ function newCrew(p) {
 }
 
 const pirateLoot = (wreck) => ({
-  coins: wreck ? 90 + Math.floor(Math.random() * 80) : 40 + Math.floor(Math.random() * 50),
-  items: [...PIRATE_LOOT].sort(() => Math.random() - 0.5).slice(0, wreck ? 2 : 1),
+  coins: wreck ? 90 + Math.floor(rand() * 80) : 40 + Math.floor(rand() * 50),
+  items: [...PIRATE_LOOT].sort(() => rand() - 0.5).slice(0, wreck ? 2 : 1),
 });
 
 function launchPirate(p) {
@@ -203,7 +201,7 @@ function launchPirate(p) {
     facing: 'left',
     dir: 'left',
     state: 'sail',
-    heading: Math.random() * Math.PI * 2,
+    heading: rand() * Math.PI * 2,
     turnT: 0,
     sinkT: 0,
     iceT: 0,
@@ -266,7 +264,7 @@ function answerCalls() {
   for (let tries = 0; tries < 50; tries++) {
     const home = pirateWaters(Math.random, PIRATE_APART * 0.7);
     if (!home || Math.hypot(home.x - player.x, home.y - player.y) < 1200) continue;
-    addPirate(home, 2 + Math.floor(Math.random() * 2));
+    addPirate(home, 2 + Math.floor(rand() * 2));
     pirateCalls.splice(due, 1);
     return;
   }
@@ -446,9 +444,9 @@ function sailPirate(p, dt, tgt) {
   } else {
     if (tgt) p.spotted = false;
     if ((p.turnT -= dt) <= 0) {
-      p.turnT = 4 + Math.random() * 5;
+      p.turnT = 4 + rand() * 5;
       const far = Math.hypot(p.home.x - p.x, p.home.y - p.y) > 320;
-      p.heading = far ? Math.atan2(p.home.y - p.y, p.home.x - p.x) : p.heading + (Math.random() - 0.5) * 2;
+      p.heading = far ? Math.atan2(p.home.y - p.y, p.home.x - p.x) : p.heading + (rand() - 0.5) * 2;
     }
     want = [Math.cos(p.heading) * PIRATE_SPEED * 0.6, Math.sin(p.heading) * PIRATE_SPEED * 0.6];
   }
@@ -488,12 +486,12 @@ function crewShoot(p, dt, tgt) {
   const d = Math.hypot(tgt.x - p.x, tgt.y - p.y);
   p.crew.forEach((c, k) => {
     if (c.down || !onDeck(c) || (c.cd -= dt) > 0 || d > PIRATE_RANGE) return;
-    c.cd = 2.4 + Math.random() * 1.8;
+    c.cd = 2.4 + rand() * 1.8;
     const s = crewSpot(p, k);
     const life = Math.max(0.5, Math.hypot(tgt.x - s.x, tgt.y - s.y) / PIRATE_ARROW_SPEED);
     // they lead a moving target, roughly, and don't always find it
-    const miss = Math.sqrt(Math.random()) * 30;
-    const a = Math.random() * Math.PI * 2;
+    const miss = Math.sqrt(rand()) * 30;
+    const a = rand() * Math.PI * 2;
     const tx = tgt.x + tgt.vx * life * 0.8 + Math.cos(a) * miss;
     const ty = tgt.y + tgt.vy * life * 0.8 + Math.sin(a) * miss * 0.7;
     pirateArrows.push({
@@ -539,8 +537,8 @@ function updatePirateArrows(dt) {
           type: 'chip',
           x: a.x,
           y: a.y - a.h,
-          vx: (Math.random() - 0.5) * 40,
-          vy: -20 - Math.random() * 20,
+          vx: (rand() - 0.5) * 40,
+          vy: -20 - rand() * 20,
           c: PAL.woodLight,
           life: 0,
           max: 0.35,
@@ -557,7 +555,7 @@ function arrowStruck(tgt, a) {
   burst(tgt.x, tgt.y - tgt.h, ['#fff8e7', '#e2423a'], 6, 40);
   const pack = held();
   if (!pack.length) return pirateMuse("Ow! Lucky there's nothing in my pack to lose.");
-  const id = pack[Math.floor(Math.random() * pack.length)];
+  const id = pack[Math.floor(rand() * pack.length)];
   bag[id]--;
   renderInventory();
   const side = a.tx > a.x0 ? 1 : -1;
@@ -574,7 +572,7 @@ function arrowStruck(tgt, a) {
     );
   Object.assign(drops[drops.length - 1], { thrown: true, left: true });
   pirateSayT = 0;
-  pirateMuse(HIT_SAYS[Math.floor(Math.random() * HIT_SAYS.length)].replace('{item}', itemName(id)));
+  pirateMuse(HIT_SAYS[Math.floor(rand() * HIT_SAYS.length)].replace('{item}', itemName(id)));
 }
 
 // ---------- shooting back ----------
@@ -643,7 +641,7 @@ function beatenNow(p, line) {
 function knockPirate(p) {
   const up = standing(p);
   if (!up.length) return;
-  knockDown(up[Math.floor(Math.random() * up.length)], false);
+  knockDown(up[Math.floor(rand() * up.length)], false);
   const k = earshot(p.x, p.y);
   Sfx.thunk(k);
   Sfx.grunt(0.8 * k);
@@ -678,7 +676,7 @@ function wakePirate(p, c) {
     downT: 0,
     emote: 'angry',
     emoteT: 2,
-    cd: 1.5 + Math.random(),
+    cd: 1.5 + rand(),
   });
   Sfx.grunt(0.7 * earshot(p.x, p.y));
   rouse(p, "They're getting back up!", "They're waking up! Back to my own ship!");
@@ -718,17 +716,17 @@ function thawPirate(p) {
   for (let i = 0; i < 24; i++) {
     particles.push({
       type: 'chip',
-      x: x0 + Math.random() * (x1 - x0),
-      y: y0 + Math.random() * (y1 - y0) - 6,
-      vx: (Math.random() - 0.5) * 70,
-      vy: -30 - Math.random() * 40,
+      x: x0 + rand() * (x1 - x0),
+      y: y0 + rand() * (y1 - y0) - 6,
+      vx: (rand() - 0.5) * 70,
+      vy: -30 - rand() * 40,
       c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3],
       life: 0,
       max: 0.5,
     });
   }
   Sfx.smash(0.6 * earshot(p.x, p.y));
-  for (const c of standing(p)) Object.assign(c, { emote: 'angry', emoteT: 2, cd: 1 + Math.random() });
+  for (const c of standing(p)) Object.assign(c, { emote: 'angry', emoteT: 2, cd: 1 + rand() });
   rouse(p, "The ice is cracking... they're breaking free!", 'The ice is breaking! Back to my own ship!');
 }
 
@@ -762,23 +760,23 @@ function floodStep(p, dt) {
   // the crew bail for all they're worth, buckets of sea flying over the side
   p.crew.forEach((c, k) => {
     if (!onDeck(c) || c.down) return;
-    if (!c.talk && Math.random() < dt * 0.4) pirateShout(c, 'flood', crewHead(p, k));
-    if (Math.random() > dt * 3) return;
+    if (!c.talk && rand() < dt * 0.4) pirateShout(c, 'flood', crewHead(p, k));
+    if (rand() > dt * 3) return;
     const s = crewSpot(p, k);
-    const side = Math.random() < 0.5 ? -1 : 1;
+    const side = rand() < 0.5 ? -1 : 1;
     for (let i = 0; i < 5; i++) {
       particles.push({
         type: 'drop',
         x: s.x,
         y: s.y - s.h - 10 - (p.lift || 0),
-        vx: side * (20 + Math.random() * 25),
-        vy: -40 - Math.random() * 30,
+        vx: side * (20 + rand() * 25),
+        vy: -40 - rand() * 30,
         life: 0,
         max: 0.5,
       });
     }
   });
-  if (Math.random() < dt * 3) seaSplash(p.x + (Math.random() - 0.5) * 60, p.y, 0.3);
+  if (rand() < dt * 3) seaSplash(p.x + (rand() - 0.5) * 60, p.y, 0.3);
   if (p.flood >= 1) sinkPirate(p);
 }
 
@@ -812,8 +810,8 @@ function stormPirates(x, y, r) {
     if (p.state !== 'burning') setAlight(p);
     const pts = p.fire.pts;
     for (let n = 0; n < STORM_SPARKS; n++) {
-      const q = pts[Math.floor(Math.random() * pts.length)];
-      addSpark(p, q.x, q.y, n === 0 ? 0 : Math.random() * 0.6);
+      const q = pts[Math.floor(rand() * pts.length)];
+      addSpark(p, q.x, q.y, n === 0 ? 0 : rand() * 0.6);
     }
   }
 }
@@ -888,37 +886,37 @@ function burnStep(p, dt) {
   }
   const lit = f.pts.filter((q) => f.t >= q.at);
   if (lit.length) {
-    const q = () => lit[Math.floor(Math.random() * lit.length)];
-    if (Math.random() < dt * (8 + lit.length * 0.3)) {
+    const q = () => lit[Math.floor(rand() * lit.length)];
+    if (rand() < dt * (8 + lit.length * 0.3)) {
       const e = q();
       particles.push({
         type: 'ember',
         x: x0 + e.x,
         y: y0 + e.y - 3,
-        vx: (Math.random() - 0.5) * 16,
-        vy: -20 - Math.random() * 25,
+        vx: (rand() - 0.5) * 16,
+        vy: -20 - rand() * 25,
         life: 0,
-        max: 0.7 + Math.random() * 0.6,
+        max: 0.7 + rand() * 0.6,
       });
     }
-    if (Math.random() < dt * (2 + lit.length * 0.05)) {
+    if (rand() < dt * (2 + lit.length * 0.05)) {
       const s = q();
       particles.push({
         type: 'smoke',
         x: x0 + s.x,
         y: y0 + s.y - 6,
-        vx: (Math.random() - 0.5) * 6,
-        vy: -12 - Math.random() * 8,
+        vx: (rand() - 0.5) * 6,
+        vy: -12 - rand() * 8,
         life: 0,
-        max: 2 + Math.random(),
+        max: 2 + rand(),
       });
     }
-    if (Math.random() < dt * 1.2) Sfx.stoke(0.35 * earshot(p.x, p.y));
+    if (rand() < dt * 1.2) Sfx.stoke(0.35 * earshot(p.x, p.y));
   }
   // the crew go over the side as the flames reach them
   p.crew.forEach((c, k) => {
     if (!onDeck(c)) return;
-    if (!c.talk && Math.random() < dt * 0.5) pirateShout(c, 'fire', crewHead(p, k));
+    if (!c.talk && rand() < dt * 0.5) pirateShout(c, 'fire', crewHead(p, k));
     const s = crewSpot(p, k);
     const [lx, ly] = [s.x - x0, s.y - s.h - y0];
     if (f.sparks.some((sp) => f.t >= sp.t0 + Math.hypot(sp.x - lx, sp.y - ly) / FIRE_SPREAD)) abandon(p, c, k, 0);
@@ -943,7 +941,7 @@ function wreckOf(p) {
 // One of the crew leaps over the side and swims off. If the ship's still afloat he's left it for good.
 function abandon(p, c, i, delay) {
   const s = crewSpot(p, i);
-  const a = (i / p.size) * Math.PI * 2 + Math.random() * 1.2;
+  const a = (i / p.size) * Math.PI * 2 + rand() * 1.2;
   const tx = p.x + Math.cos(a) * 52;
   const ty = p.y - 6 + Math.sin(a) * 30;
   c.gone = true;
@@ -987,11 +985,11 @@ function cutPirate(p, x, y) {
         layer: 'sky',
         x: sx,
         y: sy,
-        vx: (Math.random() - 0.5) * 60,
-        vy: -10 - Math.random() * 30,
+        vx: (rand() - 0.5) * 60,
+        vy: -10 - rand() * 30,
         pal: state.PLASMA,
         life: 0,
-        max: 0.4 + Math.random() * 0.3,
+        max: 0.4 + rand() * 0.3,
       });
     }
   }
@@ -1027,10 +1025,10 @@ function sinkStep(p, dt) {
   p.sinkT += dt;
   if (p.fire) {
     p.fire.t += dt;
-    if (Math.random() < dt * 10)
+    if (rand() < dt * 10)
       particles.push({
         type: 'smoke',
-        x: p.x + (Math.random() - 0.5) * 60,
+        x: p.x + (rand() - 0.5) * 60,
         y: p.y - 4,
         vx: 0,
         vy: -16,
@@ -1038,20 +1036,20 @@ function sinkStep(p, dt) {
         max: 1.6,
       });
   }
-  if (Math.random() < dt * 14) {
+  if (rand() < dt * 14) {
     const [x0, y0, x1, y1] = shipBox(p.facing, p.x, p.y);
     particles.push({
       type: 'wake',
       layer: 'water',
-      x: x0 + Math.random() * (x1 - x0),
-      y: y1 - Math.random() * (y1 - y0),
+      x: x0 + rand() * (x1 - x0),
+      y: y1 - rand() * (y1 - y0),
       vx: 0,
       vy: 0,
       life: 0,
       max: 1,
     });
   }
-  if (Math.random() < dt * 4) seaSplash(p.x + (Math.random() - 0.5) * 60, p.y, 0.3);
+  if (rand() < dt * 4) seaSplash(p.x + (rand() - 0.5) * 60, p.y, 0.3);
   if (p.sinkT < PIRATE_SINK_TIME) return;
   p.state = 'sunk';
   p.fire = p.cut = null;
@@ -1091,7 +1089,7 @@ function updateCastaways(dt) {
     if (wetAt(c.x + vx * dt * 8, c.y + vy * dt * 8)) [c.x, c.y] = [c.x + vx * dt, c.y + vy * dt];
     else c.a += Math.PI * 0.5;
     c.dir = Math.cos(c.a) > 0 ? 'right' : 'left';
-    if (!c.talk && !c.grumbled && clearOfWreck(c) && c.t < CASTAWAY_LIFE - 4 && Math.random() < dt * 1.2) {
+    if (!c.talk && !c.grumbled && clearOfWreck(c) && c.t < CASTAWAY_LIFE - 4 && rand() < dt * 1.2) {
       c.grumbled = true;
       pirateShout(c, 'swim', castawayHead(c));
     }
@@ -1618,8 +1616,8 @@ function drawShipFlames(f, sx, sy, fade) {
   }
   // the fresh edge of the fire, still catching, crackles with sparks
   for (const q of lit) {
-    if (f.t - q.at > 0.4 || Math.random() > 0.5) continue;
-    px(ctx, Math.round(sx + q.x + (Math.random() - 0.5) * 4), Math.round(sy + q.y - Math.random() * 6), '#fff3c0');
+    if (f.t - q.at > 0.4 || rand() > 0.5) continue;
+    px(ctx, Math.round(sx + q.x + (rand() - 0.5) * 4), Math.round(sy + q.y - rand() * 6), '#fff3c0');
   }
 }
 

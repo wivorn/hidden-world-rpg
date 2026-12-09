@@ -4,11 +4,15 @@
 
 let last = performance.now();
 
+// The longest step the game moves in: a slower frame runs as several steps, so the game plays the same at 30 frames
+// a second as at 60. Faster screens step once a frame, as before.
+const MAX_STEP = 1 / 60;
+
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   try {
-    update(dt);
+    for (let left = dt; left > 1e-6; left -= MAX_STEP) update(Math.min(MAX_STEP, left));
     render();
     if (!started) drawHeroPreviews();
     if (state.naming) drawNamingPreview();

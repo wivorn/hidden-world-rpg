@@ -1164,12 +1164,12 @@ function updateWarp(f, dt) {
   player.x = f.x;
   player.y = f.y;
   player.dir = f.dir;
-  if (speed > 150 && Math.random() < dt * 60) {
+  if (speed > 150 && rand() < dt * 60) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + Math.random() * state.viewW,
-      y: cam.y + Math.random() * state.viewH,
+      x: cam.x + rand() * state.viewW,
+      y: cam.y + rand() * state.viewH,
       dx: w.ux,
       dy: w.uy,
       vx: 0,

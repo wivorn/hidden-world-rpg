@@ -193,45 +193,45 @@ function birdOdds() {
 }
 
 function pickBird(odds) {
-  let r = Math.random() * odds.reduce((s, [, w]) => s + w, 0);
+  let r = rand() * odds.reduce((s, [, w]) => s + w, 0);
   for (const [kind, w] of odds) if ((r -= w) <= 0) return kind;
   return odds[0][0];
 }
 
-const randIn = ([a, b]) => a + Math.random() * (b - a);
+const randIn = ([a, b]) => a + rand() * (b - a);
 
 // A flock comes in from beyond one edge of the view and heads across it.
 function spawnFlock(kind) {
   const k = BIRD_KINDS[kind];
   const cx = cam.x + state.viewW / 2;
   const cy = cam.y + state.viewH / 2;
-  const ang = Math.random() * Math.PI * 2;
+  const ang = rand() * Math.PI * 2;
   const dx = Math.cos(ang);
   const dy = Math.sin(ang);
   const reach = Math.hypot(state.viewW, state.viewH) / 2 + 60;
-  const side = (Math.random() - 0.5) * state.viewH * 0.8;
+  const side = (rand() - 0.5) * state.viewH * 0.8;
   const back = k.form === 'soar' ? reach * 0.7 : reach + 40;
   const n = Math.round(randIn([k.n[0], k.n[1] + 0.99]) - 0.49);
   skyBirds.flocks.push({
     kind,
     t: 0,
-    ph: Math.random() * 6.28,
+    ph: rand() * 6.28,
     life: (reach * 2 + 400) / k.speed,
     x: cx - dx * back - dy * side,
     y: cy - dy * back + dx * side,
     vx: dx * k.speed,
     vy: dy * k.speed,
     alt: randIn(k.alt),
-    spin: Math.random() < 0.5 ? 1 : -1,
+    spin: rand() < 0.5 ? 1 : -1,
     members: Array.from({ length: n }, (_, i) => ({
       i,
-      ph: Math.random() * 6.28,
-      ox: (Math.random() - 0.5) * 36,
-      oy: (Math.random() - 0.5) * 20,
-      a: 0.6 + Math.random() * 0.7,
-      b: 0.6 + Math.random() * 0.7,
-      q: Math.random() * 6.28,
-      lift: (Math.random() - 0.5) * 8,
+      ph: rand() * 6.28,
+      ox: (rand() - 0.5) * 36,
+      oy: (rand() - 0.5) * 20,
+      a: 0.6 + rand() * 0.7,
+      b: 0.6 + rand() * 0.7,
+      q: rand() * 6.28,
+      lift: (rand() - 0.5) * 8,
     })),
   });
 }
@@ -284,8 +284,8 @@ function updateBirds(dt) {
   updateFlocks(dt);
   if (!aloft() || (skyBirds.wait -= dt) > 0) return;
   const stormy = weather.kind === 'storm' || (weather.kind === 'rain' && weather.level > 0.5);
-  skyBirds.wait = stormy ? 20 + Math.random() * 20 : 5 + Math.random() * 9;
-  if (skyBirds.flocks.length >= 2 || (stormy && Math.random() < 0.7)) return;
+  skyBirds.wait = stormy ? 20 + rand() * 20 : 5 + rand() * 9;
+  if (skyBirds.flocks.length >= 2 || (stormy && rand() < 0.7)) return;
   const odds = birdOdds();
   if (odds.length) spawnFlock(pickBird(odds));
 }

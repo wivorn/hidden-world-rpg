@@ -237,14 +237,14 @@ function updateRush(dt) {
   sky.rush = (sky.rush || 0) + (want - (sky.rush || 0)) * (1 - Math.exp(-dt * 6));
   if (Math.abs(sky.rush) < 0.01) sky.rush = 0;
   const r = Math.abs(sky.rush);
-  if (r > 0.12 && Math.random() < dt * 90 * r) {
+  if (r > 0.12 && rand() < dt * 90 * r) {
     const down = sky.rush > 0;
     rushLines.push({
-      x: Math.random() * state.viewW,
+      x: rand() * state.viewW,
       y: down ? -40 : state.viewH + 40,
-      v: (down ? 1 : -1) * (520 + Math.random() * 360),
-      len: 14 + Math.random() * 30,
-      a: 0.2 + Math.random() * 0.25,
+      v: (down ? 1 : -1) * (520 + rand() * 360),
+      len: 14 + rand() * 30,
+      a: 0.2 + rand() * 0.25,
     });
   }
   for (let i = rushLines.length - 1; i >= 0; i--) {
@@ -270,7 +270,7 @@ function drawRushLines() {
 // A tremor in the view at the height of the rush.
 const rushShake = () => {
   const a = Math.max(0, Math.abs(sky.rush || 0) - 0.55) * 3;
-  return a ? [Math.round((Math.random() - 0.5) * 2 * a), Math.round((Math.random() - 0.5) * 2 * a)] : [0, 0];
+  return a ? [Math.round((rand() - 0.5) * 2 * a), Math.round((rand() - 0.5) * 2 * a)] : [0, 0];
 };
 
 // How far the cloud sea is slid from its place: it slides down into place under a dragon climbing up through it,
@@ -397,17 +397,17 @@ const crystalsLit = () => Math.min(7, Math.floor(sky.lightT / LIGHT_EACH));
 
 // Breath aloft lands on cloud: a puff where it lands, and a prism near enough turns a quarter.
 function skyHit(x, y, el, pal, big) {
-  const n = big ? 6 : Math.random() < 0.4 ? 1 : 0;
+  const n = big ? 6 : rand() < 0.4 ? 1 : 0;
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'steam',
       layer: 'sky',
-      x: x + (Math.random() - 0.5) * 14,
-      y: y + (Math.random() - 0.5) * 6,
-      vx: (Math.random() - 0.5) * 16,
-      vy: -6 - Math.random() * 8,
+      x: x + (rand() - 0.5) * 14,
+      y: y + (rand() - 0.5) * 6,
+      vx: (rand() - 0.5) * 16,
+      vy: -6 - rand() * 8,
       life: 0,
-      max: 0.8 + Math.random() * 0.5,
+      max: 0.8 + rand() * 0.5,
     });
   }
   particles.push({ type: 'flash', layer: 'sky', x, y: y - 4, vx: 0, vy: 0, c: pal[0], life: 0, max: big ? 0.3 : 0.2 });
@@ -517,7 +517,7 @@ function fizzle(dt, near) {
   sky.fizzleT -= dt;
   if (sky.fizzleT > 0) return;
   sky.fizzleT = 0.45;
-  const i = [0, 1, 2, 4, 5, 6][Math.floor(Math.random() * 6)];
+  const i = [0, 1, 2, 4, 5, 6][Math.floor(rand() * 6)];
   const [x, y] = crystalSpots()[i];
   Sfx.crystal(i, true);
   burst(x, y - 6, [RAINBOW[6 - i], '#5a5a6a'], 4, 18);

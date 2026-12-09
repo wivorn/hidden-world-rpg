@@ -53,8 +53,8 @@ const nearNursery = (x, y, r = NURSERY_NEAR) =>
 // A free spot somewhere inside the fence for baby `b` to stand on.
 function nurserySpot(b) {
   for (let i = 0; i < 24; i++) {
-    const x = Math.round(nurseryObj.x + (Math.random() - 0.5) * 2 * (NURSERY_PEN.x * TILE - 14));
-    const y = Math.round(nurseryObj.y + 10 + Math.random() * (NURSERY_PEN.bottom * TILE - 20));
+    const x = Math.round(nurseryObj.x + (rand() - 0.5) * 2 * (NURSERY_PEN.x * TILE - 14));
+    const y = Math.round(nurseryObj.y + 10 + rand() * (NURSERY_PEN.bottom * TILE - 20));
     if (canStand(b, x, y)) return { x, y };
   }
   return null;

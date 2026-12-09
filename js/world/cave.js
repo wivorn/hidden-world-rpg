@@ -22,7 +22,7 @@ function toggleTorch() {
         type: 'smoke',
         x: player.x + 4,
         y: player.y - 20,
-        vx: (Math.random() - 0.5) * 6,
+        vx: (rand() - 0.5) * 6,
         vy: -12,
         life: 0,
         max: 1,
@@ -38,12 +38,12 @@ function toggleTorch() {
   for (let i = 0; i < 8; i++) {
     particles.push({
       type: 'ember',
-      x: player.x + (Math.random() - 0.5) * 6,
+      x: player.x + (rand() - 0.5) * 6,
       y: player.y - 22,
-      vx: (Math.random() - 0.5) * 30,
-      vy: -20 - Math.random() * 30,
+      vx: (rand() - 0.5) * 30,
+      vy: -20 - rand() * 30,
       life: 0,
-      max: 0.5 + Math.random() * 0.4,
+      max: 0.5 + rand() * 0.4,
     });
   }
 }
@@ -76,10 +76,10 @@ function updateTorch(dt) {
     for (let i = 0; i < 8; i++)
       particles.push({
         type: 'steam',
-        x: player.x + (Math.random() - 0.5) * 8,
+        x: player.x + (rand() - 0.5) * 8,
         y: player.y - 8,
-        vx: (Math.random() - 0.5) * 10,
-        vy: -16 - Math.random() * 10,
+        vx: (rand() - 0.5) * 10,
+        vy: -16 - rand() * 10,
         life: 0,
         max: 1.2,
       });
@@ -90,13 +90,13 @@ function updateTorch(dt) {
     );
     return;
   }
-  if (Math.random() < dt * 3 && !state.flight && !state.sail) {
+  if (rand() < dt * 3 && !state.flight && !state.sail) {
     particles.push({
       type: 'ember',
       x: player.x + (player.dir === 'left' ? -5 : 5),
       y: player.y - 24,
-      vx: (Math.random() - 0.5) * 8,
-      vy: -18 - Math.random() * 12,
+      vx: (rand() - 0.5) * 8,
+      vy: -18 - rand() * 12,
       life: 0,
       max: 0.6,
     });
@@ -140,8 +140,8 @@ function pickGlowcap(o) {
   for (let i = 0; i < 6; i++)
     particles.push({
       type: 'sparkle',
-      x: o.x + (Math.random() - 0.5) * 12,
-      y: o.y - 4 - Math.random() * 8,
+      x: o.x + (rand() - 0.5) * 12,
+      y: o.y - 4 - rand() * 8,
       vx: 0,
       vy: -8,
       life: 0,
@@ -179,12 +179,12 @@ function updateCave(dt) {
   if (!cave || state.indoors.sand || state.indoors.fire || state.indoors.sea) return;
   // meltwater dripping from the roof somewhere in view
   if ((dripT -= dt) <= 0) {
-    dripT = 0.4 + Math.random() * 0.9;
-    const x = player.x + (Math.random() - 0.5) * state.viewW * 0.8;
-    const y = player.y + (Math.random() - 0.7) * state.viewH * 0.6;
+    dripT = 0.4 + rand() * 0.9;
+    const x = player.x + (rand() - 0.5) * state.viewW * 0.8;
+    const y = player.y + (rand() - 0.7) * state.viewH * 0.6;
     if (isLand(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)))) {
       particles.push({ type: 'drop', x, y: y - 30, vx: 0, vy: 20, life: 0, max: 0.4 });
-      if (Math.random() < 0.35) Sfx.plip(0.25 * earshot(x, y), 1 + Math.floor(Math.random() * 3));
+      if (rand() < 0.35) Sfx.plip(0.25 * earshot(x, y), 1 + Math.floor(rand() * 3));
     }
   }
 }

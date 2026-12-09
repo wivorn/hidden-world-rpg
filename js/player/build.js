@@ -125,7 +125,7 @@ function retile(tiles) {
 }
 
 function addPlacedObject(key, x, y, solid) {
-  const o = { key, x, y, phase: Math.random() * 6, hidden: false };
+  const o = { key, x, y, phase: rand() * 6, hidden: false };
   if (solid) {
     o.col = { off: false };
     placeCollider(o);
@@ -311,10 +311,10 @@ function takeUp(p) {
     for (let i = 0; i < 6; i++)
       particles.push({
         type: 'smoke',
-        x: p.o.x + (Math.random() - 0.5) * 14,
+        x: p.o.x + (rand() - 0.5) * 14,
         y: p.o.y - 6,
-        vx: (Math.random() - 0.5) * 8,
-        vy: -16 - Math.random() * 8,
+        vx: (rand() - 0.5) * 8,
+        vy: -16 - rand() * 8,
         life: 0,
         max: 1.2,
       });
@@ -521,14 +521,14 @@ function sweptAlong(dt) {
   player.dir = 'right';
   player.anim += dt * 8;
   player.frame = Math.floor(player.anim) % 4;
-  if (Math.random() < dt * 20)
+  if (rand() < dt * 20)
     particles.push({
       type: 'wake',
       layer: 'water',
       x: player.x - 6,
       y: player.y - 2,
       vx: -20,
-      vy: (Math.random() - 0.5) * 10,
+      vy: (rand() - 0.5) * 10,
       life: 0,
       max: 0.6,
     });
@@ -666,33 +666,33 @@ function updateBurning(dt) {
     const [x0, y0] = [o.x - SPR[o.key].ox, o.y - SPR[o.key].oy];
     const lit = litPoints(o);
     const big = img.height > 30;
-    if (lit.length && Math.random() < dt * (big ? 50 : 24)) {
-      const { p } = lit[Math.floor(Math.random() * lit.length)];
+    if (lit.length && rand() < dt * (big ? 50 : 24)) {
+      const { p } = lit[Math.floor(rand() * lit.length)];
       particles.push({
         type: 'ember',
         x: x0 + p.x,
         y: y0 + p.y - 2,
-        vx: (Math.random() - 0.5) * 24,
-        vy: -30 - Math.random() * 40,
+        vx: (rand() - 0.5) * 24,
+        vy: -30 - rand() * 40,
         life: 0,
-        max: 0.6 + Math.random() * 0.7,
+        max: 0.6 + rand() * 0.7,
       });
     }
-    if (lit.length && Math.random() < dt * (big ? 7 : 5)) {
+    if (lit.length && rand() < dt * (big ? 7 : 5)) {
       const top = lit.reduce((a, f) => (f.p.y < a.p.y ? f : a));
       particles.push({
         type: big ? 'plume' : 'smoke',
         x: x0 + top.p.x,
         y: y0 + top.p.y - 4,
-        vx: 2 + Math.random() * 4,
-        vy: -16 - Math.random() * 8,
+        vx: 2 + rand() * 4,
+        vy: -16 - rand() * 8,
         life: 0,
         max: big ? 2.2 : 1.6,
       });
     }
     if (was < 0.5 && o.burnT >= 0.5) {
       for (const n of state.hittables)
-        if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, Math.random() * 0.3);
+        if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, rand() * 0.3);
     }
     if (o.burnT < burnTime(o)) continue;
     burning.splice(i, 1);
@@ -715,13 +715,13 @@ function updateBurning(dt) {
       smoulder.splice(i, 1);
       continue;
     }
-    if (Math.random() < dt * 3 * (1 - s.t / s.max))
+    if (rand() < dt * 3 * (1 - s.t / s.max))
       particles.push({
         type: 'smoke',
-        x: s.x + (Math.random() - 0.5) * 6,
+        x: s.x + (rand() - 0.5) * 6,
         y: s.y - 5,
-        vx: 2 + Math.random() * 3,
-        vy: -10 - Math.random() * 4,
+        vx: 2 + rand() * 3,
+        vy: -10 - rand() * 4,
         life: 0,
         max: 1.8,
       });
@@ -733,12 +733,12 @@ function burnOut(o, big) {
   for (let i = 0; i < n; i++) {
     particles.push({
       type: 'ember',
-      x: o.x + (Math.random() - 0.5) * (big ? 22 : 12),
-      y: o.y - 4 - Math.random() * (big ? 24 : 8),
-      vx: (Math.random() - 0.5) * 60,
-      vy: -20 - Math.random() * 50,
+      x: o.x + (rand() - 0.5) * (big ? 22 : 12),
+      y: o.y - 4 - rand() * (big ? 24 : 8),
+      vx: (rand() - 0.5) * 60,
+      vy: -20 - rand() * 50,
       life: 0,
-      max: 0.5 + Math.random() * 0.8,
+      max: 0.5 + rand() * 0.8,
     });
   }
   for (let i = 0; i < (big ? 4 : 2); i++)
@@ -746,13 +746,13 @@ function burnOut(o, big) {
       type: big ? 'plume' : 'smoke',
       x: o.x + (i - 1.5) * 6,
       y: o.y - 8,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -10 - Math.random() * 6,
+      vx: (rand() - 0.5) * 6,
+      vy: -10 - rand() * 6,
       life: 0,
-      max: 2 + Math.random(),
+      max: 2 + rand(),
     });
   if (big) Sfx.stoke(0.4 * earshot(o.x, o.y));
-  smoulder.push({ x: o.x, y: o.y, t: 0, max: big ? 9 : 3, seed: Math.random() * 9 });
+  smoulder.push({ x: o.x, y: o.y, t: 0, max: big ? 9 : 3, seed: rand() * 9 });
 }
 
 const FLAME_LAYERS = [

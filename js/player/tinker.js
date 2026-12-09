@@ -144,7 +144,7 @@ function judge(list) {
     return { say: "Close! But there's something in here it doesn't need." };
   if (list.length === 1) return { say: "On its own it's just what it is. Try it with something else." };
   if (list.every((id) => EDIBLE[id] || COOKS[id])) return { say: "That's not a recipe, that's a strange lunch." };
-  return { say: SHRUGS[Math.floor(Math.random() * SHRUGS.length)] };
+  return { say: SHRUGS[Math.floor(rand() * SHRUGS.length)] };
 }
 
 // Room for the result once the needs are used up.

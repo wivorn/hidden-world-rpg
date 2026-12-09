@@ -35,12 +35,12 @@ function stoke(o) {
   for (let i = 0; i < 18; i++) {
     particles.push({
       type: 'ember',
-      x: o.x + (Math.random() - 0.5) * 16,
+      x: o.x + (rand() - 0.5) * 16,
       y: o.y - 8,
-      vx: (Math.random() - 0.5) * 50,
-      vy: -40 - Math.random() * 50,
+      vx: (rand() - 0.5) * 50,
+      vy: -40 - rand() * 50,
       life: 0,
-      max: 0.6 + Math.random() * 0.8,
+      max: 0.6 + rand() * 0.8,
     });
   }
   particles.push({ type: 'smoke', x: o.x, y: o.y - 24, vx: 4, vy: -16, life: 0, max: 2 });

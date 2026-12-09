@@ -52,21 +52,21 @@ function updateHens(dt) {
     if (d < 22 && h.state !== 'flee' && !player.flying && !state.sail && !unseen() && sameSpace(h)) {
       Object.assign(h, { state: 'flee', timer: 0.9 });
       Sfx.cluck(earshot(h.x, h.y));
-      if (h.featherT <= 0 && Math.random() < FEATHER_CHANCE) {
+      if (h.featherT <= 0 && rand() < FEATHER_CHANCE) {
         h.featherT = FEATHER_WAIT;
-        spawnDrop('feather', h.x, h.y + 2, (Math.random() - 0.5) * 16, 14, 30);
+        spawnDrop('feather', h.x, h.y + 2, (rand() - 0.5) * 16, 14, 30);
         drops[drops.length - 1].float = true;
       }
     }
     if ((h.cluckT -= dt) <= 0) {
-      h.cluckT = 6 + Math.random() * 14;
+      h.cluckT = 6 + rand() * 14;
       const k = earshot(h.x, h.y);
       if (k > 0.2 && sameSpace(h)) Sfx.cluck(0.35 * k);
     }
     h.anim += dt * (h.state === 'flee' ? 14 : 6);
     if (h.state === 'flee') {
       stepHen(h, (dx / d) * 80 * dt, (dy / d) * 80 * dt, dt);
-      if ((h.timer -= dt) <= 0) Object.assign(h, { state: 'peck', timer: 1 + Math.random() * 2 });
+      if ((h.timer -= dt) <= 0) Object.assign(h, { state: 'peck', timer: 1 + rand() * 2 });
     } else if (h.state === 'walk') {
       const tx = h.target.x - h.x;
       const ty = h.target.y - h.y;
@@ -74,10 +74,10 @@ function updateHens(dt) {
       const bx = h.x;
       const by = h.y;
       stepHen(h, (tx / td) * 18 * dt, (ty / td) * 18 * dt, dt);
-      if (td < 2 || (h.x === bx && h.y === by)) Object.assign(h, { state: 'peck', timer: 1.5 + Math.random() * 3 });
+      if (td < 2 || (h.x === bx && h.y === by)) Object.assign(h, { state: 'peck', timer: 1.5 + rand() * 3 });
     } else if ((h.timer -= dt) <= 0) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 10 + Math.random() * 30;
+      const a = rand() * Math.PI * 2;
+      const r = 10 + rand() * 30;
       Object.assign(h, { state: 'walk', target: { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.6 } });
     }
   }
@@ -197,9 +197,9 @@ function arrowHit(o, a) {
   const archer = archerNpc();
   if (!archer || Math.hypot(archer.x - o.x, archer.y - o.y) > 260) return;
   if (!archery.active) {
-    if (state.time > cheerT && Math.random() < 0.4) {
+    if (state.time > cheerT && rand() < 0.4) {
       cheerT = state.time + 5;
-      archerCall(['Nice shot.', 'Not bad at all.', 'Good arm.'][Math.floor(Math.random() * 3)]);
+      archerCall(['Nice shot.', 'Not bad at all.', 'Good arm.'][Math.floor(rand() * 3)]);
     }
     return;
   }

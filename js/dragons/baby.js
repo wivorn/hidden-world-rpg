@@ -46,13 +46,13 @@ function homeLeader(b, dt) {
   }
   if (b.snack?.t !== undefined) b.snack = null;
   if (b.wanderT <= 0 && b.nursery) {
-    b.wanderT = 4 + Math.random() * 5;
-    b.snack = Math.random() < SNACK_CHANCE ? snackSpot('nursery', BABY_REACH, (x, y) => canStand(b, x, y), b) : null;
+    b.wanderT = 4 + rand() * 5;
+    b.snack = rand() < SNACK_CHANCE ? snackSpot('nursery', BABY_REACH, (x, y) => canStand(b, x, y), b) : null;
     b.target = b.snack ? b.snack.to : nurserySpot(b) || b.target;
   } else if (b.wanderT <= 0) {
-    b.wanderT = 4 + Math.random() * 5;
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random();
+    b.wanderT = 4 + rand() * 5;
+    const a = rand() * Math.PI * 2;
+    const r = rand();
     const x = b.home.x + Math.cos(a) * 28 * r;
     const y = b.home.y + Math.sin(a) * 18 * r;
     if (canStand(b, x, y)) b.target = { x, y };
@@ -135,8 +135,8 @@ function updateBaby(b, dt) {
     b.anim = 0;
     b.chirpT -= dt;
     if (b.chirpT <= 0) {
-      b.chirpT = 7 + Math.random() * 7;
-      b.emote = moodEmote(b) || (Math.random() < 0.5 ? 'heart' : 'note');
+      b.chirpT = 7 + rand() * 7;
+      b.emote = moodEmote(b) || (rand() < 0.5 ? 'heart' : 'note');
       b.emoteT = 1.8;
       if (b.emote === 'sad') Sfx.whimper(earshot(b.x, b.y));
       else Sfx.chirp(earshot(b.x, b.y));
@@ -382,12 +382,12 @@ function feedBaby(b) {
     particles.push({
       type: 'sparkle',
       layer: 'sky',
-      x: b.x + (Math.random() - 0.5) * 34,
-      y: b.y - lift - Math.random() * 30,
+      x: b.x + (rand() - 0.5) * 34,
+      y: b.y - lift - rand() * 30,
       vx: 0,
       vy: -12,
       life: 0,
-      max: 0.5 + Math.random() * 0.6,
+      max: 0.5 + rand() * 0.6,
     });
   }
   Sfx.gulp(earshot(b.x, b.y));
