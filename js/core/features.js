@@ -9,7 +9,7 @@
 //     worldShadows(cx, cy) {},             // shadows on the ground, under everything standing
 //     worldItems(cx, cy) { return []; },   // things to draw in the world, sorted by y with everything else
 //     worldOver(cx, cy) {},                // over the world: emotes (in the view's coordinates)
-//     save() { return data; },             // what to keep in the save
+//     save() { return data; },             // what to keep in the save, in its world part (js/save.js)
 //     load(data) {},                       // given back on Continue; undefined if the save has none
 //     on: { morning({ atHome }) {} },      // events it listens for (see the list below)
 //   });

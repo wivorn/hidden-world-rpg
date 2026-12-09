@@ -44,8 +44,13 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
 ## How the game is wired
 
 - **A part of the game registers itself** with `defineFeature` (`js/core/features.js`): its `update`, what it draws
-  in the world (`worldItems`), its own `save`/`load` (kept under its id in the save), and the events it listens for.
-  New parts should use it rather than adding calls to `update()` in `main.js` or fields to `snapshot()` in `save.js`.
+  in the world (`worldItems`), its own `save`/`load` (kept under its id in the world part of the save), and the events
+  it listens for. New parts should use it rather than adding calls to `update()` in `main.js` or fields to the save in
+  `save.js`.
+- **The save is in two parts** (`js/save.js`): the world, the same for every player, which co-op sends a guest, and
+  the player's own (where they are, what they carry and know, which dragon follows them). A new saved field goes in
+  the part it belongs to: would a guest in the host's world see it? The world part must load on its own, so nothing in
+  `loadWorld` may read the player. `test/e2e/save.spec.mjs` checks a save comes back exactly, and the world alone.
 - **Features talk through events** (`emitEvent` / `onEvent`); the list of events and who sends them is in
   `js/core/features.js`. Add to it when adding one.
 - **What SPACE does and the prompt** come from one ordered list, `INTERACTIONS` in `js/interactions.js`. Add an entry

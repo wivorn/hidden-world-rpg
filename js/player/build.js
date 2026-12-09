@@ -1117,10 +1117,8 @@ export function restoreBuild(s) {
   if (hawk.opened && cacheObj) cacheObj.key = 'stoneCacheEmpty';
   for (const p of s.placed || []) {
     if (p.kind === 'campfire') buildCampfire(p.x, p.y);
-    // older saves took the tent off the hotbar while it was pitched
     else if (p.kind === 'tent') {
       pitchTent(p.x, p.y);
-      bag.tent ||= 1;
       stats.pitched ||= 1;
     } else if (p.kind === 'ladder') leanLadder(p.x, p.base, p.k);
     else

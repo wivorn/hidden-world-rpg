@@ -219,10 +219,16 @@ co-op refactoring waits for Stage 2 (Phase 7); these three can't, and are safe t
   `addObject` / `removeObject`. The world is built the same whatever the seed (2,634 objects), and objects a save puts
   back come back in their places, so no ids need saving; a grown dragon, which moves, is `dragon#<n>`.
   `test/e2e/world.spec.mjs` checks both. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
-- [ ] **The save split into world and player.** The save mixes the world (clock, weather, map, drops, villagers,
-  dragons) with the host's own player (position, backpack, belt, hand, outfit, dye, lure, journal), so sending a
-  guest the world meant stripping the player parts by hand, which a new field would silently break. Each part of the
-  save says which it is, and the guest's welcome is the world part. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
+- [x] **The save split into world and player.** The save mixed the world (clock, weather, drops, dragons) with the
+  host's own player (position, backpack, belt, hand, outfit, dye, lure, journal), so sending a guest the world meant
+  stripping the player parts by hand, which a new field would silently break. Now it's `{ world, player }`, loaded
+  world first, and the world part loads on its own. Some world facts used to be worked out from the player as the
+  game loaded, and are saved now: the backpack, belt and wall map taken from home, and the ship's silk sail and bell
+  (the bow and tool upgrades are the player's). Which dragon follows them and the egg in their arms moved to the
+  player; so did what each villager has given or told them, and the map they've explored. `stats` and the story flags
+  stay with the world until Phase 7 sorts them. Saves from before (version 1) are sorted into the two as they load.
+  `test/e2e/save.spec.mjs`: a save comes back exactly at three story points, an old save continues, and the world
+  part alone makes the same world with nothing of the player in it. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
 - [ ] **`state` split three ways.** The world (`time`, `clock`, `dayCount`, `ruinNight`...), the player (`flight`,
   `indoors`, `sail`, `hop`, `fade`, `follower`, `carried`, `hand`, `outfit`, `coins`...), and this screen only
   (`zoom`, `viewW`/`viewH`, `pointer`, `stickOn`, `hintsOn`, `mapBase`, `fogDirty`, `musicHere`, `naming`). The

@@ -12,3 +12,4 @@ npcs/
 dist/
 .dist-test/
 .dist-build-test/
+test/e2e/saves/
