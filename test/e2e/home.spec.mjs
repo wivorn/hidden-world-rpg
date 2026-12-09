@@ -78,5 +78,6 @@ test('a night in bed at home brings stew to the table in the morning', async ({ 
   expect(await game.run(() => ({ day: state.dayCount, stew: stew.onTable }))).toEqual({ day: 1, stew: 0 });
   await expect.poll(() => game.run(() => promptText)).toContain('Sleep until morning');
   await page.keyboard.press('Space');
-  await expect.poll(() => game.run(() => ({ day: state.dayCount, stew: stew.onTable }))).toEqual({ day: 2, stew: 1 });
+  await game.playUntil(() => state.dayCount === 2 && !state.fade);
+  expect(await game.run(() => ({ day: state.dayCount, stew: stew.onTable }))).toEqual({ day: 2, stew: 1 });
 });

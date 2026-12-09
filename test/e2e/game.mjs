@@ -43,6 +43,18 @@ class Game {
     }, seconds);
   }
 
+  // Plays the game on until `fn()` (run in the page) is true, for at most `seconds` of game time; returns its last value.
+  playUntil(fn, seconds = 30) {
+    return this.run(
+      ({ src, s }) => {
+        const done = (0, eval)(src);
+        for (let t = 0; t < s && !done(); t += MAX_STEP) update(MAX_STEP);
+        return done();
+      },
+      { src: String(fn), s: seconds },
+    );
+  }
+
   // Click on a desktop, tap on a touch screen: taps go through the page's own touch handling.
   async press(locator) {
     const touch = await this.run(() => touchScreen.matches);
