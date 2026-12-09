@@ -21,7 +21,7 @@ test('each story point in the dev console starts a game there', async ({ game })
   expect(
     await game.run(() => ({
       follower: state.follower?.species,
-      naming: !!state.naming,
+      naming: !!viewer.naming,
       near: Math.hypot(state.follower.x - player.x, state.follower.y - player.y) < 40,
     })),
   ).toEqual({ follower: 'nightFury', naming: false, near: true });
@@ -98,7 +98,7 @@ test("the level editor's play mode leaves out the story and never saves", async 
   expect(
     await game.run(() => ({
       level: !!state.level,
-      bareSea: !!state.bareSea,
+      bareSea: !!viewer.bareSea,
       saved: localStorage.getItem('hw-save'),
       play: ed.mode,
     })),

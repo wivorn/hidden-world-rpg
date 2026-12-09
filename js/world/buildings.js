@@ -21,6 +21,7 @@ import {
   state,
   tileAt,
   updateCamera,
+  viewer,
   zoomTarget,
 } from '../game.js';
 
@@ -64,7 +65,7 @@ export function updateFade(dt) {
   if (state.fade.act && state.fade.t >= len) {
     state.fade.act();
     state.fade.act = null;
-    state.zoom = zoomTarget();
+    viewer.zoom = zoomTarget();
     applyView();
     updateCamera(0, true);
   }
@@ -118,8 +119,8 @@ export function updateDoors(iy) {
 export function maskRoom(cx, cy) {
   const { x0, y0, x1, y1 } = state.indoors.px;
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, state.viewW, y0 - cy);
-  ctx.fillRect(0, y1 - cy, state.viewW, state.viewH);
-  ctx.fillRect(0, 0, x0 - cx, state.viewH);
-  ctx.fillRect(x1 - cx, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, y0 - cy);
+  ctx.fillRect(0, y1 - cy, viewer.w, viewer.h);
+  ctx.fillRect(0, 0, x0 - cx, viewer.h);
+  ctx.fillRect(x1 - cx, 0, viewer.w, viewer.h);
 }

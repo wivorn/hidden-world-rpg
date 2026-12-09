@@ -37,6 +37,7 @@ import {
   rand,
   state,
   tileAt,
+  viewer,
 } from './game.js';
 
 export const bubbleLayer = document.getElementById('bubbles');
@@ -63,8 +64,8 @@ initCrafting();
 
 // 0..1 loudness for a sound at a world position, fading out past the edge of the view.
 export function earshot(x, y) {
-  const d = Math.hypot(x - (cam.x + state.viewW / 2), y - (cam.y + state.viewH / 2));
-  return Math.max(0, Math.min(1, 1.3 - d / (state.viewW * 0.6)));
+  const d = Math.hypot(x - (cam.x + viewer.w / 2), y - (cam.y + viewer.h / 2));
+  return Math.max(0, Math.min(1, 1.3 - d / (viewer.w * 0.6)));
 }
 
 export const VOICES = {

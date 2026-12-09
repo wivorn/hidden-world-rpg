@@ -229,11 +229,12 @@ co-op refactoring waits for Stage 2 (Phase 7); these three can't, and are safe t
   stay with the world until Phase 7 sorts them. Saves from before (version 1) are sorted into the two as they load.
   `test/e2e/save.spec.mjs`: a save comes back exactly at three story points, an old save continues, and the world
   part alone makes the same world with nothing of the player in it. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
-- [ ] **`state` split three ways.** The world (`time`, `clock`, `dayCount`, `ruinNight`...), the player (`flight`,
-  `indoors`, `sail`, `hop`, `fade`, `follower`, `carried`, `hand`, `outfit`, `coins`...), and this screen only
-  (`zoom`, `viewW`/`viewH`, `pointer`, `stickOn`, `hintsOn`, `mapBase`, `fogDirty`, `musicHere`, `naming`). The
-  screen's values move to a `view` object now; the player's become fields of each player in Stage 2. Then what the
-  host sends is plain: the world part.
+- [x] **`state` split three ways.** This screen's own values (`zoom`, the view's size as `w`/`h`, the pointer and
+  touch stick, `hintsOn`, the map's drawing, `musicHere`, `naming`, the HUD's art) moved to `viewer`, 386 references
+  renamed by scope analysis. What's left on `state` is listed in `js/core/state.js` as the world's (`time`, `clock`,
+  `dayCount`, `ruinNight`, `eggStage`) or the player's (`flight`, `indoors`, `sail`, `hop`, `fade`, `follower`,
+  `carried`, `hand`, `outfit`, `coins`...), which become fields of each player in Stage 2. Checked step for step
+  against the game before: the same prompts and the same world.
 
 ## Phase 4: co-op Stage 1 (1–2 weeks)
 

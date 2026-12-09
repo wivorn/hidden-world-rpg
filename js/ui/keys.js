@@ -68,6 +68,7 @@ import {
   tradeOpen,
   trayOpen,
   useTool,
+  viewer,
 } from '../game.js';
 
 // Held down, these keep stepping, a little slower than the keyboard repeats.
@@ -82,7 +83,7 @@ window.addEventListener('keydown', (e) => {
   Sfx.init();
   if (
     !started ||
-    state.naming ||
+    viewer.naming ||
     mapOpen ||
     journalOpen ||
     fishLogOpen ||
@@ -192,7 +193,7 @@ window.addEventListener('keyup', (e) => releaseKey(e.code));
 window.addEventListener('blur', () => {
   keys.clear();
   player.nock = player.windup = null;
-  state.touchBoost = false;
+  viewer.touchBoost = false;
   endStick();
 });
 window.addEventListener('resize', resize);

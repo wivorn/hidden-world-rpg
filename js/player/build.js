@@ -79,6 +79,7 @@ import {
   toast,
   torchLit,
   trayOpen,
+  viewer,
   woodNS,
 } from '../game.js';
 
@@ -371,7 +372,7 @@ export function takeable() {
 export const takeHint = () => (takeable() ? `G  ${takeable().label}` : '');
 
 export function takeBack() {
-  if (state.hop || state.fade || state.naming) return;
+  if (state.hop || state.fade || viewer.naming) return;
   const t = takeable();
   if (t) takeUp(t.p);
 }
@@ -417,7 +418,7 @@ export const ladderCliff = () => (carriedOut() === 'ladder' && canUseTool() ? cl
 // F at either end of a placed ladder takes it down, back into the hands if the backpack's slots are out; F carrying
 // one at a cliff leans it there. Whether F went to the ladder.
 export function ladderKey() {
-  if (state.hop || state.fade || state.naming || player.chop) return false;
+  if (state.hop || state.fade || viewer.naming || player.chop) return false;
   const l = nearLadder();
   if (l) {
     if (takeUp(l.p) && trayOpen) carryItem('ladder');
@@ -640,8 +641,8 @@ function overTheFalls() {
 export function drawRapids(cx, cy) {
   const x0 = Math.max(0, tileX(cx));
   const y0 = Math.max(0, tileY(cy + 1));
-  const x1 = Math.min(MAP_W - 1, tileX(cx + state.viewW));
-  const y1 = Math.min(MAP_H - 1, tileY(cy + state.viewH));
+  const x1 = Math.min(MAP_W - 1, tileX(cx + viewer.w));
+  const y1 = Math.min(MAP_H - 1, tileY(cy + viewer.h));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (!rapids[y * MAP_W + x] || map[y * MAP_W + x] !== T.WATER) continue;

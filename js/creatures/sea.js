@@ -61,6 +61,7 @@ import {
   stats,
   strokeRing,
   tileAt,
+  viewer,
   weatherNow,
 } from '../game.js';
 
@@ -1122,9 +1123,9 @@ function updateWaves(dt) {
   waveT -= dt * (1 + wind * 2.5);
   while (waveT <= 0) {
     waveT += 0.15 + rand() * 0.2;
-    if (waves.length >= ((state.viewW * state.viewH) / 12000) * (1 + wind * 2)) break;
-    const x = cam.x + rand() * state.viewW;
-    const y = cam.y + rand() * state.viewH;
+    if (waves.length >= ((viewer.w * viewer.h) / 12000) * (1 + wind * 2)) break;
+    const x = cam.x + rand() * viewer.w;
+    const y = cam.y + rand() * viewer.h;
     if (
       depthAt(x, y) < 2 ||
       depthAt(x + 14, y) < 2 ||
@@ -1163,7 +1164,7 @@ export function updateSea(dt) {
 }
 
 export const onScreen = (x, y, cx, cy, m = 60) =>
-  x > cx - m && x < cx + state.viewW + m && y > cy - m && y < cy + state.viewH + m;
+  x > cx - m && x < cx + viewer.w + m && y > cy - m && y < cy + viewer.h + m;
 
 // Shapes seen through the water, drawn right after the ground.
 export function drawSeaUnder(cx, cy) {
@@ -1227,7 +1228,7 @@ export function drawSeaUnder(cx, cy) {
   for (const j of seaLife.jellies) if (onScreen(j.x, j.y, cx, cy)) drawJellies(j, cx, cy);
   ctx.globalAlpha = 1;
   // not under the level editor's pictures of each sea creature
-  if (!state.bareSea) {
+  if (!viewer.bareSea) {
     drawWaves(cx, cy);
     drawFloaters(cx, cy);
   }
@@ -1368,8 +1369,8 @@ function drawShoreFoam(cx, cy) {
   const open = (t) => t === T.WATER || t === T.WOOD;
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
-  const x1 = Math.min(MAP_W - 1, Math.floor((cx + state.viewW) / TILE));
-  const y1 = Math.min(MAP_H - 1, Math.floor((cy + state.viewH) / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.floor((cx + viewer.w) / TILE));
+  const y1 = Math.min(MAP_H - 1, Math.floor((cy + viewer.h) / TILE));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = y * MAP_W + x;

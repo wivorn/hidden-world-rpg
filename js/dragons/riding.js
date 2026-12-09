@@ -58,6 +58,7 @@ import {
   takeOff,
   updateTricks,
   updateWarp,
+  viewer,
 } from '../game.js';
 
 // The grown dragon sitting close enough to climb on, if any.
@@ -414,8 +415,8 @@ export function updateFlight(dt) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + rand() * state.viewW,
-      y: cam.y + rand() * state.viewH,
+      x: cam.x + rand() * viewer.w,
+      y: cam.y + rand() * viewer.h,
       dx: f.vx / speed,
       dy: f.vy / speed,
       vx: 0,

@@ -67,6 +67,7 @@ import {
   updateWhirlpool,
   updateWildlife,
   updateZoom,
+  viewer,
 } from '../game.js';
 
 let last = performance.now();
@@ -85,7 +86,7 @@ function frame(now) {
     for (let left = dt; left > 1e-6; left -= MAX_STEP) loop.update(Math.min(MAX_STEP, left));
     loop.render();
     if (!started) drawHeroPreviews();
-    if (state.naming) drawNamingPreview();
+    if (viewer.naming) drawNamingPreview();
     if (mapOpen) drawMap();
   } catch (e) {
     // the world may be half updated, so stop here rather than carry on from it

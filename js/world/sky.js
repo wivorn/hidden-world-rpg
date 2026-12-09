@@ -63,6 +63,7 @@ import {
   torSky,
   trailLights,
   updateCalendar,
+  viewer,
   wintry,
   worldScale,
 } from '../game.js';
@@ -214,8 +215,8 @@ function updateSnowy(dt) {
     [6, 4],
   ]) {
     const t = tileAt(
-      Math.floor(cam.x / TILE + state.viewW / TILE / 2) + dx,
-      Math.floor(cam.y / TILE + state.viewH / TILE / 2) + dy,
+      Math.floor(cam.x / TILE + viewer.w / TILE / 2) + dx,
+      Math.floor(cam.y / TILE + viewer.h / TILE / 2) + dy,
     );
     if (t === T.SNOW || t === T.ICE) n++;
     else if (t === T.GRASS) grass++;
@@ -261,7 +262,7 @@ let precipCam = null;
 
 function updatePrecip(dt) {
   const p = started && !state.indoors && !aloft() && !deep.on ? precipitation() : 0;
-  const want = Math.round((p * (snowy ? 150 : 240) * (state.viewW * state.viewH)) / (320 * 240));
+  const want = Math.round((p * (snowy ? 150 : 240) * (viewer.w * viewer.h)) / (320 * 240));
   const wind = (snowy ? 6 : 30) + weatherNow('wind') * (snowy ? 20 : 70);
   const dcx = precipCam ? cam.x - precipCam.x : 0;
   const dcy = precipCam ? cam.y - precipCam.y : 0;
@@ -278,7 +279,7 @@ function updatePrecip(dt) {
       d.x += wind * dt;
       d.y += d.v * dt;
     }
-    if (d.y > state.viewH + 20 || d.y < -80) Object.assign(d, newDrop(true));
+    if (d.y > viewer.h + 20 || d.y < -80) Object.assign(d, newDrop(true));
     else if ((d.life -= dt) <= 0) {
       if (!snowy && splashes.length < 80) {
         const wx = d.x + cam.x;
@@ -287,17 +288,17 @@ function updatePrecip(dt) {
       }
       Object.assign(d, newDrop(false));
     }
-    d.x = (((d.x % (state.viewW + 40)) + state.viewW + 40) % (state.viewW + 40)) - 20;
+    d.x = (((d.x % (viewer.w + 40)) + viewer.w + 40) % (viewer.w + 40)) - 20;
   }
   for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i].t += dt) > 0.35) splashes.splice(i, 1);
 }
 
 function newDrop(anywhere) {
   return {
-    x: rand() * (state.viewW + 40) - 20,
-    y: anywhere ? rand() * state.viewH : -10 - rand() * 30,
+    x: rand() * (viewer.w + 40) - 20,
+    y: anywhere ? rand() * viewer.h : -10 - rand() * 30,
     v: 220 + rand() * 110,
-    life: 0.3 + rand() * (state.viewH / 260),
+    life: 0.3 + rand() * (viewer.h / 260),
     phase: rand() * 9,
     len: 5 + rand() * 4,
   };
@@ -326,7 +327,7 @@ export function blob(r, rgb) {
 // Big soft shapes scattered on a grid in world space that wraps round the view, drifting with the wind.
 export function drawDrifting(cx, cy, img, n, drift, alpha, seed) {
   const r = img.width / 2;
-  const span = { x: state.viewW + r * 2, y: state.viewH + r * 2 };
+  const span = { x: viewer.w + r * 2, y: viewer.h + r * 2 };
   ctx.globalAlpha = alpha;
   for (let i = 0; i < n; i++) {
     const wx = hash(i, seed, 3) * 4000 + state.time * drift;
@@ -346,7 +347,7 @@ export function drawWeather(cx, cy) {
   const grey = weatherNow('grey');
   if (grey > 0) {
     ctx.fillStyle = `rgba(44,52,68,${grey})`;
-    ctx.fillRect(0, 0, state.viewW, state.viewH);
+    ctx.fillRect(0, 0, viewer.w, viewer.h);
   }
   for (const s of splashes) {
     const u = s.t / 0.35;
@@ -380,7 +381,7 @@ export function drawWeather(cx, cy) {
   const fog = weatherNow('fog');
   if (fog > 0) {
     ctx.fillStyle = `rgba(222,230,238,${0.2 * fog})`;
-    ctx.fillRect(0, 0, state.viewW, state.viewH);
+    ctx.fillRect(0, 0, viewer.w, viewer.h);
     drawDrifting(cx, cy, blob(90, '236,240,244'), 9, 7, 0.4 * fog, 2);
   }
   drawRuinMist(cx, cy);
@@ -434,8 +435,8 @@ function nightLights(cx, cy, visible) {
   }
   const x0 = Math.floor(cx / TILE);
   const y0 = Math.floor(cy / TILE);
-  for (let y = y0; y <= y0 + Math.ceil(state.viewH / TILE); y++) {
-    for (let x = x0; x <= x0 + Math.ceil(state.viewW / TILE); x++) {
+  for (let y = y0; y <= y0 + Math.ceil(viewer.h / TILE); y++) {
+    for (let x = x0; x <= x0 + Math.ceil(viewer.w / TILE); x++) {
       if (tileAt(x, y) === T.LAVA && (x + y) % 2 === 0)
         out.push({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, r: 26, k: 0.8 });
     }
@@ -471,20 +472,20 @@ function drawLowSun() {
   const k = lowSun();
   if (k <= 0) return;
   const t = state.clock < 0.5 ? SUN_TINTS.rise : SUN_TINTS.set;
-  const [sunX, farX] = sunSide() > 0 ? [state.viewW, 0] : [0, state.viewW];
+  const [sunX, farX] = sunSide() > 0 ? [viewer.w, 0] : [0, viewer.w];
   const wash = ctx.createLinearGradient(sunX, 0, farX, 0);
   wash.addColorStop(0, rgba(t.near, 0.38 * k));
   wash.addColorStop(0.5, rgba(t.near, 0.18 * k));
   wash.addColorStop(1, rgba(t.far, 0.26 * k));
   ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
-  const R = state.viewW * 0.8;
-  const glow = ctx.createRadialGradient(sunX, state.viewH * 0.3, 0, sunX, state.viewH * 0.3, R);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
+  const R = viewer.w * 0.8;
+  const glow = ctx.createRadialGradient(sunX, viewer.h * 0.3, 0, sunX, viewer.h * 0.3, R);
   glow.addColorStop(0, rgba(t.glow, 0.28 * k));
   glow.addColorStop(1, rgba(t.glow, 0));
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
   ctx.globalCompositeOperation = 'source-over';
 }
 
@@ -493,13 +494,13 @@ export function drawNight(cx, cy, visible) {
   const n = cave ? 1 : state.indoors ? 0 : deep.on ? deepShade() : nightness();
   drawLowSun();
   if (n > 0.01) {
-    if (nightLayer.width !== state.viewW || nightLayer.height !== state.viewH) {
-      nightLayer.width = state.viewW;
-      nightLayer.height = state.viewH;
+    if (nightLayer.width !== viewer.w || nightLayer.height !== viewer.h) {
+      nightLayer.width = viewer.w;
+      nightLayer.height = viewer.h;
     }
     const g = nightLayer.getContext('2d');
     g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, state.viewW, state.viewH);
+    g.clearRect(0, 0, viewer.w, viewer.h);
     g.fillStyle = cave
       ? state.indoors.sand
         ? 'rgba(14,7,2,0.9)'
@@ -511,7 +512,7 @@ export function drawNight(cx, cy, visible) {
       : deep.on
         ? `rgba(2,12,30,${n})`
         : `rgba(6,10,36,${0.7 * n})`;
-    g.fillRect(0, 0, state.viewW, state.viewH);
+    g.fillRect(0, 0, viewer.w, viewer.h);
     g.globalCompositeOperation = 'destination-out';
     const lights = nightLights(cx, cy, visible);
     for (const L of lights) {
@@ -554,7 +555,7 @@ export const lampBoost = () => 1 + (inCave() ? 0.6 : state.indoors ? 0 : nightne
 export function drawLightning() {
   if (weather.flash <= 0 || deep.on) return;
   ctx.fillStyle = `rgba(235,242,255,${weather.flash * (state.indoors ? 0.12 : aloft() ? 0.22 : 0.55)})`;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
 }
 
 // ---------- fireflies ----------
@@ -584,8 +585,8 @@ function updateFireflies(dt) {
     }
   }
   if (fireflies.length >= want || rand() > dt * 4) return;
-  const x = cam.x + rand() * state.viewW;
-  const y = cam.y + rand() * state.viewH;
+  const x = cam.x + rand() * viewer.w;
+  const y = cam.y + rand() * viewer.h;
   const t = tileAt(Math.floor(x / TILE), Math.floor(y / TILE));
   if (t !== T.GRASS && t !== T.FIELD && t !== T.JUNGLE && t !== T.MUD) return;
   fireflies.push({ x, y, vx: 0, vy: 0, phase: rand() * 9, life: 0, max: 8 + rand() * 8 });

@@ -36,6 +36,7 @@ import {
   seaDist,
   splash,
   state,
+  viewer,
 } from '../game.js';
 
 // The ground is drawn in chunks as they come into view, since one canvas the size of the world
@@ -213,7 +214,7 @@ export function emitWorld(dt) {
   const near = (i, m) => {
     const x = (i % MAP_W) * TILE;
     const y = Math.floor(i / MAP_W) * TILE;
-    return x > cam.x - m && x < cam.x + state.viewW + m && y > cam.y - m && y < cam.y + state.viewH + m;
+    return x > cam.x - m && x < cam.x + viewer.w + m && y > cam.y - m && y < cam.y + viewer.h + m;
   };
   for (const i of springTiles) {
     if (rand() > dt * 0.8 || !near(i, 32)) continue;
@@ -244,8 +245,8 @@ export function emitWorld(dt) {
   plumeT -= dt;
   if (
     plumeT <= 0 &&
-    Math.abs(vx - cam.x - state.viewW / 2) < state.viewW + 200 &&
-    Math.abs(vy - cam.y - state.viewH / 2) < state.viewH + 300
+    Math.abs(vx - cam.x - viewer.w / 2) < viewer.w + 200 &&
+    Math.abs(vy - cam.y - viewer.h / 2) < viewer.h + 300
   ) {
     plumeT = 0.16;
     particles.push({

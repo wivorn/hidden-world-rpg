@@ -24,6 +24,7 @@ import {
   started,
   state,
   tileAt,
+  viewer,
 } from '../game.js';
 
 let seaShare = 0;
@@ -37,8 +38,8 @@ export function updateAmbience(dt) {
     let wet = 0;
     for (let j = 0; j < 6; j++) {
       for (let i = 0; i < 8; i++) {
-        const x = cam.x + ((i + 0.5) / 8) * state.viewW;
-        const y = cam.y + ((j + 0.5) / 6) * state.viewH;
+        const x = cam.x + ((i + 0.5) / 8) * viewer.w;
+        const y = cam.y + ((j + 0.5) / 6) * viewer.h;
         if (tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER) wet++;
       }
     }
@@ -60,16 +61,16 @@ export function updateAmbience(dt) {
 // The tune for where the player is: the village's on its island and in its houses, the sea's out on open water,
 // the fire mountain's round the volcano isle, and the snow's on snow and ice, the frozen isle and in the ice cave.
 // Anywhere else, the last one carries on.
-state.musicHere = 'village';
+viewer.musicHere = 'village';
 export const OPEN_SEA = 6;
 function musicArea() {
   if (state.level) return state.level.music(); // the level editor (js/dev/level.js)
   if (state.indoors) {
-    if (state.indoors === ROOMS.cave) state.musicHere = 'snow';
-    else if (state.indoors === ROOMS.fireCave) state.musicHere = 'volcano';
-    else if (state.indoors.sea) state.musicHere = 'sea';
-    else if (!state.indoors.cave) state.musicHere = 'village';
-    return state.musicHere;
+    if (state.indoors === ROOMS.cave) viewer.musicHere = 'snow';
+    else if (state.indoors === ROOMS.fireCave) viewer.musicHere = 'volcano';
+    else if (state.indoors.sea) viewer.musicHere = 'sea';
+    else if (!state.indoors.cave) viewer.musicHere = 'village';
+    return viewer.musicHere;
   }
   if (aloft()) return 'sky';
   if (deep.on) return 'sea';
@@ -82,12 +83,12 @@ function musicArea() {
     return Math.hypot((tx + 0.5 - i.x) / (i.rx + m), (ty + 0.5 - i.y) / (i.ry + m)) < 1;
   };
   const sea = isWet(t) && seaDist[ty * MAP_W + tx] > OPEN_SEA;
-  if (near('volcano', 8)) state.musicHere = 'volcano';
-  else if (t === T.SNOW || t === T.ICE || near('frozen', 4)) state.musicHere = 'snow';
-  else if (sea) state.musicHere = 'sea';
-  else if (tx >= OX - 3 && tx < OX + 139 && ty >= OY - 3 && ty < OY + 115) state.musicHere = 'village';
-  if (state.musicHere === 'village' && festivalOn() && Math.hypot(tx - PLAZA.x, ty - PLAZA.y) < 30)
-    state.musicHere = 'festival';
-  else if (state.musicHere === 'festival') state.musicHere = 'village';
-  return state.musicHere;
+  if (near('volcano', 8)) viewer.musicHere = 'volcano';
+  else if (t === T.SNOW || t === T.ICE || near('frozen', 4)) viewer.musicHere = 'snow';
+  else if (sea) viewer.musicHere = 'sea';
+  else if (tx >= OX - 3 && tx < OX + 139 && ty >= OY - 3 && ty < OY + 115) viewer.musicHere = 'village';
+  if (viewer.musicHere === 'village' && festivalOn() && Math.hypot(tx - PLAZA.x, ty - PLAZA.y) < 30)
+    viewer.musicHere = 'festival';
+  else if (viewer.musicHere === 'festival') viewer.musicHere = 'village';
+  return viewer.musicHere;
 }

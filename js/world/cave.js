@@ -24,6 +24,7 @@ import {
   state,
   stats,
   tileAt,
+  viewer,
 } from '../game.js';
 
 export const GLOW_TIME = 120;
@@ -206,8 +207,8 @@ export function updateCave(dt) {
   // meltwater dripping from the roof somewhere in view
   if ((dripT -= dt) <= 0) {
     dripT = 0.4 + rand() * 0.9;
-    const x = player.x + (rand() - 0.5) * state.viewW * 0.8;
-    const y = player.y + (rand() - 0.7) * state.viewH * 0.6;
+    const x = player.x + (rand() - 0.5) * viewer.w * 0.8;
+    const y = player.y + (rand() - 0.7) * viewer.h * 0.6;
     if (isLand(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)))) {
       particles.push({ type: 'drop', x, y: y - 30, vx: 0, vy: 20, life: 0, max: 0.4 });
       if (rand() < 0.35) Sfx.plip(0.25 * earshot(x, y), 1 + Math.floor(rand() * 3));

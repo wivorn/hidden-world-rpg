@@ -113,6 +113,7 @@ import {
   toast,
   updateArcherLines,
   upgrades,
+  viewer,
   villageFire,
   wallMap,
   wearBackpack,
@@ -187,8 +188,8 @@ function unpackSeen(s, w = MAP_W) {
   }
   if (out !== seen)
     for (let y = 0; y < Math.min(MAP_H, out.length / w); y++) seen.set(out.subarray(y * w, (y + 1) * w), y * MAP_W);
-  state.fogDirty = true;
-  state.lastReveal = '';
+  viewer.fogDirty = true;
+  viewer.lastReveal = '';
 }
 
 // The map saves made before it grew, and the rooms below it, which moved down with its bottom edge.

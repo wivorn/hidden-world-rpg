@@ -35,6 +35,7 @@ import {
   tradeOpen,
   traitOrigin,
   traitsOf,
+  viewer,
 } from '../game.js';
 
 const DRAGON_LORE = {
@@ -333,7 +334,7 @@ function renderDragonLog() {
 }
 
 export function toggleDragonLog(open = !dragonLogOpen) {
-  if (open && (!has('backpack') || state.naming || mapOpen || journalOpen || fishLogOpen || tradeOpen)) return;
+  if (open && (!has('backpack') || viewer.naming || mapOpen || journalOpen || fishLogOpen || tradeOpen)) return;
   dragonLogOpen = open;
   dragonLogEl.hidden = !open;
   dragonLogBtn.setAttribute('aria-expanded', String(open));

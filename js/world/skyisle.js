@@ -48,6 +48,7 @@ import {
   state,
   stats,
   strokePath,
+  viewer,
   weather,
   weatherNow,
 } from '../game.js';
@@ -241,12 +242,12 @@ let worldSaved = null;
 export function beginWorldView(cx, cy) {
   const s = worldScale();
   if (s === 1) return [cx, cy];
-  worldSaved = [state.viewW, state.viewH];
+  worldSaved = [viewer.w, viewer.h];
   ctx.save();
   ctx.scale(s, s);
   ctx.imageSmoothingEnabled = true;
-  state.viewW = Math.ceil(state.viewW / s);
-  state.viewH = Math.ceil(state.viewH / s);
+  viewer.w = Math.ceil(viewer.w / s);
+  viewer.h = Math.ceil(viewer.h / s);
   return [
     Math.round(state.flight.x - (state.flight.x - cx) / s),
     Math.round(state.flight.y - (state.flight.y - cy) / s),
@@ -268,7 +269,7 @@ export function shrinkLight(L) {
 
 export function endWorldView() {
   if (!worldSaved) return;
-  [state.viewW, state.viewH] = worldSaved;
+  [viewer.w, viewer.h] = worldSaved;
   worldSaved = null;
   ctx.restore();
 }
@@ -285,8 +286,8 @@ function updateRush(dt) {
   if (r > 0.12 && rand() < dt * 90 * r) {
     const down = sky.rush > 0;
     rushLines.push({
-      x: rand() * state.viewW,
-      y: down ? -40 : state.viewH + 40,
+      x: rand() * viewer.w,
+      y: down ? -40 : viewer.h + 40,
       v: (down ? 1 : -1) * (520 + rand() * 360),
       len: 14 + rand() * 30,
       a: 0.2 + rand() * 0.25,
@@ -295,7 +296,7 @@ function updateRush(dt) {
   for (let i = rushLines.length - 1; i >= 0; i--) {
     const l = rushLines[i];
     l.y += l.v * dt * Math.max(0.35, r);
-    if (l.y < -80 || l.y > state.viewH + 80) rushLines.splice(i, 1);
+    if (l.y < -80 || l.y > viewer.h + 80) rushLines.splice(i, 1);
   }
 }
 
@@ -996,8 +997,8 @@ function deckInView(deck, cx, cy) {
   // the far deck and the wisps take their gaps from their own stretch of sky, not the one at the dragon's height
   const off = deck === SKY_DECKS.near ? 0 : deck.seed * 977;
   const out = [];
-  for (let gy = Math.floor((oy - 120) / GY); gy <= Math.floor((oy + state.viewH + 120) / GY); gy++) {
-    for (let gx = Math.floor((ox - 140) / GX); gx <= Math.floor((ox + state.viewW + 140) / GX); gx++) {
+  for (let gy = Math.floor((oy - 120) / GY); gy <= Math.floor((oy + viewer.h + 120) / GY); gy++) {
+    for (let gx = Math.floor((ox - 140) / GX); gx <= Math.floor((ox + viewer.w + 140) / GX); gx++) {
       const lx = (gx + 0.15 + hash(gx, gy, deck.seed + 10) * 0.7) * GX;
       const ly = (gy + 0.15 + hash(gx, gy, deck.seed + 20) * 0.7) * GY;
       const img = deckCloud(deck, gx, gy, skyCover(lx + off, ly + off));
@@ -1060,21 +1061,21 @@ export function drawDeck(list, alpha, dark = 0) {
 const skyWash = makeCanvas(1, 1);
 const WASH_STEP = 40;
 function drawSkyWash(cx, cy) {
-  if (skyWash.width !== state.viewW || skyWash.height !== state.viewH) {
-    skyWash.width = state.viewW;
-    skyWash.height = state.viewH;
+  if (skyWash.width !== viewer.w || skyWash.height !== viewer.h) {
+    skyWash.width = viewer.w;
+    skyWash.height = viewer.h;
   }
   const g = skyWash.getContext('2d');
   g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, state.viewW, state.viewH);
+  g.clearRect(0, 0, viewer.w, viewer.h);
   const wet = skyRain();
   g.fillStyle = `rgba(${Math.round(164 - 82 * wet)},${Math.round(200 - 100 * wet)},${Math.round(240 - 110 * wet)},0.9)`;
-  g.fillRect(0, 0, state.viewW, state.viewH);
+  g.fillRect(0, 0, viewer.w, viewer.h);
   g.globalCompositeOperation = 'destination-out';
   const hole = blob(52, '0,0,0');
   const ox = cx - state.time * CLOUD_DRIFT;
-  for (let y = Math.floor((cy - 52) / WASH_STEP) * WASH_STEP; y < cy + state.viewH + 52; y += WASH_STEP) {
-    for (let x = Math.floor((ox - 52) / WASH_STEP) * WASH_STEP; x < ox + state.viewW + 52; x += WASH_STEP) {
+  for (let y = Math.floor((cy - 52) / WASH_STEP) * WASH_STEP; y < cy + viewer.h + 52; y += WASH_STEP) {
+    for (let x = Math.floor((ox - 52) / WASH_STEP) * WASH_STEP; x < ox + viewer.w + 52; x += WASH_STEP) {
       const open = Math.min(1, (SKY_GAP + 0.04 - skyCover(x, y)) / 0.14);
       if (open <= 0) continue;
       g.globalAlpha = open * 0.13;
@@ -1121,8 +1122,7 @@ function drawThunderLight(heads, wet) {
   const near =
     weather.flash > 0
       ? heads.reduce((a, b) =>
-          Math.hypot(b[1] - state.viewW / 2, b[2] - state.viewH / 2) <
-          Math.hypot(a[1] - state.viewW / 2, a[2] - state.viewH / 2)
+          Math.hypot(b[1] - viewer.w / 2, b[2] - viewer.h / 2) < Math.hypot(a[1] - viewer.w / 2, a[2] - viewer.h / 2)
             ? b
             : a,
         )
@@ -1276,12 +1276,7 @@ export function drawSkyLayer(cx, cy) {
   const under = drawCloudSea(cx, cy).map(([img, x, y]) => [img, Math.round(x - img.ox), Math.round(y - img.oy)]);
   const w = SKY_COLS * SKY_MAZE.cell;
   const h = SKY_ROWS * SKY_MAZE.cell;
-  if (
-    SKY_X0 + w + 80 > cx &&
-    SKY_X0 - 80 < cx + state.viewW &&
-    SKY_Y0 + h + 160 > cy &&
-    SKY_Y0 - 120 < cy + state.viewH
-  ) {
+  if (SKY_X0 + w + 80 > cx && SKY_X0 - 80 < cx + viewer.w && SKY_Y0 + h + 160 > cy && SKY_Y0 - 120 < cy + viewer.h) {
     drawSkyIsle(cx, cy);
     under.push([isleSprite, Math.round(SKY_MID.x - 90 - cx), Math.round(SKY_MID.y + 28 - 50 - cy + isleBob())]);
   }
@@ -1305,7 +1300,7 @@ export function drawSkyHigh(cx, cy) {
   drawDeck(deckInView(SKY_DECKS.high, cx, cy + skyDrift() * 1.6), SKY_DECKS.high.alpha * k, wet * 0.6);
   if (wet) {
     ctx.fillStyle = `rgba(28,32,52,${0.16 * wet * k})`;
-    ctx.fillRect(0, 0, state.viewW, state.viewH);
+    ctx.fillRect(0, 0, viewer.w, viewer.h);
   }
 }
 
@@ -1538,9 +1533,9 @@ export function skyLights() {
 export function drawSkyHint(cx, cy) {
   if (aloft() || state.indoors) return;
   const P = 1.35;
-  const x = (SKY_MID.x - cx - state.viewW / 2) * P + state.viewW / 2;
-  const y = (SKY_MID.y - cy - state.viewH / 2) * P + state.viewH / 2;
-  if (x < -260 || x > state.viewW + 260 || y < -200 || y > state.viewH + 200) return;
+  const x = (SKY_MID.x - cx - viewer.w / 2) * P + viewer.w / 2;
+  const y = (SKY_MID.y - cy - viewer.h / 2) * P + viewer.h / 2;
+  if (x < -260 || x > viewer.w + 260 || y < -200 || y > viewer.h + 200) return;
   if (sky.solved) {
     ctx.globalAlpha = 0.35;
     RAINBOW.forEach((c, i) => {

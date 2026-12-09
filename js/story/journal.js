@@ -64,6 +64,7 @@ import {
   torSky,
   touchWords,
   treesLeft,
+  viewer,
   weather,
 } from '../game.js';
 
@@ -669,7 +670,7 @@ function questCard(q, finished) {
 }
 
 export function toggleJournal(open = !journalOpen) {
-  if (open && (journalBtn.hidden || state.naming || mapOpen || dragonLogOpen)) return;
+  if (open && (journalBtn.hidden || viewer.naming || mapOpen || dragonLogOpen)) return;
   journalOpen = open;
   journalEl.hidden = !open;
   journalBtn.setAttribute('aria-expanded', String(open));

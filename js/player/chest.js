@@ -32,6 +32,7 @@ import {
   state,
   syncPack,
   tradeOpen,
+  viewer,
 } from '../game.js';
 
 export const chestStore = {};
@@ -215,7 +216,7 @@ function turnChestPage(step) {
 
 // Opens the chest `c` (the one the player is at), or shuts whichever is open.
 export function toggleChest(open = !chestOpen, c = chestAt) {
-  if (open && (!c || state.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen)) return;
+  if (open && (!c || viewer.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen || tradeOpen)) return;
   if (open) chestAt = c;
   chestOpen = open;
   chestEl.hidden = !open;

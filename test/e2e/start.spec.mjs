@@ -26,7 +26,7 @@ test('hints are on with a button on a desktop, and off with no button on a touch
 }) => {
   await game.newGame();
   expect(
-    await game.run(() => ({ touch: touchScreen.matches, hintsOn: state.hintsOn, buttonHidden: hintsBtn.hidden })),
+    await game.run(() => ({ touch: touchScreen.matches, hintsOn: viewer.hintsOn, buttonHidden: hintsBtn.hidden })),
   ).toEqual(
     isMobile
       ? { touch: true, hintsOn: false, buttonHidden: true }

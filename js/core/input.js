@@ -1,19 +1,19 @@
 // Input as it arrives: the keys held down, a finger or mouse held on the world, the touch joystick, and RUN held. What
 // a key or a tap does in the game is decided in main.js; readInput turns what's held into a direction to walk.
 
-import { cam, player, screenCanvas, state } from '../game.js';
+import { cam, player, screenCanvas, state, viewer } from '../game.js';
 
 export const keys = new Set();
-state.pointer = null;
-state.pointerId = null;
-state.pointerDownAt = 0;
+viewer.pointer = null;
+viewer.pointerId = null;
+viewer.pointerDownAt = 0;
 // The touch joystick while a thumb is on it: where it went down and how far it's pushed.
 export let stick = null;
 // The RUN button held down, standing in for SHIFT.
-state.touchBoost = false;
+viewer.touchBoost = false;
 
 // SHIFT or the RUN button
-export const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || state.touchBoost;
+export const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || viewer.touchBoost;
 
 export function readInput() {
   let ix = 0;
@@ -26,10 +26,10 @@ export function readInput() {
     ix = stick.dx;
     iy = stick.dy;
   }
-  if (state.pointer && !ix && !iy) {
+  if (viewer.pointer && !ix && !iy) {
     const oy = state.flight ? state.flight.y - state.flight.alt - 12 : state.sail ? player.y - 30 : player.y - 8;
-    const dx = state.pointer.x / state.zoom + Math.round(cam.x) - player.x;
-    const dy = state.pointer.y / state.zoom + Math.round(cam.y) - oy;
+    const dx = viewer.pointer.x / viewer.zoom + Math.round(cam.x) - player.x;
+    const dy = viewer.pointer.y / viewer.zoom + Math.round(cam.y) - oy;
     if (Math.hypot(dx, dy) > 6) {
       ix = dx;
       iy = dy;
@@ -50,7 +50,7 @@ const stickEl = document.getElementById('stick');
 const stickKnob = stickEl.querySelector('i');
 const STICK_R = 40;
 // whether a thumb on the world works as a joystick (the setting is saved), and how far the knob goes
-state.stickOn = localStorage.getItem('hw-stick') !== '0';
+viewer.stickOn = localStorage.getItem('hw-stick') !== '0';
 
 export function startStick(e, p) {
   stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: state.time };

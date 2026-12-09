@@ -83,6 +83,7 @@ import {
   tradeButton,
   updateCamera,
   updateParticles,
+  viewer,
   villageFire,
   zoomTarget,
 } from '../game.js';
@@ -356,17 +357,17 @@ export function seaArt(kind) {
   for (const id of Object.keys(seaLife)) lists[id] = seaLife[id];
   const saved = {
     time: state.time,
-    viewW: state.viewW,
-    viewH: state.viewH,
+    viewW: viewer.w,
+    viewH: viewer.h,
   };
   const ocean = hexToRgb(PAL.ocean);
   let best = null;
   try {
     for (const id of Object.keys(seaLife)) seaLife[id] = [];
     seaLife[kind] = [item];
-    state.viewW = W;
-    state.viewH = H;
-    state.bareSea = true;
+    viewer.w = W;
+    viewer.h = H;
+    viewer.bareSea = true;
     for (let i = 0; i < 10; i++) {
       state.time = i * 0.61;
       ctx.fillStyle = PAL.ocean;
@@ -388,8 +389,8 @@ export function seaArt(kind) {
     }
   } finally {
     Object.assign(seaLife, lists);
-    ({ time: state.time, viewW: state.viewW, viewH: state.viewH } = saved);
-    state.bareSea = false;
+    ({ time: state.time, viewW: viewer.w, viewH: viewer.h } = saved);
+    viewer.bareSea = false;
   }
   const clear = makeCanvas(W, H);
   clear.getContext('2d').putImageData(best.img, 0, 0);
@@ -630,8 +631,8 @@ function settleTiles(tiles) {
       chunkSea[cj * CW + ci] = -1;
     }
   }
-  state.mapBase = null;
-  state.fogDirty = true;
+  viewer.mapBase = null;
+  viewer.fogDirty = true;
   changed();
 }
 
@@ -873,7 +874,7 @@ function resumePlay(at) {
     const spot = standableNear((at || player).x, (at || player).y);
     if (spot) Object.assign(player, spot);
   }
-  state.zoom = zoomTarget();
+  viewer.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
 }
@@ -945,16 +946,16 @@ function editUpdate(dt) {
   }
   ed.cx = Math.max(0, Math.min(MAP_W * TILE, ed.cx));
   ed.cy = Math.max(0, Math.min(MAP_H * TILE, ed.cy));
-  state.zoom = ed.zoom;
+  viewer.zoom = ed.zoom;
   applyView();
-  cam.x = ed.cx - state.viewW / 2;
-  cam.y = ed.cy - state.viewH / 2;
+  cam.x = ed.cx - viewer.w / 2;
+  cam.y = ed.cy - viewer.h / 2;
   if (ed.saveT > 0 && (ed.saveT -= dt) <= 0) saveLevel();
   if (ed.msgT > 0) ed.msgT -= dt;
   if ((ed.miniT -= dt) <= 0) {
     ed.miniT = 0.15;
     if (ed.miniDirty && !ed.drag) {
-      state.mapBase = null;
+      viewer.mapBase = null;
       ed.miniDirty = false;
     }
     drawMini();
@@ -989,12 +990,12 @@ function zoomBy(step, sx = window.innerWidth / 2, sy = window.innerHeight / 2) {
 
 function drawOverlay() {
   const g = screenCtx;
-  const s = state.zoom * dpr;
+  const s = viewer.zoom * dpr;
   const ox = Math.round(cam.x);
   const oy = Math.round(cam.y);
   const X = (x) => (x - ox) * s;
   const Y = (y) => (y - oy) * s;
-  const near = (x, y, m = 64) => x > ox - m && x < ox + state.viewW + m && y > oy - m && y < oy + state.viewH + m;
+  const near = (x, y, m = 64) => x > ox - m && x < ox + viewer.w + m && y > oy - m && y < oy + viewer.h + m;
   g.save();
   g.imageSmoothingEnabled = false;
 
@@ -1002,11 +1003,11 @@ function drawOverlay() {
     g.strokeStyle = 'rgba(255, 255, 255, 0.13)';
     g.lineWidth = 1;
     g.beginPath();
-    for (let x = Math.floor(ox / TILE) * TILE; x <= ox + state.viewW; x += TILE) {
+    for (let x = Math.floor(ox / TILE) * TILE; x <= ox + viewer.w; x += TILE) {
       g.moveTo(Math.round(X(x)) + 0.5, 0);
       g.lineTo(Math.round(X(x)) + 0.5, screenCanvas.height);
     }
-    for (let y = Math.floor(oy / TILE) * TILE; y <= oy + state.viewH; y += TILE) {
+    for (let y = Math.floor(oy / TILE) * TILE; y <= oy + viewer.h; y += TILE) {
       g.moveTo(0, Math.round(Y(y)) + 0.5);
       g.lineTo(screenCanvas.width, Math.round(Y(y)) + 0.5);
     }
@@ -1597,7 +1598,7 @@ const BREED_SLOTS = 2;
 const breed = { open: false, picked: [] };
 const distTo = (d) => Math.hypot(d.x - player.x, d.y - player.y);
 const grown = (d) => d.stage >= GROWN;
-const canBreedHere = () => !state.flight && !state.sail && !state.hop && !state.fade && !state.naming;
+const canBreedHere = () => !state.flight && !state.sail && !state.hop && !state.fade && !viewer.naming;
 
 function dragonIcon(d, box = 40) {
   const c = iconCanvas({ type: 'dragon', species: d.species, stage: d.stage });
@@ -1747,12 +1748,12 @@ function updateStatus() {
 }
 
 function drawMini() {
-  if (!state.mapBase) buildMapBase();
+  if (!viewer.mapBase) buildMapBase();
   const g = ui.mini.getContext('2d');
-  g.drawImage(state.mapBase, 0, 0);
+  g.drawImage(viewer.mapBase, 0, 0);
   g.strokeStyle = '#ffd36b';
   g.lineWidth = 3;
-  g.strokeRect(cam.x / TILE, cam.y / TILE, state.viewW / TILE, state.viewH / TILE);
+  g.strokeRect(cam.x / TILE, cam.y / TILE, viewer.w / TILE, viewer.h / TILE);
   if (ed.L.spawn) {
     g.fillStyle = '#ff5a4a';
     g.fillRect(ed.L.spawn.x / TILE - 3, ed.L.spawn.y / TILE - 3, 6, 6);
@@ -2155,7 +2156,7 @@ window.addEventListener(
     if (
       e.code === 'Backquote' &&
       !typing(e) &&
-      !(ed.mode === 'play' && (state.naming || document.activeElement === chatInput))
+      !(ed.mode === 'play' && (viewer.naming || document.activeElement === chatInput))
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -2190,8 +2191,8 @@ window.addEventListener(
 window.addEventListener('blur', () => ed.keys.clear());
 
 const toWorld = (e) => ({
-  x: Math.round(cam.x) + e.clientX / state.zoom,
-  y: Math.round(cam.y) + e.clientY / state.zoom,
+  x: Math.round(cam.x) + e.clientX / viewer.zoom,
+  y: Math.round(cam.y) + e.clientY / viewer.zoom,
 });
 
 function startPan(e) {

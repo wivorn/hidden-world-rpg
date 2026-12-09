@@ -21,15 +21,16 @@ import {
   toggleIcon,
   touchPrompt,
   touchScreen,
+  viewer,
 } from '../game.js';
 
 // Turning a phone or tablet can change the button size; the pixel art is blown up again to match.
 export function fitHud() {
   const art = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud-art')) || 36;
   const pixel = art < 36 ? dpr : 1;
-  if (art === state.hudArt && pixel === state.hudPixel) return;
-  state.hudArt = art;
-  state.hudPixel = pixel;
+  if (art === viewer.hudArt && pixel === viewer.hudPixel) return;
+  viewer.hudArt = art;
+  viewer.hudPixel = pixel;
   for (const btn of document.querySelectorAll('[data-icon]')) toggleIcon(btn, btn.dataset.icon);
   const bagImg = bagBtn.querySelector('img');
   if (bagImg.src) bagImg.style.width = `${iconOf('backpack').width * hudScale(iconOf('backpack'))}px`;
@@ -83,14 +84,14 @@ soundBtn.addEventListener('click', () => {
 });
 
 export const hintsBtn = document.getElementById('hints');
-hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
+hintsBtn.setAttribute('aria-pressed', String(viewer.hintsOn));
 // a touch screen has the action buttons instead, so no hints and no button for them
 hintsBtn.hidden = touchScreen.matches;
 
 export function toggleHints() {
-  state.hintsOn = !state.hintsOn;
-  hintsBtn.setAttribute('aria-pressed', String(state.hintsOn));
-  promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && state.hintsOn);
+  viewer.hintsOn = !viewer.hintsOn;
+  hintsBtn.setAttribute('aria-pressed', String(viewer.hintsOn));
+  promptEl.classList.toggle('show', !!touchPrompt(promptText || '') && viewer.hintsOn);
 }
 
 const autoPickBtn = document.getElementById('autopick');

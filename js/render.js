@@ -145,6 +145,7 @@ import {
   tileAt,
   tiltNose,
   unseen,
+  viewer,
   wildItems,
   worldScale,
 } from './game.js';
@@ -202,8 +203,8 @@ function clippedStreak(X, Y, i, wy0, sy, len, color) {
 function drawAnimatedTiles(cx, cy) {
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
-  const x1 = Math.min(MAP_W - 1, Math.floor((cx + state.viewW) / TILE));
-  const y1 = Math.min((state.indoors ? ROWS : MAP_H) - 1, Math.floor((cy + state.viewH) / TILE));
+  const x1 = Math.min(MAP_W - 1, Math.floor((cx + viewer.w) / TILE));
+  const y1 = Math.min((state.indoors ? ROWS : MAP_H) - 1, Math.floor((cy + viewer.h) / TILE));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const t = map[y * MAP_W + x];
@@ -484,8 +485,8 @@ function drawSky(cx, cy) {
   const a = state.flight ? (sky.shift ? 1 : clamp01(state.flight.alt / FLY_ALT)) : 0;
   if (!a) return;
   const P = 1.35;
-  const spanX = state.viewW + 200;
-  const spanY = state.viewH + 120;
+  const spanX = viewer.w + 200;
+  const spanY = viewer.h + 120;
   const list = clouds.map((c) => [
     c.img,
     ((((c.x - cx * P) % spanX) + spanX) % spanX) - 100,
@@ -536,8 +537,8 @@ export function drawEmote(n, cx, cy, above = 30) {
 // The world from above, drawn under the clouds; underwater drawDeep stands in for it.
 function drawWorld(cx, cy) {
   ctx.fillStyle = PAL.ocean;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
-  drawGround(ctx, cx, cy, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
+  drawGround(ctx, cx, cy, viewer.w, viewer.h);
   drawAnimatedTiles(cx, cy);
   drawPlots(cx, cy);
   drawRapids(cx, cy);
@@ -548,7 +549,7 @@ function drawWorld(cx, cy) {
   drawShootingLine(cx, cy);
 
   const visible = objects.filter(
-    (o) => !o.hidden && o.x > cx - 90 && o.x < cx + state.viewW + 90 && o.y > cy - 10 && o.y < cy + state.viewH + 120,
+    (o) => !o.hidden && o.x > cx - 90 && o.x < cx + viewer.w + 90 && o.y > cy - 10 && o.y < cy + viewer.h + 120,
   );
   const walkers = entities.filter((e) => !e.flying && !riding(e));
   for (const o of visible) if (SPR[o.key].flat) drawObject(o, cx, cy);
@@ -643,12 +644,12 @@ export function render() {
       buffer,
       0,
       0,
-      state.viewW,
-      state.viewH,
+      viewer.w,
+      viewer.h,
       0,
       0,
-      state.viewW * state.zoom * dpr,
-      state.viewH * state.zoom * dpr,
+      viewer.w * viewer.zoom * dpr,
+      viewer.h * viewer.zoom * dpr,
     );
     return;
   }
@@ -701,8 +702,8 @@ export function render() {
     if (!seen) continue;
     const [hx, hy] = aboard ? passengerHead() : [n.x, n.y - 24];
     if (n.talkT > 0) {
-      n.bubble.style.left = `${(Math.round(hx) - cx) * state.zoom}px`;
-      n.bubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
+      n.bubble.style.left = `${(Math.round(hx) - cx) * viewer.zoom}px`;
+      n.bubble.style.top = `${(Math.round(hy) - cy) * viewer.zoom}px`;
     } else if (n.emoteT > 0) {
       drawEmote(n, cx, cy, aboard ? n.y - hy - 6 : 30);
     } else if (!player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 36) {
@@ -727,8 +728,8 @@ export function render() {
       if (a.emoteT > 0 && alive(a)) drawEmote(a, cx, cy, SPR.wild[a.look][a.dir][0].height + 4 + a.lift);
   if (state.playerSayT > 0) {
     const [hx, hy] = playerHead();
-    playerBubble.style.left = `${(Math.round(hx) - cx) * state.zoom}px`;
-    playerBubble.style.top = `${(Math.round(hy) - cy) * state.zoom}px`;
+    playerBubble.style.left = `${(Math.round(hx) - cx) * viewer.zoom}px`;
+    playerBubble.style.top = `${(Math.round(hy) - cy) * viewer.zoom}px`;
   }
 
   if (state.fade) {
@@ -737,9 +738,9 @@ export function render() {
     const hold = state.fade.len ? 1.6 : 1;
     ctx.globalAlpha = Math.max(0, Math.min(1, hold * (1 - Math.abs(state.fade.t - len) / len)));
     ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, state.viewW, state.viewH);
+    ctx.fillRect(0, 0, viewer.w, viewer.h);
     ctx.globalAlpha = 1;
   }
-  const s = state.zoom * dpr;
-  screenCtx.drawImage(buffer, 0, 0, state.viewW, state.viewH, 0, 0, state.viewW * s, state.viewH * s);
+  const s = viewer.zoom * dpr;
+  screenCtx.drawImage(buffer, 0, 0, viewer.w, viewer.h, 0, 0, viewer.w * s, viewer.h * s);
 }

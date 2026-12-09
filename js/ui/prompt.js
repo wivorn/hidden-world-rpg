@@ -1,7 +1,7 @@
 // The prompt along the bottom: what the player can do here (hints on or off), worded for a touch screen when there's
 // no keyboard ("SPACE" becomes a tap), with the pat hint added when a dragon or the dog is close.
 
-import { WILD, cap, chatInput, nearCritter, nearPet, patDragon, petCritter, promptEl, state } from '../game.js';
+import { WILD, cap, chatInput, nearCritter, nearPet, patDragon, petCritter, promptEl, viewer } from '../game.js';
 
 // With no keyboard, a tap on the world does what SPACE does, a press on a tool's slot what F does, and the buttons
 // stand in for their letter keys. Hints that name a key are reworded to match. Prompts for SHIFT, G, R and X go, as
@@ -65,7 +65,7 @@ if (touchScreen.matches) chatInput.placeholder = 'Tap here to chat';
 
 export let promptText = null;
 // On by default, but not on a touch screen, where the action buttons already show what can be done.
-state.hintsOn = !touchScreen.matches;
+viewer.hintsOn = !touchScreen.matches;
 
 // `text`, and T to pat the dragon beside the player, or else pet a small critter, if there is one.
 export function withPat(text) {
@@ -87,5 +87,5 @@ export function setPrompt(text) {
   promptText = text;
   const words = touchPrompt(text);
   if (words) promptEl.textContent = words;
-  promptEl.classList.toggle('show', !!words && state.hintsOn);
+  promptEl.classList.toggle('show', !!words && viewer.hintsOn);
 }

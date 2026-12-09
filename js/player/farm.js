@@ -35,6 +35,7 @@ import {
   stats,
   swing,
   tileAt,
+  viewer,
 } from '../game.js';
 
 export const CROPS = {
@@ -445,7 +446,7 @@ export function drawPlots(cx, cy) {
   for (const p of plots) {
     const x = p.tx * TILE - cx;
     const y = p.ty * TILE - cy;
-    if (x < -TILE || y < -TILE || x > state.viewW || y > state.viewH) continue;
+    if (x < -TILE || y < -TILE || x > viewer.w || y > viewer.h) continue;
     const k = p.ty * MAP_W + p.tx;
     const open =
       (dug.has(k - MAP_W) ? 0 : 1) | (dug.has(k + 1) ? 0 : 2) | (dug.has(k + MAP_W) ? 0 : 4) | (dug.has(k - 1) ? 0 : 8);
@@ -476,7 +477,7 @@ export function cropItems(cx, cy) {
     const img = SPR.crop[p.crop][p.stage];
     const x = plotX(p) - cx;
     const by = p.ty * TILE + TILE - 3;
-    if (x < -TILE || x > state.viewW + TILE || by - cy < -TILE || by - cy > state.viewH + TILE * 2) continue;
+    if (x < -TILE || x > viewer.w + TILE || by - cy < -TILE || by - cy > viewer.h + TILE * 2) continue;
     const sway = p.stage >= RIPE ? Math.round(Math.sin(performance.now() / 600 + p.tx) * 0.6) : 0;
     out.push({ y: by, draw: () => ctx.drawImage(img, Math.round(x - img.width / 2) + sway, by - cy - img.height + 2) });
   }

@@ -55,6 +55,7 @@ import {
   touchWords,
   tradeOpen,
   useTool,
+  viewer,
   wear,
 } from '../game.js';
 
@@ -81,10 +82,10 @@ const iconUrl = (id) => (iconUrls[id] ||= iconOf(id).toDataURL());
 // Every button round the screen is the same size, its pixel art blown up a whole number of times to about hudArt px
 // (--hud-art). Phones blow it up a whole number of screen pixels instead, as whole CSS pixels are too coarse a step
 // at their size.
-state.hudArt = 36;
-state.hudPixel = 1;
+viewer.hudArt = 36;
+viewer.hudPixel = 1;
 export const hudScale = (s) =>
-  Math.max(1, Math.floor((state.hudArt * state.hudPixel) / Math.max(s.width, s.height))) / state.hudPixel;
+  Math.max(1, Math.floor((viewer.hudArt * viewer.hudPixel) / Math.max(s.width, s.height))) / viewer.hudPixel;
 const keyOf = (i) => String(i + 1);
 export const primary = () => (state.hand && has(state.hand) ? state.hand : null);
 
@@ -396,7 +397,7 @@ export function toggleBag(open = !bagOpen, pick = null) {
   if (
     open &&
     (!has('backpack') ||
-      state.naming ||
+      viewer.naming ||
       mapOpen ||
       journalOpen ||
       fishLogOpen ||

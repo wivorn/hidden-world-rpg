@@ -70,6 +70,7 @@ import {
   steerShip,
   toast,
   tongue,
+  viewer,
   wetAt,
   worldScale,
 } from '../game.js';
@@ -487,8 +488,8 @@ export function drawPirateTalk(cx, cy) {
     el.hidden = hide;
     if (hide) continue;
     const [x, y] = at();
-    el.style.left = `${(Math.round(x) - cx) * state.zoom}px`;
-    el.style.top = `${(Math.round(y) - cy) * state.zoom}px`;
+    el.style.left = `${(Math.round(x) - cx) * viewer.zoom}px`;
+    el.style.top = `${(Math.round(y) - cy) * viewer.zoom}px`;
   }
 }
 
@@ -1497,7 +1498,7 @@ function drawPirateShip(p, cx, cy) {
   if (low) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, state.viewW, Math.round(p.y - cy + 3));
+    ctx.rect(0, 0, viewer.w, Math.round(p.y - cy + 3));
     ctx.clip();
     ctx.globalAlpha = 1 - u * 0.4;
   }

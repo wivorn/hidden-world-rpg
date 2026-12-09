@@ -22,6 +22,7 @@ import {
   sprite,
   started,
   state,
+  viewer,
   weather,
 } from '../game.js';
 
@@ -227,13 +228,13 @@ const randIn = ([a, b]) => a + rand() * (b - a);
 // A flock comes in from beyond one edge of the view and heads across it.
 function spawnFlock(kind) {
   const k = BIRD_KINDS[kind];
-  const cx = cam.x + state.viewW / 2;
-  const cy = cam.y + state.viewH / 2;
+  const cx = cam.x + viewer.w / 2;
+  const cy = cam.y + viewer.h / 2;
   const ang = rand() * Math.PI * 2;
   const dx = Math.cos(ang);
   const dy = Math.sin(ang);
-  const reach = Math.hypot(state.viewW, state.viewH) / 2 + 60;
-  const side = (rand() - 0.5) * state.viewH * 0.8;
+  const reach = Math.hypot(viewer.w, viewer.h) / 2 + 60;
+  const side = (rand() - 0.5) * viewer.h * 0.8;
   const back = k.form === 'soar' ? reach * 0.7 : reach + 40;
   const n = Math.round(randIn([k.n[0], k.n[1] + 0.99]) - 0.49);
   skyBirds.flocks.push({
@@ -262,9 +263,9 @@ function spawnFlock(kind) {
 
 function updateFlocks(dt) {
   const list = skyBirds.flocks;
-  const cx = cam.x + state.viewW / 2;
-  const cy = cam.y + state.viewH / 2;
-  const reach = Math.hypot(state.viewW, state.viewH) / 2 + 320;
+  const cx = cam.x + viewer.w / 2;
+  const cy = cam.y + viewer.h / 2;
+  const reach = Math.hypot(viewer.w, viewer.h) / 2 + 320;
   for (let i = list.length - 1; i >= 0; i--) {
     const f = list[i];
     const k = BIRD_KINDS[f.kind];

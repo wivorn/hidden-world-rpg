@@ -59,6 +59,7 @@ import {
   tier,
   toast,
   touchScreen,
+  viewer,
 } from '../game.js';
 
 // Tile coordinates; `words` are what an NPC has to say for the player to learn the name.
@@ -229,8 +230,8 @@ export function markEgg(id) {
 
 export const seen = new Uint8Array(MAP_W * MAP_H);
 const VISIT = 5;
-state.lastReveal = '';
-state.fogDirty = true;
+viewer.lastReveal = '';
+viewer.fogDirty = true;
 
 // Clears the fog in a circle round wherever the player is looking from.
 export function updateMap() {
@@ -244,15 +245,15 @@ export function updateMap() {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
   const key = `${tx},${ty},${r}`;
-  if (key === state.lastReveal) return;
-  state.lastReveal = key;
+  if (key === viewer.lastReveal) return;
+  viewer.lastReveal = key;
   for (let j = -r; j <= r; j++) {
     for (let i = -r; i <= r; i++) {
       const X = tx + i;
       const Y = ty + j;
       if (X < 0 || Y < 0 || X >= MAP_W || Y >= MAP_H || i * i + j * j > r * r || seen[Y * MAP_W + X]) continue;
       seen[Y * MAP_W + X] = 1;
-      state.fogDirty = true;
+      viewer.fogDirty = true;
     }
   }
   for (const p of POIS) {
@@ -330,7 +331,7 @@ export function revealHomeIsle() {
         if (k * k + j * j <= COAST * COAST && open(x + k, y + j)) seen[(y + j) * MAP_W + x + k] = 1;
     }
   }
-  state.fogDirty = true;
+  viewer.fogDirty = true;
   for (const p of POIS) {
     if (!open(Math.floor(p.x), Math.floor(p.y)) || !seen[Math.floor(p.y) * MAP_W + Math.floor(p.x)]) continue;
     p.seen = true;
@@ -414,7 +415,7 @@ function tileColor(t, i) {
   }
 }
 
-state.mapBase = null;
+viewer.mapBase = null;
 
 const MAP_TREES = {
   pine: '#5d7f45',
@@ -438,8 +439,8 @@ const MAP_TREES = {
 
 // One pixel per tile, plus trees as dark dots and buildings as ink blocks; scaled up when shown.
 export function buildMapBase() {
-  state.mapBase = makeCanvas(MAP_W, MAP_H);
-  const g = state.mapBase.getContext('2d');
+  viewer.mapBase = makeCanvas(MAP_W, MAP_H);
+  const g = viewer.mapBase.getContext('2d');
   const img = g.createImageData(MAP_W, MAP_H);
   const rgb = new Map();
   const put = (i, c) => {
@@ -883,7 +884,7 @@ const fog = makeCanvas(MAP_W, MAP_H);
 
 // Parchment wherever the player hasn't been: one pixel per tile, smoothed as it scales up.
 function paintFog() {
-  state.fogDirty = false;
+  viewer.fogDirty = false;
   const fg = fog.getContext('2d');
   const img = fg.createImageData(MAP_W, MAP_H);
   const [pr, pg, pb] = hexToRgb(PARCHMENT);
@@ -909,12 +910,12 @@ function mapHere() {
 }
 
 export function drawMap() {
-  if (!state.mapBase) {
+  if (!viewer.mapBase) {
     buildMapBase();
     mapIcons = {};
     for (const [k, draw] of Object.entries(MAP_ICONS)) mapIcons[k] = sprite(12, 12, (g) => draw(g));
   }
-  if (state.fogDirty) paintFog();
+  if (viewer.fogDirty) paintFog();
   const fit = Math.min((innerWidth - 120) / MAP_W, (innerHeight - 190) / MAP_H);
   const W = Math.floor(MAP_W * fit);
   const H = Math.floor(MAP_H * fit);
@@ -942,7 +943,7 @@ export function drawMap() {
   const g = mapCanvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = S < 2;
-  g.drawImage(state.mapBase, ox, oy, vw, vh, 0, 0, W, H);
+  g.drawImage(viewer.mapBase, ox, oy, vw, vh, 0, 0, W, H);
   g.imageSmoothingEnabled = true;
   g.drawImage(fog, ox, oy, vw, vh, 0, 0, W, H);
   g.imageSmoothingEnabled = false;
@@ -1228,8 +1229,8 @@ export function updateWarp(f, dt) {
     particles.push({
       type: 'wind',
       layer: 'sky',
-      x: cam.x + rand() * state.viewW,
-      y: cam.y + rand() * state.viewH,
+      x: cam.x + rand() * viewer.w,
+      y: cam.y + rand() * viewer.h,
       dx: w.ux,
       dy: w.uy,
       vx: 0,
@@ -1246,15 +1247,15 @@ function warpIn(f) {
   const mw = MAP_W * TILE;
   const mh = MAP_H * TILE;
   w.cam = {
-    x: Math.max(0, Math.min(mw - state.viewW, w.dx - state.viewW / 2)),
-    y: Math.max(0, Math.min(mh - state.viewH, w.dy - FLY_ALT - 12 - state.viewH / 2)),
+    x: Math.max(0, Math.min(mw - viewer.w, w.dx - viewer.w / 2)),
+    y: Math.max(0, Math.min(mh - viewer.h, w.dy - FLY_ALT - 12 - viewer.h / 2)),
   };
-  w.dist = Math.hypot(state.viewW, state.viewH) * 0.6 + 40;
+  w.dist = Math.hypot(viewer.w, viewer.h) * 0.6 + 40;
   Object.assign(w, { phase: 'in', t: 0 });
   Object.assign(f, { x: w.dx - w.ux * w.dist, y: w.dy - w.uy * w.dist, alt: FLY_ALT + WARP_RISE });
   player.x = f.x;
   player.y = f.y;
-  state.lastReveal = '';
+  viewer.lastReveal = '';
   Sfx.whoosh();
 }
 
@@ -1270,7 +1271,7 @@ function arriveWarp(f) {
 }
 
 export function toggleMap(open = !mapOpen) {
-  if (open && (!hasMap() || state.naming)) return;
+  if (open && (!hasMap() || viewer.naming)) return;
   mapOpen = open;
   mapEl.hidden = !open;
   mapBtn.setAttribute('aria-expanded', String(open));

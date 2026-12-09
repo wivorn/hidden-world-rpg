@@ -92,6 +92,7 @@ import {
   takeOff,
   tileAt,
   traitsOf,
+  viewer,
   weather,
 } from '../game.js';
 
@@ -1826,7 +1827,7 @@ export function drawMarks(cx, cy) {
   for (const m of marks) {
     const x = Math.round(m.x - cx);
     const y = Math.round(m.y - cy);
-    if (x < -40 || y < -40 || x > state.viewW + 40 || y > state.viewH + 40) continue;
+    if (x < -40 || y < -40 || x > viewer.w + 40 || y > viewer.h + 40) continue;
     const fade = Math.min(1, (m.max - m.t) / Math.min(3, m.max * 0.3));
     const r = m.r * Math.min(1, m.t / 0.15 + 0.3);
     if (m.kind === 'scorch') {

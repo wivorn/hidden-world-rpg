@@ -63,6 +63,7 @@ import {
   syncRuin,
   timeOfDay,
   updateCamera,
+  viewer,
   worldScale,
   zoomTarget,
 } from '../game.js';
@@ -89,7 +90,7 @@ const DEV_SCENARIOS = {
     ruin.solved = true;
     syncRuin();
     hatch(egg);
-    if (state.naming) namingForm.requestSubmit();
+    if (viewer.naming) namingForm.requestSubmit();
     const d = dragons.at(-1);
     Object.assign(d, standSpotNear(d, player.x + 14, player.y));
   },
@@ -132,7 +133,7 @@ function devTeleport(place, y) {
   }
   Object.assign(player, { swimming: false, flying: false, jumpT: -1, dir: player.dir || 'down' });
   bringAlong();
-  state.zoom = zoomTarget();
+  viewer.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
 }
@@ -290,9 +291,9 @@ window.devDraw = (cx, cy) => {
     !o.hidden &&
     (!state.indoors || inRoom(state.indoors, o)) &&
     o.x > cx - 60 &&
-    o.x < cx + state.viewW + 60 &&
+    o.x < cx + viewer.w + 60 &&
     o.y > cy - 60 &&
-    o.y < cy + state.viewH + 60;
+    o.y < cy + viewer.h + 60;
   const shown = objects.filter(onScreen);
   ctx.save();
   ctx.lineWidth = 1;

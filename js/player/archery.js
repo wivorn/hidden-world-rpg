@@ -31,6 +31,7 @@ import {
   state,
   toast,
   unseen,
+  viewer,
 } from '../game.js';
 
 // ---------- hens ----------
@@ -208,7 +209,7 @@ export function drawShootingLine(cx, cy) {
   const y = Math.round(ts[0].y + FAR_SHOT + 3) - cy;
   const x0 = Math.min(...ts.map((t) => t.x)) - 18 - cx;
   const x1 = Math.max(...ts.map((t) => t.x)) + 18 - cx;
-  if (y < -8 || y > state.viewH + 8 || x1 < 0 || x0 > state.viewW) return;
+  if (y < -8 || y > viewer.h + 8 || x1 < 0 || x0 > viewer.w) return;
   ctx.globalAlpha = 0.65 + 0.2 * Math.sin(state.time * 3);
   ctx.fillStyle = '#f4efe2';
   for (let x = Math.round(x0); x < x1; x += 6) ctx.fillRect(x, y, 4, 1);

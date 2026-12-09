@@ -33,6 +33,7 @@ import {
   shipObj,
   state,
   stats,
+  viewer,
 } from '../game.js';
 
 // Strokes of each stone's rune in a 5×8 box: fehu, uruz, thurisaz, ansuz, raidho, kenaz, gebo, hagalaz, tiwaz.
@@ -259,7 +260,7 @@ export function drawRuinMist(cx, cy) {
   grd.addColorStop(0, 'rgba(214,222,232,0)');
   grd.addColorStop(1, `rgba(214,222,232,${0.85 * k})`);
   ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
   drawDrifting(cx, cy, blob(90, '226,232,240'), 12, 5, 0.45 * k, 5);
 }
 
@@ -291,7 +292,7 @@ function drawNote() {
 }
 
 export function toggleNote(open = !noteOpen) {
-  if (open && (!has('runeNote') || state.naming || mapOpen)) return;
+  if (open && (!has('runeNote') || viewer.naming || mapOpen)) return;
   noteOpen = open;
   noteEl.hidden = !open;
   keys.clear();

@@ -34,6 +34,7 @@ import {
   state,
   toast,
   toolHint,
+  viewer,
 } from '../game.js';
 
 export const NURSERY_WOOD = 10;
@@ -184,7 +185,7 @@ export function updateNursery() {
 
 // Once a dragon has grown up in the nursery, the hermit lets on about his chest of saddles the first time he's by.
 function tellSaddles(n = npcs.find((k) => k.look.id === 'hermit')) {
-  if (!nursery.raised || nursery.saddlesTold || !n || state.flight || state.sail || state.naming) return false;
+  if (!nursery.raised || nursery.saddlesTold || !n || state.flight || state.sail || viewer.naming) return false;
   if (!sameSpace(n) || Math.hypot(n.x - player.x, n.y - player.y) > 140 || npcs.some((k) => k.talkT > 0)) return false;
   nursery.saddlesTold = true;
   const left = hermitStore.saddle || 0;

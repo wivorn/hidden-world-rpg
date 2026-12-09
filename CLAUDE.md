@@ -15,7 +15,7 @@ imports, and exports what other files and the browser tests use. `npm test` fail
 only its own file uses stays private, so two files can each have their own `drawRow`; a name exported from two files,
 or assigned in a file that only imports it, is an error the script names.
 
-An import can only be read, so a value more than one file changes lives on `state` (see below).
+An import can only be read, so a value more than one file changes lives on `state` or `viewer` (see below).
 
 **The order in `js/game.js` matters for code that runs as a file loads** (building a table, `defineFeature`, whose
 order is the order features update in): it can only use files above it. Functions called later, while the game runs,
@@ -58,9 +58,11 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
 - **Story progress** is one-time flags in `story` (`js/story/flags.js`, each listed with what sets it and what it opens), set
   with `setStoryFlag`. `stats` is for counters. A scripted line that should set a flag ends with a tag, like
   `"Don't forget your backpack!{set:momBag}"`; `npcSay` takes it out.
-- **A value more than one script changes** lives on `state` (`js/core/state.js`, which lists them by the script that
-  owns each): `state.indoors`, `state.sail`, `state.zoom`. A top-level `let` is only for what its own file changes;
-  other files can read it, but once the scripts are ES modules they won't be able to assign to it.
+- **A value more than one file changes** lives on `state` or `viewer` (`js/core/state.js`, which lists each by the
+  file that owns it). `state` is the game's, the world's (`state.clock`) or the player's (`state.indoors`,
+  `state.sail`), listed apart because co-op treats them differently; `viewer` is this screen's own and never shared
+  (`viewer.zoom`, `viewer.w`, `viewer.hintsOn`). A top-level `let` is only for what its own file changes: other files
+  can read it but not assign to it.
 - **Things in the world** (`objects`: trees, buildings, props) go in and out with `addObject` / `removeObject`
   (`js/world/objects.js`), never `objects.push`: that gives each one an id from its kind and place (`pine@4532,2896`),
   the same in every copy of the world, which co-op names changed objects by. Something that moves and is made again

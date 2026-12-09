@@ -52,6 +52,7 @@ import {
   toggleIcon,
   touchScreen,
   touchWords,
+  viewer,
   wreckBelow,
 } from '../game.js';
 
@@ -170,7 +171,7 @@ function touchActions() {
   }
   if (id) add('F', `Throw the ${itemName(id)}`);
   if (id && bag[id] > 1) add('SHIFT+F', throwAllLabel(id));
-  if (id && !state.hop && !state.naming) add('X', `Drop the ${itemName(id)}`);
+  if (id && !state.hop && !viewer.naming) add('X', `Drop the ${itemName(id)}`);
   const t = takeable();
   if (t && !acts.some((a) => a.name === actName(t.label))) add('G', t.label);
   return acts;
@@ -261,7 +262,7 @@ function pressAct(a, pointerId) {
 }
 
 function holdRun(on) {
-  state.touchBoost = on;
+  viewer.touchBoost = on;
   runBtn.classList.toggle('held', on);
 }
 
@@ -314,17 +315,17 @@ if (window.visualViewport) {
 
 function renderStickBtn() {
   stickBtn.hidden = !touchScreen.matches;
-  stickBtn.setAttribute('aria-pressed', String(state.stickOn));
+  stickBtn.setAttribute('aria-pressed', String(viewer.stickOn));
 }
 
 stickBtn.addEventListener('click', () => {
-  state.stickOn = !state.stickOn;
-  localStorage.setItem('hw-stick', state.stickOn ? '1' : '0');
+  viewer.stickOn = !viewer.stickOn;
+  localStorage.setItem('hw-stick', viewer.stickOn ? '1' : '0');
   renderStickBtn();
   stickBtn.blur();
   toast(
     'JOYSTICK',
-    state.stickOn
+    viewer.stickOn
       ? 'On: hold anywhere on the world and drag to walk, tap to act'
       : 'Off: hold a finger where you want to go',
     true,
@@ -336,13 +337,13 @@ renderStickBtn();
 
 // A tap on something lying about picks it up, and on a notice board reads it.
 function tapWorld(p) {
-  const [wx, wy] = [p.x / state.zoom + Math.round(cam.x), p.y / state.zoom + Math.round(cam.y)];
-  const d = started && !state.naming && dropAt(wx, wy);
+  const [wx, wy] = [p.x / viewer.zoom + Math.round(cam.x), p.y / viewer.zoom + Math.round(cam.y)];
+  const d = started && !viewer.naming && dropAt(wx, wy);
   if (d) {
     pickUp(d);
     return true;
   }
-  const board = started && !state.naming && !state.flight && !state.sail && signAt(wx, wy);
+  const board = started && !viewer.naming && !state.flight && !state.sail && signAt(wx, wy);
   if (board) {
     openBoard(board.shop);
     return true;
@@ -357,7 +358,7 @@ screenCanvas.addEventListener('pointerdown', (e) => {
     return;
   }
   const p = pointerPos(e);
-  if (e.pointerType === 'touch' && state.stickOn && started && !state.naming) {
+  if (e.pointerType === 'touch' && viewer.stickOn && started && !viewer.naming) {
     if (stick) return;
     e.preventDefault();
     screenCanvas.setPointerCapture(e.pointerId);
@@ -368,15 +369,15 @@ screenCanvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     return;
   }
-  if (state.pointer) return;
-  state.pointer = p;
-  state.pointerId = e.pointerId;
-  state.pointerDownAt = state.time;
+  if (viewer.pointer) return;
+  viewer.pointer = p;
+  viewer.pointerId = e.pointerId;
+  viewer.pointerDownAt = state.time;
   screenCanvas.setPointerCapture(e.pointerId);
 });
 screenCanvas.addEventListener('pointermove', (e) => {
   if (stick && e.pointerId === stick.id) moveStick(pointerPos(e));
-  else if (state.pointer && e.pointerId === state.pointerId) state.pointer = pointerPos(e);
+  else if (viewer.pointer && e.pointerId === viewer.pointerId) viewer.pointer = pointerPos(e);
 });
 // A quick tap that didn't drag acts, as SPACE does, on either half.
 const endPointer = (e) => {
@@ -387,9 +388,9 @@ const endPointer = (e) => {
     if (tap && !tapWorld(p)) action();
     return;
   }
-  if (!state.pointer || e.pointerId !== state.pointerId) return;
-  if (e.type === 'pointerup' && state.time - state.pointerDownAt < 0.2) action();
-  state.pointer = null;
+  if (!viewer.pointer || e.pointerId !== viewer.pointerId) return;
+  if (e.type === 'pointerup' && state.time - viewer.pointerDownAt < 0.2) action();
+  viewer.pointer = null;
 };
 screenCanvas.addEventListener('pointerup', endPointer);
 screenCanvas.addEventListener('pointercancel', endPointer);

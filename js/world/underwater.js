@@ -117,6 +117,7 @@ import {
   updateStamina,
   upgrades,
   useUp,
+  viewer,
   weatherNow,
 } from '../game.js';
 
@@ -1296,7 +1297,7 @@ function palTarget(at) {
 // In from just out of sight, in water deep enough for it.
 function spawnPal() {
   const at = palAnchor();
-  const R = Math.max(state.viewW, state.viewH) * 0.5 + 30;
+  const R = Math.max(viewer.w, viewer.h) * 0.5 + 30;
   const a0 = rand() * Math.PI * 2;
   for (const r of [R, R * 0.7, R * 1.3, R * 0.45]) {
     for (let i = 0; i < 16; i++) {
@@ -1820,11 +1821,11 @@ function drawSeagrass(g, x, y, h) {
 
 function drawSeabed(cx, cy) {
   ctx.fillStyle = '#0b1a2c';
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
   const i0 = Math.max(0, Math.floor(cx / BED_PX));
   const j0 = Math.max(0, Math.floor(cy / BED_PX));
-  const i1 = Math.min(Math.ceil(MAP_W / BED) - 1, Math.floor((cx + state.viewW - 1) / BED_PX));
-  const j1 = Math.min(Math.ceil(MAP_H / BED) - 1, Math.floor((cy + state.viewH - 1) / BED_PX));
+  const i1 = Math.min(Math.ceil(MAP_W / BED) - 1, Math.floor((cx + viewer.w - 1) / BED_PX));
+  const j1 = Math.min(Math.ceil(MAP_H / BED) - 1, Math.floor((cy + viewer.h - 1) / BED_PX));
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++) ctx.drawImage(bedChunk(i, j), i * BED_PX - cx, j * BED_PX - cy);
 }
@@ -1862,8 +1863,8 @@ function drawCaustics(cx, cy) {
   ]) {
     const ox = ((((-cx - sx) % S) + S) % S) - S;
     const oy = ((((-cy - sy) % S) + S) % S) - S;
-    for (let y = oy; y < state.viewH; y += S)
-      for (let x = ox; x < state.viewW; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
+    for (let y = oy; y < viewer.h; y += S)
+      for (let x = ox; x < viewer.w; x += S) ctx.drawImage(img, Math.round(x), Math.round(y));
   }
   ctx.globalAlpha = 1;
 }
@@ -1873,22 +1874,22 @@ function drawLightRays(cx) {
   if (k <= 0.02) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const span = state.viewW + 260;
-  const slant = state.viewH * 0.45;
+  const span = viewer.w + 260;
+  const slant = viewer.h * 0.45;
   for (let i = 0; i < 6; i++) {
     const w = 14 + (i % 3) * 12;
     const x =
       ((((i * 173 - cx * 0.35 + Math.sin(state.time * 0.25 + i * 1.7) * 24) % span) + span) % span) - 130 + slant / 2;
     const a = 0.07 * k * (0.6 + 0.4 * Math.sin(state.time * 0.6 + i * 2.3));
-    const grad = ctx.createLinearGradient(0, 0, 0, state.viewH);
+    const grad = ctx.createLinearGradient(0, 0, 0, viewer.h);
     grad.addColorStop(0, `rgba(200,235,255,${a})`);
     grad.addColorStop(1, 'rgba(200,235,255,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + w, 0);
-    ctx.lineTo(x + w - slant, state.viewH);
-    ctx.lineTo(x - slant - w * 0.6, state.viewH);
+    ctx.lineTo(x + w - slant, viewer.h);
+    ctx.lineTo(x - slant - w * 0.6, viewer.h);
     ctx.closePath();
     ctx.fill();
   }
@@ -1897,8 +1898,8 @@ function drawLightRays(cx) {
 
 // Specks drifting in the water, nearer ones sliding past faster.
 function drawMotes(cx, cy) {
-  const W = state.viewW + 40;
-  const H = state.viewH + 40;
+  const W = viewer.w + 40;
+  const H = viewer.h + 40;
   ctx.fillStyle = '#d8ecf4';
   for (let i = 0; i < 46; i++) {
     const p = 0.8 + hash(i, 2, 3) * 0.4;
@@ -1962,9 +1963,9 @@ function drawReefFish(x, y, h) {
 // Scenery that sways or swims, from the tiles in view; kelp grows up from below the view's bottom edge too.
 function sceneryItems(cx, cy, out) {
   const x0 = Math.floor(cx / TILE) - 1;
-  const x1 = Math.floor((cx + state.viewW) / TILE) + 1;
+  const x1 = Math.floor((cx + viewer.w) / TILE) + 1;
   const y0 = Math.floor(cy / TILE) - 1;
-  const y1 = Math.floor((cy + state.viewH) / TILE) + 5;
+  const y1 = Math.floor((cy + viewer.h) / TILE) + 5;
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       if (kelpAt(tx, ty)) {
@@ -2803,7 +2804,7 @@ export function drawDeep(cx, cy) {
   for (const it of items) it.draw();
   drawBubbles(cx, cy);
   ctx.fillStyle = 'rgba(18,84,150,0.16)';
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
   drawLightRays(cx);
   drawMotes(cx, cy);
   // without a mask everything's a blur
@@ -2811,8 +2812,8 @@ export function drawDeep(cx, cy) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 0.35;
-    ctx.drawImage(buffer, 0, 0, state.viewW, state.viewH, 1, 0, state.viewW, state.viewH);
-    ctx.drawImage(buffer, 0, 0, state.viewW, state.viewH, -1, 1, state.viewW, state.viewH);
+    ctx.drawImage(buffer, 0, 0, viewer.w, viewer.h, 1, 0, viewer.w, viewer.h);
+    ctx.drawImage(buffer, 0, 0, viewer.w, viewer.h, -1, 1, viewer.w, viewer.h);
     ctx.restore();
   }
   return { visible: [], skyBaby: null };
@@ -2845,8 +2846,8 @@ export function drawDeepHud() {
   const n = Math.ceil(max / 5);
   const left = Math.ceil(deep.air / 5);
   const r = clockEl.getBoundingClientRect();
-  const x0 = Math.round((r.left + r.right) / 2 / state.zoom - (n * 6 - 2) / 2);
-  const y = Math.ceil(r.bottom / state.zoom) + 4;
+  const x0 = Math.round((r.left + r.right) / 2 / viewer.zoom - (n * 6 - 2) / 2);
+  const y = Math.ceil(r.bottom / viewer.zoom) + 4;
   const low = deep.air < max * 0.3 && !inBell();
   const blink = low && Math.floor(state.time * 4) % 2;
   for (let i = 0; i < n; i++) {

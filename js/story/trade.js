@@ -58,6 +58,7 @@ import {
   tierOf,
   toast,
   unseen,
+  viewer,
 } from '../game.js';
 
 // All money is counted in copper: ten copper to the silver, ten silver to the gold.
@@ -864,7 +865,7 @@ function buyWare(w) {
 }
 
 function toggleTrade(open = !tradeOpen, farewell = true) {
-  if (open && (state.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen)) return;
+  if (open && (viewer.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen)) return;
   tradeOpen = open;
   tradeEl.hidden = !open;
   keys.clear();

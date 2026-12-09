@@ -25,6 +25,7 @@ import {
   spawnDrop,
   state,
   stats,
+  viewer,
 } from '../game.js';
 
 const RIDDLES = [
@@ -403,8 +404,8 @@ export function drawSphinxBubble(cx, cy) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   sphinxBubble.hidden = !!state.indoors;
   if (state.indoors || sphinxTalkT <= 0) return;
-  sphinxBubble.style.left = `${(sphinxObj.x - cx) * state.zoom}px`;
-  sphinxBubble.style.top = `${(sphinxObj.y - cy - 46) * state.zoom}px`;
+  sphinxBubble.style.left = `${(sphinxObj.x - cx) * viewer.zoom}px`;
+  sphinxBubble.style.top = `${(sphinxObj.y - cy - 46) * viewer.zoom}px`;
 }
 
 export function nearTreasure() {

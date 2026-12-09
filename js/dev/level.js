@@ -140,6 +140,7 @@ import {
   toggleTinker,
   updateCamera,
   upgrades,
+  viewer,
   villageFire,
   vnoise,
   wearBackpack,
@@ -378,16 +379,16 @@ function levelExposure() {
 }
 
 function levelMusic() {
-  if (state.indoors) return state.musicHere;
+  if (state.indoors) return viewer.musicHere;
   const at = state.flight || (state.sail && shipObj) || player;
   const tx = tileX(at.x);
   const ty = tileY(at.y);
   const t = tileAt(tx, ty);
-  if (t === T.ASH || t === T.LAVA) state.musicHere = 'volcano';
-  else if (t === T.SNOW || t === T.ICE) state.musicHere = 'snow';
-  else if (isWet(t) && seaDist[ty * MAP_W + tx] > OPEN_SEA) state.musicHere = 'sea';
-  else if (isLand(t)) state.musicHere = 'village';
-  return state.musicHere;
+  if (t === T.ASH || t === T.LAVA) viewer.musicHere = 'volcano';
+  else if (t === T.SNOW || t === T.ICE) viewer.musicHere = 'snow';
+  else if (isWet(t) && seaDist[ty * MAP_W + tx] > OPEN_SEA) viewer.musicHere = 'sea';
+  else if (isLand(t)) viewer.musicHere = 'village';
+  return viewer.musicHere;
 }
 
 // Steam off the hot springs and where lava runs into the sea; the story's waterfall and volcano have no place here.
@@ -395,7 +396,7 @@ function levelSteam(dt) {
   const near = (i) => {
     const x = (i % MAP_W) * TILE;
     const y = Math.floor(i / MAP_W) * TILE;
-    return x > cam.x - 32 && x < cam.x + state.viewW + 32 && y > cam.y - 32 && y < cam.y + state.viewH + 32;
+    return x > cam.x - 32 && x < cam.x + viewer.w + 32 && y > cam.y - 32 && y < cam.y + viewer.h + 32;
   };
   for (const i of springTiles) {
     if (rand() > dt * 0.8 || !near(i)) continue;
@@ -482,7 +483,7 @@ export function calmPlayer() {
   });
   Object.assign(exposure, { kind: null, v: 0, warned: false });
   nameQueue.length = 0;
-  state.naming = null;
+  viewer.naming = null;
   namingEl.hidden = true;
   closeMenus();
 }
@@ -616,10 +617,10 @@ function markLakes(tiles, out) {
 // Everything on the map back to what's been drawn: the ground repainted and the world map unrolled in full.
 function refreshGround() {
   markSeaChunks();
-  state.mapBase = null;
+  viewer.mapBase = null;
   seen.fill(1);
-  state.fogDirty = true;
-  state.lastReveal = '';
+  viewer.fogDirty = true;
+  viewer.lastReveal = '';
 }
 
 // Swaps the level in. `play` readies it for play: night animals keep out of sight until dark, and frogs without
@@ -927,7 +928,7 @@ export function startPlay(L, at) {
   if (spot) Object.assign(player, spot, { dir: 'down' });
   giveKit();
   state.fade = { t: FADE, act: null };
-  state.zoom = zoomTarget();
+  viewer.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
   return !!spot;

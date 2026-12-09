@@ -29,6 +29,7 @@ import {
   spawnDrop,
   state,
   unseen,
+  viewer,
 } from '../game.js';
 
 export const sheep = SHEEP.map((s) => ({
@@ -233,7 +234,7 @@ defineFeature({
   id: 'sheep',
   worldShadows(cx, cy) {
     sheepShown = sheep.filter(
-      (s) => s.x > cx - 20 && s.x < cx + state.viewW + 20 && s.y > cy - 10 && s.y < cy + state.viewH + 30,
+      (s) => s.x > cx - 20 && s.x < cx + viewer.w + 20 && s.y > cy - 10 && s.y < cy + viewer.h + 30,
     );
     for (const s of sheepShown) drawShadow(Math.round(s.x) - cx, Math.round(s.y) - cy, 8, 2);
   },

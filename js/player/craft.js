@@ -137,6 +137,7 @@ import {
   upgrades,
   useHoe,
   useLure,
+  viewer,
 } from '../game.js';
 
 // `worn` things are carried about the person and take no backpack slot. `tool`s are the ones F swings, shoots, casts
@@ -850,7 +851,7 @@ export function spawnDrop(item, x, y, vx = 0, z = 0, vz = 70, vy = 0) {
 
 // The `i`th of several dropped at once lands a little to the side of the last, in a heap of three across.
 export function dropItem(id, i = 0) {
-  if (!has(id) || !started || state.naming || state.flight || state.sail || state.hop || player.swimming) return;
+  if (!has(id) || !started || viewer.naming || state.flight || state.sail || state.hop || player.swimming) return;
   if (!i && SEED_CROP[id] && plantSpot()) return plantSeed(id, plantSpot());
   bag[id]--;
   renderInventory();
@@ -1733,7 +1734,7 @@ export const itemName = (id) => ITEMS[id].name.toLowerCase();
 
 // F: uses the selected tool. At sea only the rod works.
 export function useTool() {
-  if (state.hop || state.fade || state.naming || player.cook) return;
+  if (state.hop || state.fade || viewer.naming || player.cook) return;
   const id = primary();
   if (state.sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
   if (!id || !canUseTool()) return;

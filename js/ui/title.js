@@ -1,6 +1,6 @@
 // Title screen backdrop: a moonlit fjord at dusk, behind the hero picker.
 
-import { SPR, ctx, ellipse, makeCanvas, mulberry32, px, rect, state } from '../game.js';
+import { SPR, ctx, ellipse, makeCanvas, mulberry32, px, rect, viewer } from '../game.js';
 
 const TITLE_SKY = [
   '#0a0d26',
@@ -166,8 +166,8 @@ function buildTitle(W, H) {
 }
 
 export function drawTitle(t) {
-  const W = state.viewW;
-  const H = state.viewH;
+  const W = viewer.w;
+  const H = viewer.h;
   if (!title || title.W !== W || title.H !== H) buildTitle(W, H);
   const { horizon, moon } = title;
   ctx.drawImage(title.sky, 0, 0);

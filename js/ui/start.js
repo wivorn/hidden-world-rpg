@@ -17,6 +17,7 @@ import {
   schedule,
   state,
   updateCamera,
+  viewer,
   zoomTarget,
 } from '../game.js';
 
@@ -65,7 +66,7 @@ nameInput.focus();
 export function beginGame() {
   started = true;
   state.fade = { t: FADE, act: null };
-  state.zoom = zoomTarget();
+  viewer.zoom = zoomTarget();
   applyView();
   updateCamera(0, true);
   keys.clear();

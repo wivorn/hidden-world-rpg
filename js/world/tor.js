@@ -38,6 +38,7 @@ import {
   stats,
   story,
   useUp,
+  viewer,
   weather,
 } from '../game.js';
 
@@ -81,7 +82,7 @@ function torReach(x, y) {
 
 // How much of it is over the middle of the view.
 export const torSky = () =>
-  !started || state.indoors ? 0 : torReach(cam.x + state.viewW / 2, cam.y + state.viewH / 2) * smooth(tor.level);
+  !started || state.indoors ? 0 : torReach(cam.x + viewer.w / 2, cam.y + viewer.h / 2) * smooth(tor.level);
 
 const torRaining = () =>
   tor.level > 0.5 || ((weather.kind === 'rain' || weather.kind === 'storm') && weather.level > 0.5);
@@ -360,7 +361,7 @@ export function drawTorCloud(cx, cy) {
   if (!s) return;
   const k = s.t < STRIKE.bolt ? s.t / STRIKE.bolt : Math.max(0, 1 - (s.t - STRIKE.bolt) / 1.5);
   ctx.fillStyle = `rgba(10,14,30,${0.4 * k})`;
-  ctx.fillRect(0, 0, state.viewW, state.viewH);
+  ctx.fillRect(0, 0, viewer.w, viewer.h);
 }
 
 // A jagged path from (x0, y0) to (x1, y1) in `n` steps, each knocked up to `wob` pixels sideways.

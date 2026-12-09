@@ -41,6 +41,7 @@ import {
   state,
   stats,
   tileAt,
+  viewer,
   villageFire,
 } from '../game.js';
 
@@ -395,8 +396,7 @@ export function grottoLights() {
     const [x, y] = grottoPx(bx, by);
     out.push({ x, y, r: 48, k: 0.35 });
   }
-  const near = (x, y) =>
-    x > cam.x - 60 && x < cam.x + state.viewW + 60 && y > cam.y - 60 && y < cam.y + state.viewH + 60;
+  const near = (x, y) => x > cam.x - 60 && x < cam.x + viewer.w + 60 && y > cam.y - 60 && y < cam.y + viewer.h + 60;
   for (const [x, y] of channelGlows()) if (near(x, y)) out.push({ x, y, r: 40, k: 0.4 });
   return out;
 }
@@ -426,7 +426,7 @@ export function drawWhirlpool(cx, cy) {
   const x = Math.round(WHIRL.x - cx);
   const y = Math.round(WHIRL.y - cy);
   const R = WHIRL.pull * 0.7;
-  if (x < -R - 20 || y < -R - 20 || x > state.viewW + R + 20 || y > state.viewH + R + 20) return;
+  if (x < -R - 20 || y < -R - 20 || x > viewer.w + R + 20 || y > viewer.h + R + 20) return;
   // darker rings deepening towards the eye
   for (let i = 5; i >= 1; i--) {
     ctx.globalAlpha = 0.12;
@@ -484,8 +484,8 @@ export function drawCurrents(cx, cy) {
   const f = flowField();
   const x0 = Math.max(r.rx, Math.floor(cx / TILE));
   const y0 = Math.max(r.ry, Math.floor(cy / TILE));
-  const x1 = Math.min(r.rx + r.w - 1, Math.floor((cx + state.viewW) / TILE));
-  const y1 = Math.min(r.ry + r.h - 1, Math.floor((cy + state.viewH) / TILE));
+  const x1 = Math.min(r.rx + r.w - 1, Math.floor((cx + viewer.w) / TILE));
+  const y1 = Math.min(r.ry + r.h - 1, Math.floor((cy + viewer.h) / TILE));
   ctx.globalCompositeOperation = 'lighter';
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {

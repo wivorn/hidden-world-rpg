@@ -54,6 +54,7 @@ import {
   toast,
   toolPower,
   tradeOpen,
+  viewer,
 } from '../game.js';
 
 // `size` is the range in cm and `where` fills the log once caught. Each water has its common fish and a rarer one or
@@ -399,7 +400,7 @@ function renderFishLog() {
 }
 
 export function toggleFishLog(open = !fishLogOpen) {
-  if (open && (!has('fishLog') || state.naming || mapOpen || journalOpen || dragonLogOpen || tradeOpen)) return;
+  if (open && (!has('fishLog') || viewer.naming || mapOpen || journalOpen || dragonLogOpen || tradeOpen)) return;
   fishLogOpen = open;
   fishLogEl.hidden = !open;
   fishLogBtn.setAttribute('aria-expanded', String(open));
