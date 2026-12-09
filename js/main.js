@@ -169,73 +169,6 @@ const clouds = Array.from({ length: 9 }, (_, i) => ({
   img: SPR.clouds[i % SPR.clouds.length],
 }));
 
-// ---------- collision ----------
-
-function blocked(x0, y0, x1, y1, self, swim = false) {
-  for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
-    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
-      if (!inBounds(tx, ty)) return true;
-      if (tileStops(tx, ty, x0, y0, x1, y1, (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t))))
-        return true;
-    }
-  }
-  if (solidAt(x0, y0, x1, y1)) return true;
-  // anyone already caught across a ledge's end can still step off it
-  if (acrossTiers(x0, y0, x1, y1) && !(self && acrossTiers(self.x - 5, self.y - 4, self.x + 5, self.y))) return true;
-  for (const e of entities) {
-    if (e !== self && !e.flying && !riding(e) && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
-  }
-  if (swim && !sail) {
-    for (const [sx0, sy0, sx1, sy1] of shipBoxes(shipObj.facing, shipObj.x, shipObj.y)) {
-      if (x1 > sx0 && x0 < sx1 && y1 > sy0 && y0 < sy1) return true;
-    }
-  }
-  const hull = swim && merchantHull();
-  return !!hull && hullsMeet(hull, [x0, y0, x1, y1]);
-}
-
-const canStand = (e, x, y) => !blocked(x - 5, y - 4, x + 5, y, e, e.swimming);
-const onLand = (x, y) => !blocked(x - 5, y - 4, x + 5, y, player);
-const inWater = (x, y) => isWet(groundAt(x, y - 1));
-
-// Slides the entity sideways when it pushes straight into a corner.
-function nudge(e, dx, dy) {
-  for (let k = 1; k <= 6; k++) {
-    for (const s of [-1, 1]) {
-      const ox = dy ? s * k : 0;
-      const oy = dx ? s * k : 0;
-      if (canStand(e, e.x + ox, e.y + oy) && canStand(e, e.x + ox + dx, e.y + oy + dy)) {
-        const step = Math.min(k, Math.abs(dx || dy));
-        e.x += Math.sign(ox) * step;
-        e.y += Math.sign(oy) * step;
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-function move(e, dx, dy) {
-  let moved = false;
-  if (dx) {
-    if (canStand(e, e.x + dx, e.y)) {
-      e.x += dx;
-      moved = true;
-    } else if (!dy) moved = nudge(e, dx, 0);
-  }
-  if (dy) {
-    if (canStand(e, e.x, e.y + dy)) {
-      e.y += dy;
-      moved = true;
-    } else if (!dx) moved = nudge(e, 0, dy) || moved;
-  }
-  return moved;
-}
-
-function faceToward(e, dx, dy) {
-  e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-}
-
 // ---------- input ----------
 
 const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || touchBoost;
@@ -1595,13 +1528,6 @@ function headPos() {
 
 // ---------- dragon riding ----------
 
-// Distance from the player to the nearest edge of a collider box.
-function boxDist(c) {
-  const dx = Math.max(c.x0 - player.x, 0, player.x - c.x1);
-  const dy = Math.max(c.y0 - player.y, 0, player.y - c.y1);
-  return Math.hypot(dx, dy);
-}
-
 // The grown dragon sitting close enough to climb on, if any.
 function nearDragon() {
   if (flight || sail || hop) return null;
@@ -2550,18 +2476,6 @@ function settle(d) {
   const [x, y] = canStand(d, d.x, d.y) ? [d.x, d.y] : [villageFire.x, villageFire.y + 34];
   d.home = standSpotNear(d, x, y);
   d.target = d.home;
-}
-
-function standSpotNear(e, x, y) {
-  for (let r = 0; r <= 72; r += 12) {
-    for (let i = 0; i < (r ? 12 : 1); i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const sx = Math.round(x + Math.cos(a) * r);
-      const sy = Math.round(y + Math.sin(a) * r * 0.7);
-      if (canStand(e, sx, sy)) return { x: sx, y: sy };
-    }
-  }
-  return { x, y };
 }
 
 // Where a dragon that isn't following goes: pottering around its home spot, or anywhere inside the nursery's fence.
