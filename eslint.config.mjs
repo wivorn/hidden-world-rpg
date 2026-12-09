@@ -5,7 +5,19 @@ import globals from 'globals';
 // from other scripts look undefined and top-level ones look unused to ESLint; the type check and
 // test/global-names.test.mjs cover those instead.
 export default [
-  { ignores: ['node_modules/', 'test-results/', 'playwright-report/', 'eval/results/', 'firebase-public/'] },
+  {
+    ignores: [
+      'node_modules/',
+      'test-results/',
+      'playwright-report/',
+      'eval/results/',
+      'firebase-public/',
+      // builds (npm run build)
+      'dist/',
+      '.dist-test/',
+      '.dist-build-test/',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['js/**/*.js'],

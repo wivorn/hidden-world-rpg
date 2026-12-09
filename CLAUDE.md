@@ -68,7 +68,9 @@ problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a f
 `npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
 Chromium and iPhone WebKit) against the real game; run them after changing the game, and add one when fixing a bug.
 `test/e2e/game.mjs` has the helpers. The first time, install the browsers with `npx playwright install chromium webkit`.
-The deploy workflow runs both, so a failing test blocks the deploy.
+The deploy workflow runs both, so a failing test blocks the deploy. The browser tests also run on the built game
+(`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the scripts joined in
+`index.html`'s order into one minified file.
 
 The art test (`test/e2e/art.spec.mjs`) compares every gallery group (`?gallery`) with the pictures in `test/e2e/art/`.
 A refactor must leave them all unchanged. After changing the art on purpose, check the before/after/diff pictures in

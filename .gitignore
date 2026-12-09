@@ -7,6 +7,11 @@
 .firebase/
 firebase-debug*.log
 
+# Builds (npm run build), and the one the browser tests make
+/dist/
+/.dist-test/
+
 # Playwright
 /test-results/
 /playwright-report/
+.dist-build-test/

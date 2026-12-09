@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 .dialogue/
 npcs/
+dist/
+.dist-test/
+.dist-build-test/

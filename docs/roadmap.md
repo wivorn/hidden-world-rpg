@@ -180,11 +180,13 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
   ESLint's `no-undef` comes on, so a mistyped name fails. [PR B1](production-readiness.md#b1-type-check-part-1)
 - [x] **Compression.** The server sends the game's files brotli- or gzip-compressed (1.8 MB of scripts down to about
   0.55 MB), checked on the live site through Firebase Hosting. `test/static.test.mjs`.
-- [ ] **Vite build.** Minified bundles with hashed names, cached for a year (`immutable`) with only `index.html`
-  checked each time; the editor, `?dev` and `?gallery` load on demand. A deploy can't mix old and new scripts in a
-  player's cache. Today the server sends ETags and `no-cache`, and Cloud Run answers a revalidation with a 304, but
-  Firebase Hosting passes the whole file back, so a returning browser still downloads everything; hashed names fix
-  that for good. [PR A6](production-readiness.md#a6-faster-loading), [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
+- [x] **The build.** `npm run build` (`scripts/build.mjs`) joins the game's scripts in load order into one minified
+  `js/game-<hash>.js` (1.7 MB of source to 1.0 MB, about 0.3 MB compressed) and hashes `style.css`; Cloud Run serves
+  the build (`SERVE_DIST=dist`), with hashed files kept for a year (`immutable`) and only `index.html` checked each
+  time, so a returning player downloads nothing new and a deploy can't mix old and new scripts. Joined rather than
+  bundled with Vite, because the scripts still share one global scope; Vite bundling comes with the ES modules. The
+  browser tests also run on the built game (`built-chrome`), and `test/build.test.mjs` checks the build.
+  [PR A6](production-readiness.md#a6-faster-loading)
 - [ ] **Offline play.** A service worker that caches the build under its hash. [PR A7](production-readiness.md#a7-offline-play)
 - [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written
   for the finished structure. [EN#9](engineering.md#9-recipes-in-claudemd)

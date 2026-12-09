@@ -15,8 +15,9 @@
     "typecheck:baseline": "node test/typecheck.test.mjs --write-baseline",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "build": "node scripts/build.mjs",
     "predeploy": "if gcloud meta list-files-for-upload | grep -Eq '(^|/)\\.env$'; then echo 'Stopped: .env would be uploaded. Check .gcloudignore.' >&2; exit 1; fi",
-    "deploy": "gcloud run deploy numina --source . --project gen-lang-client-0668138382 --region us-central1 --allow-unauthenticated --max-instances 1 --update-env-vars BUILD_SHA=$(git rev-parse --short HEAD) --set-secrets GEMINI_API_KEY=gemini-api-key:latest,DIALOGUE_KEY=dialogue-key:latest",
+    "deploy": "gcloud run deploy numina --source . --project gen-lang-client-0668138382 --region us-central1 --allow-unauthenticated --max-instances 1 --update-env-vars BUILD_SHA=$(git rev-parse --short HEAD),SERVE_DIST=dist --set-secrets GEMINI_API_KEY=gemini-api-key:latest,DIALOGUE_KEY=dialogue-key:latest",
     "deploy:hosting": "firebase deploy --only hosting"
   },
   "devDependencies": {
@@ -25,6 +26,7 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "3.10.2",
+    "rolldown": "1.3.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

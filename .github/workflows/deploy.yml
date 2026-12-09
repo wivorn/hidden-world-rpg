@@ -43,6 +43,9 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+      - name: Build
+        run: npm run build
+
       - uses: google-github-actions/auth@v3
         with:
           # Identifiers, not secrets: only this repository can sign in through the provider.

@@ -9,6 +9,9 @@ import { join, resolve, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+// The game's files: a build's (npm run build) when SERVE_DIST names its folder, as on Cloud Run (dist), or else the
+// source.
+const webRoot = process.env.SERVE_DIST ? join(root, process.env.SERVE_DIST) : root;
 // Settings such as GEMINI_API_KEY can live in a .env file beside this one (kept out of git). Anything already set in
 // the environment wins.
 try {
@@ -422,7 +425,7 @@ const COMPRESS = {
 };
 
 async function staticFile(asset) {
-  const path = join(root, asset);
+  const path = join(webRoot, asset);
   const { mtimeMs, size } = await stat(path);
   let f = statics.get(asset);
   if (!f || f.mtimeMs !== mtimeMs || f.size !== size) {
@@ -454,7 +457,14 @@ async function sendStatic(req, res, asset) {
   const type = types[extname(asset)];
   const enc = type === 'image/png' ? null : encodingFor(req.headers['accept-encoding']);
   const etag = `"${f.tag}${enc ? `-${enc}` : ''}"`;
-  const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+  // a built file named by a hash of its contents never changes, so a browser can keep it; anything else it checks
+  const hashed = /-[0-9a-f]{12}\.(?:js|css)$/.test(asset);
+  const headers = {
+    'Content-Type': type,
+    'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
+    ETag: etag,
+    Vary: 'Accept-Encoding',
+  };
   // a CDN may pass the tag back weakened (W/"..."), or for another encoding of the same file
   const asked = String(req.headers['if-none-match'] || '')
     .split(',')
@@ -510,7 +520,7 @@ export async function handleRequest(req, res) {
     const asset = path === '/' ? '/index.html' : path;
     if (
       !['GET', 'HEAD'].includes(req.method) ||
-      !/^\/(?:index\.html|(?:editor|style)\.css|manifest\.webmanifest|js\/(?:[\w-]+\/)*[\w-]+\.js|icons\/[\w-]+\.png|tools\/[\w-]+\.html)$/.test(
+      !/^\/(?:index\.html|(?:editor|style(?:-[0-9a-f]{12})?)\.css|manifest\.webmanifest|js\/(?:[\w-]+\/)*[\w-]+\.js|icons\/[\w-]+\.png|tools\/[\w-]+\.html)$/.test(
         asset,
       )
     )

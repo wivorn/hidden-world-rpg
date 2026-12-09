@@ -49,7 +49,9 @@ Keep a spending cap on the Gemini project as well, in case the key leaks: in AI 
 
 ## Deploy to Google Cloud Run
 
-Cloud Run serves the whole game and Mom's dialogue from one address, and keeps the keys in Secret Manager. It needs a Google Cloud project with billing turned on; the Gemini key's project works. Cloud Run has a monthly free allowance that light hobby traffic usually stays within, though building and storing the container image can cost a few cents. Set a budget alert under Billing in the Cloud console to be sure.
+Cloud Run serves the whole game and Mom's dialogue from one address, and keeps the keys in Secret Manager. It serves the
+built game: `npm run build` joins the scripts into one minified, hashed file in `dist/` (the deploy workflow builds
+before deploying), which browsers keep until the next deploy changes it. It needs a Google Cloud project with billing turned on; the Gemini key's project works. Cloud Run has a monthly free allowance that light hobby traffic usually stays within, though building and storing the container image can cost a few cents. Set a budget alert under Billing in the Cloud console to be sure.
 
 The server keeps nothing between requests (Mom's memory lives in each player's browser), so Cloud Run can stop and start it freely. On Cloud Run it listens on every interface; elsewhere it stays on loopback unless `HOST` is set. `.gcloudignore` keeps `.env` and other files that the server doesn't need out of the upload.
 
@@ -158,6 +160,7 @@ npm run format                              # format the code with Prettier
 npx playwright install chromium webkit      # once, for the browser tests
 npm run test:e2e                            # the game itself, in Chromium and iPhone WebKit, and the art
 npm run test:art:update                     # after changing the art on purpose: record the new pictures
+npm run build                               # the build Cloud Run serves, into dist/ (SERVE_DIST=dist node server.mjs)
 ```
 
 The type check (`jsconfig.json`, also `npm run typecheck`) only fails on problems that aren't in

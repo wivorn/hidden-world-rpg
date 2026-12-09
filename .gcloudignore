@@ -34,3 +34,7 @@ eslint.config.mjs
 # Formatting
 .prettierrc.json
 .prettierignore
+
+# The build is uploaded (dist/), its sources too; the test build and the build script aren't needed
+.dist-test/
+scripts/
