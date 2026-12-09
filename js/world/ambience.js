@@ -55,7 +55,8 @@ export function updateAmbience(dt) {
     : 0;
   if (state.indoors) Sfx.ambience(state.indoors.sea ? 0.6 : 0.04, 0);
   else Sfx.ambience(deep.on ? 0.3 : state.sail || player.swimming ? 1 : 0.15 + seaShare * 0.85, air);
-  Sfx.music(started ? musicArea() : null, state.indoors || deep.on ? 0.6 : 1);
+  // Numina's theme on the start screen, then the music of wherever the player is
+  Sfx.music(started ? musicArea() : 'title', state.indoors || deep.on ? 0.6 : 1);
 }
 
 // The tune for where the player is: the village's on its island and in its houses, the sea's out on open water,

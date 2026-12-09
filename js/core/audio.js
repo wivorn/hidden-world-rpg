@@ -159,6 +159,34 @@ export const Sfx = (() => {
       vol: 0.035,
     },
   };
+  // Numina's own theme, for the start screen: a written tune, the same every time, where the others are made up as
+  // they play. A horn-like lead over a drone on D, a pad on each bar's chord and a soft frame drum. The melody is
+  // [semitones above D, length in eighths], null for a rest; `chords` is each bar's chord, [semitones above D, 'm' for
+  // minor or 'M' for major]. Four phrases of four bars: a rising call, its answer, a higher, longing turn, and the
+  // call again coming home to D.
+  // prettier-ignore
+  const THEME = {
+    melody: [
+      [0, 2], [7, 4], [5, 2], [3, 3], [2, 1], [0, 4], [-2, 2], [0, 2], [3, 2], [7, 2], [5, 8],
+      [0, 2], [7, 4], [5, 2], [3, 3], [5, 1], [7, 4], [7, 2], [10, 2], [12, 4], [7, 8],
+      [12, 4], [14, 2], [15, 2], [14, 3], [12, 1], [10, 4], [12, 2], [10, 2], [7, 2], [5, 2], [7, 8],
+      [0, 2], [7, 4], [5, 2], [3, 3], [2, 1], [0, 2], [-2, 2], [0, 8], [null, 8],
+    ],
+    chords: [
+      [0, 'm'], [0, 'm'], [3, 'M'], [-2, 'M'],
+      [0, 'm'], [0, 'm'], [3, 'M'], [7, 'm'],
+      [-4, 'M'], [-2, 'M'], [0, 'm'], [7, 'm'],
+      [0, 'm'], [-2, 'M'], [0, 'm'], [0, 'm'],
+    ],
+  };
+  TUNES.title = { root: 293.66, beat: 0.25, vol: 0.05, theme: THEME };
+  {
+    // when each note starts, in eighths from the top
+    let at = 0;
+    THEME.notes = new Map(THEME.melody.map(([semi, len]) => [(at += len) - len, [semi, len]]));
+    THEME.length = at;
+  }
+
   const MUSIC = 0.8;
   const BAR = 8;
   const playing = {};
@@ -188,7 +216,40 @@ export const Sfx = (() => {
     osc.stop(at + dur + 0.05);
   }
 
+  // A bar of the theme is 8 eighths (4/4): the drone and the chord's pad come in on its first, the drum on beats 1
+  // and 3.
+  function themeBeat(t, s, at) {
+    const step = s.i++ % t.theme.length;
+    const v = t.vol;
+    const f = (semi, oct = 0) => t.root * 2 ** (semi / 12 + oct);
+    if (step % 8 === 0) {
+      const [root, kind] = t.theme.chords[step / 8];
+      const long = t.beat * 8 + 1.5;
+      voice(s.bus, { f: f(0, -2), at, dur: long, vol: v * 0.7, attack: 1.2 });
+      for (const k of [0, kind === 'm' ? 3 : 4, 7])
+        voice(s.bus, { type: 'triangle', f: f(root + k, -1), at, dur: long, vol: v * 0.26, attack: 1.4, cut: 900 });
+    }
+    if (step % 4 === 0) {
+      const o = ac.createOscillator();
+      o.frequency.setValueAtTime(90, at);
+      o.frequency.exponentialRampToValueAtTime(40, at + 0.35);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(v * (step % 8 ? 0.7 : 1.3), at);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
+      o.connect(g).connect(s.bus);
+      o.start(at);
+      o.stop(at + 0.5);
+    }
+    const note = t.theme.notes.get(step);
+    if (!note || note[0] === null) return;
+    const dur = note[1] * t.beat + 0.35;
+    // the horn: a soft sawtooth through a low-pass, with a sine an octave down for body
+    voice(s.bus, { type: 'sawtooth', f: f(note[0]), at, dur, vol: v, attack: 0.06, cut: 1500 });
+    voice(s.bus, { f: f(note[0], -1), at, dur, vol: v * 0.4, attack: 0.06 });
+  }
+
   function beat(t, s, at) {
+    if (t.theme) return themeBeat(t, s, at);
     const b = s.i++;
     const v = t.vol;
     if (b % BAR === 0) {
@@ -262,8 +323,12 @@ export const Sfx = (() => {
       waves.gain.setTargetAtTime(sea * (0.05 + 0.03 * Math.sin(ac.currentTime * 0.7)), ac.currentTime, 0.3);
       wind.gain.setTargetAtTime(air * 0.07, ac.currentTime, 0.3);
     },
-    // `area` names the tune to play, or null for none; `k` turns it down, as indoors.
+    // the tune asked for last (`music`), whether or not it can be heard yet
+    tune: null,
+    // `area` names the tune to play ('title' for Numina's theme, on the start screen), or null for none; `k` turns
+    // it down, as indoors.
     music(area, k = 1) {
+      this.tune = area;
       if (!ac || ac.state !== 'running') return;
       const now = ac.currentTime;
       for (const id of Object.keys(TUNES)) {

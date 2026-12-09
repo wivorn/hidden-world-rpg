@@ -107,3 +107,19 @@ test('a new player starts at the hero cards, and can turn the sound off there', 
   await expect(page.locator('#start-sound')).toHaveAttribute('aria-pressed', 'false');
   expect(await game.run(() => Sfx.muted)).toBe(true);
 });
+
+test("Numina's theme plays on the start screen, and gives way to the village tune in the game", async ({
+  game,
+  page,
+}) => {
+  await game.open();
+  expect(await game.run(() => Sfx.tune)).toBe('title');
+  // a click lets the page make sound; the theme then plays without a hitch
+  await game.press(page.locator('.hero', { hasText: 'FEMALE' }));
+  await page.waitForTimeout(500);
+  await page.fill('#hero-name', 'Tester');
+  await page.click('#start-next');
+  await page.click('#start-go');
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run(() => Sfx.tune)).toBe('village');
+});
