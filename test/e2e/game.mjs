@@ -34,6 +34,15 @@ class Game {
     await this.page.waitForFunction(() => gameRunning && started && !state.fade);
   }
 
+  // Plays `seconds` of game time at once, in the loop's own steps, for a test waiting on something timed (a line
+  // scheduled a few seconds on). Waiting for the frames instead is slow and flaky on a slow machine, where a frame
+  // moves the game at most a twentieth of a second.
+  play(seconds) {
+    return this.run((s) => {
+      for (let t = 0; t < s; t += MAX_STEP) update(MAX_STEP);
+    }, seconds);
+  }
+
   // Click on a desktop, tap on a touch screen: taps go through the page's own touch handling.
   async press(locator) {
     const touch = await this.run(() => touchScreen.matches);

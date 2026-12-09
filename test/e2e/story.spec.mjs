@@ -4,7 +4,8 @@ test("Mom's reminder about the backpack starts the quest, and its tag never show
   await game.newGame();
   expect(await game.run(() => story.momBag)).toBe(0);
   // "Don't forget your backpack" comes a few seconds after the good morning, on game time
-  await expect.poll(() => game.run(() => story.momBag), { timeout: 10_000 }).toBe(1);
+  await game.play(6);
+  expect(await game.run(() => story.momBag)).toBe(1);
   expect(await game.run(() => ({ quest: !!journal.started.backpack, said: mom.bubble.textContent }))).toEqual({
     quest: true,
     said: "Don't forget your backpack when you go out!",
