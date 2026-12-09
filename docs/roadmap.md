@@ -172,9 +172,16 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 
 ### 3e. Modules and the build
 
-- [ ] **ES modules.** Every top-level name is unique (the name-clash test guarantees it), so a script can write the
-  `import` and `export` lines from the cross-file usage, once 3b–3d have removed load-time code and cross-file
-  assignments. Files become `.ts` as they convert, `strict` per file once clean, and the type-check baseline empties.
+- [ ] **ES modules.** Measured on 9 Dec: in a module an imported function exists from the start, but an imported
+  `const` or `let` only once its module has run, and modules run in the order of their imports, not `index.html`'s.
+  145 statements in 50 scripts read another script's `const`/`let` as they load (more through functions they call
+  then), most of it safe in any order (`state`, `TILE`), the rest not. So, in order:
+  1. Setup code that reads other scripts as it loads moves into `init()` functions, which `boot.js` calls in today's
+     order; each script then only declares as it loads.
+  2. A codemod writes each file's `import`/`export` lines from its cross-file names (the scope analysis used for
+     `state` already finds them), with one entry module importing every file in today's order.
+  3. The build becomes a Vite bundle; files become `.ts` as they're next worked on, `strict` per file once clean, and
+     the type-check baseline empties.
   [PR D6](production-readiness.md#d6-es-modules-and-typescript-files-several-sessions)
 - [ ] **Retire the stopgaps.** The name-clash test, `js/globals.d.ts` and the ESLint exceptions for shared globals go;
   ESLint's `no-undef` comes on, so a mistyped name fails. [PR B1](production-readiness.md#b1-type-check-part-1)
@@ -187,7 +194,9 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
   bundled with Vite, because the scripts still share one global scope; Vite bundling comes with the ES modules. The
   browser tests also run on the built game (`built-chrome`), and `test/build.test.mjs` checks the build.
   [PR A6](production-readiness.md#a6-faster-loading)
-- [ ] **Offline play.** A service worker that caches the build under its hash. [PR A7](production-readiness.md#a7-offline-play)
+- [x] **Offline play.** The build's service worker (`scripts/sw.js`) keeps that build's files: the game loads with no
+  network once it has loaded with one, and a new deploy is picked up on the next load. Checked by a browser test on the
+  built game. [PR A7](production-readiness.md#a7-offline-play)
 - [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written
   for the finished structure. [EN#9](engineering.md#9-recipes-in-claudemd)
 
