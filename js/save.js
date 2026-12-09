@@ -146,7 +146,8 @@ function restoreFlight(f) {
 }
 
 function saveGame(announce = false) {
-  if (!started) return;
+  // a world that crashed part way through a frame may be broken; the last save from before it is safer
+  if (!started || gameCrashed) return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot()));
     if (announce) toast('GAME SAVED', `Day ${dayCount}`);

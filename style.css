@@ -2006,6 +2006,35 @@ body.title #prompt {
   color: #f6e7c1;
 }
 
+/* Over everything: the game stopped on an error. */
+#crash {
+  z-index: 100;
+  background: rgba(14, 20, 38, 0.85);
+}
+
+#crash .panel {
+  max-width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+}
+
+#crash p {
+  margin: 0;
+  line-height: 1.9;
+  text-align: center;
+}
+
+#crash-detail {
+  max-height: 6em;
+  overflow: auto;
+  font-size: 8px;
+  color: rgba(246, 231, 193, 0.6);
+  overflow-wrap: anywhere;
+}
+
+#crash-detail:empty {
+  display: none;
+}
+
 /* At the foot of the start panel: where to send feedback. */
 #start .feedback {
   margin: 4px 0 0;

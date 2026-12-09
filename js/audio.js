@@ -160,6 +160,10 @@ const Sfx = (() => {
   return {
     init,
     get muted() { return muted; },
+    // stops every sound, for good: the game has stopped
+    halt() {
+      if (ac) ac.suspend();
+    },
     toggleMute() {
       muted = !muted;
       if (master) master.gain.setTargetAtTime(muted ? 0 : VOLUME, ac.currentTime, 0.05);

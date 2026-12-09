@@ -280,6 +280,8 @@ async function readTurn(req) {
   return { turnId, message, session, memory: readMemory(memory), context: { day, name, night, backpack, toolBelt, eggStage, hero, stew } };
 }
 
+// The commit this server was deployed from (set by npm run deploy), or the Cloud Run revision.
+const build = (process.env.BUILD_SHA || process.env.K_REVISION || 'dev').replace(/[^\w.-]/g, '');
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.webmanifest':'application/manifest+json', '.png':'image/png' };
 export async function handleRequest(req, res) {
   try {
@@ -305,7 +307,9 @@ export async function handleRequest(req, res) {
     }
     const asset = path === '/' ? '/index.html' : path;
     if (!['GET','HEAD'].includes(req.method) || !/^\/(?:index\.html|(?:editor|style)\.css|manifest\.webmanifest|js\/[\w-]+\.js|icons\/[\w-]+\.png|tools\/[\w-]+\.html)$/.test(asset)) throw httpError(404, 'Unknown route');
-    const file = await readFile(join(root, asset));
+    let file = await readFile(join(root, asset));
+    // the page says which build it came from, for error reports
+    if (asset === '/index.html') file = file.toString().replace('__BUILD__', build);
     res.writeHead(200, { 'Content-Type': types[extname(asset)] });
     res.end(req.method === 'HEAD' ? undefined : file);
   } catch (e) {

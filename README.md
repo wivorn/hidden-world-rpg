@@ -136,6 +136,14 @@ A custom domain can be added to the site in the Firebase console under Hosting >
 
 `js/analytics.js` loads Firebase Analytics from Google's CDN on the deployed game only (not on localhost or opened as a file) and records page views plus two events: `game_start` (`mode`: new or continue, and the hero) and `mom_chat` (`live`: whether Mom answered with the model or a scripted line). Nothing the player types is sent. Use `window.trackEvent(name, params)` to log more. To check it after deploying, open the game and watch Firebase console > Analytics > Realtime. Analytics sets cookies, so depending on where your players are you may need to ask for consent first.
 
+## Error reports
+
+When the game hits an error it stops on a "Something went wrong" screen with a reload button (`js/crash.js`), and the
+error goes to Sentry with the build it came from. Sentry's loader script is in the `<head>` of `index.html`, and only
+sends from the deployed game, not from localhost. The build is the commit `npm run deploy` deployed from (`BUILD_SHA`),
+which the server writes into the page; locally it's `dev`. To use another Sentry project, change the key in the
+loader's address (Sentry > Settings > Projects > the project > Loader Script).
+
 ## Evaluate NPC dialogue
 
 With Ollama running, pull the candidate models and run the eval.
