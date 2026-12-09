@@ -458,11 +458,34 @@
     <div id="start" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <form id="start-form" class="panel" autocomplete="off">
         <h1 id="start-title"><small>WELCOME TO</small> NUMINA</h1>
-        <div id="start-customiser"></div>
-        <label class="name-label" for="hero-name">YOUR NAME</label>
-        <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
-        <button type="submit">START</button>
-        <button id="continue" class="continue" type="button" hidden>CONTINUE</button>
+        <!-- step 1: a hero and a name; step 2: their look -->
+        <div id="start-pick" class="start-step">
+          <fieldset class="heroes">
+            <legend>CHOOSE YOUR HERO</legend>
+            <label class="hero">
+              <input type="radio" name="hero" value="male" checked />
+              <canvas width="16" height="24" aria-hidden="true"></canvas>
+              <span>MALE</span>
+            </label>
+            <label class="hero">
+              <input type="radio" name="hero" value="female" />
+              <canvas width="16" height="24" aria-hidden="true"></canvas>
+              <span>FEMALE</span>
+            </label>
+          </fieldset>
+          <label class="name-label" for="hero-name">YOUR NAME</label>
+          <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
+          <button id="start-next" type="submit">NEXT</button>
+          <button id="continue" class="continue" type="button" hidden>CONTINUE</button>
+        </div>
+        <div id="start-look" class="start-step" hidden>
+          <h2>YOUR LOOK</h2>
+          <div id="start-customiser"></div>
+          <div class="start-buttons">
+            <button id="start-back" type="button">BACK</button>
+            <button id="start-go" type="submit">START</button>
+          </div>
+        </div>
         <p class="feedback">
           Feedback? <a href="mailto:wivorn.c@gmail.com?subject=Numina%20feedback">wivorn.c@gmail.com</a>
         </p>

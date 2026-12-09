@@ -100,7 +100,6 @@ import {
   shipObj,
   spawnDrop,
   standSpotNear,
-  startForm,
   started,
   state,
   stats,
@@ -698,7 +697,7 @@ export const savedGame = readSave();
 if (savedGame) {
   continueBtn.hidden = false;
   continueBtn.textContent = `CONTINUE: ${savedGame.player.hero.name.toUpperCase()}, DAY ${savedGame.world.dayCount}`;
-  startForm.querySelector('button[type="submit"]').textContent = 'NEW GAME';
+  document.getElementById('start-next').textContent = 'NEW GAME';
   continueBtn.focus();
 }
 

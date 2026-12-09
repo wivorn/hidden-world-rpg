@@ -179,11 +179,12 @@ export function heroLook(parts) {
   };
 }
 
-// A hero picked at random: any choice of each part.
-export function randomHero(pick) {
+// A hero picked at random: any choice of each part, of the given sex if there is one.
+export function randomHero(pick, sex) {
   const any = (list) => list[Math.floor(pick() * list.length)];
   const p = {};
   for (const [k, names] of Object.entries(HERO_PARTS)) p[k] = any(Object.keys(names));
+  if (sex) p.sex = sex;
   for (const [k, list] of Object.entries(HERO_COLOURS)) p[k] = any(list);
   p.freckles = pick() < 0.3;
   p.cheeks = pick() < 0.3;

@@ -7,6 +7,7 @@ import {
   clouds,
   dragons,
   drawCustomisers,
+  drawHeroPreviews,
   drawMap,
   drawNamingPreview,
   emitParticles,
@@ -85,6 +86,7 @@ function frame(now) {
   try {
     for (let left = dt; left > 1e-6; left -= MAX_STEP) loop.update(Math.min(MAX_STEP, left));
     loop.render();
+    if (!started) drawHeroPreviews(state.time);
     drawCustomisers(state.time);
     if (viewer.naming) drawNamingPreview();
     if (mapOpen) drawMap();

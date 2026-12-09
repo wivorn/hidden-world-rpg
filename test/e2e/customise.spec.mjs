@@ -6,9 +6,16 @@ const next = (page, root, part) => row(page, root, part).locator('button[aria-la
 
 test('a hero made on the new-game screen is the one that plays, and is kept in the save', async ({ game, page }) => {
   await game.open();
+  // step 1: a hero and a name
+  await game.press(page.locator('.hero', { hasText: 'FEMALE' }));
+  await expect(page.locator('#hero-name')).toHaveAttribute('placeholder', 'Astra');
+  await page.fill('#hero-name', 'Tester');
+  await game.press(page.locator('#start-next'));
+  // step 2: their look, with no row for male or female, which step 1 chose
+  await expect(page.locator('#start-look')).toBeVisible();
+  await expect(row(page, '#start', 'sex')).toHaveCount(0);
   for (const [part, times] of [
-    ['sex', 1],
-    ['hairStyle', 4],
+    ['hairStyle', 2],
     ['tunic', 3],
     ['headwear', 3],
     ['build', 1],
@@ -16,13 +23,25 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
     for (let i = 0; i < times; i++) await game.press(next(page, '#start', part));
   await game.press(row(page, '#start', 'extras').locator('[data-flag="freckles"]'));
   const chosen = await game.run(() => player.look.parts);
-  expect(chosen).toMatchObject({ sex: 'female', hairStyle: 'bun', headwear: 'hood', build: 'broad', freckles: true });
-  await expect(page.locator('#hero-name')).toHaveAttribute('placeholder', 'Astra');
-
-  await page.fill('#hero-name', 'Tester');
-  await page.click('#start-form button[type="submit"]');
-  await page.waitForFunction(() => started && !state.fade);
+  expect(chosen).toMatchObject({
+    sex: 'female',
+    hairStyle: 'bun',
+    headwear: 'hood',
+    build: 'broad',
+    freckles: true,
+  });
+  // BACK keeps the look and the name
+  await game.press(page.locator('#start-back'));
+  await expect(page.locator('#hero-name')).toHaveValue('Tester');
+  await game.press(page.locator('#start-next'));
   expect(await game.run(() => player.look.parts)).toEqual(chosen);
+
+  await game.press(page.locator('#start-go'));
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run(() => ({ parts: player.look.parts, name: player.name }))).toEqual({
+    parts: chosen,
+    name: 'Tester',
+  });
   // she's a lass to the villagers
   await game.run(() => npcSay(mom, 'Morning, {lad}!'));
   await expect.poll(() => game.run(() => mom.bubble.textContent)).toBe('Morning, lass!');
@@ -36,8 +55,12 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
   expect(await game.run(() => player.look.parts)).toEqual(chosen);
 });
 
-test('the arrow keys step through a row, and RANDOM makes a whole new hero', async ({ game, page }) => {
+test('the arrow keys step through a row, and RANDOM makes a whole new hero of the sex chosen', async ({
+  game,
+  page,
+}) => {
   await game.open();
+  await game.press(page.locator('#start-next'));
   const before = await game.run(() => player.look.parts);
   await row(page, '#start', 'hairStyle').locator('button').first().focus();
   await page.keyboard.press('ArrowRight');
@@ -54,6 +77,7 @@ test('the arrow keys step through a row, and RANDOM makes a whole new hero', asy
   expect(await game.run(() => player.look.key)).not.toBe(was);
   const after = await game.run(() => ({ parts: player.look.parts, valid: heroParts(player.look.parts) }));
   expect(after.parts).toEqual(after.valid);
+  expect(after.parts.sex).toBe('male');
 });
 
 test('the mirror at home changes the look, keeping the backpack on; CANCEL puts it back', async ({ game, page }) => {

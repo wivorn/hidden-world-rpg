@@ -17,11 +17,13 @@ class Game {
     await this.page.waitForFunction(() => gameRunning);
   }
 
-  // A new game through the start screen, as a player would start one.
+  // A new game through the start screen, as a player would start one: a hero and a name, NEXT, then START with the
+  // look as it comes.
   async newGame(name = 'Tester') {
     await this.open();
     await this.page.fill('#hero-name', name);
-    await this.page.click('#start-form button[type="submit"]');
+    await this.page.click('#start-next');
+    await this.page.click('#start-go');
     await expect(this.page.locator('#start')).toHaveCount(0);
     // SPACE does nothing until the fade in from the start screen is over
     await this.page.waitForFunction(() => !state.fade);

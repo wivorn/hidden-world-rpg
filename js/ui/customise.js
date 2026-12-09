@@ -47,10 +47,15 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-// Builds a customiser into `root`, showing `parts`; `onChange(parts)` hears each change, and `wearing(look)` dresses
-// the preview (the mirror shows the backpack and any coat on).
-/** @param {HTMLElement} root @param {object} parts @param {(parts: any) => void} [onChange] @param {(look: any) => any} [wearing] */
-export function makeCustomiser(root, parts, onChange = () => {}, wearing = (look) => look) {
+// Builds a customiser into `root`, showing `parts`. `onChange(parts)` hears each change, `wearing(look)` dresses the
+// preview (the mirror shows the backpack and any coat on), and the parts in `hide` get no row and keep their choice
+// (the start screen picks male or female a step before).
+/**
+ * @param {HTMLElement} root
+ * @param {object} parts
+ * @param {{ onChange?: (parts: any) => void, wearing?: (look: any) => any, hide?: string[] }} [options]
+ */
+export function makeCustomiser(root, parts, { onChange = () => {}, wearing = (look) => look, hide = [] } = {}) {
   const cz = { parts: heroParts(parts), turn: 0, root };
   const canvas = el('canvas', { width: 16, height: 24, className: 'cz-hero' });
   canvas.setAttribute('aria-hidden', 'true');
@@ -75,6 +80,7 @@ export function makeCustomiser(root, parts, onChange = () => {}, wearing = (look
 
   const views = {};
   for (const [k, label] of PART_ROWS) {
+    if (hide.includes(k)) continue;
     const row = el('div', { className: 'cz-row' });
     row.dataset.part = k;
     row.setAttribute('role', 'group');
@@ -142,7 +148,7 @@ export function makeCustomiser(root, parts, onChange = () => {}, wearing = (look
 
   // a random look is the screen's own fun, so it's Math.random, not the game's seeded rand()
   const random = button('RANDOM', null, () => {
-    cz.parts = randomHero(Math.random);
+    cz.parts = randomHero(Math.random, hide.includes('sex') ? cz.parts.sex : undefined);
     sync();
     onChange(cz.parts);
   });
@@ -190,12 +196,10 @@ export function drawCustomisers(time) {
 const mirrorEl = document.getElementById('mirror');
 export let mirrorOpen = false;
 let mirrorWas = null;
-const mirrorCz = makeCustomiser(
-  document.getElementById('mirror-customiser'),
-  player.look.parts,
-  (p) => setLook(p),
-  (look) => ({ ...look, pack: player.look.pack, coat: player.look.coat }),
-);
+const mirrorCz = makeCustomiser(document.getElementById('mirror-customiser'), player.look.parts, {
+  onChange: (p) => setLook(p),
+  wearing: (look) => ({ ...look, pack: player.look.pack, coat: player.look.coat }),
+});
 const mirrorObj = () => objects.find((o) => o.key === 'mirror');
 
 export function nearMirror() {
