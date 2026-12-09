@@ -516,6 +516,159 @@ const HAIR_SIDE = {
   },
 };
 
+const MAIL = '#7d8088';
+const WING = '#f2efe6';
+const WING_D = '#c9c4b6';
+const RIVET = '#c8c9cf';
+
+// Iron helmets, over the hair: `horned` (the guards'), `plain`, `spectacle` (rings round the eyes, as at
+// Gjermundbu), `conical` (a pointed spangenhelm of riveted plates), `winged` and `mail` (with a mail curtain over the
+// neck). All but the side view have a nose guard.
+function drawHelmet(g, kind, dir, b, lx) {
+  const side = dir !== 'down' && dir !== 'up';
+  if (kind === 'mail') drawMail(g, dir, b, lx);
+  if (kind === 'conical') {
+    rect(g, 7 + lx, b, 2, 1, METAL);
+    rect(g, 6 + lx, 1 + b, 4, 1, METAL);
+    rect(g, 5 + lx, 2 + b, 6, 1, METAL);
+    rect(g, 4 + lx, 3 + b, 8, 2, METAL);
+    rect(g, (side ? 8 : 7) + lx, b, 1, 5, METAL_D);
+    dots(
+      g,
+      [
+        [5, 4],
+        [10, 4],
+      ],
+      RIVET,
+      b,
+      lx,
+    );
+  } else {
+    rect(g, 5 + lx, 1 + b, 6, 1, METAL);
+    rect(g, 4 + lx, 2 + b, 8, 3, METAL);
+  }
+  rect(g, 3 + lx, 5 + b, 10, 1, METAL_D);
+  if (dir === 'down') rect(g, 7, 6 + b, 2, 2, METAL);
+  if (kind === 'horned') {
+    const horns = side
+      ? [
+          [3, 3],
+          [2, 2],
+          [2, 1],
+          [12, 3],
+          [13, 2],
+          [13, 1],
+        ]
+      : [
+          [2, 3],
+          [2, 2],
+          [1, 1],
+          [13, 3],
+          [13, 2],
+          [14, 1],
+        ];
+    dots(g, horns, BONE, b, lx);
+  }
+  if (kind === 'spectacle') {
+    if (dir === 'down')
+      dots(
+        g,
+        [
+          [5, 6],
+          [5, 7],
+          [6, 7],
+          [10, 6],
+          [10, 7],
+          [9, 7],
+        ],
+        METAL_D,
+        b,
+      );
+    else if (side)
+      dots(
+        g,
+        [
+          [10, 6],
+          [10, 7],
+          [9, 7],
+          [8, 7],
+        ],
+        METAL_D,
+        b,
+        lx,
+      );
+  }
+  if (kind === 'winged') {
+    // a fan of feathers each side, the lower edge of each in shadow; from the side, one wing sweeping back
+    const wing = side
+      ? [
+          [2, 0],
+          [3, 0],
+          [4, 0],
+          [3, 1],
+          [4, 1],
+          [5, 1],
+          [6, 1],
+          [4, 2],
+          [5, 2],
+          [6, 2],
+          [7, 2],
+        ]
+      : [
+          [1, 0],
+          [0, 1],
+          [1, 1],
+          [2, 1],
+          [0, 2],
+          [1, 2],
+          [2, 2],
+          [3, 2],
+          [1, 3],
+          [2, 3],
+          [3, 3],
+          [2, 4],
+          [3, 4],
+        ];
+    const shadow = side
+      ? [
+          [4, 2],
+          [5, 2],
+          [6, 2],
+        ]
+      : [
+          [1, 2],
+          [2, 3],
+          [3, 4],
+        ];
+    for (const [x, y] of wing) {
+      const d = shadow.some(([sx, sy]) => sx === x && sy === y) ? WING_D : WING;
+      if (side) px(g, x + lx, y + b, d);
+      else {
+        px(g, x, y + b, d);
+        px(g, 15 - x, y + b, d);
+      }
+    }
+  }
+}
+
+// A curtain of mail from the helmet's rim: down each side of the face from in front, over the head and neck behind,
+// and onto the shoulders.
+function drawMail(g, dir, b, lx) {
+  const areas =
+    dir === 'down'
+      ? [
+          [3, 6, 2, 4],
+          [11, 6, 2, 4],
+          [3, 10, 10, 1],
+        ]
+      : dir === 'up'
+        ? [[3, 6, 10, 5]]
+        : [[3, 6, 5, 5]];
+  for (const [x, y, w, h] of areas)
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) px(g, x + i + lx, y + j + b, (x + i + y + j) % 2 ? MAIL : METAL_D);
+}
+
 // A band across the brow, knotted at the back.
 function drawHeadband(g, c, dir, b, lx) {
   rect(g, 4 + lx, 4 + b, 8, 1, c);
@@ -696,20 +849,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       if (dir === 'up') rect(g, 7, 4 + b, 2, 2, shade(look.kerchief, -0.2));
     }
     if (look.headband) drawHeadband(g, look.headband, dir, b, 0);
-    if (helmet) {
-      rect(g, 5, 1 + b, 6, 1, METAL);
-      rect(g, 4, 2 + b, 8, 3, METAL);
-      rect(g, 3, 5 + b, 10, 1, METAL_D);
-      if (dir === 'down') rect(g, 7, 6 + b, 2, 2, METAL);
-      if (helmet === 'horned') {
-        px(g, 2, 3 + b, BONE);
-        px(g, 2, 2 + b, BONE);
-        px(g, 1, 1 + b, BONE);
-        px(g, 13, 3 + b, BONE);
-        px(g, 13, 2 + b, BONE);
-        px(g, 14, 1 + b, BONE);
-      }
-    }
+    if (helmet) drawHelmet(g, helmet, dir, b, 0);
     if (look.pack && dir === 'up') {
       rect(g, 4, 10 + b, 8, 2, PACK_ROLL);
       for (const x of [4, 11]) px(g, x, 10 + b, shade(PACK_ROLL, -0.25));
@@ -815,19 +955,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 3 + lx, 4 + b, 2, 2, shade(look.kerchief, -0.2));
   }
   if (look.headband) drawHeadband(g, look.headband, dir, b, lx);
-  if (helmet) {
-    rect(g, 5 + lx, 1 + b, 6, 1, METAL);
-    rect(g, 4 + lx, 2 + b, 8, 3, METAL);
-    rect(g, 3 + lx, 5 + b, 10, 1, METAL_D);
-    if (helmet === 'horned') {
-      px(g, 3 + lx, 3 + b, BONE);
-      px(g, 2 + lx, 2 + b, BONE);
-      px(g, 2 + lx, 1 + b, BONE);
-      px(g, 12 + lx, 3 + b, BONE);
-      px(g, 13 + lx, 2 + b, BONE);
-      px(g, 13 + lx, 1 + b, BONE);
-    }
-  }
+  if (helmet) drawHelmet(g, helmet, dir, b, lx);
   if (look.pack) {
     rect(g, 2 + lx, 10 + b, 3, 6, PACK);
     rect(g, 2 + lx, 10 + b, 3, 2, PACK_D);

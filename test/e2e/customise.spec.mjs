@@ -3,6 +3,8 @@ import { test, expect } from './game.mjs';
 // The customiser (js/ui/customise.js): the new-game screen's and the mirror's at home.
 const row = (page, root, part) => page.locator(`${root} .cz-row[data-part="${part}"]`);
 const next = (page, root, part) => row(page, root, part).locator('button[aria-label$="next"]');
+// how many steps of ◀ ▶ from the first choice of a part to `choice`
+const stepsTo = (game, part, choice) => game.run(([p, c]) => Object.keys(HERO_PARTS[p]).indexOf(c), [part, choice]);
 
 test('a hero made on the new-game screen is the one that plays, and is kept in the save', async ({ game, page }) => {
   await game.open();
@@ -17,7 +19,7 @@ test('a hero made on the new-game screen is the one that plays, and is kept in t
   for (const [part, times] of [
     ['hairStyle', 2],
     ['tunic', 3],
-    ['headwear', 3],
+    ['headwear', await stepsTo(game, 'headwear', 'kerchief')],
     ['build', 1],
   ])
     for (let i = 0; i < times; i++) await game.press(next(page, '#start', part));
@@ -114,8 +116,8 @@ test('nothing moves as the choices change: the hat colour row stays, dimmed, wit
   const at = () => row(page, '#start', 'pants').boundingBox();
   const before = await at();
   await expect(row(page, '#start', 'hat')).toHaveClass(/off/);
-  // none, horned helmet, helmet, kerchief
-  for (let i = 0; i < 3; i++) await game.press(next(page, '#start', 'headwear'));
+  const steps = await stepsTo(game, 'headwear', 'kerchief');
+  for (let i = 0; i < steps; i++) await game.press(next(page, '#start', 'headwear'));
   await expect(row(page, '#start', 'hat')).not.toHaveClass(/off/);
   expect(await at()).toEqual(before);
 });

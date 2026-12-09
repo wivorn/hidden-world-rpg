@@ -62,6 +62,10 @@ export const HERO_PARTS = {
     none: 'None',
     horned: 'Horned helmet',
     helmet: 'Helmet',
+    spectacle: 'Spectacle helmet',
+    conical: 'Conical helmet',
+    winged: 'Winged helmet',
+    mail: 'Mail helmet',
     kerchief: 'Kerchief',
     headband: 'Headband',
   },
@@ -122,6 +126,15 @@ export function heroParts(saved) {
   return out;
 }
 
+// Each helmet choice, as drawCharacter knows it (js/art/characters.js).
+const HELMETS = {
+  horned: 'horned',
+  helmet: 'plain',
+  spectacle: 'spectacle',
+  conical: 'conical',
+  winged: 'winged',
+  mail: 'mail',
+};
 // Big or tall hair is cut down to a plain crop under a helmet, which would otherwise sit on top of it.
 const UNDER_HAT = { bun: 'short', spiky: 'short', mohawk: 'short', afro: 'curly' };
 // The diving and swimming poses (js/world/underwater.js) draw four hair shapes; each style is drawn as the nearest.
@@ -130,7 +143,7 @@ const DIVE_HAIR = { ponytail: 'long', pigtails: 'braids', long: 'long', braids: 
 // The look drawCharacter draws, from the choices: villagers' looks have the same fields, less the player's own.
 export function heroLook(parts) {
   const p = heroParts(parts);
-  const hatted = ['horned', 'helmet'].includes(p.headwear);
+  const hatted = p.headwear in HELMETS;
   const style = (hatted && UNDER_HAT[p.hairStyle]) || p.hairStyle;
   const cloth = CLOTH_HATS.includes(p.headwear) ? p.hat : null;
   return {
@@ -145,7 +158,7 @@ export function heroLook(parts) {
     hairStyle: style,
     eyes: p.eyes,
     eyeColour: p.eyeColour,
-    helmet: p.headwear === 'horned' ? 'horned' : p.headwear === 'helmet' ? 'plain' : undefined,
+    helmet: HELMETS[p.headwear],
     kerchief: p.headwear === 'kerchief' ? cloth : undefined,
     headband: p.headwear === 'headband' ? cloth : undefined,
     tunic: p.tunic,
