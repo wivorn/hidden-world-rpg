@@ -753,3 +753,6 @@ const Sfx = (() => {
     },
   };
 })();
+
+// the crash screen (js/core/crash.js) says when the game has stopped
+window.addEventListener('gamecrash', () => Sfx.halt());

@@ -285,6 +285,7 @@ function whirlSail(dt) {
 // ---------- every frame ----------
 
 function updateWhirlpool(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started) return;
   const near = !state.indoors && Math.hypot(player.x - WHIRL.x, player.y - WHIRL.y) < WHIRL.pull * 2;
   if ((near || inGrotto()) && (whirl.churnT -= dt) <= 0) {
@@ -379,6 +380,7 @@ function channelGlows() {
 // ---------- drawing ----------
 
 function drawWhirlpool(cx, cy) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (inGrotto()) return drawGrotto(cx, cy);
   if (state.indoors) return;
   const x = Math.round(WHIRL.x - cx);
@@ -436,6 +438,7 @@ function drawSpout(x, y, h, k = 1) {
 // Glowing streaks racing along every channel, drawn over the dark so the way each current runs shows at a glance:
 // a bright head with its tail trailing behind it.
 function drawCurrents(cx, cy) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!inGrotto()) return;
   const r = ROOMS.grotto;
   const f = flowField();

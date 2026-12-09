@@ -106,6 +106,7 @@ function bringDogHome() {
 }
 
 function updateDog(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (dog.emoteT > 0) dog.emoteT -= dt;
   if (dog.state === 'carried') return;
   dog.barkT -= dt;

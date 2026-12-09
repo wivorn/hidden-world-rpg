@@ -1162,8 +1162,11 @@ function drawSeaUnder(cx, cy) {
   }
   for (const j of seaLife.jellies) if (onScreen(j.x, j.y, cx, cy)) drawJellies(j, cx, cy);
   ctx.globalAlpha = 1;
-  drawWaves(cx, cy);
-  drawFloaters(cx, cy);
+  // not under the level editor's pictures of each sea creature
+  if (!state.bareSea) {
+    drawWaves(cx, cy);
+    drawFloaters(cx, cy);
+  }
 }
 
 function drawManta(m, cx, cy) {

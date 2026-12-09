@@ -35,7 +35,7 @@ test('a live reply from Mom about the axe starts that quest, as her scripted lin
   await game.newGame();
   await game.run(() => npcSay(mom, 'You should ask the smith to make you an axe, love.', true));
   expect(await game.run(() => story.momAxe)).toBe(1);
-  await expect.poll(() => game.run(() => !!journal.started.axe)).toBe(true);
+  expect(await game.playUntil(() => !!journal.started.axe)).toBe(true);
 });
 
 test('story flags are kept in the save', async ({ game, page }) => {

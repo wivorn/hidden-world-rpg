@@ -463,6 +463,7 @@ onEvent('storyFlag', () => {
 });
 
 function updateJournal(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started || (journalT -= dt) > 0) return;
   journalT = 0.5;
   // the dragon log turns up with the first dragon

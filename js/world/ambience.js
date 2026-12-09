@@ -37,6 +37,7 @@ function updateAmbience(dt) {
 state.musicHere = 'village';
 const OPEN_SEA = 6;
 function musicArea() {
+  if (state.level) return state.level.music(); // the level editor (js/dev/level.js)
   if (state.indoors) {
     if (state.indoors === ROOMS.cave) state.musicHere = 'snow';
     else if (state.indoors === ROOMS.fireCave) state.musicHere = 'volcano';

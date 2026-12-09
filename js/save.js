@@ -208,6 +208,7 @@ function restoreFlight(f) {
 }
 
 function saveGame(announce = false) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   // a world that crashed part way through a frame may be broken; the last save from before it is safer
   if (!started || gameCrashed) return;
   try {

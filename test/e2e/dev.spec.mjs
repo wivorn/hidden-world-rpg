@@ -87,6 +87,27 @@ test('the level editor opens over the game', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.classList.contains('editor'))).toBe(true);
 });
 
+test("the level editor's play mode leaves out the story and never saves", async ({ game, page }) => {
+  await page.goto('/?editor');
+  await page.waitForFunction(() => gameRunning && typeof toPlay === 'function');
+  // a picture of each sea creature, drawn without the waves
+  const pictures = await game.run(() => Object.keys(SEA_KINDS).filter((k) => seaArt(k)).length);
+  expect(pictures).toBeGreaterThan(0);
+  await game.run(() => toPlay());
+  await game.play(3);
+  expect(
+    await game.run(() => ({
+      level: !!state.level,
+      bareSea: !!state.bareSea,
+      saved: localStorage.getItem('hw-save'),
+      play: ed.mode,
+    })),
+  ).toEqual({ level: true, bareSea: false, saved: null, play: 'play' });
+  // and saving does nothing
+  await game.run(() => saveGame(true));
+  expect(await game.run(() => localStorage.getItem('hw-save'))).toBeNull();
+});
+
 test('the same seed in the address gives the same random numbers from the start', async ({ page }) => {
   const run = async () => {
     await page.goto('/?seed=1234');

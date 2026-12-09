@@ -104,6 +104,7 @@ function onIsle(id) {
 
 // Which weather the player is out in on foot, if any.
 function exposedTo() {
+  if (state.level) return state.level.exposure(); // the level editor (js/dev/level.js)
   if (state.sail || state.flight || state.hop || state.fade || player.swimming || player.flying) return null;
   if (state.indoors) return state.indoors === ROOMS.cave ? 'cold' : state.indoors === ROOMS.fireCave ? 'heat' : null;
   if (onIsle('frozen')) return 'cold';

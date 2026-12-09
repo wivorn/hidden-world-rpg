@@ -345,6 +345,7 @@ function placeSphinx(k) {
 }
 
 function updateDunes(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!sphinxObj) return;
   for (const q of sphinxQueue) q.t -= dt;
   const due = sphinxQueue.filter((q) => q.t <= 0);
@@ -373,6 +374,7 @@ function updateDunes(dt) {
 }
 
 function drawSphinxBubble(cx, cy) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   sphinxBubble.hidden = !!state.indoors;
   if (state.indoors || sphinxTalkT <= 0) return;
   sphinxBubble.style.left = `${(sphinxObj.x - cx) * state.zoom}px`;

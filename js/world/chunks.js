@@ -159,6 +159,7 @@ let mistT = 0;
 let plumeT = 0;
 
 function emitWorld(dt) {
+  if (state.level) return state.level.steam(dt); // the level editor (js/dev/level.js)
   mistT -= dt;
   if (mistT <= 0) {
     mistT = 0.12;

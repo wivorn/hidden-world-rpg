@@ -108,6 +108,7 @@ function syncRuin() {
 }
 
 function updateRuin() {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!ruinEgg) return;
   if (!stats.ruinLanded && !state.sail && !state.flight && grounded() && nearRuin()) stats.ruinLanded = 1;
   const night = isNight();

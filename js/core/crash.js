@@ -30,8 +30,8 @@ function crashGame(error, how = 'caught') {
     description: String(error?.message || error || 'load failed').slice(0, 100),
     fatal: true,
   });
-  // the game's sounds would otherwise go on looping over the stopped screen
-  if (typeof Sfx !== 'undefined') Sfx.halt();
+  // the game hears this and stops its sounds, which would otherwise go on looping over the stopped screen
+  window.dispatchEvent(new Event('gamecrash'));
   const screen = document.getElementById('crash');
   if (!screen) return;
   document.getElementById('crash-text').textContent = loadFailed

@@ -194,41 +194,14 @@ const cloneLevel = (L) => ({
 
 // What each level thing became in the running game: an object, an animal, a sea creature, a dragon or an egg.
 const live = new Map();
-let levelMode = false;
 
 // The story's people, places and puzzles step out of the way: villagers and the dog wait off the map, the
 // merchant, the maelstrom, the storm and the festival never come, pirates sail only where the level sets them out,
 // and nothing is saved over the real adventure.
 function enterLevelMode() {
-  if (levelMode) return;
-  levelMode = true;
-  for (const name of [
-    'saveGame',
-    'callPirates',
-    'updateMerchant',
-    'updateWhirlpool',
-    'drawWhirlpool',
-    'drawCurrents',
-    'updateTor',
-    'drawTorBolts',
-    'updateRuin',
-    'updateDunes',
-    'drawSphinxBubble',
-    'updatePeak',
-    'updateFestival',
-    'drawFestival',
-    'updateNpc',
-    'updateDog',
-    'updateHens',
-    'updateFlock',
-    'updateJournal',
-  ]) {
-    window[name] = () => {};
-  }
-  window.overCrater = () => false;
-  window.exposedTo = levelExposure;
-  window.musicArea = levelMusic;
-  window.emitWorld = levelSteam;
+  if (state.level) return;
+  // the story's systems check this and stand still (no merchant, storm, festival, saving...), and these take over
+  state.level = { exposure: levelExposure, music: levelMusic, steam: levelSteam };
   for (const p of POIS) Object.assign(p, { x: -9999, y: -9999, learned: false, seen: false, marked: false });
   for (const n of npcs) Object.assign(n, { x: -4000, y: -4000, talkT: 0, emoteT: 0 });
   state.passenger = null;

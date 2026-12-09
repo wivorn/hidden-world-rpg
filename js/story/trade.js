@@ -461,6 +461,7 @@ const merchantHere = () => merchant.state === 'docked';
 
 // Once the game's under way he's put in port, ship moored and him on the beach.
 function updateMerchant() {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!started) return;
   if (merchantHere()) return noticeMerchant();
   merchant.state = 'docked';

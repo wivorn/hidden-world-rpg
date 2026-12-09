@@ -66,6 +66,7 @@ function herd(s, dt) {
 
 // The first round-up is the shepherd's errand and earns some wool; later escapes only earn thanks.
 function updateFlock() {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   const near = !state.indoors && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 320;
   if (!flockDone && !flockAsked && near && !unseen() && Math.hypot(shepherd.x - player.x, shepherd.y - player.y) < 80) {
     flockAsked = true;

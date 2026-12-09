@@ -7,6 +7,8 @@
 //   core/view.js           zoom, viewW, viewH
 //   creatures/pirates.js   plunder
 //   dragons/tricks.js      PLASMA, BREATH
+//   dev/editor.js          bareSea (the sea without its waves, for the editor's pictures of sea creatures)
+//   dev/level.js           level (what the level editor puts in place of the story; unset in the game)
 //   main.js                time, flight, passenger, sail, hop, eggStage, carried, follower
 //   npcs/mom-dialogue.js   momSession
 //   player/bag.js          hand, hudArt, hudPixel

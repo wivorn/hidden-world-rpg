@@ -44,6 +44,7 @@ function stepHen(h, dx, dy, dt) {
 
 // Pecking about, strolling a few steps, and flapping off in a flurry when someone comes too close.
 function updateHens(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   for (const h of hens) {
     if (h.featherT > 0) h.featherT -= dt;
     const dx = h.x - player.x;

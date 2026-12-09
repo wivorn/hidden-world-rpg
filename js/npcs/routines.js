@@ -2,6 +2,7 @@
 // morning), and talk when the player talks to them.
 
 function updateNpc(n, dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (n.talkT > 0) {
     n.talkT -= dt;
     if (n.talkT <= 0) n.bubble.classList.remove('show');

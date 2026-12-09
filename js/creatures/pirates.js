@@ -254,6 +254,7 @@ function addPirate(home, size, rng = Math.random) {
 
 // Every ship the player beats brings word to the others, and in a few days another sails out to join them.
 function callPirates() {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (pirates.length + pirateCalls.length < PIRATE_MAX) pirateCalls.push(state.dayCount + PIRATE_RETURN);
 }
 

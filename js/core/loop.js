@@ -8,12 +8,15 @@ let last = performance.now();
 // a second as at 60. Faster screens step once a frame, as before.
 const MAX_STEP = 1 / 60;
 
+// What a frame runs. The level editor (js/dev/editor.js) wraps them, for its edit mode.
+const loop = { update: (dt) => update(dt), render: () => render() };
+
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   try {
-    for (let left = dt; left > 1e-6; left -= MAX_STEP) update(Math.min(MAX_STEP, left));
-    render();
+    for (let left = dt; left > 1e-6; left -= MAX_STEP) loop.update(Math.min(MAX_STEP, left));
+    loop.render();
     if (!started) drawHeroPreviews();
     if (state.naming) drawNamingPreview();
     if (mapOpen) drawMap();

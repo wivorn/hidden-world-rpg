@@ -248,8 +248,6 @@ function seaArt(kind) {
     time: state.time,
     viewW: state.viewW,
     viewH: state.viewH,
-    drawWaves: window.drawWaves,
-    drawFloaters: window.drawFloaters,
   };
   const ocean = hexToRgb(PAL.ocean);
   let best = null;
@@ -258,7 +256,7 @@ function seaArt(kind) {
     seaLife[kind] = [item];
     state.viewW = W;
     state.viewH = H;
-    window.drawWaves = window.drawFloaters = () => {};
+    state.bareSea = true;
     for (let i = 0; i < 10; i++) {
       state.time = i * 0.61;
       ctx.fillStyle = PAL.ocean;
@@ -281,8 +279,7 @@ function seaArt(kind) {
   } finally {
     Object.assign(seaLife, lists);
     ({ time: state.time, viewW: state.viewW, viewH: state.viewH } = saved);
-    window.drawWaves = saved.drawWaves;
-    window.drawFloaters = saved.drawFloaters;
+    state.bareSea = false;
   }
   const clear = makeCanvas(W, H);
   clear.getContext('2d').putImageData(best.img, 0, 0);
@@ -797,10 +794,10 @@ const toggleMode = (here) => (ed.mode === 'edit' ? toPlay(here) : toEdit());
 
 // ---------- the loop ----------
 
-const gameUpdate = window.update;
-const gameRender = window.render;
-window.update = (dt) => (ed.mode === 'play' ? gameUpdate(dt) : editUpdate(dt));
-window.render = () => {
+const gameUpdate = loop.update;
+const gameRender = loop.render;
+loop.update = (dt) => (ed.mode === 'play' ? gameUpdate(dt) : editUpdate(dt));
+loop.render = () => {
   gameRender();
   if (ed.mode === 'edit') drawOverlay();
 };

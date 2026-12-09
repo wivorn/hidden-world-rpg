@@ -21,6 +21,7 @@ const craterSpot = () => ({ x: volcanoObj.x, y: volcanoObj.y + SPR.volcano.light
 
 // Riding with the egg, with the dragon right over the crater or a little above it.
 function overCrater() {
+  if (state.level) return false; // the level editor (js/dev/level.js)
   if (!state.flight || state.flight.mode !== 'fly' || !state.carried || eggDrop || aloft() || sky.shift) return false;
   const [x, y] = dragonBody(state.flight);
   const c = craterSpot();
@@ -120,6 +121,7 @@ function sinkEgg(e) {
 
 // First sight of the pool, the first time the player climbs up to it.
 function updatePeak(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (state.indoors === ROOMS.fireCave && !stats.summits && !state.fade && poolDist(player.x, player.y) < 2.2) {
     stats.summits++;
     muse(

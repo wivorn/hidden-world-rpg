@@ -241,6 +241,7 @@ const BUNTING = [
 ];
 
 function updateFestival(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   const day = festivalDay() ? dateOf().s : -1;
   if (day !== fest.shown) showProps(day);
   const on = festivalOn();
@@ -422,6 +423,7 @@ function eachPennant(fn) {
 }
 
 function drawFestival(cx, cy) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (fest.shown < 0 || state.indoors || !onScreen(villageFire.x, villageFire.y, cx, cy, 260)) return;
   const S = SEASONS[fest.shown];
   const pts = buntingPoints();

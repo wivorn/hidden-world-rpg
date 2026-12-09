@@ -57,6 +57,7 @@ const onTor = () => {
 const nearBarrow = (r = 16) => !state.indoors && Math.hypot(player.x - torMid.x, player.y - torMid.y) < r * TILE;
 
 function updateTor(dt) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   if (!torEgg) return;
   if ((tor.left -= dt) <= 0) {
     tor.wet = !tor.wet;
@@ -355,6 +356,7 @@ function strokeJag(pts, cx, cy, bright = 1) {
 
 // Arcs running rod tip to rod tip round the hexagon, then in from each to the egg; then the bolt itself.
 function drawTorBolts(cx, cy) {
+  if (state.level) return; // not in the level editor (js/dev/level.js)
   const s = tor.strike;
   if (!s || state.indoors) return;
   const { ring } = s;
