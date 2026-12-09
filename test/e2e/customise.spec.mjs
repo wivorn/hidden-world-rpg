@@ -133,6 +133,22 @@ test('nothing moves as the choices change: the hat colour row stays, dimmed, wit
   for (let i = 0; i < steps; i++) await game.press(next(page, '#start', 'headwear'));
   await expect(row(page, '#start', 'hat')).not.toHaveClass(/off/);
   expect(await at()).toEqual(before);
+
+  // with a helmet on, the same row is the helmet's metal, and the cloth colour stays as it was
+  const hat = await game.run(() => player.look.parts.hat);
+  const headwear = () => game.run(() => player.look.parts.headwear);
+  for (let i = 0; i < 10 && (await headwear()) !== 'horned'; i++) await game.press(next(page, '#start', 'headwear'));
+  expect(await game.run(() => player.look.parts.headwear)).toBe('horned');
+  await expect(row(page, '#start', 'hat')).not.toHaveClass(/off/);
+  await expect(row(page, '#start', 'hat').locator('.cz-swatch')).toHaveCount(
+    await game.run(() => METAL_COLOURS.length),
+  );
+  await game.press(next(page, '#start', 'hat'));
+  expect(await game.run(() => ({ metal: player.look.parts.metal, hat: player.look.parts.hat }))).toEqual({
+    metal: await game.run(() => METAL_COLOURS[1]),
+    hat,
+  });
+  expect(await at()).toEqual(before);
 });
 
 test('the male and female heroes each have their own 15 hair styles', async ({ game, page }) => {

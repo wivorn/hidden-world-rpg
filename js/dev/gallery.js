@@ -11,6 +11,7 @@ import {
   HERO_PARTS,
   HERO_PRESETS,
   LOOKS,
+  METAL_COLOURS,
   PAL,
   POIS,
   SKIN_TONES,
@@ -92,6 +93,11 @@ function galleryHero() {
       [
         ...each('headwear', { hairStyle: 'long', hat: '#3f7a4a' }),
         ...views('afro-under-helmet', { hairStyle: 'afro', headwear: 'helmet' }),
+        // each metal a helmet can be, on one with plates and one with mail
+        ...METAL_COLOURS.flatMap((metal, i) => [
+          ...views(`horned-metal${i}`, { headwear: 'horned', metal }, ['down']),
+          ...views(`mail-metal${i}`, { headwear: 'mail', metal }, ['down']),
+        ]),
       ],
     ],
     ['hero-face', [...each('eyes', { eyeColour: '#3a6aa8' }, ['down', 'right'])]],

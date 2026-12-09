@@ -83,6 +83,18 @@ export const HERO_PARTS = {
     headband: 'Headband',
   },
 };
+// What a helmet can be made of, light to dark: its plates, their shadow, and its mail. Iron is the helmet as it has
+// always been (the guards' too).
+const METALS = {
+  '#8f9098': ['#8f9098', '#66676e', '#7d8088'],
+  '#b8c0c8': ['#b8c0c8', '#848c96', '#a0a8b0'],
+  '#5c5e66': ['#5c5e66', '#3e4046', '#4e5058'],
+  '#b07a3a': ['#b07a3a', '#7a5226', '#946632'],
+  '#c06a3e': ['#c06a3e', '#86452a', '#a45a36'],
+  '#e1b23c': ['#e1b23c', '#a8801e', '#c89a30'],
+};
+export const METAL_COLOURS = Object.keys(METALS);
+
 // headwear in cloth, which takes the hat colour
 export const CLOTH_HATS = ['kerchief', 'headband'];
 
@@ -99,6 +111,7 @@ export const HERO_PRESETS = {
     eyeColour: EYE,
     headwear: 'none',
     hat: '#c9ae84',
+    metal: '#8f9098',
     tunic: '#3e6c99',
     pants: '#55402c',
   },
@@ -112,6 +125,7 @@ export const HERO_PRESETS = {
     eyeColour: EYE,
     headwear: 'none',
     hat: '#c9ae84',
+    metal: '#8f9098',
     tunic: '#7a4a8c',
     pants: '#55402c',
   },
@@ -123,6 +137,7 @@ export const HERO_COLOURS = {
   hair: HAIR_COLOURS,
   eyeColour: EYE_COLOURS,
   hat: CLOTH_COLOURS,
+  metal: METAL_COLOURS,
   tunic: CLOTH_COLOURS,
   pants: CLOTH_COLOURS,
 };
@@ -183,6 +198,7 @@ export function heroParts(saved) {
 }
 
 // Each helmet choice, as drawCharacter knows it (js/art/characters.js).
+export const isHelmet = (headwear) => headwear in HELMETS;
 const HELMETS = {
   horned: 'horned',
   helmet: 'plain',
@@ -235,6 +251,7 @@ export function heroLook(parts) {
     eyes: p.eyes,
     eyeColour: p.eyeColour,
     helmet: HELMETS[p.headwear],
+    metal: METALS[p.metal],
     kerchief: p.headwear === 'kerchief' ? cloth : undefined,
     headband: p.headwear === 'headband' ? cloth : undefined,
     tunic: p.tunic,

@@ -13,6 +13,7 @@ import {
   faceToward,
   heroLook,
   heroParts,
+  isHelmet,
   keys,
   objects,
   player,
@@ -31,7 +32,7 @@ const PART_ROWS = [
   ['eyes', 'EYES'],
   ['eyeColour', 'EYE COLOUR'],
   ['headwear', 'HEADWEAR'],
-  ['hat', 'HAT COLOUR'],
+  ['hat', 'HEADWEAR COLOUR'],
   ['tunic', 'TUNIC'],
   ['pants', 'TROUSERS'],
 ];
@@ -75,9 +76,26 @@ export function makeCustomiser(
     sync();
     onChange(cz.parts);
   };
-  const step = (k, by) => {
+  // the headwear colour row sets the cloth of a kerchief or headband, or a helmet's metal
+  const partOf = (k) => (k === 'hat' && isHelmet(cz.parts.headwear) ? 'metal' : k);
+  const step = (row, by) => {
+    const k = partOf(row);
     const list = choicesOf(k, cz.parts);
     set(k, list[(list.indexOf(cz.parts[k]) + by + list.length) % list.length]);
+  };
+  // a colour row's swatches, for the list it shows now
+  const swatches = (value, k, label) => {
+    value.replaceChildren(
+      ...HERO_COLOURS[k].map((c, i) => {
+        const sw = button('', `${label.toLowerCase()} ${i + 1}`, () => set(k, c));
+        sw.className = 'cz-swatch';
+        sw.tabIndex = -1;
+        sw.style.background = c;
+        sw.dataset.colour = c;
+        return sw;
+      }),
+    );
+    value.dataset.list = k;
   };
 
   const views = {};
@@ -88,15 +106,7 @@ export function makeCustomiser(
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', label);
     const value = el('span', { className: 'cz-value' });
-    if (HERO_COLOURS[k])
-      HERO_COLOURS[k].forEach((c, i) => {
-        const sw = button('', `${label.toLowerCase()} ${i + 1}`, () => set(k, c));
-        sw.className = 'cz-swatch';
-        sw.tabIndex = -1;
-        sw.style.background = c;
-        sw.dataset.colour = c;
-        value.append(sw);
-      });
+    if (HERO_COLOURS[k]) swatches(value, k, label);
     row.append(
       el('span', { className: 'cz-label', textContent: label }),
       button('◀', `${label.toLowerCase()}: previous`, () => step(k, -1)),
@@ -123,12 +133,14 @@ export function makeCustomiser(
   function sync() {
     for (const [k, { row, value }] of Object.entries(views)) {
       if (HERO_COLOURS[k]) {
-        for (const sw of value.children) sw.classList.toggle('on', sw.dataset.colour === cz.parts[k]);
-        value.setAttribute('aria-label', `colour ${HERO_COLOURS[k].indexOf(cz.parts[k]) + 1}`);
+        const shown = partOf(k);
+        if (value.dataset.list !== shown) swatches(value, shown, row.getAttribute('aria-label'));
+        for (const sw of value.children) sw.classList.toggle('on', sw.dataset.colour === cz.parts[shown]);
+        value.setAttribute('aria-label', `colour ${HERO_COLOURS[shown].indexOf(cz.parts[shown]) + 1}`);
       } else value.textContent = HERO_PARTS[k][cz.parts[k]].toUpperCase();
-      // a hat colour only for a hat made of cloth; the row stays where it is (dimmed, out of reach) so nothing moves
+      // a colour only for headwear that has one; the row stays where it is (dimmed, out of reach) so nothing moves
       if (k === 'hat') {
-        const off = !hatAlways && !CLOTH_HATS.includes(cz.parts.headwear);
+        const off = !hatAlways && !CLOTH_HATS.includes(cz.parts.headwear) && !isHelmet(cz.parts.headwear);
         row.inert = off;
         row.classList.toggle('off', off);
       }

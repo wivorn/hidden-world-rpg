@@ -803,15 +803,17 @@ const RIVET = '#c8c9cf';
 // Iron helmets, over the hair: `horned` (the guards'), `plain`, `spectacle` (rings round the eyes, as at
 // Gjermundbu), `conical` (a pointed spangenhelm of riveted plates), `winged` and `mail` (with a mail curtain over the
 // neck). All but the side view have a nose guard.
-function drawHelmet(g, kind, dir, b, lx) {
+function drawHelmet(g, kind, dir, b, lx, metal) {
+  // the hero's metal (js/art/hero.js), or iron
+  const [M, MD, ML] = metal || [METAL, METAL_D, MAIL];
   const side = dir !== 'down' && dir !== 'up';
-  if (kind === 'mail') drawMail(g, dir, b, lx);
+  if (kind === 'mail') drawMail(g, dir, b, lx, ML, MD);
   if (kind === 'conical') {
-    rect(g, 7 + lx, b, 2, 1, METAL);
-    rect(g, 6 + lx, 1 + b, 4, 1, METAL);
-    rect(g, 5 + lx, 2 + b, 6, 1, METAL);
-    rect(g, 4 + lx, 3 + b, 8, 2, METAL);
-    rect(g, (side ? 8 : 7) + lx, b, 1, 5, METAL_D);
+    rect(g, 7 + lx, b, 2, 1, M);
+    rect(g, 6 + lx, 1 + b, 4, 1, M);
+    rect(g, 5 + lx, 2 + b, 6, 1, M);
+    rect(g, 4 + lx, 3 + b, 8, 2, M);
+    rect(g, (side ? 8 : 7) + lx, b, 1, 5, MD);
     dots(
       g,
       [
@@ -823,11 +825,11 @@ function drawHelmet(g, kind, dir, b, lx) {
       lx,
     );
   } else {
-    rect(g, 5 + lx, 1 + b, 6, 1, METAL);
-    rect(g, 4 + lx, 2 + b, 8, 3, METAL);
+    rect(g, 5 + lx, 1 + b, 6, 1, M);
+    rect(g, 4 + lx, 2 + b, 8, 3, M);
   }
-  rect(g, 3 + lx, 5 + b, 10, 1, METAL_D);
-  if (dir === 'down') rect(g, 7, 6 + b, 2, 2, METAL);
+  rect(g, 3 + lx, 5 + b, 10, 1, MD);
+  if (dir === 'down') rect(g, 7, 6 + b, 2, 2, M);
   if (kind === 'horned') {
     const horns = side
       ? [
@@ -860,7 +862,7 @@ function drawHelmet(g, kind, dir, b, lx) {
           [10, 7],
           [9, 7],
         ],
-        METAL_D,
+        MD,
         b,
       );
     else if (side)
@@ -872,7 +874,7 @@ function drawHelmet(g, kind, dir, b, lx) {
           [9, 7],
           [8, 7],
         ],
-        METAL_D,
+        MD,
         b,
         lx,
       );
@@ -933,7 +935,7 @@ function drawHelmet(g, kind, dir, b, lx) {
 
 // A curtain of mail from the helmet's rim: down each side of the face from in front, over the head and neck behind,
 // and onto the shoulders.
-function drawMail(g, dir, b, lx) {
+function drawMail(g, dir, b, lx, light, dark) {
   const areas =
     dir === 'down'
       ? [
@@ -946,7 +948,7 @@ function drawMail(g, dir, b, lx) {
         : [[3, 6, 5, 5]];
   for (const [x, y, w, h] of areas)
     for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) px(g, x + i + lx, y + j + b, (x + i + y + j) % 2 ? MAIL : METAL_D);
+      for (let i = 0; i < w; i++) px(g, x + i + lx, y + j + b, (x + i + y + j) % 2 ? light : dark);
 }
 
 // A band across the brow, knotted at the back.
@@ -1129,7 +1131,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       if (dir === 'up') rect(g, 7, 4 + b, 2, 2, shade(look.kerchief, -0.2));
     }
     if (look.headband) drawHeadband(g, look.headband, dir, b, 0);
-    if (helmet) drawHelmet(g, helmet, dir, b, 0);
+    if (helmet) drawHelmet(g, helmet, dir, b, 0, look.metal);
     if (look.pack && dir === 'up') {
       rect(g, 4, 10 + b, 8, 2, PACK_ROLL);
       for (const x of [4, 11]) px(g, x, 10 + b, shade(PACK_ROLL, -0.25));
@@ -1235,7 +1237,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 3 + lx, 4 + b, 2, 2, shade(look.kerchief, -0.2));
   }
   if (look.headband) drawHeadband(g, look.headband, dir, b, lx);
-  if (helmet) drawHelmet(g, helmet, dir, b, lx);
+  if (helmet) drawHelmet(g, helmet, dir, b, lx, look.metal);
   if (look.pack) {
     rect(g, 2 + lx, 10 + b, 3, 6, PACK);
     rect(g, 2 + lx, 10 + b, 3, 2, PACK_D);
