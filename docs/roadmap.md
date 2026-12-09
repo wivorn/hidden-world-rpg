@@ -207,10 +207,29 @@ world up as the page loads, and `js/boot.js` starts the game once every script h
 - [ ] **`CLAUDE.md` recipes.** Checklists for adding an item, interaction, quest, NPC line, building or island, written
   for the finished structure. [EN#9](engineering.md#9-recipes-in-claudemd)
 
+### 3f. Ready for co-op
+
+What Stage 1 needs from the code, found by measuring it on 9 Dec. Guests only walk and look in Stage 1, so most of the
+co-op refactoring waits for Stage 2 (Phase 7); these three can't, and are safe to do now.
+
+- [ ] **Stable ids for objects.** The Stage 1 plan named a changed object by its place in `objects`, but places
+  shift: taking a building down (`player/build.js`) removes one, and seasonal objects (`world/season.js`) and dragon
+  roosts are added while the game runs, in an order host and guest needn't share. Every object gets an `id`, kept in
+  the save, and changes name objects by it. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
+- [ ] **The save split into world and player.** The save mixes the world (clock, weather, map, drops, villagers,
+  dragons) with the host's own player (position, backpack, belt, hand, outfit, dye, lure, journal), so sending a
+  guest the world meant stripping the player parts by hand, which a new field would silently break. Each part of the
+  save says which it is, and the guest's welcome is the world part. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
+- [ ] **`state` split three ways.** The world (`time`, `clock`, `dayCount`, `ruinNight`...), the player (`flight`,
+  `indoors`, `sail`, `hop`, `fade`, `follower`, `carried`, `hand`, `outfit`, `coins`...), and this screen only
+  (`zoom`, `viewW`/`viewH`, `pointer`, `stickOn`, `hintsOn`, `mapBase`, `fogDirty`, `musicHere`, `naming`). The
+  screen's values move to a `view` object now; the player's become fields of each player in Stage 2. Then what the
+  host sends is plain: the world part.
+
 ## Phase 4: co-op Stage 1 (1–2 weeks)
 
 Friends join the host's world, explore it, and see each other. It builds on Phase 3: the interaction list (`guestOk`),
-one game state to send, players as actors, and the browser tests (two pages).
+stable ids and the world part of the save to send, and the browser tests (two pages).
 
 - [ ] **WebSocket relay.** `/api/play` in `server.mjs` with rooms in memory, the `ws` dependency, and `--timeout 3600` on deploy. [MP](multiplayer-coop.md#server--servermjs-viteconfigmjs-packagejson)
 - [ ] **Client connection.** Connect, reconnect, and connect straight to Cloud Run when the page comes from Firebase Hosting. [MP](multiplayer-coop.md#client--new-jscoopjs-load-after-savejs-in-indexhtml)
@@ -241,8 +260,10 @@ one game state to send, players as actors, and the browser tests (two pages).
 ## Phase 7: co-op Stage 2 and beyond
 
 - [ ] **Shared actions.** Guests chop, pick up, drop and use chests through the host, with their own backpack kept in the host's save. [MP](multiplayer-coop.md#context), [PR F2](production-readiness.md#f2-several-players)
-- [ ] **Stable ids.** Give objects stable ids, and have each system describe its state once, for both saving and sending. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
-- [ ] **Several players.** `players[]`; creatures target the nearest player; per-player quests and stats. [PR F2](production-readiness.md#f2-several-players)
+- [ ] **Ids for everything.** Objects have ids from 3f; links between things (`o.col`, `a.target`, `a.home`, `a.tree`, `f.dragon`) become ids too, so they can be sent. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
+- [ ] **World changes through actions.** What changes the world (89 `.hidden =` in 37 files, `spawnDrop`, `give`, 64 writes to `stats`) goes through actions that take the player doing them, so the host can run a guest's; the 54 `INTERACTIONS` entries get `act(player)`. [PR F2](production-readiness.md#f2-several-players)
+- [ ] **Code that assumes the player is the viewer.** `earshot` (135 calls) and `onScreen` measure from the camera; creatures and villagers react to `player` by distance in 86 places, and should react to the nearest player. [PR F2](production-readiness.md#f2-several-players)
+- [ ] **Several players.** `players[]` (1,337 `player.` references in 67 files), each with its own backpack, hand, coins and outfit and the player part of `state`; per-player quests and stats, with the 62 `stats` counters and 13 story flags sorted into the world's and each player's. [PR F2](production-readiness.md#f2-several-players)
 - [ ] **Stage 3.** Dragons, sailing and diving together, and sleeping when every player is in bed.
 - [ ] **Shared message types.** Network messages in a shared strict TypeScript module. [PR F1](production-readiness.md#f1-ids-and-per-system-save-code)
 
