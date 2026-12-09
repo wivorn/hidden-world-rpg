@@ -458,19 +458,7 @@
     <div id="start" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <form id="start-form" class="panel" autocomplete="off">
         <h1 id="start-title"><small>WELCOME TO</small> NUMINA</h1>
-        <fieldset class="heroes">
-          <legend>CHOOSE YOUR HERO</legend>
-          <label class="hero">
-            <input type="radio" name="hero" value="male" checked />
-            <canvas width="16" height="24" aria-hidden="true"></canvas>
-            <span>MALE</span>
-          </label>
-          <label class="hero">
-            <input type="radio" name="hero" value="female" />
-            <canvas width="16" height="24" aria-hidden="true"></canvas>
-            <span>FEMALE</span>
-          </label>
-        </fieldset>
+        <div id="start-customiser"></div>
         <label class="name-label" for="hero-name">YOUR NAME</label>
         <input id="hero-name" class="name-input" maxlength="12" placeholder="Hickory" spellcheck="false" />
         <button type="submit">START</button>
@@ -480,6 +468,16 @@
         </p>
       </form>
       <p id="dialogue-notice" class="dialogue-notice" role="status" hidden></p>
+    </div>
+    <div id="mirror" class="overlay" role="dialog" aria-modal="true" aria-labelledby="mirror-title" hidden>
+      <div class="panel">
+        <h2 id="mirror-title">THE MIRROR</h2>
+        <div id="mirror-customiser"></div>
+        <div class="mirror-buttons">
+          <button id="mirror-done" type="button">DONE</button>
+          <button id="mirror-cancel" type="button">CANCEL</button>
+        </div>
+      </div>
     </div>
     <div
       id="crash"

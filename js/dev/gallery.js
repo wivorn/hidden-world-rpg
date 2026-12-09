@@ -7,15 +7,18 @@
 import {
   CHUNK,
   CHUNK_PX,
+  HERO_PARTS,
+  HERO_PRESETS,
   LOOKS,
   PAL,
-  PLAYER_LOOKS,
   POIS,
+  SKIN_TONES,
   SPR,
   buildCloud,
   buildStalagmite,
   buildVineTree,
   charSprite,
+  heroLook,
   makeCanvas,
   paintChunk,
 } from '../game.js';
@@ -58,13 +61,57 @@ function galleryCharacter(look) {
   return items;
 }
 
+// Every choice of the player's look (js/art/hero.js), each part on the male hero in the views it shows in.
+function galleryHero() {
+  const views = (name, parts, dirs = ['down', 'up', 'right']) =>
+    dirs.map((dir) => ({
+      path: `${name}.${dir}`,
+      canvas: charSprite(heroLook({ ...HERO_PRESETS.male, ...parts }), dir, 0),
+    }));
+  const each = (part, extra = {}, dirs) =>
+    Object.keys(HERO_PARTS[part]).flatMap((v) => views(v, { ...extra, [part]: v }, dirs));
+  const body = (build) => {
+    const look = heroLook({ ...HERO_PRESETS.male, build });
+    return [
+      ...['down', 'up', 'right'].flatMap((dir) =>
+        [0, 1].map((f) => ({ path: `${build}.${dir}.${f}`, canvas: charSprite(look, dir, f) })),
+      ),
+      { path: `${build}.down.run`, canvas: charSprite(look, 'down', 1, false, true) },
+      { path: `${build}.down.carry`, canvas: charSprite(look, 'down', 1, true) },
+      { path: `${build}.right.run`, canvas: charSprite(look, 'right', 1, false, true) },
+    ];
+  };
+  return [
+    ['hero-hair', each('hairStyle', { hair: '#c46a2a' })],
+    [
+      'hero-headwear',
+      [
+        ...each('headwear', { hairStyle: 'long', hat: '#3f7a4a' }),
+        ...views('afro-under-helmet', { hairStyle: 'afro', headwear: 'helmet' }),
+      ],
+    ],
+    [
+      'hero-face',
+      [
+        ...each('eyes', { eyeColour: '#3a6aa8' }, ['down', 'right']),
+        ...each('facial', {}, ['down', 'right']),
+        ...each('mark', {}, ['down', 'right']),
+        ...views('freckles-cheeks', { freckles: true, cheeks: true }, ['down', 'right']),
+      ],
+    ],
+    ['hero-body', ['slim', 'regular', 'broad'].flatMap(body)],
+    ['hero-skin', SKIN_TONES.flatMap((skin, i) => views(`skin${i}`, { skin }, ['down']))],
+  ];
+}
+
 // Every picture, in groups: { section, name, items: [{ path, canvas }] }. Always in the same order.
 export function galleryGroups() {
   const groups = [];
-  for (const [name, look] of Object.entries(PLAYER_LOOKS))
-    groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(look) });
+  for (const [name, parts] of Object.entries(HERO_PRESETS))
+    groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(heroLook(parts)) });
   for (const [name, look] of Object.entries(LOOKS))
     groups.push({ section: 'characters', name, items: galleryCharacter(look) });
+  for (const [name, items] of galleryHero()) groups.push({ section: 'characters', name, items });
 
   const seen = new Set();
   for (const key of Object.keys(SPR)) {

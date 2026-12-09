@@ -8,7 +8,6 @@ import {
   FRUIT_LOOK,
   FURS,
   PAL,
-  PLAYER_LOOKS,
   SHIP_MIRRORS,
   SHIP_TURNS,
   SHOP_DOOR,
@@ -137,6 +136,7 @@ import {
   buildMapPieceIcon,
   buildMeat,
   buildMenhir,
+  buildMirror,
   buildNest,
   buildNoteIcon,
   buildNursery,
@@ -218,7 +218,6 @@ import {
   buildTorMound,
   buildTorchFrames,
   buildTorchIcon,
-  buildTunicIcon,
   buildTurnip,
   buildUiIcons,
   buildUrn,
@@ -615,8 +614,6 @@ export function buildSprites() {
       ]),
     ),
     ...Object.fromEntries(STRINGS.slice(1).map((id) => [id, buildString(DYES[id].yarn)])),
-    tunic_male: buildTunicIcon(PLAYER_LOOKS.male.tunic),
-    tunic_female: buildTunicIcon(PLAYER_LOOKS.female.tunic),
   };
   SPR.ui = { ...buildUiIcons(), tinker: buildTinkerIcon() };
   SPR.icon.grilledFish = buildCooked(SPR.icon.fish, 'rgba(214,140,50,0.45)', true);
@@ -777,6 +774,8 @@ export function buildSprites() {
   def('toolBelt', { img: SPR.icon.toolBelt, shadow: { rx: 7, ry: 2 } });
   const wallMap = buildWallMap();
   def('wallMap', { img: wallMap, oy: wallMap.height + 3 });
+  const glass = buildMirror();
+  def('mirror', { img: glass, oy: glass.height + 3 });
   def('bushPink', { img: buildBush('#f25c9a'), foot: { w: 12, h: 4 } });
   def('bushYellow', { img: buildBush('#f7d046'), foot: { w: 12, h: 4 } });
   def('rock', { img: buildRock(true) });

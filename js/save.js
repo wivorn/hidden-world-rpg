@@ -8,6 +8,7 @@ import {
   EXPOSE,
   FLY_ALT,
   GROWN,
+  HERO_PRESETS,
   ITEMS,
   LURE_IDS,
   MAP_H,
@@ -16,7 +17,6 @@ import {
   MOOD_START,
   OX,
   OY,
-  PLAYER_LOOKS,
   POIS,
   ROOMS,
   ROOST_SLOTS,
@@ -49,6 +49,7 @@ import {
   has,
   hasMap,
   hash,
+  heroLook,
   homeBelt,
   iceRing,
   isNight,
@@ -361,7 +362,7 @@ function savePlayer() {
   if (player.cook) things[player.cook.id] = (things[player.cook.id] || 0) + 1;
   return {
     conversationId: state.conversationId,
-    hero: { name: player.name, look: player.look.id },
+    hero: { name: player.name, look: player.look.parts },
     at: { ...savedSpot(), dir: player.dir, fedT: Math.max(0, player.fedT || 0) },
     flight: flightSave(),
     aboard: aboard(),
@@ -485,7 +486,8 @@ export function loadWorld(w) {
 function loadPlayer(p) {
   state.conversationId = p.conversationId || null;
   player.name = p.hero.name;
-  if (PLAYER_LOOKS[p.hero.look]) player.look = PLAYER_LOOKS[p.hero.look];
+  // saves from before the customiser keep the hero they chose, 'male' or 'female'
+  player.look = heroLook(typeof p.hero.look === 'string' ? HERO_PRESETS[p.hero.look] : p.hero.look);
   // items since retired (the hammer) are dropped
   for (const [id, n] of Object.entries(p.bag)) if (ITEMS[id]) bag[id] = n;
   Object.assign(journal.started, p.journal.started);
@@ -707,7 +709,7 @@ continueBtn.addEventListener('click', () => {
     console.error('Could not load the saved game', e);
   }
   beginGame();
-  window.trackEvent?.('game_start', { mode: 'continue', hero: player.look.id });
+  window.trackEvent?.('game_start', { mode: 'continue', hero: player.look.sex });
   setTimeout(() => toast('WELCOME BACK', `${player.name}, day ${state.dayCount}`), 600);
 });
 

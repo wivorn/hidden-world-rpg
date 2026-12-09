@@ -167,7 +167,7 @@ export async function replyAsMom(message, topic, startedStew = false) {
     state.momSession ||= crypto.randomUUID();
     const context = {
       name: player.name,
-      hero: player.look.id,
+      hero: player.look.sex,
       day: state.dayCount,
       night: isNight(),
       backpack: has('backpack'),

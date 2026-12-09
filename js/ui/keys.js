@@ -33,6 +33,7 @@ import {
   loose,
   lowerBell,
   mapOpen,
+  mirrorOpen,
   nextLure,
   noteOpen,
   packEl,
@@ -95,6 +96,7 @@ window.addEventListener('keydown', (e) => {
     noteOpen ||
     pileOpen ||
     dyePickOpen ||
+    mirrorOpen ||
     (state.flight && state.flight.warp) ||
     document.activeElement === chatInput
   )

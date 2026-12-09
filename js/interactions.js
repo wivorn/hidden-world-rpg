@@ -65,6 +65,7 @@ import {
   nearHomeBelt,
   nearLadder,
   nearLookout,
+  nearMirror,
   nearMount,
   nearNpc,
   nearPool,
@@ -86,6 +87,7 @@ import {
   openBoard,
   openCache,
   openLandedChest,
+  openMirror,
   packSlots,
   pal,
   petDog,
@@ -321,6 +323,7 @@ const INTERACTIONS = [
     act: (c) => toggleChest(true, c),
   },
   { id: 'wallMap', when: () => nearWallMap(), prompt: () => 'SPACE  Take the map', act: () => takeMap() },
+  { id: 'mirror', when: () => nearMirror(), prompt: () => 'SPACE  Look in the mirror', act: () => openMirror() },
   { id: 'glowcap', when: () => nearGlowcap(), prompt: () => 'SPACE  Pick the glowcap', act: (g) => pickGlowcap(g) },
   { id: 'harvest', when: () => ripePlot(), prompt: (p) => ripeHint(p), act: (p) => harvest(p) },
   {

@@ -27,7 +27,7 @@ export function say(text) {
   playerBubble.textContent = text;
   playerBubble.classList.add('show');
   state.playerSayT = 3 + text.length * 0.06;
-  Sfx.babble(VOICES[player.look.id], text);
+  Sfx.babble(VOICES[player.look.sex], text);
   hear(text);
 }
 

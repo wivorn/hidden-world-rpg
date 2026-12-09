@@ -42,6 +42,7 @@ export const ROOMS = {
     furniture: [
       ['bed', 1, 2.1],
       ['hearth', 4.5, 0.2],
+      ['mirror', 6.3, 0],
       ['backpack', 2.4, 1.6],
       ['toolBelt', 3.4, 1.7],
       ['bareTable', 7, 3.9],

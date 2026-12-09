@@ -223,7 +223,7 @@ export function npcSay(n, text, generated = false) {
     const pet = state.follower || dragons[dragons.length - 1];
     text = text
       .replace(/\{name\}/g, player.name)
-      .replace(/\{lad\}/g, player.look.id === 'female' ? 'lass' : 'lad')
+      .replace(/\{lad\}/g, player.look.sex === 'female' ? 'lass' : 'lad')
       .replace(/\{dragon\}/g, pet ? pet.name : 'your dragon');
     learnFrom(n, text);
   }

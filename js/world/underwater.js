@@ -2204,7 +2204,8 @@ function diverLook() {
     look,
     sk: look.skin || PAL.skin,
     hair: look.hair,
-    style: look.hairStyle,
+    // the nearest of the four shapes these poses draw (js/art/hero.js)
+    style: look.diveHair || look.hairStyle,
     tun,
     tunD: coat ? coat.dark : shade(tun, -0.25),
     collar: coat ? coat.trim : look.collar,
@@ -2219,7 +2220,7 @@ function diverLook() {
   };
 }
 const diverKey = (c) =>
-  `${c.look.id}|${c.look.coat?.id || ''}|${!!c.look.pack}|${+c.fins}${+c.helmet}${+c.mask}${+c.lantern}`;
+  `${c.look.key || c.look.id}|${c.look.coat?.id || ''}|${!!c.look.pack}|${+c.fins}${+c.helmet}${+c.mask}${+c.lantern}`;
 
 function limb(g, pts, color) {
   for (let i = 1; i < pts.length; i++) line(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], color, 2);

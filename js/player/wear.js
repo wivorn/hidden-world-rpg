@@ -18,6 +18,7 @@ import {
   dust,
   fadeTo,
   has,
+  heroLook,
   isle,
   listNeeds,
   mount,
@@ -54,6 +55,12 @@ export const unseen = () => state.outfit === 'veilCloak';
 export function dress() {
   player.look = { ...player.look, coat: state.outfit ? coatOf(state.outfit) : undefined };
   if (state.sail) shipObj.rider = player.look;
+}
+
+// A new look from the customiser (js/ui/customise.js): the backpack and any outfit they have on stay on.
+export function setLook(parts) {
+  player.look = { ...heroLook(parts), pack: player.look.pack };
+  dress();
 }
 
 export function wear(id) {

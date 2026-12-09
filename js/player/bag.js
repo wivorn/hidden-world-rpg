@@ -17,6 +17,7 @@ import {
   Sfx,
   TOOLS,
   bag,
+  buildTunicIcon,
   canUseTool,
   carrying,
   charSprite,
@@ -390,7 +391,13 @@ export const GEAR = [
   'glowLure',
   'goldenLure',
 ];
-const tunicId = () => `tunic_${player.look.id}`;
+// the tunic they started in, in its colour (the customiser chooses it), as the outfits row shows it
+const tunicId = () => {
+  const colour = player.look.parts.tunic;
+  const id = `tunic_${colour}`;
+  SPR.icon[id] ||= buildTunicIcon(colour);
+  return id;
+};
 
 // Opens on `pick` if given, else on the first tool or item.
 export function toggleBag(open = !bagOpen, pick = null) {

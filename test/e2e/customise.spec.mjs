@@ -1,0 +1,84 @@
+import { test, expect } from './game.mjs';
+
+// The customiser (js/ui/customise.js): the new-game screen's and the mirror's at home.
+const row = (page, root, part) => page.locator(`${root} .cz-row[data-part="${part}"]`);
+const next = (page, root, part) => row(page, root, part).locator('button[aria-label$="next"]');
+
+test('a hero made on the new-game screen is the one that plays, and is kept in the save', async ({ game, page }) => {
+  await game.open();
+  for (const [part, times] of [
+    ['sex', 1],
+    ['hairStyle', 4],
+    ['tunic', 3],
+    ['headwear', 3],
+    ['build', 1],
+  ])
+    for (let i = 0; i < times; i++) await game.press(next(page, '#start', part));
+  await game.press(row(page, '#start', 'extras').locator('[data-flag="freckles"]'));
+  const chosen = await game.run(() => player.look.parts);
+  expect(chosen).toMatchObject({ sex: 'female', hairStyle: 'bun', headwear: 'hood', build: 'broad', freckles: true });
+  await expect(page.locator('#hero-name')).toHaveAttribute('placeholder', 'Astra');
+
+  await page.fill('#hero-name', 'Tester');
+  await page.click('#start-form button[type="submit"]');
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run(() => player.look.parts)).toEqual(chosen);
+  // she's a lass to the villagers
+  await game.run(() => npcSay(mom, 'Morning, {lad}!'));
+  await expect.poll(() => game.run(() => mom.bubble.textContent)).toBe('Morning, lass!');
+
+  await game.run(() => saveGame());
+  await page.goto('/');
+  // the start screen remembers the last hero made here
+  expect(await game.run(() => player.look.parts)).toEqual(chosen);
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run(() => player.look.parts)).toEqual(chosen);
+});
+
+test('the arrow keys step through a row, and RANDOM makes a whole new hero', async ({ game, page }) => {
+  await game.open();
+  const before = await game.run(() => player.look.parts);
+  await row(page, '#start', 'hairStyle').locator('button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  expect(await game.run(() => player.look.parts.hairStyle)).toBe('braids');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowLeft');
+  expect(await game.run(() => player.look.parts.hair)).not.toBe(before.hair);
+
+  // a handful of tries: one random hero might happen to be the same as before
+  const was = await game.run(() => player.look.key);
+  for (let i = 0; i < 5 && (await game.run(() => player.look.key)) === was; i++)
+    await game.press(page.locator('#start .cz-random'));
+  expect(await game.run(() => player.look.key)).not.toBe(was);
+  const after = await game.run(() => ({ parts: player.look.parts, valid: heroParts(player.look.parts) }));
+  expect(after.parts).toEqual(after.valid);
+});
+
+test('the mirror at home changes the look, keeping the backpack on; CANCEL puts it back', async ({ game, page }) => {
+  await game.at('leftHome');
+  const first = await game.run(() => {
+    dev.tp('room:home');
+    const m = objects.find((o) => o.key === 'mirror');
+    Object.assign(player, standSpotNear(player, m.x, m.y + 12));
+    return player.look.parts;
+  });
+  await expect.poll(() => game.run(() => promptText)).toContain('Look in the mirror');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#mirror')).toBeVisible();
+
+  await game.press(next(page, '#mirror', 'hairStyle'));
+  await game.press(page.locator('#mirror-done'));
+  await expect(page.locator('#mirror')).toBeHidden();
+  expect(await game.run(() => ({ style: player.look.parts.hairStyle, pack: !!player.look.pack }))).toEqual({
+    style: 'long',
+    pack: true,
+  });
+
+  await page.keyboard.press('Space');
+  await game.press(next(page, '#mirror', 'hairStyle'));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mirror')).toBeHidden();
+  expect(await game.run(() => player.look.parts)).toEqual({ ...first, hairStyle: 'long' });
+});

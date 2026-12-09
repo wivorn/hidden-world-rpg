@@ -57,8 +57,19 @@ test('a save from before the world and player were saved apart still continues',
       coins: state.coins,
       follower: state.follower?.species,
       day: state.dayCount,
+      // the hero from before the customiser, as parts
+      look: player.look.parts.hairStyle + ' ' + player.look.parts.tunic,
     })),
-  ).toEqual({ v: 2, name: 'Eli', at: [old.player.x, old.player.y], wood: 7, coins: 42, follower: 'nightFury', day: 1 });
+  ).toEqual({
+    v: 2,
+    name: 'Eli',
+    at: [old.player.x, old.player.y],
+    wood: 7,
+    coins: 42,
+    follower: 'nightFury',
+    day: 1,
+    look: 'short #3e6c99',
+  });
 });
 
 // In co-op a guest's game loads only the host's world part (js/save.js), and plays it as a player of its own.

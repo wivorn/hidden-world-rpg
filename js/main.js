@@ -3,9 +3,9 @@
 // order they run); js/boot.js starts the game once they all have.
 
 import {
+  HERO_PRESETS,
   LOOKS,
   NPCS,
-  PLAYER_LOOKS,
   PLAYER_START,
   SPR,
   T,
@@ -14,6 +14,7 @@ import {
   buildSprites,
   cam,
   generateMap,
+  heroLook,
   initBuild,
   initCave,
   initCrafting,
@@ -68,6 +69,7 @@ export function earshot(x, y) {
   return Math.max(0, Math.min(1, 1.3 - d / (viewer.w * 0.6)));
 }
 
+// a voice for the player by the sex they chose, and one for each villager
 export const VOICES = {
   male: 330,
   female: 460,
@@ -118,7 +120,7 @@ function makeEntity(look, x, y) {
   return { isEntity: true, look, x, y, dir: 'down', frame: 0, anim: 0, flying: false, jumpT: -1, jumpDelay: 0 };
 }
 
-export const player = makeEntity(PLAYER_LOOKS.male, PLAYER_START.x * TILE, PLAYER_START.y * TILE);
+export const player = makeEntity(heroLook(HERO_PRESETS.male), PLAYER_START.x * TILE, PLAYER_START.y * TILE);
 player.name = 'Eli';
 player.dir = 'up';
 player.stroke = 0;

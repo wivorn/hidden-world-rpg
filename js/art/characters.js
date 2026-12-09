@@ -1,11 +1,6 @@
-// Characters: the player and every villager, in every direction and pose.
+// Characters: the player and every villager, in every direction and pose. The player's look is made in js/art/hero.js.
 
-import { PAL, mirror, px, rect, shade, sprite } from '../game.js';
-
-export const PLAYER_LOOKS = {
-  male: { id: 'male', hair: '#6b3e1e', hairStyle: 'short', tunic: '#3e6c99', pants: '#55402c', collar: '#c9ae84' },
-  female: { id: 'female', hair: '#b5541f', hairStyle: 'braids', tunic: '#7a4a8c', pants: '#55402c', collar: '#c9ae84' },
-};
+import { PAL, hexToRgb, mirror, px, rect, shade, sprite } from '../game.js';
 
 export const LOOKS = {
   chief: { id: 'chief', hair: '#e9e5dc', hairStyle: 'short', beard: '#e9e5dc', tunic: '#7a4f2e', collar: '#d0b48a' },
@@ -72,6 +67,539 @@ function drawBraid(g, x, y, len, hair, w = 1) {
   rect(g, x, y + len, w, 1, PAL.gold);
 }
 
+// ---------- the player's own parts (js/art/hero.js): villagers' looks have none of these ----------
+
+const TIE = '#c94f3f';
+const BLUSH = '#e8907e';
+const blend = (a, b, t) => {
+  const [x, y] = [hexToRgb(a), hexToRgb(b)];
+  return `#${x
+    .map((v, i) =>
+      Math.round(v + (y[i] - v) * t)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+};
+// shaved hair: skin with the hair showing through
+const stubbleOf = (sk, hair) => blend(sk, hair, 0.55);
+
+// Eyes at each x on row y. From the front the first is the left eye and looks outward to the left; from the side the
+// one eye looks forward, to the right.
+function drawEyes(g, look, xs, y, side = false) {
+  const c = look.eyeColour || EYE;
+  xs.forEach((x, i) => {
+    const out = side || i ? 1 : -1;
+    if (look.eyes === 'wide') rect(g, x, y - 1, 1, 2, c);
+    else if (look.eyes === 'narrow') rect(g, out < 0 ? x - 1 : x, y, 2, 1, c);
+    else px(g, x, y, c);
+    if (look.eyes === 'lashes') px(g, x + out, y - 1, EYE);
+  });
+}
+
+// Freckles, rosy cheeks, face paint and a scar, under the hair.
+function drawFaceFront(g, look, sk, b) {
+  if (look.freckles)
+    for (const [x, y] of [
+      [5, 7],
+      [6, 8],
+      [9, 8],
+      [10, 7],
+    ])
+      px(g, x, y + b, shade(sk, -0.22));
+  if (look.cheeks) for (const x of [5, 10]) px(g, x, 8 + b, BLUSH);
+  if (look.paint) rect(g, 4, 7 + b, 8, 1, look.paint);
+  if (look.scar) rect(g, 10, 5 + b, 1, 3, shade(sk, -0.4));
+}
+
+function drawFaceSide(g, look, sk, b, lx) {
+  if (look.freckles)
+    for (const [x, y] of [
+      [10, 7],
+      [11, 8],
+    ])
+      px(g, x + lx, y + b, shade(sk, -0.22));
+  if (look.cheeks) px(g, 10 + lx, 8 + b, BLUSH);
+  if (look.paint) rect(g, 8 + lx, 7 + b, 4, 1, look.paint);
+  if (look.scar) rect(g, 10 + lx, 5 + b, 1, 3, shade(sk, -0.4));
+}
+
+// Stubble, a moustache or a short beard (a full one is `beard`, as villagers have).
+function drawWhiskers(g, kind, hair, sk, b, side = false, lx = 0) {
+  if (side) {
+    if (kind === 'stubble') rect(g, 8 + lx, 8 + b, 4, 2, stubbleOf(sk, hair));
+    if (kind === 'short') {
+      rect(g, 8 + lx, 9 + b, 4, 1, hair);
+      rect(g, 8 + lx, 10 + b, 3, 1, hair);
+    }
+    if (kind !== 'stubble') rect(g, 10 + lx, 8 + b, 2, 1, hair);
+    return;
+  }
+  if (kind === 'stubble') rect(g, 5, 8 + b, 6, 2, stubbleOf(sk, hair));
+  if (kind === 'short') {
+    rect(g, 5, 9 + b, 6, 1, hair);
+    rect(g, 6, 10 + b, 4, 1, hair);
+  }
+  if (kind !== 'stubble') rect(g, 6, 8 + b, 4, 1, hair);
+}
+
+// The plain crop most styles start from, from the front, behind and the side.
+function capFront(g, hair, b) {
+  rect(g, 5, 2 + b, 6, 1, hair);
+  rect(g, 4, 3 + b, 8, 2, hair);
+  rect(g, 4, 5 + b, 1, 2, hair);
+  rect(g, 11, 5 + b, 1, 2, hair);
+  px(g, 5, 5 + b, hair);
+  px(g, 9, 5 + b, hair);
+}
+function capBack(g, hair, b) {
+  rect(g, 5, 2 + b, 6, 1, hair);
+  rect(g, 4, 3 + b, 8, 6, hair);
+}
+function capSide(g, hair, b, lx) {
+  rect(g, 5 + lx, 2 + b, 6, 1, hair);
+  rect(g, 4 + lx, 3 + b, 8, 2, hair);
+  rect(g, 4 + lx, 5 + b, 3, 3, hair);
+}
+const dots = (g, list, c, b, lx = 0) => {
+  for (const [x, y] of list) px(g, x + lx, y + b, c);
+};
+
+// The styles beyond short, long, braids and bald, which drawCharacter draws itself as it always has.
+const HAIR_FRONT = {
+  ponytail(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 12, 6 + b, 1, 4, hair);
+    px(g, 12, 5 + b, TIE);
+  },
+  bun(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 6, b, 4, 2, hair);
+    rect(g, 6, 1 + b, 4, 1, shade(hair, -0.25));
+  },
+  pigtails(g, hair, sk, b) {
+    capFront(g, hair, b);
+    for (const x of [2, 12]) rect(g, x, 6 + b, 2, 3, hair);
+    dots(
+      g,
+      [
+        [3, 5],
+        [12, 5],
+      ],
+      TIE,
+      b,
+    );
+  },
+  curly(g, hair, sk, b) {
+    rect(g, 4, 2 + b, 8, 3, hair);
+    dots(
+      g,
+      [
+        [5, 1],
+        [7, 1],
+        [9, 1],
+        [5, 5],
+        [10, 5],
+      ],
+      hair,
+      b,
+    );
+    for (const x of [3, 12]) rect(g, x, 4 + b, 1, 4, hair);
+    for (const x of [4, 11]) rect(g, x, 5 + b, 1, 2, hair);
+    dots(
+      g,
+      [
+        [5, 3],
+        [8, 2],
+        [10, 4],
+        [3, 6],
+        [12, 5],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  afro(g, hair, sk, b) {
+    rect(g, 4, b, 8, 1, hair);
+    rect(g, 3, 1 + b, 10, 4, hair);
+    rect(g, 2, 2 + b, 12, 3, hair);
+    for (const x of [2, 3, 12, 13]) rect(g, x, 5 + b, 1, x === 2 || x === 13 ? 2 : 3, hair);
+    dots(
+      g,
+      [
+        [4, 1],
+        [7, 2],
+        [10, 1],
+        [12, 3],
+        [3, 4],
+        [6, 4],
+        [9, 3],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  spiky(g, hair, sk, b) {
+    capFront(g, hair, b);
+    dots(
+      g,
+      [
+        [4, 2],
+        [5, 1],
+        [7, 0],
+        [7, 1],
+        [9, 1],
+        [10, 0],
+        [11, 2],
+        [7, 5],
+      ],
+      hair,
+      b,
+    );
+  },
+  shaggy(g, hair, sk, b) {
+    capFront(g, hair, b);
+    dots(
+      g,
+      [
+        [6, 5],
+        [10, 5],
+        [4, 7],
+        [11, 7],
+        [3, 6],
+        [12, 6],
+      ],
+      hair,
+      b,
+    );
+  },
+  sweep(g, hair, sk, b) {
+    capFront(g, hair, b);
+    rect(g, 5, 5 + b, 3, 1, hair);
+    px(g, 4, 7 + b, hair);
+  },
+  sidecut(g, hair, sk, b) {
+    rect(g, 5, 2 + b, 4, 1, hair);
+    rect(g, 4, 3 + b, 5, 2, hair);
+    rect(g, 4, 5 + b, 1, 3, hair);
+    dots(
+      g,
+      [
+        [5, 5],
+        [6, 5],
+      ],
+      hair,
+      b,
+    );
+    rect(g, 9, 2 + b, 2, 1, stubbleOf(sk, hair));
+    rect(g, 9, 3 + b, 3, 2, stubbleOf(sk, hair));
+  },
+  mohawk(g, hair, sk, b) {
+    for (const x of [5, 9]) rect(g, x, 3 + b, 2, 2, stubbleOf(sk, hair));
+    rect(g, 7, b, 2, 5, hair);
+    rect(g, 8, b, 1, 5, shade(hair, -0.2));
+  },
+};
+function drawHairFront(g, style, hair, sk, b) {
+  HAIR_FRONT[style]?.(g, hair, sk, b);
+}
+
+const HAIR_BACK = {
+  ponytail(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 7, 9 + b, 2, 4, hair);
+    rect(g, 7, 8 + b, 2, 1, TIE);
+  },
+  bun(g, hair, sk, b) {
+    capBack(g, hair, b);
+    rect(g, 6, 1 + b, 4, 3, hair);
+    rect(g, 7, b, 2, 1, hair);
+    dots(
+      g,
+      [
+        [6, 3],
+        [9, 3],
+      ],
+      shade(hair, -0.25),
+      b,
+    );
+  },
+  pigtails(g, hair, sk, b) {
+    capBack(g, hair, b);
+    for (const x of [2, 12]) rect(g, x, 6 + b, 2, 3, hair);
+    dots(
+      g,
+      [
+        [3, 5],
+        [12, 5],
+      ],
+      TIE,
+      b,
+    );
+  },
+  curly(g, hair, sk, b) {
+    capBack(g, hair, b);
+    dots(
+      g,
+      [
+        [5, 1],
+        [7, 1],
+        [9, 1],
+        [4, 9],
+        [7, 9],
+        [10, 9],
+      ],
+      hair,
+      b,
+    );
+    for (const x of [3, 12]) rect(g, x, 4 + b, 1, 5, hair);
+    dots(
+      g,
+      [
+        [5, 3],
+        [8, 4],
+        [10, 6],
+        [6, 7],
+        [9, 2],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  afro(g, hair, sk, b) {
+    rect(g, 4, b, 8, 1, hair);
+    rect(g, 3, 1 + b, 10, 9, hair);
+    rect(g, 2, 2 + b, 12, 6, hair);
+    dots(
+      g,
+      [
+        [4, 2],
+        [7, 1],
+        [10, 3],
+        [5, 5],
+        [9, 6],
+        [12, 4],
+        [3, 7],
+        [7, 8],
+      ],
+      shade(hair, -0.3),
+      b,
+    );
+  },
+  spiky(g, hair, sk, b) {
+    capBack(g, hair, b);
+    dots(
+      g,
+      [
+        [4, 2],
+        [5, 1],
+        [7, 0],
+        [7, 1],
+        [9, 1],
+        [10, 0],
+        [11, 2],
+      ],
+      hair,
+      b,
+    );
+  },
+  shaggy(g, hair, sk, b) {
+    capBack(g, hair, b);
+    dots(
+      g,
+      [
+        [4, 9],
+        [6, 9],
+        [9, 9],
+        [11, 9],
+        [3, 6],
+        [12, 6],
+      ],
+      hair,
+      b,
+    );
+  },
+  sweep(g, hair, sk, b) {
+    capBack(g, hair, b);
+  },
+  sidecut(g, hair, sk, b) {
+    // from behind, the long side is on the right
+    rect(g, 7, 2 + b, 4, 1, hair);
+    rect(g, 7, 3 + b, 5, 6, hair);
+    rect(g, 4, 3 + b, 3, 5, stubbleOf(sk, hair));
+  },
+  mohawk(g, hair, sk, b) {
+    rect(g, 4, 3 + b, 8, 5, stubbleOf(sk, hair));
+    rect(g, 7, b, 2, 10, hair);
+    rect(g, 8, b, 1, 10, shade(hair, -0.2));
+  },
+};
+
+// Facing right (left is mirrored).
+const HAIR_SIDE = {
+  ponytail(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    px(g, 3 + lx, 4 + b, TIE);
+    rect(g, 2 + lx, 5 + b, 2, 4, hair);
+  },
+  bun(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 3 + lx, 1 + b, 3, 3, hair);
+    px(g, 3 + lx, 3 + b, shade(hair, -0.25));
+  },
+  pigtails(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 3 + lx, 6 + b, 2, 4, hair);
+    rect(g, 3 + lx, 5 + b, 2, 1, TIE);
+  },
+  curly(g, hair, sk, b, lx) {
+    rect(g, 4 + lx, 2 + b, 8, 3, hair);
+    rect(g, 3 + lx, 4 + b, 4, 4, hair);
+    dots(
+      g,
+      [
+        [5, 1],
+        [7, 1],
+        [9, 1],
+        [11, 5],
+        [3, 8],
+        [5, 8],
+      ],
+      hair,
+      b,
+      lx,
+    );
+    dots(
+      g,
+      [
+        [5, 3],
+        [8, 2],
+        [4, 5],
+        [6, 6],
+        [10, 3],
+      ],
+      shade(hair, -0.3),
+      b,
+      lx,
+    );
+  },
+  afro(g, hair, sk, b, lx) {
+    rect(g, 4 + lx, b, 7, 1, hair);
+    rect(g, 3 + lx, 1 + b, 9, 4, hair);
+    rect(g, 2 + lx, 3 + b, 6, 5, hair);
+    dots(
+      g,
+      [
+        [4, 1],
+        [7, 2],
+        [10, 1],
+        [3, 5],
+        [6, 4],
+        [5, 7],
+      ],
+      shade(hair, -0.3),
+      b,
+      lx,
+    );
+  },
+  spiky(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    dots(
+      g,
+      [
+        [3, 3],
+        [4, 2],
+        [5, 1],
+        [6, 0],
+        [8, 1],
+        [9, 0],
+        [11, 2],
+        [3, 5],
+      ],
+      hair,
+      b,
+      lx,
+    );
+  },
+  shaggy(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 3 + lx, 5 + b, 1, 3, hair);
+    dots(
+      g,
+      [
+        [4, 8],
+        [6, 8],
+        [10, 5],
+      ],
+      hair,
+      b,
+      lx,
+    );
+  },
+  sweep(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 10 + lx, 5 + b, 2, 1, hair);
+  },
+  sidecut(g, hair, sk, b, lx) {
+    capSide(g, hair, b, lx);
+    rect(g, 4 + lx, 5 + b, 3, 2, stubbleOf(sk, hair));
+    px(g, 11 + lx, 5 + b, hair);
+  },
+  mohawk(g, hair, sk, b, lx) {
+    rect(g, 4 + lx, 3 + b, 7, 3, stubbleOf(sk, hair));
+    rect(g, 4 + lx, 1 + b, 7, 2, hair);
+    dots(
+      g,
+      [
+        [5, 0],
+        [7, 0],
+        [9, 0],
+        [3, 2],
+      ],
+      hair,
+      b,
+      lx,
+    );
+  },
+};
+
+// A band across the brow, knotted at the back.
+function drawHeadband(g, c, dir, b, lx) {
+  rect(g, 4 + lx, 4 + b, 8, 1, c);
+  if (dir === 'up') rect(g, 7, 5 + b, 1, 2, c);
+  else if (dir !== 'down')
+    dots(
+      g,
+      [
+        [3, 5],
+        [2, 6],
+      ],
+      c,
+      b,
+      lx,
+    );
+}
+
+// A hood over the hair, the face showing through its opening.
+function drawHood(g, c, dir, b, lx) {
+  const d = shade(c, -0.25);
+  rect(g, 5 + lx, 1 + b, 6, 1, c);
+  if (dir === 'down') {
+    rect(g, 4, 2 + b, 8, 2, c);
+    rect(g, 3, 3 + b, 2, 7, c);
+    rect(g, 11, 3 + b, 2, 7, c);
+    rect(g, 12, 3 + b, 1, 7, d);
+  } else if (dir === 'up') {
+    rect(g, 4, 2 + b, 8, 8, c);
+    rect(g, 3, 3 + b, 10, 7, c);
+    rect(g, 12, 3 + b, 1, 7, d);
+  } else {
+    rect(g, 4 + lx, 2 + b, 7, 2, c);
+    rect(g, 3 + lx, 3 + b, 5, 7, c);
+    rect(g, 3 + lx, 3 + b, 1, 7, d);
+  }
+}
+
 // `carry` raises both arms overhead with the hands at row 1, to hold something above the head.
 // `run` swaps in running frames: 1 and 3 are long strides, 0 and 2 are airborne between them.
 // A `coat` (see OUTFITS) goes on over the tunic: its colours, a trim at the collar and hem, and maybe scales.
@@ -91,6 +619,9 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   const walking = !run && stride;
   const b = run ? (stride || carry ? 0 : -1) : walking ? 1 : 0;
   const style = look.hairStyle;
+  // a slim build is a pixel narrower each side, a broad one a pixel wider (the player's choice; villagers are regular)
+  const bw = look.build === 'slim' ? -1 : look.build === 'broad' ? 1 : 0;
+  const helmet = look.helmet || (style === 'helmet' ? 'horned' : null);
 
   if (dir === 'down' || dir === 'up') {
     if (run && stride) {
@@ -113,12 +644,12 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       rect(g, 9, 16, 2, 2, pants);
       rect(g, 9, rUp ? 17 : 18, 2, 2, boots);
     }
-    rect(g, 4, 10 + b, 8, 6, tun);
-    rect(g, 11, 10 + b, 1, 6, tunD);
+    rect(g, 4 - bw, 10 + b, 8 + 2 * bw, 6, tun);
+    rect(g, 11 + bw, 10 + b, 1, 6, tunD);
     if (coat) {
       // down over the knees and trimmed at the hem; the fur coat does up down the front with toggles
-      rect(g, 4, 16 + b, 8, 1, tun);
-      rect(g, 4, 17 + b, 8, 1, coat.trim);
+      rect(g, 4 - bw, 16 + b, 8 + 2 * bw, 1, tun);
+      rect(g, 4 - bw, 17 + b, 8 + 2 * bw, 1, coat.trim);
       if (coat.scales)
         for (const [x, y] of [
           [5, 12],
@@ -132,10 +663,10 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
         rect(g, 7, 11 + b, 1, 6, coat.trim);
         for (const y of [12, 16]) px(g, 8, y + b, coat.dark);
       }
-      if (coat.fur) for (const x of [4, 11]) px(g, x, 11 + b, coat.trim);
+      if (coat.fur) for (const x of [4 - bw, 11 + bw]) px(g, x, 11 + b, coat.trim);
     }
-    if (collar) rect(g, 4, 10 + b, 8, 1, collar);
-    rect(g, 4, 14 + b, 8, 1, belt);
+    if (collar) rect(g, 4 - bw, 10 + b, 8 + 2 * bw, 1, collar);
+    rect(g, 4 - bw, 14 + b, 8 + 2 * bw, 1, belt);
     if (dir === 'down') px(g, 7, 14 + b, PAL.gold);
     if (look.pack && dir === 'down') for (const x of [5, 10]) rect(g, x, 10 + b, 1, 4, PACK_D);
     if (look.apron && dir === 'down') {
@@ -143,15 +674,17 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       rect(g, 5, 16 + b, 6, 1, shade(look.apron, -0.2));
     }
     if (carry) {
-      rect(g, 3, 2 + b, 1, 10, tunD);
-      rect(g, 12, 2 + b, 1, 10, tunD);
-      rect(g, 3, 1 + b, 2, 1, sk);
-      rect(g, 11, 1 + b, 2, 1, sk);
+      // up past the head, so a slim build's arms stay out beside it
+      const cw = Math.max(0, bw);
+      rect(g, 3 - cw, 2 + b, 1, 10, tunD);
+      rect(g, 12 + cw, 2 + b, 1, 10, tunD);
+      rect(g, 3 - cw, 1 + b, 2, 1, sk);
+      rect(g, 11 + cw, 1 + b, 2, 1, sk);
     } else if (run) {
       // Each arm pumps opposite its leg: forward puts the fist up in front of the chest.
       for (const [x, inward, swing] of [
-        [3, 1, frame === 3 ? 1 : frame === 1 ? -1 : 0],
-        [12, -1, frame === 1 ? 1 : frame === 3 ? -1 : 0],
+        [3 - bw, 1, frame === 3 ? 1 : frame === 1 ? -1 : 0],
+        [12 + bw, -1, frame === 1 ? 1 : frame === 3 ? -1 : 0],
       ]) {
         if (swing > 0) {
           rect(g, x, 10 + b, 1, 2, tunD);
@@ -169,11 +702,11 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     } else if (!climb) {
       const la = frame === 1 ? 1 : 0;
       const ra = frame === 3 ? 1 : 0;
-      rect(g, 3, 11 + b, 1, 3 + la, tunD);
-      px(g, 3, 14 + b + la, sk);
+      rect(g, 3 - bw, 11 + b, 1, 3 + la, tunD);
+      px(g, 3 - bw, 14 + b + la, sk);
       if (!pat) {
-        rect(g, 12, 11 + b, 1, 3 + ra, tunD);
-        px(g, 12, 14 + b + ra, sk);
+        rect(g, 12 + bw, 11 + b, 1, 3 + ra, tunD);
+        px(g, 12 + bw, 14 + b + ra, sk);
       }
     }
 
@@ -181,8 +714,10 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 4, 4 + b, 8, 5, sk);
 
     if (dir === 'down') {
-      px(g, 6, 6 + b, EYE);
-      px(g, 9, 6 + b, EYE);
+      if (!look.eyes) {
+        px(g, 6, 6 + b, EYE);
+        px(g, 9, 6 + b, EYE);
+      } else drawFaceFront(g, look, sk, b);
       if (style === 'short' || style === 'long' || style === 'braids') {
         rect(g, 5, 2 + b, 6, 1, hair);
         rect(g, 4, 3 + b, 8, 2, hair);
@@ -204,38 +739,45 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
         rect(g, 4, 5 + b, 1, 2, hair);
         rect(g, 11, 5 + b, 1, 2, hair);
       }
+      drawHairFront(g, style, hair, sk, b);
       if (look.beard) {
         rect(g, 5, 7 + b, 6, 3, look.beard);
         rect(g, 6, 10 + b, 4, 2, look.beard);
         px(g, 6, 6 + b, EYE);
         px(g, 9, 6 + b, EYE);
       }
+      if (look.eyes) drawEyes(g, look, [6, 9], 6 + b);
+      if (look.whiskers) drawWhiskers(g, look.whiskers, hair, sk, b);
     } else {
       if (style === 'bald') {
         rect(g, 4, 6 + b, 8, 2, hair);
-      } else {
+      } else if (!HAIR_BACK[style]) {
         rect(g, 5, 2 + b, 6, 1, hair);
         rect(g, 4, 3 + b, 8, 6, hair);
         if (style === 'long') rect(g, 4, 9 + b, 8, 3, hair);
         if (style === 'braids') for (const x of [4, 11]) drawBraid(g, x, 9 + b, 3, hair);
-      }
+      } else HAIR_BACK[style](g, hair, sk, b);
     }
     if (look.kerchief) {
       rect(g, 5, 1 + b, 6, 1, look.kerchief);
       rect(g, 4, 2 + b, 8, 2, look.kerchief);
       if (dir === 'up') rect(g, 7, 4 + b, 2, 2, shade(look.kerchief, -0.2));
     }
-    if (style === 'helmet') {
+    if (look.headband) drawHeadband(g, look.headband, dir, b, 0);
+    if (look.hood) drawHood(g, look.hood, dir, b, 0);
+    if (helmet) {
       rect(g, 5, 1 + b, 6, 1, METAL);
       rect(g, 4, 2 + b, 8, 3, METAL);
       rect(g, 3, 5 + b, 10, 1, METAL_D);
       if (dir === 'down') rect(g, 7, 6 + b, 2, 2, METAL);
-      px(g, 2, 3 + b, BONE);
-      px(g, 2, 2 + b, BONE);
-      px(g, 1, 1 + b, BONE);
-      px(g, 13, 3 + b, BONE);
-      px(g, 13, 2 + b, BONE);
-      px(g, 14, 1 + b, BONE);
+      if (helmet === 'horned') {
+        px(g, 2, 3 + b, BONE);
+        px(g, 2, 2 + b, BONE);
+        px(g, 1, 1 + b, BONE);
+        px(g, 13, 3 + b, BONE);
+        px(g, 13, 2 + b, BONE);
+        px(g, 14, 1 + b, BONE);
+      }
     }
     if (look.pack && dir === 'up') {
       rect(g, 4, 10 + b, 8, 2, PACK_ROLL);
@@ -277,11 +819,14 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   }
   // lean the upper body forward when running
   const lx = run ? 1 : 0;
-  rect(g, 5 + lx, 10 + b, 6, 6, tun);
-  rect(g, 5 + lx, 10 + b, 1, 6, tunD);
+  // the build widens or narrows the back; the chest stays where it is
+  const bx = 5 - bw + lx;
+  const bwid = 6 + bw;
+  rect(g, bx, 10 + b, bwid, 6, tun);
+  rect(g, bx, 10 + b, 1, 6, tunD);
   if (coat) {
-    rect(g, 5 + lx, 16 + b, 6, 1, tun);
-    rect(g, 5 + lx, 17 + b, 6, 1, coat.trim);
+    rect(g, bx, 16 + b, bwid, 1, tun);
+    rect(g, bx, 17 + b, bwid, 1, coat.trim);
     if (coat.scales)
       for (const [x, y] of [
         [7, 12],
@@ -291,8 +836,8 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
         px(g, x + lx, y + b, coat.scales);
     if (coat.fur) rect(g, 10 + lx, 11 + b, 1, 6, coat.trim);
   }
-  if (collar) rect(g, 5 + lx, 10 + b, 6, 1, collar);
-  rect(g, 5 + lx, 14 + b, 6, 1, belt);
+  if (collar) rect(g, bx, 10 + b, bwid, 1, collar);
+  rect(g, bx, 14 + b, bwid, 1, belt);
   if (look.apron) {
     rect(g, 8 + lx, 11 + b, 3, 6, look.apron);
     rect(g, 8 + lx, 16 + b, 3, 1, shade(look.apron, -0.2));
@@ -318,7 +863,8 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   rect(g, 5 + lx, 3 + b, 6, 7, sk);
   rect(g, 4 + lx, 4 + b, 8, 5, sk);
   px(g, 12 + lx, 6 + b, sk);
-  px(g, 9 + lx, 6 + b, EYE);
+  if (!look.eyes) px(g, 9 + lx, 6 + b, EYE);
+  else drawFaceSide(g, look, sk, b, lx);
   if (style === 'short' || style === 'long' || style === 'braids') {
     rect(g, 5 + lx, 2 + b, 6, 1, hair);
     rect(g, 4 + lx, 3 + b, 8, 2, hair);
@@ -327,25 +873,32 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   if (style === 'long') rect(g, 3 + lx, 4 + b, 3, 8, hair);
   if (style === 'braids') drawBraid(g, 4 + lx, 8 + b, 4, hair, 2);
   if (style === 'bald' || style === 'helmet') rect(g, 4 + lx, 6 + b, 2, 2, hair);
+  HAIR_SIDE[style]?.(g, hair, sk, b, lx);
   if (look.beard) {
     rect(g, 8 + lx, 7 + b, 4, 3, look.beard);
     rect(g, 8 + lx, 10 + b, 3, 2, look.beard);
   }
+  if (look.eyes) drawEyes(g, look, [9 + lx], 6 + b, true);
+  if (look.whiskers) drawWhiskers(g, look.whiskers, hair, sk, b, true, lx);
   if (look.kerchief) {
     rect(g, 5 + lx, 1 + b, 6, 1, look.kerchief);
     rect(g, 4 + lx, 2 + b, 8, 2, look.kerchief);
     rect(g, 3 + lx, 4 + b, 2, 2, shade(look.kerchief, -0.2));
   }
-  if (style === 'helmet') {
+  if (look.headband) drawHeadband(g, look.headband, dir, b, lx);
+  if (look.hood) drawHood(g, look.hood, dir, b, lx);
+  if (helmet) {
     rect(g, 5 + lx, 1 + b, 6, 1, METAL);
     rect(g, 4 + lx, 2 + b, 8, 3, METAL);
     rect(g, 3 + lx, 5 + b, 10, 1, METAL_D);
-    px(g, 3 + lx, 3 + b, BONE);
-    px(g, 2 + lx, 2 + b, BONE);
-    px(g, 2 + lx, 1 + b, BONE);
-    px(g, 12 + lx, 3 + b, BONE);
-    px(g, 13 + lx, 2 + b, BONE);
-    px(g, 13 + lx, 1 + b, BONE);
+    if (helmet === 'horned') {
+      px(g, 3 + lx, 3 + b, BONE);
+      px(g, 2 + lx, 2 + b, BONE);
+      px(g, 2 + lx, 1 + b, BONE);
+      px(g, 12 + lx, 3 + b, BONE);
+      px(g, 13 + lx, 2 + b, BONE);
+      px(g, 13 + lx, 1 + b, BONE);
+    }
   }
   if (look.pack) {
     rect(g, 2 + lx, 10 + b, 3, 6, PACK);
@@ -364,7 +917,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
 const charCache = new Map();
 
 export function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false) {
-  const key = `${look.id}|${look.coat?.id || ''}|${!!look.pack}|${dir}|${frame}|${carry}|${run}|${climb}|${pat}`;
+  const key = `${look.key || look.id}|${look.coat?.id || ''}|${!!look.pack}|${dir}|${frame}|${carry}|${run}|${climb}|${pat}`;
   let c = charCache.get(key);
   if (!c) {
     const d = dir === 'left' ? 'right' : dir;
