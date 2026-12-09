@@ -2,6 +2,7 @@
 // hand. SPACE again, or any step, hops them back down. Stools are only ever furniture in the houses.
 
 import {
+  CHAR_LIFT,
   Sfx,
   boxDist,
   carrying,
@@ -98,7 +99,8 @@ export function drawSeated(e, cx, cy) {
   const pants = e.look.pants || '#4b3a2a';
   const boots = '#33241a';
   const spr = charSprite(e.look, e.dir, 0);
-  ctx.drawImage(spr, 0, 0, 16, 16, x - 8, hip - 16, 16, 16);
+  const sh = 16 + CHAR_LIFT;
+  ctx.drawImage(spr, 0, 0, 16, sh, x - 8, hip - sh, 16, sh);
   if (e.dir === 'down') {
     // knees towards us, shins hanging down the front of the stool
     for (const lx of [-3, 1]) {

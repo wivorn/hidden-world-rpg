@@ -2,6 +2,7 @@
 
 import {
   ARROW_MIN,
+  CHAR_LIFT,
   FACING_DIR,
   FLAME_LAYERS,
   HARBOUR_BOX,
@@ -1565,7 +1566,8 @@ function drawHull(p, cx, cy, sinking, u) {
     const man = charSprite(c.look, c.dir, 0);
     const iced = p.iceT > 0;
     if (!c.down) {
-      ctx.drawImage(man, 0, 0, 16, 15, x - 8, y - 15, 16, 15);
+      const mh = 15 + CHAR_LIFT;
+      ctx.drawImage(man, 0, 0, 16, mh, x - 8, y - mh, 16, mh);
       if (iced) drawIceBlock(x, y, 14, 14, p.iceT);
       else if (c.emoteT > 0) drawEmote({ x: x + cx, y: y + cy, emote: c.emote, emoteT: c.emoteT }, cx, cy, 22);
       return;
@@ -1577,7 +1579,7 @@ function drawHull(p, cx, cy, sinking, u) {
     ctx.save();
     ctx.translate(x, y - 2);
     ctx.rotate((k % 2 ? 1 : -1) * ((c.fallT * Math.min(1, left / PIRATE_RISE) * Math.PI) / 2 + stir));
-    ctx.drawImage(man, 0, 0, 16, 15, -8, -15, 16, 15);
+    ctx.drawImage(man, 0, 0, 16, 15 + CHAR_LIFT, -8, -15 - CHAR_LIFT, 16, 15 + CHAR_LIFT);
     ctx.restore();
     if (iced) drawIceBlock(x + (k % 2 ? 6 : -6), y, 18, 9, p.iceT);
     if (iced || c.fallT < 1 || left < PIRATE_RISE) return;
@@ -1702,7 +1704,7 @@ function drawCastaway(c, cx, cy) {
   if (c.mode === 'back') ctx.globalAlpha = 1;
   if (c.mode === 'jump' || c.mode === 'fall') {
     const dir = c.mode === 'fall' ? ['left', 'down', 'right', 'down'][Math.floor(state.time * 10) % 4] : c.dir;
-    ctx.drawImage(charSprite(c.look, dir, 1), Math.round(c.x) - 8 - cx, Math.round(c.y - c.h) - 24 - cy);
+    ctx.drawImage(charSprite(c.look, dir, 1), Math.round(c.x) - 8 - cx, Math.round(c.y - c.h) - 24 - CHAR_LIFT - cy);
   } else {
     drawSwimmer(c, cx, cy);
   }
@@ -1728,7 +1730,7 @@ export function drawClutched(cx, cy) {
     return;
   }
   ctx.rotate(Math.sin(state.time * 7) * 0.25);
-  ctx.drawImage(charSprite(clutched.c.look, 'down', Math.floor(state.time * 8) % 4), -8, -4);
+  ctx.drawImage(charSprite(clutched.c.look, 'down', Math.floor(state.time * 8) % 4), -8, -4 - CHAR_LIFT);
   // the dragon's talons round his shoulders
   rect(ctx, -6, 0, 3, 2, '#2a2a30');
   rect(ctx, 4, 0, 3, 2, '#2a2a30');

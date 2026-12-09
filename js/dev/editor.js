@@ -8,6 +8,7 @@ import {
   AXE_KINDS,
   BREATH_NAMES,
   CH,
+  CHAR_LIFT,
   CHUNK,
   CW,
   DIR_VEC,
@@ -263,7 +264,7 @@ function artFor(s) {
       return objectArt('pirateShip', s.dir || 'left');
     case 'spawn': {
       const img = charSprite(player.look, 'down', 0);
-      return { img, ax: img.width / 2, ay: img.height - 1 };
+      return { img, ax: img.width / 2, ay: img.height - 1 + CHAR_LIFT };
     }
     default:
       return null;

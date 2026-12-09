@@ -923,8 +923,9 @@ function drawHelmet(g, kind, dir, b, lx) {
       const d = shadow.some(([sx, sy]) => sx === x && sy === y) ? WING_D : WING;
       if (side) px(g, x + lx, y + b, d);
       else {
-        px(g, x, y + b, d);
-        px(g, 15 - x, y + b, d);
+        // a pixel in from each edge, leaving room for the outline
+        px(g, x + 1, y + b, d);
+        px(g, 14 - x, y + b, d);
       }
     }
   }
@@ -1249,6 +1250,11 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   }
 }
 
+// Every character is drawn this many rows down its 16x24 sprite, so tall hair and helmets have room above the head
+// (and its outline, and the bob of a running step), where they'd be cut off at the top edge. Whoever draws a sprite
+// lifts it by as much, so the feet stand where they did.
+export const CHAR_LIFT = 2;
+
 const charCache = new Map();
 
 export function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false) {
@@ -1256,7 +1262,15 @@ export function charSprite(look, dir, frame, carry = false, run = false, climb =
   let c = charCache.get(key);
   if (!c) {
     const d = dir === 'left' ? 'right' : dir;
-    c = sprite(16, 24, (g) => drawCharacter(g, look, d, frame, carry, run, climb, pat), true);
+    c = sprite(
+      16,
+      24,
+      (g) => {
+        g.translate(0, CHAR_LIFT);
+        drawCharacter(g, look, d, frame, carry, run, climb, pat);
+      },
+      true,
+    );
     if (dir === 'left') c = mirror(c);
     charCache.set(key, c);
   }

@@ -6,6 +6,7 @@
 
 import {
   BREACH_TIME,
+  CHAR_LIFT,
   DIR_VEC,
   EYE,
   FISH_IDS,
@@ -1016,7 +1017,7 @@ function drawSurf(cx, cy) {
   // with an egg in their arms they've no hand free for the fin
   if (carrying()) {
     drawHeldEgg(rx, top);
-    ctx.drawImage(charSprite(player.look, facing, 0, true), rx - 8, top);
+    ctx.drawImage(charSprite(player.look, facing, 0, true), rx - 8, top - CHAR_LIFT);
     if (orcaAhead(pal.dir)) ctx.drawImage(fr.over, x, y);
     return;
   }
@@ -1041,7 +1042,7 @@ function drawSurf(cx, cy) {
     drawGripArm(rx - 4, top + 11, ...grips[0], false);
     drawGripArm(rx + 4, top + 11, ...grips[1], false);
   };
-  ctx.drawImage(charSprite(player.look, facing, 0, false, false, !side, side), rx - 8, top);
+  ctx.drawImage(charSprite(player.look, facing, 0, false, false, !side, side), rx - 8, top - CHAR_LIFT);
   if (orcaAhead(pal.dir)) ctx.drawImage(fr.over, x, y);
   arms();
 }

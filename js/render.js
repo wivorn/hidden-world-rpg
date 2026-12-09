@@ -2,6 +2,7 @@
 // dragons, lights, the sky, then the speech bubbles, emotes and the prompt.
 
 import {
+  CHAR_LIFT,
   DRAGON_POSES,
   DRAGON_SCALES,
   FADE,
@@ -273,7 +274,9 @@ export function drawObject(o, cx, cy) {
     const carry = o === shipObj && carrying();
     if (carry) drawHeldEgg(sx + view.seat[0], sy + view.seat[1] - 15);
     const rider = charSprite(o.rider, o.dir, 0, carry);
-    ctx.drawImage(rider, 0, 0, 16, 15, sx + view.seat[0] - 8, sy + view.seat[1] - 15, 16, 15);
+    // the upper body, and the room above the head (CHAR_LIFT) for tall hair and helmets
+    const rh = 15 + CHAR_LIFT;
+    ctx.drawImage(rider, 0, 0, 16, rh, sx + view.seat[0] - 8, sy + view.seat[1] - rh, 16, rh);
     const f = o === shipObj && player.fishing;
     if (f)
       drawFishingLine(
@@ -306,7 +309,8 @@ export function drawSwimmer(e, cx, cy) {
   const behind = (side) => side > 0 && (e.dir === 'left' || e.dir === 'right');
   for (const [side, p] of arms) if (behind(side)) drawStrokeArm(e, x, y, side, p * 2);
   if (carry) drawHeldEgg(x, y - 14);
-  ctx.drawImage(charSprite(e.look, e.dir, e.frame % 2, carry), 0, 0, 16, 14, x - 8, y - 14, 16, 14);
+  const sh = 14 + CHAR_LIFT;
+  ctx.drawImage(charSprite(e.look, e.dir, e.frame % 2, carry), 0, 0, 16, sh, x - 8, y - sh, 16, sh);
   ctx.globalAlpha = alpha * 0.8;
   rect(ctx, x - 5, y - 1, 10, 1, PAL.foam);
   ctx.globalAlpha = alpha;
@@ -356,11 +360,11 @@ function drawBody(e, cx, cy, lift) {
   const spr = charSprite(e.look, e.dir, e.jumpT >= 0 ? 1 : e.frame, carry, run, climb, pat);
   if (e.craft && e.craft.atAnvil) {
     // leave out the hanging right arm; drawSmithHammer draws it swinging
-    ctx.drawImage(spr, 0, 0, 12, 24, x - 8, top, 12, 24);
-    ctx.drawImage(spr, 12, 0, 4, 11, x + 4, top, 4, 11);
-    ctx.drawImage(spr, 12, 16, 4, 8, x + 4, top + 16, 4, 8);
+    ctx.drawImage(spr, 0, 0, 12, 24, x - 8, top - CHAR_LIFT, 12, 24);
+    ctx.drawImage(spr, 12, 0, 4, 11 + CHAR_LIFT, x + 4, top - CHAR_LIFT, 4, 11 + CHAR_LIFT);
+    ctx.drawImage(spr, 12, 16 + CHAR_LIFT, 4, 8 - CHAR_LIFT, x + 4, top + 16, 4, 8 - CHAR_LIFT);
   } else {
-    ctx.drawImage(spr, x - 8, top);
+    ctx.drawImage(spr, x - 8, top - CHAR_LIFT);
   }
   ctx.globalAlpha = held;
   drawHeldTool(e, x, top, false);
@@ -433,7 +437,7 @@ function drawFallen(e, cx, cy) {
   ctx.save();
   ctx.translate(Math.round(e.x) - cx, Math.round(e.y) - cy - 4);
   ctx.rotate(e.dir === 'left' ? -Math.PI / 2 : Math.PI / 2);
-  ctx.drawImage(charSprite(e.look, 'down', 0, carry, false), -8, -12);
+  ctx.drawImage(charSprite(e.look, 'down', 0, carry, false), -8, -12 - CHAR_LIFT);
   ctx.restore();
 }
 
@@ -460,12 +464,16 @@ export function paintFlight(g, { view, fr }) {
   const back = riding(state.passenger) && charSprite(state.passenger.look, side, 0, false);
   const [bx, by] = BACK_SEAT[side];
   // flying away from the eye the one behind is the nearer, so drawn over the rider
-  if (back && side !== 'up') g.drawImage(back, 0, 0, 16, 15, fr.seat[0] - 44 + bx, fr.seat[1] - 41 + by, 16, 15);
+  // the upper body, and the room above the head (CHAR_LIFT)
+  const rh = 15 + CHAR_LIFT;
+  const seat = (img, ox, oy) =>
+    g.drawImage(img, 0, 0, 16, rh, fr.seat[0] - 44 + ox, fr.seat[1] - 41 - CHAR_LIFT + oy, 16, rh);
+  if (back && side !== 'up') seat(back, bx, by);
   const alpha = g.globalAlpha;
   if (unseen()) g.globalAlpha = alpha * shimmer();
-  g.drawImage(rider, 0, 0, 16, 15, fr.seat[0] - 44, fr.seat[1] - 41, 16, 15);
+  seat(rider, 0, 0);
   g.globalAlpha = alpha;
-  if (back && side === 'up') g.drawImage(back, 0, 0, 16, 15, fr.seat[0] - 44 + bx, fr.seat[1] - 41 + by, 16, 15);
+  if (back && side === 'up') seat(back, bx, by);
   if (fr.over) g.drawImage(fr.over, -36 - FLY_PAD, -29 - FLY_PAD);
 }
 
