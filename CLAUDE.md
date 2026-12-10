@@ -80,6 +80,12 @@ Chromium and iPhone WebKit) against the real game; run them after changing the g
 `test/e2e/game.mjs` has the helpers. To wait for something timed in the game (a line Mom says a few seconds on, a
 landing), play game time forward with `game.play(seconds)` or `game.playUntil(() => ...)` rather than waiting real
 seconds: on a slow machine (the CI runner's WebKit) the game falls behind the clock. The first time, install the browsers with `npx playwright install chromium webkit`.
+
+**Leave nothing running when you're done.** Headless browsers and game servers left behind slow the computer down.
+A script that drives the game with Playwright closes its browser in a `finally`, so an error can't leave it open; a
+server you start yourself (`node server.mjs` on a spare port, for looking at something) is stopped as soon as you've
+looked. After a test run or a script, check with `pgrep -fl 'chrome-headless|headless_shell|server.mjs'` and stop
+anything of yours that's still there.
 The deploy workflow runs both, so a failing test blocks the deploy. The browser tests also run on the built game
 (`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the modules bundled
 into one minified file (rolldown), which the build checks still runs the files in `js/game.js`'s order.
