@@ -105,6 +105,7 @@ import {
   placeCollider,
   placed,
   player,
+  putTiles,
   rand,
   rapids,
   reef,
@@ -629,7 +630,7 @@ export function applyLevel(L, play) {
   enterLevelMode();
   for (const [id, pal] of Object.entries(L.species)) if (!DRAGON_SPECIES[id]) registerSpecies(id, pal);
   clearOutdoors();
-  map.set(L.tiles);
+  putTiles(L.tiles);
   deriveTiles();
   // trees go in first, for owls to perch in and dragons and sea lions to keep clear of
   for (const type of ['object', 'egg', 'dragon', 'animal', 'sea', 'pirate'])

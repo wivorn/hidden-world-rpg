@@ -38,6 +38,7 @@ import {
   rim,
   seaSplash,
   setTile,
+  setTileAt,
   shade,
   speckle,
   splitAt,
@@ -115,7 +116,7 @@ export function terraceMountain() {
       if (map[i] !== T.MOUNT) continue;
       const k = b.filter((v) => y <= v).length;
       const face = k < TIERS && y <= b[k] + FACE;
-      map[i] = face ? T.CLIFF : k ? ledgeGround(k, x, y) : T.ROCK;
+      setTileAt(i, face ? T.CLIFF : k ? ledgeGround(k, x, y) : T.ROCK);
       tier[i] = face ? k + 1 : k;
     }
   }
@@ -140,7 +141,7 @@ export function terraceMountain() {
         walls.push(y * MAP_W + x);
     }
   }
-  for (const i of walls) map[i] = T.CLIFF;
+  for (const i of walls) setTileAt(i, T.CLIFF);
 
   // a frozen tarn on the roomiest stretch of the high snow
   const high = (x, y) => tierAt(x, y) === 4 && (tileAt(x, y) === T.SNOW || tileAt(x, y) === T.ICE);
@@ -191,7 +192,7 @@ export function terraceMountain() {
 
   // pockets that can't be climbed or hopped to are solid rock
   const seen = reachable([PASS_FLIGHTS[0] + OX, B.get(PASS_FLIGHTS[0] + OX)[0] + FACE + 1]);
-  for (let i = 0; i < MAP_W * MAP_H; i++) if (tier[i] && !seen[i] && isLand(map[i])) map[i] = T.CLIFF;
+  for (let i = 0; i < MAP_W * MAP_H; i++) if (tier[i] && !seen[i] && isLand(map[i])) setTileAt(i, T.CLIFF);
 
   // nothing grows on the pass's way up, or right at the head or foot of it
   for (const f of flights) {

@@ -1,6 +1,16 @@
 // The world map: the tile kinds, the map arrays, and generating the islands and the sea from seeded noise.
 
-import { JUNGLE_MAZE, TILE, buildRooms, hash, lavaShore, springTiles, terraceMountain } from '../game.js';
+import {
+  JUNGLE_MAZE,
+  TILE,
+  buildRooms,
+  hash,
+  lavaShore,
+  setTile,
+  setTileAt,
+  springTiles,
+  terraceMountain,
+} from '../game.js';
 
 export const MAP_W = 640;
 export const MAP_H = 480;
@@ -49,9 +59,6 @@ export const elev = new Uint8Array(MAP_W * MAP_H);
 
 export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
 export const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
-export const setTile = (x, y, t) => {
-  if (inBounds(x, y)) map[y * MAP_W + x] = t;
-};
 const WALKABLE = new Set([
   T.GRASS,
   T.PATH,
@@ -471,8 +478,8 @@ export function generateMap() {
           }
         }
       }
-      if (copy[i] !== T.WATER && n < 3) map[i] = T.WATER;
-      else if (copy[i] === T.WATER && n > 5) map[i] = land;
+      if (copy[i] !== T.WATER && n < 3) setTileAt(i, T.WATER);
+      else if (copy[i] === T.WATER && n > 5) setTileAt(i, land);
     }
   }
 
@@ -508,7 +515,7 @@ export function generateMap() {
     for (let x = 0; x < MAP_W; x++) {
       const i = y * MAP_W + x;
       if (map[i] !== T.WATER || inland[i]) continue;
-      if (shore[i - MAP_W] || (y > 1 && shore[i - 2 * MAP_W] && map[i - MAP_W] === T.CLIFF)) map[i] = T.CLIFF;
+      if (shore[i - MAP_W] || (y > 1 && shore[i - 2 * MAP_W] && map[i - MAP_W] === T.CLIFF)) setTileAt(i, T.CLIFF);
     }
   }
 

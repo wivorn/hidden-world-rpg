@@ -32,6 +32,7 @@ import {
   tier,
   tierAt,
   tileAt,
+  tileLayers,
   woodNS,
 } from '../game.js';
 
@@ -780,7 +781,7 @@ function seamOf(t, x, y, o, ox, oy, north) {
 
 // Gives tile i everything the painters know of tile j, until the function it returns is called.
 function borrow(i, j) {
-  const all = [map, tier, seaDist, elev, reef, murk];
+  const all = [...tileLayers, tier, seaDist, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
   return () =>

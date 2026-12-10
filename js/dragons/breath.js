@@ -76,6 +76,7 @@ import {
   retile,
   seaLife,
   seaSplash,
+  setTileAt,
   shakeFruit,
   shedLeaves,
   sheep,
@@ -1624,7 +1625,7 @@ function freezeGround(x, y, r) {
     if (map[i] === T.WATER && shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40)
       return;
     iced.set(i, { tx, ty, was: map[i], t: 0, max: ICE_TIME + rand() * 8 });
-    map[i] = T.ICE;
+    setTileAt(i, T.ICE);
     retiles.push([tx, ty]);
   });
 }
@@ -1675,7 +1676,7 @@ function thawIce(dt) {
     }
     iced.delete(i);
     if (map[i] !== T.ICE) continue;
-    map[i] = f.was;
+    setTileAt(i, f.was);
     sank ||= f.was === T.WATER;
     retiles.push([f.tx, f.ty]);
     const x = (f.tx + 0.5) * TILE;

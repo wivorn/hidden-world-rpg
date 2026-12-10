@@ -46,6 +46,7 @@ import {
   retile,
   seaDist,
   seaSplash,
+  setTileAt,
   solidAt,
   standingOn,
   state,
@@ -242,7 +243,7 @@ export function chipIce({ tx, ty }, tool) {
   Sfx.clang(0.4 * earshot(at.x, at.y));
   if ((holeCut.hp -= toolPower(tool)) > 0) return;
   holeCut = null;
-  map[i] = T.HOLE;
+  setTileAt(i, T.HOLE);
   holes.set(i, 0);
   retile([[tx, ty]]);
   seaSplash(at.x, at.y - 4, 0.5);
@@ -260,7 +261,7 @@ export function updateHoles(dt) {
     }
     holes.delete(i);
     if (map[i] !== T.HOLE) continue;
-    map[i] = T.ICE;
+    setTileAt(i, T.ICE);
     retile([[i % MAP_W, Math.floor(i / MAP_W)]]);
   }
 }

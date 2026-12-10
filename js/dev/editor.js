@@ -76,10 +76,12 @@ import {
   seaLife,
   seaSprites,
   setDownEgg,
+  setTileAt,
   shipObj,
   shownTrait,
   state,
   tileAt,
+  tileLayers,
   toast,
   tradeButton,
   updateCamera,
@@ -311,14 +313,14 @@ function terrainSwatch(t) {
   for (let y = 1; y <= 4; y++) {
     for (let x = 1; x <= 4; x++) {
       const i = y * MAP_W + x;
-      saved.push([i, map[i]]);
-      map[i] = t;
+      saved.push([i, tileLayers.map((a) => a[i])]);
+      setTileAt(i, t);
     }
   }
   g.setTransform(1, 0, 0, 1, -2 * TILE, -2 * TILE);
   for (let y = 2; y <= 3; y++) for (let x = 2; x <= 3; x++) groundTile(g, x, y);
   for (let y = 2; y <= 3; y++) for (let x = 2; x <= 3; x++) decorTile(g, x, y, x * TILE, y * TILE);
-  for (const [i, v] of saved) map[i] = v;
+  for (const [i, was] of saved) tileLayers.forEach((a, n) => (a[i] = was[n]));
   return c;
 }
 
@@ -593,7 +595,7 @@ function brushTiles(x, y) {
 function paintTile(tx, ty, t, out) {
   const i = ty * MAP_W + tx;
   if (map[i] === t) return;
-  map[i] = t;
+  setTileAt(i, t);
   ed.L.tiles[i] = t;
   out.push([tx, ty]);
 }

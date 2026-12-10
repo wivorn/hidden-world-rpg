@@ -38,3 +38,24 @@ test('objects keep their ids through saving and continuing, a grown dragon too',
   await page.waitForFunction(() => started && !state.fade);
   expect((await ids(game)).list).toEqual(before.list);
 });
+
+// The ground is kept in layers (js/world/layers.js); every tile's kind is what its layers add up to.
+test('the ground in layers adds up to every tile, and ice lies on top of the water', async ({ game, page }) => {
+  await page.goto('/?seed=1');
+  await page.waitForFunction(() => gameRunning);
+  const layerCheck = await game.run(() => {
+    let wrong = 0;
+    for (let i = 0; i < map.length; i++) if (kindFromLayers(i) !== map[i]) wrong++;
+    const lake = map.findIndex((t, i) => t === T.WATER && inland[i]);
+    setTileAt(lake, T.ICE);
+    const frozen = { kind: map[lake], water: tileWater[lake] };
+    setTileAt(lake, T.HOLE);
+    setTileAt(lake, T.WATER);
+    const grassy = map.indexOf(T.GRASS);
+    return { wrong, frozen, thawed: map[lake], grassGround: tileGround[grassy] };
+  });
+  expect(layerCheck.wrong).toBe(0);
+  expect(layerCheck.frozen).toEqual({ kind: 20, water: 1 });
+  expect(layerCheck.thawed).toBe(0);
+  expect(layerCheck.grassGround).toBe(1);
+});
