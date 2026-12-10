@@ -19,6 +19,7 @@ import {
   fedBoost,
   groundAt,
   has,
+  heightAt,
   inWater,
   isWet,
   move,
@@ -37,7 +38,6 @@ import {
   stats,
   surfaceUnder,
   sweptAlong,
-  tierAt,
   tileAt,
   tileX,
   tileY,
@@ -106,16 +106,19 @@ export function fenceHopSpot() {
   return null;
 }
 
+// It's a dive from a level above the water at most; from any higher it's a fall onto the rocks.
+const DIVE_DROP = 1;
+
 function diveSpot() {
-  // from up on the mountain it's a fall onto the rocks, not a dive
-  if (tierAt(tileX(player.x), tileY(player.y))) return null;
+  const from = heightAt(tileX(player.x), tileY(player.y));
   let [vx, vy] = readInput();
   if (!vx && !vy) [vx, vy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[player.dir];
   for (let d = 2; d <= 56; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
-    const t = tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE));
-    if (t === T.FALL) return null;
+    const [tx, ty] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
+    const t = tileAt(tx, ty);
+    if (t === T.FALL || (isWet(t) && from - heightAt(tx, ty) > DIVE_DROP)) return null;
     if (t !== T.CLIFF && !isWet(t)) {
       if (d > 12 || solidAt(x - 5, y - 4, x + 5, y)) return null;
       continue;

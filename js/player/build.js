@@ -35,6 +35,7 @@ import {
   dust,
   earshot,
   give,
+  handholds,
   hash,
   heightAt,
   iced,
@@ -76,7 +77,6 @@ import {
   startHop,
   state,
   stats,
-  tierAt,
   tileAt,
   toast,
   trayOpen,
@@ -1066,7 +1066,7 @@ export function obstacleHint() {
   if (looseRock && !looseRock.hidden && !looseRock.slide && boxDist(looseRock.col) < 8)
     return 'A loose boulder. Lean into it to roll it aside, or break it with a pickaxe';
   const c = cliffAhead();
-  if (c && c.s < 0 && tierAt(tileX(c.x), tileY(player.y) - 1))
+  if (c && c.s < 0 && handholds(tileX(c.x), tileY(player.y) - 1))
     return 'Too high to climb by hand. Look for a lower bit of the ledge, or lean a ladder on it';
   if (c)
     return c.k <= LADDER_REACH

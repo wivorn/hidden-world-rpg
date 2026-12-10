@@ -46,6 +46,7 @@ import {
   fishLogBtn,
   flame,
   gameDays,
+  groundAt,
   has,
   hasMap,
   hash,
@@ -54,6 +55,7 @@ import {
   iceRing,
   isNight,
   isString,
+  isWet,
   journal,
   lavaPool,
   loadFeatures,
@@ -108,9 +110,6 @@ import {
   syncPack,
   syncRuin,
   takeWing,
-  tierAt,
-  tileX,
-  tileY,
   toast,
   updateArcherLines,
   upgrades,
@@ -569,8 +568,8 @@ function restorePosition({ at: p, aboard }) {
   // a spot saved in an older layout of the cave may now be solid rock
   if (state.indoors?.cave && !state.indoors.sea && !canStand(player, p.x, p.y))
     Object.assign(player, { x: (state.indoors.door + 0.5) * TILE, y: state.indoors.doorY * TILE - 2, dir: 'up' });
-  // and one out on the mountain may now be inside a rock face
-  else if (!state.indoors && tierAt(tileX(p.x), tileY(p.y)) && !canStand(player, p.x, p.y))
+  // and one outdoors may now be inside a rock face
+  else if (!state.indoors && !isWet(groundAt(p.x, p.y - 1)) && !canStand(player, p.x, p.y))
     Object.assign(player, standSpotNear(player, p.x, p.y));
   if (!aboard) return;
   const deck = deckPos();

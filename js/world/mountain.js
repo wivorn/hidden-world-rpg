@@ -25,6 +25,7 @@ import {
   dust,
   halvesReached,
   hash,
+  heightAt,
   inBlob,
   inBounds,
   isLand,
@@ -46,6 +47,7 @@ import {
   state,
   tileAt,
   tileHeight,
+  tileSlope,
   tileX,
   tileY,
   vnoise,
@@ -239,29 +241,45 @@ function reachable([sx, sy]) {
   return seen;
 }
 
-// Whether a box lies across ground of two tiers, half off the end of a ledge: nobody walks across there. A tile split
-// between two tiers counts as each where the box reaches into it.
-export function acrossTiers(x0, y0, x1, y1) {
+// Ground that goes gently down to lower ground beside it instead of breaking off: sand and mud down to the sea,
+// planks, and scree piled against a cliff (tileSlope).
+const SLOPING = new Set([T.SAND, T.MUD, T.WOOD]);
+const slopes = (x, y) => SLOPING.has(tileAt(x, y)) || tileSlope[y * MAP_W + x] === 1;
+
+// Whether a box stands across ground of two heights, half off the end of a ledge: nobody walks across there, but for
+// a slope one level up or down, or steps. Water doesn't count, so a swimmer can come ashore. A tile split between two
+// kinds counts as each where the box reaches into it.
+export function acrossLevels(x0, y0, x1, y1) {
   const [tx0, ty0, tx1, ty1] = [
     Math.floor(x0 / TILE),
     Math.floor(y0 / TILE),
     Math.floor((x1 - 0.001) / TILE),
     Math.floor((y1 - 0.001) / TILE),
   ];
-  let k = -1;
+  let lo = Infinity;
+  let hi = -Infinity;
+  let sloped = false;
+  const reach = (x, y) => {
+    const t = tileAt(x, y);
+    if ((!isLand(t) && t !== T.WOOD) || t === T.STAIRS) return;
+    lo = Math.min(lo, heightAt(x, y));
+    hi = Math.max(hi, heightAt(x, y));
+    sloped ||= slopes(x, y);
+  };
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const s = splitAt(tx, ty);
       const [own, off] = s ? halvesReached(s, tx, ty, x0, y0, x1, y1) : [true, false];
-      for (const t of [own ? tierAt(tx, ty) : -1, off ? tierAt(s.x, s.y) : -1]) {
-        if (t < 0) continue;
-        if (k < 0) k = t;
-        else if (t !== k) return true;
-      }
+      if (own) reach(tx, ty);
+      if (off) reach(s.x, s.y);
     }
   }
-  return false;
+  return hi > lo && !(sloped && hi - lo <= 1);
 }
+
+// Mountain rock is rough enough to climb by hand, faces and the ends of ledges alike. Sea cliffs, the terrace's face
+// and Hawk Rock are sheer: they take a ladder or a hook.
+export const handholds = (x, y) => tierAt(x, y) > 0;
 
 // ---------- on the mountain ----------
 
@@ -315,7 +333,7 @@ export function ledgeDrop() {
 function sideDrop(s) {
   const tx = tileX(player.x);
   const ty = tileY(player.y);
-  if (!isLand(tileAt(tx + s, ty)) || tierAt(tx + s, ty) >= tierAt(tx, ty)) return null;
+  if (!isLand(tileAt(tx + s, ty)) || heightAt(tx + s, ty) >= heightAt(tx, ty)) return null;
   const edge = s < 0 ? player.x - 5 - tx * TILE : (tx + 1) * TILE - player.x - 5;
   if (edge > 4) return null;
   const x = s < 0 ? tx * TILE - 8 : (tx + 1) * TILE + 8;
@@ -329,14 +347,15 @@ export function faceClimb() {
   if (player.dir === 'left' || player.dir === 'right') return sideClimb(player.dir === 'left' ? -1 : 1);
   if (player.dir !== 'up') return null;
   const c = cliffAhead();
-  if (!c || c.s > 0 || c.k > CLIMB_REACH || !tierAt(tileX(c.x), tileY(player.y) - 1)) return null;
+  if (!c || c.s > 0 || c.k > CLIMB_REACH || !handholds(tileX(c.x), tileY(player.y) - 1)) return null;
   return c;
 }
 
 function sideClimb(s) {
   const tx = tileX(player.x);
   const ty = tileY(player.y);
-  if (!isLand(tileAt(tx + s, ty)) || tierAt(tx + s, ty) !== tierAt(tx, ty) + 1) return null;
+  if (!isLand(tileAt(tx + s, ty)) || heightAt(tx + s, ty) !== heightAt(tx, ty) + 1 || !handholds(tx + s, ty))
+    return null;
   const edge = s < 0 ? player.x - 5 - tx * TILE : (tx + 1) * TILE - player.x - 5;
   if (edge > 4) return null;
   const x = s < 0 ? tx * TILE - 8 : (tx + 1) * TILE + 8;

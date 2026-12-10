@@ -6,7 +6,7 @@ import {
   MAP_W,
   SPR,
   TILE,
-  acrossTiers,
+  acrossLevels,
   entities,
   groundAt,
   hullsMeet,
@@ -86,7 +86,7 @@ export function blocked(x0, y0, x1, y1, self, swim = false) {
   }
   if (solidAt(x0, y0, x1, y1)) return true;
   // anyone already caught across a ledge's end can still step off it
-  if (acrossTiers(x0, y0, x1, y1) && !(self && acrossTiers(self.x - 5, self.y - 4, self.x + 5, self.y))) return true;
+  if (acrossLevels(x0, y0, x1, y1) && !(self && acrossLevels(self.x - 5, self.y - 4, self.x + 5, self.y))) return true;
   for (const e of entities) {
     if (e !== self && !e.flying && !riding(e) && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
   }
