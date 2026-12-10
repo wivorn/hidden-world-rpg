@@ -56,6 +56,7 @@ import {
   shipBox,
   shipObj,
   solidAt,
+  splitAt,
   sprite,
   state,
   stats,
@@ -1365,7 +1366,9 @@ function drawWaves(cx, cy) {
 }
 
 // Foam lapping up to the shore and drawing back, in a ripple that runs along the coast. Swamp water lies still.
-function drawShoreFoam(cx, cy) {
+// Where the coast runs at a slant, across a tile split along its diagonal (js/world/tiles.js), so does the foam:
+// in a water tile with a corner of land, and in a land tile with a corner of sea.
+export function drawShoreFoam(cx, cy) {
   const open = (t) => t === T.WATER || t === T.WOOD;
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
@@ -1374,17 +1377,34 @@ function drawShoreFoam(cx, cy) {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const i = y * MAP_W + x;
-      if (map[i] !== T.WATER || seaDist[i] !== 1 || murk[i]) continue;
+      const split = splitAt(x, y);
+      const wet = map[i] === T.WATER;
+      const sea = wet ? i : split?.t === T.WATER ? split.y * MAP_W + split.x : -1;
+      if (sea < 0 || seaDist[sea] !== 1 || murk[sea]) continue;
       const s = Math.sin(state.time * 1.3 - (x + y) * 0.45 + hash(x, y, 9));
       if (s < 0.1) continue;
       const d = 1 + Math.round((1 - s) * 3);
       const X = x * TILE - cx;
       const Y = y * TILE - cy;
-      const l = !open(tileAt(x - 1, y));
-      const r = !open(tileAt(x + 1, y));
-      const t = !open(tileAt(x, y - 1));
-      const b = !open(tileAt(x, y + 1));
       ctx.globalAlpha = 0.5 * s;
+      // the split's seam is 15 from its corner, on the water's side in a water tile and the land's in a land tile
+      if (!wet) {
+        foamSlant(X, Y, split, 13 - d);
+        continue;
+      }
+      const cut = split && !open(split.t) ? split : null;
+      if (cut) foamSlant(X, Y, cut, 16 + d);
+      // a side is shore unless this tile's own slant runs across it, or the land beside has a corner of water
+      // towards it, so its side facing this way is water
+      const shore = (dx, dy) => {
+        if (open(tileAt(x + dx, y + dy)) || (cut && (dx ? cut.sx === dx : cut.sy === dy))) return false;
+        const n = splitAt(x + dx, y + dy);
+        return !(n && open(n.t) && (dx ? n.sx === -dx : n.sy === -dy));
+      };
+      const l = shore(-1, 0);
+      const r = shore(1, 0);
+      const t = shore(0, -1);
+      const b = shore(0, 1);
       if (t) rect(ctx, X + (l ? 4 : 0), Y + 1 + d, 16 - (l ? 4 : 0) - (r ? 4 : 0), 1, PAL.foam);
       if (b) rect(ctx, X + (l ? 4 : 0), Y + 14 - d, 16 - (l ? 4 : 0) - (r ? 4 : 0), 1, PAL.foam);
       if (l) rect(ctx, X + d, Y + (t ? 4 : 0), 1, 16 - (t ? 4 : 0) - (b ? 4 : 0), PAL.foam);
@@ -1392,6 +1412,14 @@ function drawShoreFoam(cx, cy) {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+// A line of foam across split tile (X, Y) on screen, `k` pixels (across plus down) from its split-off corner.
+function foamSlant(X, Y, s, k) {
+  for (let j = 0; j < TILE; j++) {
+    const u = k - (s.sy < 0 ? j : 15 - j);
+    if (u >= 0 && u < TILE) rect(ctx, s.sx < 0 ? X + u : X + 15 - u, Y + j, 1, 1, PAL.foam);
+  }
 }
 
 // Gulls wheeling over the water near the shore, drawn above everything else.

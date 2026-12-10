@@ -109,3 +109,39 @@ test('Hawk Rock: a ladder reaches the plateau from the scree, and only a hook fr
   });
   expect(hawkReach).toEqual({ scree: 2, lowland: 4, screeLevel: 2, plateauLevel: 3 });
 });
+
+// Where the coast runs at a slant, the tile on the step is split along its diagonal with land in one half. The foam
+// lapping at the shore follows the slant there, and none of it is drawn on the land.
+test('shore foam stays off the land half of a slanted coast tile', async ({ game }) => {
+  await game.at('leftHome');
+  const foam = await game.run(() => {
+    const open = (t) => t === T.WATER || t === T.WOOD;
+    let tile = null;
+    for (let i = 0; i < map.length && !tile; i++) {
+      const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
+      const cut = map[i] === T.WATER && seaDist[i] === 1 && !murk[i] && splitAt(x, y);
+      if (cut && !open(cut.t)) tile = { x, y, cut };
+    }
+    const { x, y, cut } = tile;
+    const counts = { land: 0, water: 0 };
+    // a whole cycle of the foam lapping in and out
+    for (let n = 0; n < 40; n++) {
+      state.time = n * 0.125;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, 80, 80);
+      drawShoreFoam(x * TILE - 32, y * TILE - 32);
+      const px = ctx.getImageData(32, 32, TILE, TILE).data;
+      ctx.restore();
+      for (let j = 0; j < TILE; j++)
+        for (let i = 0; i < TILE; i++) {
+          if (!px[(j * TILE + i) * 4 + 3]) continue;
+          const reach = (cut.sx < 0 ? i : 15 - i) + (cut.sy < 0 ? j : 15 - j);
+          counts[reach < 15 ? 'land' : 'water']++;
+        }
+    }
+    return counts;
+  });
+  expect(foam.land).toBe(0);
+  expect(foam.water).toBeGreaterThan(0);
+});
