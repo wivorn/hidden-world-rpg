@@ -15,8 +15,7 @@
 //   push     bowls animals over
 //   blast    breaks what it hits apart
 //   cut      slices through, felling a tree whole, and through glacier ice
-//   strike   kills small prey caught right where it lands
-//   roast    ...and roasts it
+//   strike   kills small prey caught right where it lands, and cooks it
 //   sleep    lulls animals to sleep
 //   charm    holds animals spellbound
 
@@ -93,8 +92,8 @@ const ANIMALS = [
   {
     on: 'strike',
     if: (a, d) => d < STRIKE_REACH && huntable(a),
-    do(a, x, y, does) {
-      if (does.includes('roast')) a.roasted = true;
+    do(a) {
+      a.roasted = true;
       hurtAnimal(a, 99);
     },
   },
@@ -122,7 +121,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     const d = Math.hypot(a.x - x, a.y - y);
     const wild = animals.includes(a);
     const row = ANIMALS.find((w) => has(w.on));
-    if (row && row.if(a, d, r, wild, { push })) row.do(a, x, y, does);
+    if (row && row.if(a, d, r, wild, { push })) row.do(a, x, y);
     if (scare !== null && wild && d < r + scare && !(a.frozenT > 0)) startle(a);
   }
 }

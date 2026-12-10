@@ -80,7 +80,7 @@ const RIPE = 3;
 // Only the garden patches (by the scarecrows on the farm and on the hermit's isle) take the hoe.
 const TILLABLE = new Set([T.FIELD]);
 // { tx, ty, crop, stage, wet: the day it was last watered, grew: the day it last grew }
-const plots = [];
+export const plots = [];
 const pourDrops = [];
 
 const plotAt = (tx, ty) => plots.find((p) => p.tx === tx && p.ty === ty);

@@ -53,3 +53,26 @@ test("the sandbox plays, and its glacier ice melts like the ice cave's", async (
   expect(ice).toBeGreaterThanOrEqual(0);
   expect(await game.playUntil(`() => iceRing[${ice}].hidden`, 5)).toBe(true);
 });
+
+// The same rule wherever it can apply: what one breath does to a thing, every breath with that effect does.
+test('thunder breaks glacier ice, lightning cooks what it kills, and steam waters crops', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  const after = await game.run(() => {
+    const { iceWall: ice, ore: rock } = SANDBOX.things;
+    const field = SANDBOX.ground.field;
+    breathHit(ice.x, ice.y - 4, 'thunder', state.PLASMA, true);
+    const rabbit = spawnThing(newThing('animal', { kind: 'rabbit' }, rock.x + 6, rock.y), true);
+    breathHit(rabbit.x, rabbit.y, 'lightning', state.PLASMA, true);
+    const plot = { tx: Math.floor(field.x / TILE), ty: Math.floor((field.y - 1) / TILE), crop: null, stage: 0 };
+    plots.push(Object.assign(plot, { wet: -1, grew: -1 }));
+    breathHit(field.x, field.y - 4, 'steam', state.PLASMA, true);
+    return {
+      melting: iceRing.some((o) => Math.hypot(o.x - ice.x, o.y - ice.y) < 2 && o.meltT !== undefined),
+      roasted: rabbit.roasted,
+      watered: plot.wet === state.dayCount,
+    };
+  });
+  expect(after).toEqual({ melting: true, roasted: true, watered: true });
+});

@@ -199,7 +199,7 @@ const BREATHS = {
 const DOES = {
   plasma: ['thaw', 'heat', 'blast', 'strike'],
   plasmaBeam: ['cut', 'strike'],
-  fire: ['thaw', 'heat', 'flame', 'strike', 'roast'],
+  fire: ['thaw', 'heat', 'flame', 'strike'],
   frost: ['cold'],
   sonic: ['knock', 'shatter', 'push'],
   lightning: ['thaw', 'heat', 'flame', 'blast', 'strike'],
@@ -788,7 +788,8 @@ export function breathHit(x, y, el, pal, big, beam = false) {
   const tile = tileUnder(x, y);
   const near = earshot(x, y);
   particles.push({ type: 'flash', layer: 'sky', x, y: y - 4, vx: 0, vy: 0, c: pal[0], life: 0, max: big ? 0.3 : 0.2 });
-  if (el === 'water' || el === 'rainbow') farmBreath(x, y, el, BREATHS[el].radius * (big ? 1 : 0.7));
+  // water and steam water the crops they land on, and a rainbow ripens them
+  if (el === 'water' || el === 'steam' || el === 'rainbow') farmBreath(x, y, el, BREATHS[el].radius * (big ? 1 : 0.7));
   if (el === 'rainbow') {
     rainbowHit(x, y, big, isWet(tile));
   } else if (FUSED_HITS[el]) {
@@ -1211,7 +1212,7 @@ const FUSED_HITS = {
     } else {
       if (tile === T.LAVA) addMark('crust', x, y, big ? 12 : 8);
       else if (tile === T.SNOW || tile === T.ICE) addMark('melt', x, y, big ? 15 : 9);
-      applyEffects(['strike', 'roast'], x, y, r, { scare: null });
+      applyEffects(['strike'], x, y, r, { scare: null });
     }
     scald(x, y, r);
     if (big) Sfx.hiss(earshot(x, y));
@@ -1245,7 +1246,7 @@ const FUSED_HITS = {
       return;
     }
     // the strike, then the wall of sound rolling out from it, bowling animals over, then sending the rest running
-    applyEffects(['knock', 'strike'], x, y, r, { scare: null });
+    applyEffects(['knock', 'shatter', 'strike'], x, y, r, { scare: null });
     applyEffects(['push'], x, y, r, { push: 16, scare: null });
     applyEffects([], x, y, r, { scare: 70 });
   },
