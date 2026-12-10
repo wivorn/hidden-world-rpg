@@ -66,9 +66,16 @@ test.describe('the touch joystick', () => {
 });
 
 test('a dialogue key in the address is taken out of it, and the start screen says how it went', async ({ page }) => {
+  await page.goto('/#dialogue=hash-key');
+  await page.waitForFunction(() => gameRunning);
+  expect(new URL(page.url()).hash).toBe('');
+  expect(await page.evaluate(() => localStorage.getItem('hw-dialogue-key'))).toBe('hash-key');
+  await expect(page.locator('#dialogue-notice')).toBeVisible();
+
   await page.goto('/?dialogue=test-key');
   await page.waitForFunction(() => gameRunning);
   expect(new URL(page.url()).searchParams.has('dialogue')).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem('hw-dialogue-key'))).toBe('test-key');
   await expect(page.locator('#dialogue-notice')).toBeVisible();
 });
 

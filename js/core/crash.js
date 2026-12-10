@@ -11,12 +11,6 @@ const markGameRunning = () => {
   gameRunning = true;
 };
 
-// The build the page came from: the commit the server was deployed from, or "dev".
-const buildId = (() => {
-  const v = document.querySelector('meta[name="build"]')?.content;
-  return v && !v.startsWith('__') ? v : 'dev';
-})();
-
 // how: 'caught' by the frame loop, 'uncaught' (Sentry has it already), or 'load' (a script failed to load)
 function crashGame(error, how = 'caught') {
   if (gameCrashed) return;
@@ -48,7 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // Once stopped, focus stays on the crash screen, even when scripts still loading after the error focus the start screen.
 document.addEventListener('focusin', (e) => {
   const screen = document.getElementById('crash');
-  if (gameCrashed && !screen.contains(e.target)) document.getElementById('crash-reload').focus();
+  if (gameCrashed && screen && (!(e.target instanceof Node) || !screen.contains(e.target)))
+    document.getElementById('crash-reload')?.focus();
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  if (!gameRunning) crashGame(e.reason || 'Unhandled promise rejection', 'uncaught');
 });
 
 // Capturing, so it also hears a <script> that fails to load, which doesn't bubble.

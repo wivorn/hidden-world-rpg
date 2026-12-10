@@ -44,3 +44,22 @@ export const state = {};
 
 /** @type {Record<string, any>} */
 export const viewer = {};
+
+// Safe browser storage helpers: private browsing or blocked cookies throw SecurityError / QuotaExceededError.
+export function storageGet(key, fallback = null) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+export function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}

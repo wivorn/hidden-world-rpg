@@ -321,7 +321,7 @@ function pirateWaters(rng, apart) {
 // Wrecks know their ship by `i`, so it's never handed out twice, even once a ship is taken off a level.
 let pirateIds = 0;
 
-export function addPirate(home, size, rng = Math.random) {
+export function addPirate(home, size, rng = rand) {
   const p = { key: 'pirateShip', i: pirateIds++, home, size, phase: rng() * 6, circle: rng() < 0.5 ? -1 : 1, day: -1 };
   launchPirate(p);
   pirates.push(p);
@@ -339,7 +339,7 @@ function answerCalls() {
   const due = pirateCalls.findIndex((d) => state.dayCount >= d);
   if (due < 0) return;
   for (let tries = 0; tries < 50; tries++) {
-    const home = pirateWaters(Math.random, PIRATE_APART * 0.7);
+    const home = pirateWaters(rand, PIRATE_APART * 0.7);
     if (!home || Math.hypot(home.x - player.x, home.y - player.y) < 1200) continue;
     addPirate(home, 2 + Math.floor(rand() * 2));
     pirateCalls.splice(due, 1);
@@ -430,7 +430,7 @@ export function updatePirates(dt) {
     if (p.state === 'sunk') continue;
     if (p.flood > 0 && (p.flood -= dt * FLOOD_BAIL) <= 0) p.flood = p.hits = 0;
     const iced = p.iceT > 0;
-    if (iced && (p.iceT -= dt) <= 0) thawPirate(p);
+    if (iced && !state.hop && (p.iceT -= dt) <= 0) thawPirate(p);
     else if (!iced && !state.hop)
       rouse(p, "They're back on their feet!", "They're back on their feet! Back to my own ship!");
     for (const c of p.crew) {

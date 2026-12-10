@@ -63,3 +63,45 @@ test('a stylesheet or picture from another site failing to load is no crash', as
   await page.waitForFunction(() => gameRunning);
   await expect(page.locator('#crash')).toBeHidden();
 });
+
+test('a broken save stops on the crash screen instead of starting half-loaded and overwriting the save', async ({
+  page,
+  errors,
+}) => {
+  errors.expect(/./);
+  await page.goto('/');
+  await page.waitForFunction(() => gameRunning);
+  const broken = JSON.stringify({
+    v: 2,
+    world: { size: [640, 480], dayCount: 1, clock: 0.3, taken: null },
+    player: { hero: { name: 'Tester', look: 'male' } },
+  });
+  await page.evaluate((s) => localStorage.setItem('hw-save', s), broken);
+  await page.reload();
+  await page.waitForFunction(() => gameRunning);
+  await expect(page.locator('#continue')).toBeVisible();
+  await page.click('#continue');
+  await expect(page.locator('#crash')).toBeVisible();
+  expect(await page.evaluate(() => ({ started, saved: localStorage.getItem('hw-save') }))).toEqual({
+    started: false,
+    saved: broken,
+  });
+});
+
+test('blocked localStorage does not crash the game at startup', async ({ context }) => {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const deny = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        return { getItem: deny, setItem: deny, removeItem: deny };
+      },
+    });
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => gameRunning);
+  await expect(page.locator('#crash')).toBeHidden();
+  await expect(page.locator('#start')).toBeVisible();
+});

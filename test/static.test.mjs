@@ -82,9 +82,14 @@ test('the page carries its build, pictures go as they are, and HEAD sends no bod
   const base = await start(t, { BUILD_SHA: 'abc1234' });
   const page = await get(base, '/', { 'Accept-Encoding': 'gzip' });
   assert.match(gunzipSync(page.body).toString(), /<meta name="build" content="abc1234"/);
+  assert.equal(page.headers['x-content-type-options'], 'nosniff');
+  assert.equal(page.headers['x-frame-options'], 'SAMEORIGIN');
+  assert.equal(page.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+  assert.match(page.headers['content-security-policy'], /default-src 'self'/);
 
   const icon = await get(base, '/icons/icon-192.png', { 'Accept-Encoding': 'br, gzip' });
   assert.equal(icon.headers['content-encoding'], undefined);
+  assert.equal(icon.headers['x-content-type-options'], 'nosniff');
   assert.deepEqual(icon.body, await file('/icons/icon-192.png'));
 
   const head = await get(base, '/js/main.js', { 'Accept-Encoding': 'br' }, 'HEAD');

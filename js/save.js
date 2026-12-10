@@ -701,7 +701,9 @@ continueBtn.addEventListener('click', () => {
   try {
     restore(savedGame);
   } catch (e) {
-    console.error('Could not load the saved game', e);
+    // stop on the crash screen rather than starting half-loaded and letting autosave overwrite the save
+    crashGame(e);
+    return;
   }
   beginGame();
   window.trackEvent?.('game_start', { mode: 'continue', hero: player.look.sex });

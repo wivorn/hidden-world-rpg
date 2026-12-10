@@ -40,6 +40,9 @@ test('the build bundles the game into one hashed script that browsers may keep',
   // the service worker keeps this build's files for offline play
   const sw = await readFile(`${root}${out}/sw.js`, 'utf8');
   assert.ok(sw.includes(JSON.stringify(script)), 'the worker lists the game script');
+  assert.ok(sw.includes('"editor.css"'), 'the worker lists editor.css');
+  assert.ok(sw.includes('"icons/icon-maskable-512.png"'), 'the worker lists maskable icon');
+  assert.ok(!sw.includes('__BUILD__') && !sw.includes('__FILES__'), 'all sw placeholders expanded');
   assert.match(html, /navigator\.serviceWorker\.register\('sw\.js'\)/);
   // the separate source files aren't part of the build
   assert.equal((await fetch(`${base}/js/core/view.js`)).status, 404);

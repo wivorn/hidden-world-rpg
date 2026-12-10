@@ -147,11 +147,11 @@ test('a compatible provider, memory carried by the game, recall, and the scripte
   });
   assert.equal(trimmed.memory.turns.length, 60);
   assert.equal(trimmed.memory.turns.at(-1).player, 'Hello again');
-  // a backlog of unlabelled lines costs at most three notebook calls; the rest are skipped
-  assert.equal(calls.filter(isNotebook).length - notebookCalls, 3);
+  // a backlog of unlabelled lines costs at most one notebook call; older unlabelled lines are skipped
+  assert.equal(calls.filter(isNotebook).length - notebookCalls, 1);
   assert.deepEqual(
     trimmed.memory.facts.map((f) => f.quote),
-    ['line 88', 'line 89', 'Hello again'],
+    ['Hello again'],
   );
   assert.equal(trimmed.memory.factsThrough, trimmed.memory.turns.at(-1).turnId);
   assert.equal(trimmed.memory.insights[0].length, 200);
@@ -167,8 +167,7 @@ test('a compatible provider, memory carried by the game, recall, and the scripte
     413,
   );
 
-  // only the game's own pages may call in: directly, or through Firebase Hosting, which forwards the address the
-  // player used in X-Forwarded-Host
+  // only the game's own pages (explicit allowlist or Host) may call in; spoofed X-Forwarded-Host is rejected
   const fromPage = (origin, headers = {}) =>
     post(
       '/api/npcs/mom/chat',
@@ -176,10 +175,22 @@ test('a compatible provider, memory carried by the game, recall, and the scripte
       { origin, ...headers },
     );
   assert.equal((await fromPage(base)).status, 200);
-  assert.equal((await fromPage('https://numina.web.app', { 'x-forwarded-host': 'numina.web.app' })).status, 200);
+  assert.equal((await fromPage('https://numina-rpg.web.app')).status, 200);
   assert.equal((await fromPage('https://evil.example')).status, 403);
-  assert.equal((await fromPage('https://evil.example', { 'x-forwarded-host': 'numina.web.app' })).status, 403);
+  assert.equal((await fromPage('https://evil.example', { 'x-forwarded-host': 'evil.example' })).status, 403);
+  assert.equal((await fromPage('https://numina.web.app', { 'x-forwarded-host': 'numina.web.app' })).status, 403);
   assert.equal((await post('/api/npcs/mom/chat', { turnId: '../bad', message: 'hi', context, memory })).status, 400);
+  assert.equal(
+    (
+      await post('/api/npcs/mom/chat', {
+        turnId: randomUUID(),
+        message: 'hi',
+        context: { ...context, hero: 'attacker' },
+        memory,
+      })
+    ).status,
+    400,
+  );
   assert.equal((await fetch(base + '/server.mjs')).status, 404);
   assert.equal((await fetch(base + '/.env')).status, 404);
 });
@@ -240,12 +251,15 @@ test('sessions: this visit in full, the last talk as a recap, and insights summe
   assert.equal((await leave()).summarized, 0);
   assert.equal(calls.length, before);
 
-  // the next visit starts fresh, with the insights and the end of the last talk as context
+  // the next visit starts fresh, with the insights and the end of the last talk kept out of role: 'system' (passed as
+  // quoted data in the user message instead, so client-tampered memory cannot inject system instructions)
   const second = randomUUID();
   await say(second, 'I am back!');
   const system = lastReply().messages[0].content;
-  assert.match(system, /understand about your child[\s\S]*- They are nervous about the dark woods\./);
-  assert.match(system, /end of your last conversation[\s\S]*"I want to call my dragon Fern"/);
+  const user = lastReply().messages.at(-1).content;
+  assert.doesNotMatch(system, /They are nervous about the dark woods|I want to call my dragon Fern/);
+  assert.match(user, /private notes about your child[\s\S]*They are nervous about the dark woods\./);
+  assert.match(user, /end of your last conversation[\s\S]*"I want to call my dragon Fern"/);
   assert.equal(lastReply().messages.length, 2);
 
   // the summary after that covers only what was said since
@@ -301,4 +315,32 @@ test('playing on this computer needs no dialogue key, but the deployed game does
   // on Cloud Run every request is locked, wherever it seems to come from
   const cloud = await start(t, () => 'Hello, love.', { DIALOGUE_KEY: 'open-sesame-1234', K_SERVICE: 'numina' });
   assert.equal((await cloud.post('/api/npcs/mom/chat', turn)).status, 401);
+});
+
+test('burst requests to dialogue endpoints are rate-limited with 429 and Retry-After', async (t) => {
+  const { post } = await start(t, () => 'Hello, love.', {
+    DIALOGUE_KEY: 'open-sesame-1234',
+    LOCK_LOCAL: '1',
+    RATE_LIMIT_CHECK: '2',
+    RATE_LIMIT_CHAT: '2',
+  });
+  // brute-forcing /api/dialogue/check hits 429 after the limit
+  assert.equal((await post('/api/dialogue/check', {}, { authorization: 'Bearer bad1' })).status, 401);
+  assert.equal((await post('/api/dialogue/check', {}, { authorization: 'Bearer bad2' })).status, 401);
+  const blockedCheck = await post('/api/dialogue/check', {}, { authorization: 'Bearer open-sesame-1234' });
+  assert.equal(blockedCheck.status, 429);
+  assert.ok(Number(blockedCheck.headers.get('retry-after')) >= 1);
+
+  const turn = () => ({
+    turnId: randomUUID(),
+    message: 'Hi Mom',
+    memory: {},
+    context: { name: 'Astra', hero: 'female', day: 1, night: false, backpack: true, toolBelt: true, eggStage: 'ruin' },
+  });
+  const auth = { authorization: 'Bearer open-sesame-1234' };
+  assert.equal((await post('/api/npcs/mom/chat', turn(), auth)).status, 200);
+  assert.equal((await post('/api/npcs/mom/chat', turn(), auth)).status, 200);
+  const blockedChat = await post('/api/npcs/mom/chat', turn(), auth);
+  assert.equal(blockedChat.status, 429);
+  assert.ok(Number(blockedChat.headers.get('retry-after')) >= 1);
 });

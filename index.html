@@ -10,6 +10,34 @@
     <meta name="theme-color" content="#1d3263" />
     <meta name="build" content="__BUILD__" />
     <script>
+      // Extract a dialogue key from the hash (#dialogue=<key>, never sent over HTTP) or legacy ?dialogue=<key>,
+      // persist it, and scrub it from the URL before Sentry or any subresource sees it.
+      (() => {
+        const url = new URL(location.href);
+        const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+        let key = null;
+        if (hashParams.has('dialogue')) {
+          key = hashParams.get('dialogue');
+          hashParams.delete('dialogue');
+          const rest = hashParams.toString();
+          url.hash = rest ? '#' + rest : '';
+        } else if (url.searchParams.has('dialogue')) {
+          key = url.searchParams.get('dialogue');
+          url.searchParams.delete('dialogue');
+        }
+        if (key !== null) {
+          window.dialogueKeyEntry = key;
+          try {
+            if (key) localStorage.setItem('hw-dialogue-key', key);
+            else localStorage.removeItem('hw-dialogue-key');
+          } catch (e) {
+            /* storage unavailable */
+          }
+          history.replaceState(null, '', url);
+        }
+      })();
+    </script>
+    <script>
       // Sentry error reports, on the deployed game only, tagged with the build. The loader below catches errors from
       // the start and fetches the full SDK only once there's one to send. The key in its address isn't a secret.
       window.sentryOnLoad = () => {

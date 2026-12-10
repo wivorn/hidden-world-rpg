@@ -3,6 +3,7 @@
 // the brambles round Old Bjorn's cache, the fallen log in the spur and the boulder stopping the cache's mouth.
 
 import {
+  CH,
   CHUNK,
   CW,
   DIR_VEC,
@@ -35,6 +36,7 @@ import {
   earshot,
   give,
   hash,
+  iced,
   inCave,
   inland,
   isLand,
@@ -165,6 +167,12 @@ function waterAhead(span) {
   return { k, tx, ty, vx, vy, rough, far: { x: Math.round((fx + 0.5) * TILE), y: Math.round((fy + 0.5) * TILE + 4) } };
 }
 
+const solidGround = (tx, ty) => {
+  if (!isLand(tileAt(tx, ty))) return false;
+  const f = iced.get(ty * MAP_W + tx);
+  return !f || !isWet(f.was);
+};
+
 function campfireSpot() {
   if (!outsideOrCave() || player.swimming) return null;
   const [vx, vy] = DIR_VEC[player.dir];
@@ -172,7 +180,7 @@ function campfireSpot() {
   const y = Math.round(player.y + (vy > 0 ? 13 : vy < 0 ? -7 : 2));
   if (blocked(x - 14, y - 9, x + 14, y, player)) return null;
   for (let ty = tileY(y - 8); ty <= tileY(y); ty++)
-    for (let tx = tileX(x - 14); tx <= tileX(x + 13); tx++) if (!isLand(tileAt(tx, ty))) return null;
+    for (let tx = tileX(x - 14); tx <= tileX(x + 13); tx++) if (!solidGround(tx, ty)) return null;
   return { x, y };
 }
 
@@ -185,7 +193,7 @@ function tentSpot() {
   if (blocked(x - 17, y - 12, x + 17, y + 12, player)) return null;
   for (let ty = tileY(y - 12); ty <= tileY(y + 12); ty++) {
     for (let tx = tileX(x - 17); tx <= tileX(x + 16); tx++)
-      if (!isLand(tileAt(tx, ty)) || tileAt(tx, ty) === T.STAIRS) return null;
+      if (!solidGround(tx, ty) || tileAt(tx, ty) === T.STAIRS) return null;
   }
   return { x, y };
 }
@@ -195,7 +203,10 @@ export function retile(tiles) {
   for (const [x, y] of tiles) {
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
-        const k = Math.floor((y + dy) / CHUNK) * CW + Math.floor((x + dx) / CHUNK);
+        const ci = Math.floor((x + dx) / CHUNK);
+        const cj = Math.floor((y + dy) / CHUNK);
+        if (ci < 0 || ci >= CW || cj < 0 || cj >= CH) continue;
+        const k = cj * CW + ci;
         chunks.delete(k);
         chunkSea[k] = -1;
       }
@@ -217,11 +228,14 @@ function removePlacedObject(o) {
   removeObject(o);
   if (!o.col) return;
   o.col.off = true;
-  for (const k of o.col.cells) {
-    const a = colGrid.get(k);
-    a.splice(a.indexOf(o.col), 1);
-  }
-  colliders.splice(colliders.indexOf(o.col), 1);
+  if (o.col.cells)
+    for (const k of o.col.cells) {
+      const a = colGrid.get(k);
+      const idx = a ? a.indexOf(o.col) : -1;
+      if (idx >= 0) a.splice(idx, 1);
+    }
+  const ci = colliders.indexOf(o.col);
+  if (ci >= 0) colliders.splice(ci, 1);
 }
 
 // ---------- putting things down ----------
@@ -721,6 +735,11 @@ function litPoints(o) {
 function updateBurning(dt) {
   for (let i = burning.length - 1; i >= 0; i--) {
     const o = burning[i];
+    if (o.hidden || o.broken || o.fall) {
+      burning.splice(i, 1);
+      delete o.burnT;
+      continue;
+    }
     const was = o.burnT;
     o.burnT += dt;
     if (o.burnT < 0) continue;

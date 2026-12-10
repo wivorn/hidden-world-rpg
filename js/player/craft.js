@@ -124,6 +124,7 @@ import {
   state,
   stitch,
   stoke,
+  storageGet,
   stowPack,
   strikePrey,
   throwGrapple,
@@ -1011,7 +1012,9 @@ window.addEventListener('keydown', (e) => {
 
 export function pickUp(d, auto = false, quiet = false) {
   if (bagFull(d.item)) return;
-  drops.splice(drops.indexOf(d), 1);
+  const idx = drops.indexOf(d);
+  if (idx < 0) return;
+  drops.splice(idx, 1);
   give(d.item);
   if (!auto) faceToward(player, d.x - player.x, d.y - player.y);
   if (!quiet) Sfx.pickup();
@@ -1027,7 +1030,7 @@ export function pickUp(d, auto = false, quiet = false) {
 // put until they've moved away from them, and so does a fish a dragon is making for.
 const AUTO_REACH = 16;
 const HULL_REACH = 8;
-state.autoPick = localStorage.getItem('hw-autopick') === '1';
+state.autoPick = storageGet('hw-autopick') === '1';
 
 const byHull = (d, pad) =>
   shipBoxes(shipObj.facing, shipObj.x, shipObj.y).some(
@@ -1365,8 +1368,8 @@ function batchOf(r, text) {
   const words = text.toLowerCase();
   const said = words.match(/\b(\d+|one|two|pair|couple|three|four|five|six)\b/);
   const afford = Math.min(...Object.entries(r.needs).map(([id, k]) => Math.floor(haveOf(id) / k)));
-  let k = said ? Number(said[1]) || COUNT_WORDS[said[1]] : r.words.exec(words)[0].endsWith('s') ? afford : 1;
-  k = Math.max(1, Math.min(r.batch, k));
+  let k = said ? (COUNT_WORDS[said[1]] ?? Number(said[1])) : r.words.exec(words)[0].endsWith('s') ? afford : 1;
+  k = Math.max(1, Math.min(r.batch, Number.isFinite(k) ? k : 1));
   if (k === 1) return r;
   const needs = Object.fromEntries(Object.entries(r.needs).map(([id, n]) => [id, n * k]));
   return { ...r, needs, count: k, time: r.time + k * 0.4, done: r.doneMany(k) };
