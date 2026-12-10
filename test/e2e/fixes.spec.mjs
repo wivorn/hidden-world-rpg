@@ -153,3 +153,28 @@ test('ocean fishing zone is checked at bobber coordinates even while the player 
   expect(fishes.includes('cavefish')).toBe(false);
   expect(fishes.includes('crystalFish')).toBe(false);
 });
+
+test('a full cast across a pond lands in the water short of the far bank', async ({ game }) => {
+  await game.at('leftHome');
+  const cast = await game.run(() => {
+    // a narrow pond: a row with land, then 3-5 tiles of water, then land again
+    let pond = null;
+    for (let y = 10; y < MAP_H - 10 && !pond; y++) {
+      for (let x = 10; x < MAP_W - 10 && !pond; x++) {
+        if (isWet(tileAt(x, y)) || !isWet(tileAt(x + 1, y))) continue;
+        let w = 1;
+        while (w < 6 && isFishable(tileAt(x + 1 + w, y))) w++;
+        if (w >= 3 && w <= 5 && !isWet(tileAt(x + 1 + w, y))) pond = { x, y, w };
+      }
+    }
+    if (!pond) return null;
+    player.x = (pond.x + 0.5) * TILE;
+    player.y = (pond.y + 0.5) * TILE + 3;
+    player.dir = 'right';
+    const spot = castSpot(1);
+    return spot && { bobberX: spot[0], farBankX: (pond.x + 1 + pond.w) * TILE, nearBankX: (pond.x + 1) * TILE };
+  });
+  expect(cast).not.toBeNull();
+  expect(cast.bobberX).toBeGreaterThan(cast.nearBankX);
+  expect(cast.bobberX).toBeLessThanOrEqual(cast.farBankX - 8);
+});
