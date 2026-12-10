@@ -983,9 +983,6 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       life: 0,
       max: 0.45,
     });
-    const r = BREATHS.water.radius * (big ? 1 : 0.7);
-    for (let i = marks.length - 1; i >= 0; i--)
-      if (marks[i].kind === 'flames' && Math.hypot(marks[i].x - x, marks[i].y - y) < r + marks[i].r) marks.splice(i, 1);
     if (!cold) addMark('melt', x, y, big ? 13 : 8);
     return;
   }
@@ -1525,6 +1522,12 @@ export function breathLights() {
       const color = m.kind === 'rainbow' ? RAINBOW[Math.floor(state.time * 2 + m.seed) % RAINBOW.length] : m.c;
       return { x: m.x, y: m.y - 2, r: Math.round(m.r * 3), k: 0.8 * k, glow: Math.round(m.r * 0.8), color };
     });
+}
+
+// Burning grass within `r` of (x, y) goes out (see js/world/reactions.js).
+export function putOutGrass(x, y, r) {
+  for (let i = marks.length - 1; i >= 0; i--)
+    if (marks[i].kind === 'flames' && Math.hypot(marks[i].x - x, marks[i].y - y) < r + marks[i].r) marks.splice(i, 1);
 }
 
 function creepFire(m, lit) {

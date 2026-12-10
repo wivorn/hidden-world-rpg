@@ -8,7 +8,7 @@
 //   heat     sets brambles and logs alight
 //   flame    sets trees and bushes alight too
 //   cold     snows over trees (from further off), puts out fires, freezes animals
-//   wet      puts out fires, washes the snow off trees
+//   wet      puts out fires, burning grass too, and washes the snow off trees
 //   douse    puts out fires
 //   knock    knocks things over and shakes them, as a roar does
 //   shatter  breaks glacier ice
@@ -38,6 +38,7 @@ import {
   lull,
   meltAt,
   prey,
+  putOutGrass,
   rand,
   snowOver,
   standingIce,
@@ -89,6 +90,7 @@ const AREA = [
       for (const o of [...burning]) if (Math.hypot(o.x - x, o.y - y) < r) douse(o);
     },
   },
+  { on: ['wet'], do: (x, y, r) => putOutGrass(x, y, r) },
   {
     on: ['thaw', 'cut', 'shatter'],
     do: (x, y, r) => meltAt(x, y + 4, r),

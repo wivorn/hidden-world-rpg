@@ -13,6 +13,7 @@ import {
   T,
   TILE,
   aloft,
+  applyEffects,
   bag,
   burst,
   canUseTool,
@@ -35,6 +36,7 @@ import {
   stats,
   swing,
   tileAt,
+  toolTarget,
   viewer,
 } from '../game.js';
 
@@ -185,6 +187,13 @@ export function plantSeed(id, p) {
 
 export const plantHint = (id) => (SEED_CROP[id] && plantSpot() ? `X  Plant the ${cropName(SEED_CROP[id])} seed` : '');
 
+// What water does to what it's poured on (js/world/reactions.js): it puts out fires and washes snow off trees. The
+// can reaches things within CAN_REACH px of the player, and wets CAN_WET px round the one it's poured on.
+const CAN = ['wet'];
+const CAN_REACH = 14;
+const CAN_WET = 14;
+const canThing = () => (openAir() ? toolTarget(CAN, CAN_REACH) : null);
+
 // A planted plot in reach of the can's spout, not yet ripe; the one ahead first.
 function canTarget() {
   if (!openAir()) return null;
@@ -204,9 +213,18 @@ function canTarget() {
   return best;
 }
 
+// Water on the plot in reach, or else on whatever water would change (a fire, a snowy tree).
 export function pourCan() {
   if (player.pour) return;
   const p = canTarget();
+  const thing = !p && canThing();
+  if (thing) {
+    const { o } = thing;
+    faceToward(player, o.x - player.x, o.y - 4 - player.y);
+    player.pour = { t: 0, thing: o, x: o.x, y: o.y - 2, done: false };
+    Sfx.swish(0.4);
+    return;
+  }
   if (!p) {
     const bare = plots.find((q) => nearPlot(q, 30));
     return muse(
@@ -218,7 +236,7 @@ export function pourCan() {
     );
   }
   faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
-  player.pour = { t: 0, plot: p, done: false };
+  player.pour = { t: 0, plot: p, x: plotX(p), y: plotY(p), done: false };
   Sfx.swish(0.4);
 }
 
@@ -350,6 +368,8 @@ export function farmHint(id) {
   if (id === 'hoe') return tillSpot() ? 'F  Dig a patch of soil' : '';
   if (id !== 'wateringCan') return '';
   const p = canTarget();
+  const thing = !p && canThing();
+  if (thing) return `F  ${thing.say}`;
   if (!p) return '';
   return p.grew === state.dayCount
     ? `F  Water the ${cropName(p.crop)} (it's grown today)`
@@ -362,19 +382,19 @@ export function updateFarm(dt) {
     pour.t += dt;
     if (pour.t > 0.2 && rand() < dt * 40) {
       const [sx, sy] = spoutAt(player);
-      const p = pour.plot;
       pourDrops.push({
         x: sx,
         y: sy,
-        vx: (plotX(p) - sx) * 1.6 + (rand() - 0.5) * 10,
+        vx: (pour.x - sx) * 1.6 + (rand() - 0.5) * 10,
         vy: 10,
-        gy: plotY(p),
+        gy: pour.y,
         life: 0,
       });
     }
     if (!pour.done && pour.t > 0.45) {
       pour.done = true;
-      waterPlot(pour.plot);
+      if (pour.plot) waterPlot(pour.plot);
+      else applyEffects(CAN, pour.thing.x, pour.thing.y - 4, CAN_WET, { scare: null });
       Sfx.splash(0.25);
     }
     if (pour.t > 0.9) player.pour = null;

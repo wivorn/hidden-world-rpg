@@ -137,3 +137,31 @@ test('a lit torch melts snow and ice and lights brambles and logs, but not trees
   await page.keyboard.press('f');
   expect(await game.run(() => flame.out)).toBe(false);
 });
+
+test('the watering can puts out fires and washes snow off trees', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  await game.run(() => {
+    const { bramble, pine: tree } = SANDBOX.things;
+    breathHit(bramble.x, bramble.y - 4, 'fire', state.PLASMA, false);
+    breathHit(tree.x, tree.y - 4, 'frost', state.PLASMA, true);
+  });
+  await game.play(0.4);
+  const poured = {};
+  for (const spot of ['bramble', 'pine']) {
+    await standAt(game, spot, 'wateringCan');
+    await game.play(0.1);
+    poured[spot] = await game.run(() => buildHint('wateringCan') || farmHint('wateringCan'));
+    await page.keyboard.press('f');
+    await game.play(1);
+  }
+  expect(poured).toEqual({ bramble: 'F  Put out the fire', pine: 'F  Wash the snow off the tree' });
+  expect(
+    await game.run(() => {
+      const at = (spot) =>
+        objects.find((o) => Math.hypot(o.x - SANDBOX.things[spot].x, o.y - SANDBOX.things[spot].y) < 2);
+      return { brambleAlight: at('bramble').burnT !== undefined, pineSnowy: at('pine').snowy > 0 };
+    }),
+  ).toEqual({ brambleAlight: false, pineSnowy: false });
+});
