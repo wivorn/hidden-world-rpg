@@ -28,15 +28,23 @@ let dialogueServer = true;
 const noServer = (status) => status === 401 || status === 404 || status === 405 || status === 501;
 
 // A server locked with DIALOGUE_KEY answers only requests that carry it. Opening the game once with
-// ?dialogue=<key> keeps the key in this browser (and takes it out of the address bar); ?dialogue= on its own forgets it.
+// #dialogue=<key> (preferred, never sent in HTTP requests/logs) or ?dialogue=<key> keeps the key in this browser
+// and strips it from the address before Sentry loads (in index.html); #dialogue= on its own forgets it.
 const DIALOGUE_KEY_STORE = 'hw-dialogue-key';
-// the key given in the address this time, if any ('' to forget it), for the start screen to check
-const dialogueKeyEntry = new URL(location.href).searchParams.get('dialogue');
-
-// A key given in the address is kept in this browser (or forgotten, if empty), and taken out of the address.
-{
+const dialogueKeyEntry = (() => {
+  if (window.dialogueKeyEntry !== undefined) return window.dialogueKeyEntry;
   const url = new URL(location.href);
-  const key = dialogueKeyEntry;
+  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+  let key = null;
+  if (hashParams.has('dialogue')) {
+    key = hashParams.get('dialogue');
+    hashParams.delete('dialogue');
+    const rest = hashParams.toString();
+    url.hash = rest ? '#' + rest : '';
+  } else if (url.searchParams.has('dialogue')) {
+    key = url.searchParams.get('dialogue');
+    url.searchParams.delete('dialogue');
+  }
   if (key !== null) {
     try {
       if (key) localStorage.setItem(DIALOGUE_KEY_STORE, key);
@@ -44,10 +52,10 @@ const dialogueKeyEntry = new URL(location.href).searchParams.get('dialogue');
     } catch (e) {
       /* storage unavailable */
     }
-    url.searchParams.delete('dialogue');
     history.replaceState(null, '', url);
   }
-}
+  return key;
+})();
 
 // On the start screen, a little notice says whether the key from the address works on this server.
 export async function checkDialogueKey() {
@@ -140,6 +148,8 @@ export function endMomSession() {
     method: 'POST',
     headers: dialogueHeaders(),
     body: JSON.stringify({ memory }),
+    keepalive: true,
+    signal: AbortSignal.timeout(15000),
   })
     .then((res) => (res.ok ? res.json() : null))
     .then((done) => {
@@ -155,7 +165,7 @@ export const withinMomEarshot = () => sameSpace(mom) && Math.hypot(player.x - mo
 export async function replyAsMom(message, topic, startedStew = false) {
   if (!withinMomEarshot()) return;
   if (momTurn) return toast('MOM', 'Give her a moment to answer.');
-  const turn = { stale: false };
+  const turn = { stale: false, abort: new AbortController() };
   momTurn = turn;
   try {
     if (!state.conversationId) {
@@ -185,18 +195,27 @@ export async function replyAsMom(message, topic, startedStew = false) {
         context,
         memory: loadMomMemory(id),
       }),
-      signal: AbortSignal.timeout(95000),
+      signal: AbortSignal.any([turn.abort.signal, AbortSignal.timeout(95000)]),
     });
     if (noServer(response.status)) dialogueServer = false;
     if (!response.ok) throw new Error('Dialogue unavailable');
     const { reply, memory } = await response.json();
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('Empty reply');
-    if (memory && state.conversationId === id) saveMomMemory(memory, id);
+    if (memory && state.conversationId === id) {
+      // preserve newer insights if endMomSession finished while this turn was in flight
+      const cur = loadMomMemory(id);
+      const keepInsights = cur.insightsThrough && cur.insightsThrough !== memory.insightsThrough;
+      saveMomMemory(
+        keepInsights ? { ...memory, insights: cur.insights, insightsThrough: cur.insightsThrough } : memory,
+        id,
+      );
+    }
     if (!turn.stale && withinMomEarshot()) npcSay(mom, reply, true);
     window.trackEvent?.('mom_chat', { live: true });
   } catch (e) {
-    // a request that can't even be sent means there's nothing at the other end (opened as a file, say)
-    if (e instanceof TypeError) dialogueServer = false;
+    // only disable live dialogue permanently when opened from file:// (no server can exist there);
+    // transient network errors still fall back to scripted lines without breaking the rest of the session
+    if (e instanceof TypeError && location.protocol === 'file:') dialogueServer = false;
     if (!turn.stale && withinMomEarshot()) {
       const food =
         topic === 'food' &&
@@ -209,6 +228,6 @@ export async function replyAsMom(message, topic, startedStew = false) {
     }
   } finally {
     if (!turn.stale && withinMomEarshot()) state.playerSayT = Math.min(state.playerSayT, 0.01);
-    momTurn = null;
+    if (momTurn === turn) momTurn = null;
   }
 }

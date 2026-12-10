@@ -10,4 +10,6 @@ interface Window {
   devDraw?: (cx: number, cy: number) => void;
   // Safari before 14.1
   webkitAudioContext?: typeof AudioContext;
+  // extracted from #dialogue= / ?dialogue= in <head> before Sentry loads
+  dialogueKeyEntry?: string | null;
 }

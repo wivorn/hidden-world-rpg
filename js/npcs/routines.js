@@ -56,7 +56,10 @@ export function updateNpc(n, dt) {
     if (n.talkT <= 0) n.bubble.classList.remove('show');
   }
   if (n === mom && momTurn) {
-    if (!withinMomEarshot()) momTurn.stale = true;
+    if (!withinMomEarshot()) {
+      momTurn.stale = true;
+      momTurn.abort?.abort();
+    }
     if (!momTurn.stale) Object.assign(n, { emote: 'dots', emoteT: 0.2 });
   }
   if (n.emoteT > 0) n.emoteT -= dt;
