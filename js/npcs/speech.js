@@ -171,8 +171,8 @@ const TIPS = {
   gardener: {
     needed: () => !stats.harvested,
     text: () =>
-      !has('hoe')
-        ? 'Want to grow your own, {name}? Get a hoe from the smith and dig a patch in the fields by the scarecrows. Then come back for seeds!'
+      !has('shovel')
+        ? 'Want to grow your own, {name}? Get a shovel from the smith and dig a patch in the fields by the scarecrows. Then come back for seeds!'
         : !has('wateringCan')
           ? 'Seeds want water, {name}. One of my watering cans will see them right. Water them once a day.'
           : 'Hold a seed out of your backpack and press X beside your patch to plant it. Water it each day, and a rainbow, they say, ripens anything at once.',

@@ -930,7 +930,7 @@ function updateBoar(a, dt, dist, near) {
 
 // A charging boar that reaches you knocks you flying, unless your shield is up.
 function gore(a, ux, uy) {
-  if (player.blockT > 0) {
+  if (player.guard) {
     Object.assign(a, { state: 'stun', timer: 1.4 });
     a.x += ux * 6;
     a.y += uy * 3;
@@ -1004,7 +1004,7 @@ function updateSnake(a, dt, dist, near) {
 }
 
 function bite(a) {
-  if (player.blockT > 0) {
+  if (player.guard) {
     Object.assign(a, { state: 'stun', timer: 1.4 });
     a.hurtT = 0.3;
     Sfx.thunk(1);
@@ -1199,7 +1199,7 @@ function crocHurt(a) {
 function crocBite(a) {
   const name = WILD[a.kind].name;
   Sfx.chomp(earshot(a.x, a.y));
-  if (player.blockT > 0) {
+  if (player.guard) {
     Object.assign(a, { state: 'stun', timer: 1.4 });
     a.hurtT = 0.3;
     Sfx.thunk(1);

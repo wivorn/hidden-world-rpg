@@ -233,8 +233,8 @@ export const SHOPS = {
     wares: () => [
       shopWare('axe', 60, 'Fells trees and hacks through brambles.', { name: 'Axe' }),
       shopWare('pickaxe', 150, 'Breaks ore and boulders.', { name: 'Pickaxe' }),
-      shopWare('hoe', 40, 'Digs a patch of soil in the garden fields by the scarecrows, ready for seeds.', {
-        name: 'Hoe',
+      shopWare('shovel', 40, 'Digs a patch of soil in the garden fields by the scarecrows, ready for seeds.', {
+        name: 'Shovel',
       }),
       shopWare('bow', 120, 'Wood and string. Arrows from the archer.', { name: 'Bow' }),
       shopWare('shield', 180, 'Iron-rimmed. Raise it to block.'),

@@ -247,3 +247,24 @@ test('an arrow shot through a campfire catches alight and sets light to the bram
   });
   expect(shot).toEqual({ alight: true, landedBy: true, bramble: true });
 });
+
+test('F raises the shield and it stays up until F lowers it, or it is put away', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  await game.run(() => selectHand(hotbar.indexOf('shield')));
+  const guard = () => game.run(() => !!player.guard);
+  await page.keyboard.press('f');
+  await game.play(3);
+  expect(await guard()).toBe(true);
+  await page.keyboard.press('f');
+  await game.play(0.1);
+  expect(await guard()).toBe(false);
+  await page.keyboard.press('f');
+  await game.play(0.1);
+  expect(await guard()).toBe(true);
+  // the axe in hand instead puts the shield down
+  await game.run(() => selectHand(hotbar.indexOf('axe')));
+  await game.play(0.1);
+  expect(await guard()).toBe(false);
+});

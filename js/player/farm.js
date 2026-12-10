@@ -1,5 +1,5 @@
 // ---------- farming ----------
-// A hoe digs a plot of soil in a garden patch; a seed held out and dropped (X) by it is planted; each day's first
+// A shovel digs a plot of soil in a garden patch; a seed held out and dropped (X) by it is planted; each day's first
 // watering (the can, or a water dragon's breath) grows it a stage, and rainbow breath ripens it outright.
 
 import {
@@ -79,7 +79,7 @@ Object.assign(ITEMS, {
 const cropName = (id) => itemName(seedOf(id)).replace(/ seed$/, '');
 
 const RIPE = 3;
-// Only the garden patches (by the scarecrows on the farm and on the hermit's isle) take the hoe.
+// Only the garden patches (by the scarecrows on the farm and on the hermit's isle) take the shovel.
 const TILLABLE = new Set([T.FIELD]);
 // { tx, ty, crop, stage, wet: the day it was last watered, grew: the day it last grew }
 export const plots = [];
@@ -107,9 +107,9 @@ function tillSpot() {
   return { tx, ty };
 }
 
-// What the player thinks when the hoe finds nowhere to dig.
+// What the player thinks when the shovel finds nowhere to dig.
 function tillMiss() {
-  if (!openAir()) return 'Not in here. The hoe wants open ground.';
+  if (!openAir()) return 'Not in here. The shovel wants open ground.';
   const [tx, ty] = tileAhead();
   if (!TILLABLE.has(tileAt(tx, ty)))
     return "I shouldn't dig up just anywhere. The garden patches are by the scarecrows, on the farm east of the village or out on the hermit's isle.";
@@ -117,11 +117,33 @@ function tillMiss() {
   return "Something's in the way there.";
 }
 
-export function useHoe() {
+export function useShovel() {
   if (player.chop) return;
   const spot = tillSpot();
-  swing('hoe', null);
+  swing('shovel', null);
   if (player.chop) player.chop.till = spot || { miss: true };
+}
+
+// When the shovel blade drives into the ground: an earthy crunch and a few turf flecks.
+export function digEnter(spot) {
+  const ok = !spot.miss && !plotAt(spot.tx, spot.ty) && TILLABLE.has(tileAt(spot.tx, spot.ty));
+  Sfx.digIn(ok ? 0.85 : 0.4);
+  if (!ok) return;
+  const [vx, vy] = DIR_VEC[player.dir];
+  const ex = player.x + vx * 10;
+  const ey = player.y - 1 + vy * 6;
+  for (let i = 0; i < 4; i++) {
+    particles.push({
+      type: 'chip',
+      x: ex + (rand() - 0.5) * 6,
+      y: ey + (rand() - 0.5) * 2,
+      vx: (rand() - 0.5) * 34,
+      vy: -24 - rand() * 18,
+      c: ['#5a3a22', '#4a8a2a', '#7a5232'][i % 3],
+      life: 0,
+      max: 0.28,
+    });
+  }
 }
 
 export function tillSoil(spot) {
@@ -132,17 +154,30 @@ export function tillSoil(spot) {
   const p = { tx: spot.tx, ty: spot.ty, crop: null, stage: 0, wet: -1, grew: -1 };
   plots.push(p);
   stats.tilled++;
-  Sfx.thunk(0.6);
-  for (let i = 0; i < 8; i++) {
+  Sfx.dig(0.85);
+  // Toss dirt clods in an arc matching the facing direction (forward-sideways for east/west, fanned forward for north/south).
+  const [vxDir, vyDir] = DIR_VEC[player.dir];
+  for (let i = 0; i < 10; i++) {
     particles.push({
       type: 'chip',
-      x: plotX(p) + (rand() - 0.5) * 10,
-      y: plotY(p),
-      vx: (rand() - 0.5) * 60,
-      vy: -30 - rand() * 30,
-      c: ['#7a5232', '#5a3a22', '#4a8a2a'][i % 3],
+      x: plotX(p) + (rand() - 0.5) * 8,
+      y: plotY(p) - 2,
+      vx: vxDir ? vxDir * (16 + rand() * 44) + (rand() - 0.5) * 18 : (rand() - 0.5) * 58,
+      vy: -32 - rand() * 34 + vyDir * 8,
+      c: ['#7a5232', '#5a3a22', '#6e4729', '#4a8a2a'][i % 4],
       life: 0,
-      max: 0.45,
+      max: 0.38 + rand() * 0.14,
+    });
+  }
+  for (let i = 0; i < 2; i++) {
+    particles.push({
+      type: 'dust',
+      x: plotX(p) + (rand() - 0.5) * 8,
+      y: plotY(p) + (rand() - 0.5) * 4,
+      vx: vxDir ? vxDir * (6 + rand() * 12) : (rand() - 0.5) * 16,
+      vy: -6 - rand() * 6 + vyDir * 4,
+      life: 0,
+      max: 0.35,
     });
   }
   if (stats.tilled === 1)
@@ -365,7 +400,7 @@ export function leaveSeeds(id) {
 }
 
 export function farmHint(id) {
-  if (id === 'hoe') return tillSpot() ? 'F  Dig a patch of soil' : '';
+  if (id === 'shovel') return tillSpot() ? 'F  Dig a patch of soil' : '';
   if (id !== 'wateringCan') return '';
   const p = canTarget();
   const thing = !p && canThing();
@@ -480,7 +515,7 @@ export function drawPlots(cx, cy) {
     }
   }
   const tool = canUseTool() && !player.chop && primary();
-  const aim = tool === 'hoe' ? tillSpot() : tool === 'wateringCan' && !player.pour ? canTarget() : null;
+  const aim = tool === 'shovel' ? tillSpot() : tool === 'wateringCan' && !player.pour ? canTarget() : null;
   if (aim) {
     ctx.globalAlpha = 0.45 + Math.sin(performance.now() / 180) * 0.2;
     outlineTile(aim.tx * TILE - cx, aim.ty * TILE - cy, '#fff4c8');

@@ -43,6 +43,7 @@ import {
   ctx,
   deckPos,
   deep,
+  digEnter,
   dog,
   dragons,
   drawPour,
@@ -50,6 +51,7 @@ import {
   dust,
   dyeIn,
   earshot,
+  ellipse,
   entities,
   exposedTo,
   faceToward,
@@ -76,6 +78,7 @@ import {
   leaveSeeds,
   line,
   lureOn,
+  makeCanvas,
   markEgg,
   move,
   mulberry32,
@@ -135,8 +138,8 @@ import {
   tossLog,
   updateHoles,
   upgrades,
-  useHoe,
   useLure,
+  useShovel,
   viewer,
 } from '../game.js';
 
@@ -261,7 +264,7 @@ export const ITEMS = {
   campfire: { name: 'Campfire kit', stack: true, plural: 'campfire kits' },
   tent: { name: 'Camping tent', tool: true },
   grapple: { name: 'Grappling hook', tool: true },
-  hoe: { name: 'Hoe', tool: true },
+  shovel: { name: 'Shovel', tool: true },
   wateringCan: { name: 'Watering can', tool: true },
 };
 // Furred beasts leave a pelt besides their meat and hides, by their look, and the seamstress sews `n` of them into a
@@ -355,7 +358,7 @@ for (const f of Object.values(FURS)) {
 }
 
 // The hotbar's order. Arrows show as a count on the bow.
-export const TOOLS = ['axe', 'pickaxe', 'hoe', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
+export const TOOLS = ['axe', 'pickaxe', 'shovel', 'bow', 'rod', 'wateringCan', 'grapple', 'tent', 'shield', 'torch'];
 export const inPack = (id) => ITEMS[id] && !ITEMS[id].worn && !ITEMS[id].tool;
 const FOODS = ['apple', 'pear', 'banana', 'pineapple'];
 // Milestones the quest journal and the save keep track of; `rabbit`, `deer` and `boar` count the hunt.
@@ -508,12 +511,12 @@ export const RECIPES = [
     done: 'A proper Viking shield, iron-rimmed. Red as a sunset.',
   },
   {
-    item: 'hoe',
+    item: 'shovel',
     maker: 'smith',
-    words: /\bhoes?\b/,
+    words: /\b(shovels?|spades?|hoes?)\b/,
     time: 1.8,
     needs: { wood: 1, stone: 1 },
-    start: 'A hoe? Going to grow your own, are we? A bit of wood and a flat stone...',
+    start: 'A shovel? Going to grow your own, are we? A bit of wood and a flat stone...',
     done: 'There! Take it out to the fields by the scarecrows, east of the village, and press F to dig yourself a patch.',
   },
   {
@@ -773,7 +776,7 @@ const toolName = (id) => tierName(id, tierOf(id));
 const nextTier = (id) => RECIPES.find((r) => r.item === id && r.tier === Math.min(maxTier(id), tierOf(id) + 1));
 // How many blows' worth one swing does (the pickaxe hits rock twice as hard as the axe), and how long it takes.
 export const toolPower = (id) => (id === 'pickaxe' ? 2 : 1) + tierOf(id);
-const swingTime = (id) => CHOP_TIME / (1 + 0.25 * tierOf(id));
+const swingTime = (id) => (id === 'shovel' ? DIG_TIME : CHOP_TIME) / (1 + 0.25 * tierOf(id));
 RECIPES.unshift(
   ...Object.entries(TOOL_TIERS).flatMap(([id, names]) =>
     [1, 2].map((tier) => ({
@@ -1598,6 +1601,9 @@ export const AXE_KINDS = {
 };
 const CHOP_TIME = 0.36;
 const CHOP_HIT = 0.55;
+const DIG_TIME = 0.54;
+const DIG_ENTRY = 0.24;
+const DIG_HIT = 0.62;
 const FALL_TIME = 0.7;
 export const REGROW_TIME = 240;
 state.hittables = [];
@@ -1789,7 +1795,7 @@ export function useTool() {
     else toggleTorch();
   } else if (id === 'grapple') throwGrapple();
   else if (id === 'tent') placeThing('tent');
-  else if (id === 'hoe') useHoe();
+  else if (id === 'shovel') useShovel();
   else if (id === 'wateringCan') pourCan();
 }
 
@@ -1810,7 +1816,7 @@ export function swing(tool, o, prey = null, hole = null) {
   const at = prey || o;
   if (at) faceToward(player, at.x - player.x, at.y - 2 - player.y);
   player.chop = { o, prey, hole, t: 0, hit: false, tool, len: swingTime(tool) };
-  Sfx.swish();
+  if (tool !== 'shovel') Sfx.swish();
 }
 
 function toolHit(c) {
@@ -2336,10 +2342,10 @@ export function drawShaft(x, y, ux, uy, fletch) {
   px(ctx, tx - nx, ty - ny, fletch);
 }
 
+// F raises the shield and F again lowers it; it stays up until then, or until it's put away or can't be held.
 function raiseShield() {
-  if (player.blockT > 0) return;
-  player.blockT = 0.7;
-  Sfx.thunk(0.4);
+  player.guard = !player.guard;
+  Sfx.thunk(player.guard ? 0.4 : 0.25);
 }
 
 export function eat(id) {
@@ -2588,7 +2594,7 @@ export function throwItem(id, all = false) {
 function updateTools(dt) {
   if (player.bowT > 0) player.bowT -= dt;
   if (player.throwT > 0) player.throwT -= dt;
-  if (player.blockT > 0) player.blockT -= dt;
+  if (player.guard && (primary() !== 'shield' || !canUseTool())) player.guard = false;
   updateDraw(dt);
   updateFishing(dt);
   updateHoles(dt);
@@ -2852,7 +2858,12 @@ export function updateChopping(dt) {
   const c = player.chop;
   if (c) {
     c.t += dt;
-    if (!c.hit && c.t >= c.len * CHOP_HIT) {
+    if (c.till && !c.entered && c.t >= c.len * DIG_ENTRY) {
+      c.entered = true;
+      digEnter(c.till);
+    }
+    const hitAt = c.till ? DIG_HIT : CHOP_HIT;
+    if (!c.hit && c.t >= c.len * hitAt) {
       c.hit = true;
       toolHit(c);
     }
@@ -2884,12 +2895,14 @@ export function drawFallingTree(o, cx, cy) {
   ctx.restore();
 }
 
-// Swing position: -1 is raised over the shoulder, 1 is buried in the trunk.
+// Swing position: -1 is raised over the shoulder, 1 is buried in the trunk. The wind-up slows as it reaches the top,
+// the swing down gathers speed into the blow, and it springs back a little and settles.
+const smoothstep = (k) => k * k * (3 - 2 * k);
 function swingPose(t, len = CHOP_TIME) {
   const u = t / len;
-  if (u < 0.3) return 0.2 - (u / 0.3) * 1.2;
-  if (u < CHOP_HIT) return -1 + ((u - 0.3) / (CHOP_HIT - 0.3)) * 2;
-  return 1 - ((u - CHOP_HIT) / (1 - CHOP_HIT)) * 0.4;
+  if (u < 0.3) return 0.2 - smoothstep(u / 0.3) * 1.2;
+  if (u < CHOP_HIT) return -1 + ((u - 0.3) / (CHOP_HIT - 0.3)) ** 2 * 2;
+  return 1 - smoothstep((u - CHOP_HIT) / (1 - CHOP_HIT)) * 0.4;
 }
 
 // Whatever the player is doing with a tool, drawn behind them when they face away.
@@ -2900,25 +2913,43 @@ export function drawHeldTool(e, x, top, behind) {
   if (e.fishing) drawFishingLine(e, x, top);
   else if (e.windup) drawWindup(e, x, top);
   const bowUp = (e.bowT > 0 || e.nock) && has('bow');
-  if (bowUp && !e.chop && !(e.blockT > 0)) drawHeld(e, SPR.icon.bow, x, top);
-  if (e.blockT > 0) drawHeld(e, SPR.heldFront.shield, x, top, SPR.heldSide.shield);
+  if (bowUp && !e.chop && !e.guard) drawHeld(e, SPR.icon.bow, x, top);
+  if (e.guard) drawHeldShield(e, x, top);
   else if (e === player && torchLit() && !e.chop && !e.fishing && !bowUp) drawHeldTorch(e, x, top);
 }
 
-// Held in front: off to the side facing east or west (`side`, if it looks different from there, held out ahead at
-// its `held` spot), or face-on before the body facing north or south (as low as its `heldY`).
-function drawHeld(e, img, x, top, side = null) {
+function drawHeld(e, img, x, top) {
   if (e.dir === 'right' || e.dir === 'left') {
     ctx.save();
     ctx.translate(x, top);
     ctx.scale(e.dir === 'left' ? -1 : 1, 1);
-    if (side) {
-      const [sx, sy] = side.held || [4, 5];
-      ctx.drawImage(side, sx, sy);
-    } else ctx.drawImage(img, 1, 5);
+    ctx.drawImage(img, 1, 5);
     ctx.restore();
   } else {
-    ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 2 : -2), top + (img.heldY ?? 6));
+    ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 2 : -2), top + 6);
+  }
+}
+
+// The shield up: side-on facing east or west, held out at arm's length with the hand on its grip; face-on facing
+// north or south, low enough to leave the face clear.
+// how far down from the top of the hero the arm holding the shield out runs, side-on
+const ARM_Y = 11;
+function drawHeldShield(e, x, top) {
+  if (e.dir === 'right' || e.dir === 'left') {
+    const side = SPR.heldSide.shield;
+    const [sx, sy] = side.held;
+    ctx.save();
+    ctx.translate(x, top);
+    ctx.scale(e.dir === 'left' ? -1 : 1, 1);
+    // the arm, from the shoulder out to the hand on the shield's grip, at the shoulder's height wherever the shield is
+    rect(ctx, 0, ARM_Y, sx + 1, 4, '#22160f');
+    rect(ctx, 0, ARM_Y + 1, sx - 2, 2, sleeveOf(e));
+    rect(ctx, sx - 2, ARM_Y + 1, 2, 2, e.look?.skin || PAL.skin);
+    ctx.drawImage(side, sx, sy);
+    ctx.restore();
+  } else {
+    const img = SPR.heldFront.shield;
+    ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 4 : -2), top + img.heldY);
   }
 }
 
@@ -2973,19 +3004,364 @@ function drawWindup(e, x, top) {
   line(ctx, x + hx, top + hy, x + bx, top + by, PAL.woodLight);
 }
 
+// The sleeve, as the hero's own arms are drawn (a coat's, else the tunic's shadow), and the skin of the hand.
+const sleeveOf = (e) => (e.look?.coat ? e.look.coat.dark : shade(e.look?.tunic || '#3f6ea8', -0.25));
+
+// While a tool is swung (including facing north when digging), or the shield's held up side-on, the arm(s) are drawn
+// on their own (drawArm), so the hanging one(s) in the hero's picture are left out.
+export const armDrawnApart = (e) =>
+  (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) || (e.guard && (e.dir === 'left' || e.dir === 'right'));
+
+// A 1px crouch into the shovel thrust as the blade drives into the earth and levers the soil loose.
+export function digBodyDip(e) {
+  if (e.chop?.tool !== 'shovel') return 0;
+  const u = e.chop.t / e.chop.len;
+  return u >= 0.16 && u <= 0.46 ? 1 : 0;
+}
+
+// The hero's picture without the arm(s) drawn apart, by colour, below the chin (ARMLESS_FROM rows down): facing east
+// or west the sleeve takes the tunic's colour and the hand the colour beside it, so the arm hanging down the side of
+// the body melts into it; facing south or north the hanging arm comes off (both arms when digging facing south), and
+// the outline closes up after it. Kept for each picture.
+const ARMLESS_FROM = 12;
+const OUTLINE = [0x22, 0x16, 0x0f];
+const armless = new WeakMap();
+const armlessBoth = new WeakMap();
+export function withoutArm(spr, e) {
+  const both = e.dir === 'down' && e.chop?.tool === 'shovel';
+  const cache = both ? armlessBoth : armless;
+  let c = cache.get(spr);
+  if (c) return c;
+  const { width: w, height: h } = spr;
+  c = makeCanvas(w, h);
+  const g = c.getContext('2d');
+  g.drawImage(spr, 0, 0);
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [sleeve, skin, body] = [sleeveOf(e), e.look?.skin || PAL.skin, e.look?.coat?.body || e.look?.tunic].map(
+    (c) => c && rgb(c),
+  );
+  const at = (x, y) => (y * w + x) * 4;
+  const is = (i, c) => c && d[i + 3] > 128 && d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2];
+  const paint = (i, c, a = 255) => {
+    [d[i], d[i + 1], d[i + 2], d[i + 3]] = [...c, a];
+  };
+  for (let y = ARMLESS_FROM; y < h; y++) {
+    if (e.dir === 'down' || e.dir === 'up') {
+      // strip the right arm and its outer outline, then close the body's outline beside it
+      let cut = -1;
+      for (let x = w / 2; x < w; x++) {
+        const i = at(x, y);
+        if (is(i, sleeve) || is(i, skin)) {
+          paint(i, [0, 0, 0], 0);
+          cut = x;
+        } else if (cut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
+      }
+      if (cut >= 0) {
+        let x = cut;
+        while (x > 0 && d[at(x, y) + 3] <= 128) x--;
+        if (!is(at(x, y), OUTLINE)) paint(at(x + 1, y), OUTLINE);
+      }
+      if (both) {
+        let lcut = -1;
+        for (let x = w / 2 - 1; x >= 0; x--) {
+          const i = at(x, y);
+          if (is(i, sleeve) || is(i, skin)) {
+            paint(i, [0, 0, 0], 0);
+            lcut = x;
+          } else if (lcut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
+        }
+        if (lcut >= 0) {
+          let x = lcut;
+          while (x < w - 1 && d[at(x, y) + 3] <= 128) x++;
+          if (!is(at(x, y), OUTLINE)) paint(at(x - 1, y), OUTLINE);
+        }
+      }
+      continue;
+    }
+    for (let x = 0; x < w; x++) {
+      const i = at(x, y);
+      if (is(i, sleeve) && body) paint(i, body);
+      else if (is(i, skin)) {
+        const j = [at(x - 1, y), at(x + 1, y)].find((k) => !is(k, skin) && !is(k, OUTLINE) && d[k + 3] > 128);
+        if (j !== undefined) paint(i, [d[j], d[j + 1], d[j + 2]]);
+      }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  cache.set(spr, c);
+  return c;
+}
+
+// The arm swinging a tool, from the shoulder out to the hand gripping it.
+function drawArm(e, x0, y0, x1, y1, sleeve = sleeveOf(e)) {
+  line(ctx, x0, y0, x1, y1, '#22160f', 4);
+  line(ctx, x0, y0, x1, y1, sleeve, 2);
+  rect(ctx, Math.round(x1) - 1, Math.round(y1) - 1, 2, 2, e.look?.skin || PAL.skin);
+}
+
+// The pickaxe side-on, drawn a pixel at a time along the angle `a` it's swung to rather than turning a picture, so it
+// stays crisp at every angle: the handle up from just below the hand at (hx, hy), and the thin iron head across its
+// top, curving down to a point at either end, all outlined dark as the game's pictures are.
+function drawPickaxeSide(hx, hy, a) {
+  const [ux, uy] = [Math.sin(a), -Math.cos(a)];
+  const [nx, ny] = [-uy, ux];
+  const at = (u, n) => [hx + ux * u + nx * n, hy + uy * u + ny * n];
+  const [bx, by] = at(-2, 0);
+  const [tx, ty] = at(8, 0);
+  const head = [-1, 1].map((n) => [at(8.5, n * 2.5), at(7, n * 4.5)]);
+  // the outline first, a pixel wider all round, then the wood and iron over it
+  line(ctx, bx, by, tx, ty, '#22160f', 4);
+  for (const [[mx, my], [qx, qy]] of head) {
+    line(ctx, tx, ty, mx, my, '#22160f', 3);
+    line(ctx, mx, my, qx, qy, '#22160f', 3);
+  }
+  line(ctx, bx, by, tx, ty, PAL.wood, 2);
+  line(ctx, bx, by, tx, ty, PAL.woodLight);
+  for (const [[mx, my], [qx, qy]] of head) {
+    line(ctx, tx, ty, mx, my, '#8b8b94');
+    line(ctx, mx, my, qx, qy, '#8b8b94');
+    px(ctx, Math.round(qx), Math.round(qy), '#c9ccd4');
+  }
+  px(ctx, Math.round(tx), Math.round(ty), '#56565e');
+}
+
+// The shovel, drawn a pixel at a time along `a` (radians from +x, clockwise toward +y) starting at the top grip
+// `(gx, gy)`: crossbar handle, wooden shaft, iron socket, and spade blade. `face` draws the broad face-on spade
+// (facing south or north); otherwise a slightly dished 3/4 side-view blade. `clipY` clips the blade cleanly at the
+// ground plane while it's buried in the soil (`clipAbove` when digging north, where the tip goes upward on screen),
+// and `dirt` heaps a clod of dark earth on the blade as it lifts.
+function drawShovel(
+  gx,
+  gy,
+  a,
+  { face = false, shaftLen = face ? 7.0 : 8.5, bladeScale = 1, clipY = null, clipAbove = false, dirt = false } = {},
+) {
+  const [ux, uy] = [Math.cos(a), Math.sin(a)];
+  // normal pointing downward from the shaft (+n = underside/belly, -n = upper/scoop face)
+  const [nx, ny] = [-uy, ux];
+  const at = (u, n) => [gx + ux * u + nx * n, gy + uy * u + ny * n];
+  const span = (u, n0, n1, color) => {
+    const [x0, y0] = at(u, n0);
+    const [x1, y1] = at(u, n1);
+    line(ctx, x0, y0, x1, y1, color);
+  };
+  const profile = face
+    ? [
+        [-2.4, 2.4],
+        [-2.4, 2.4],
+        [-2.1, 2.1],
+        [-1.6, 1.6],
+        [-0.9, 0.9],
+        [-0.2, 0.2],
+      ]
+    : [
+        [-1.2, 1.9],
+        [-1.2, 1.9],
+        [-1.0, 1.7],
+        [-0.7, 1.3],
+        [-0.3, 0.8],
+        [-0.1, 0.2],
+      ];
+  const bladeStart = shaftLen + 1;
+  const bladeLen = (profile.length - 1) * bladeScale;
+  const [tx, ty] = at(-1.5, 0);
+  const [sx, sy] = at(shaftLen, 0);
+  const [tipX, tipY] = at(bladeStart + bladeLen, 0);
+  const buried = clipY !== null && Math.abs(uy) > 0.15 && (clipAbove ? tipY < clipY - 0.5 : tipY > clipY + 0.5);
+
+  ctx.save();
+  if (buried) {
+    ctx.beginPath();
+    if (clipAbove) ctx.rect(-40, clipY, 80, 80);
+    else ctx.rect(-40, -40, 80, clipY + 40);
+    ctx.clip();
+  }
+  // dark outline first: crossbar, shaft, blade, and optional soil mound
+  for (const du of [-2.2, -1.5, -0.8]) span(du, -2.1, 2.1, '#22160f');
+  line(ctx, tx, ty, sx, sy, '#22160f', 4);
+  for (let k = -0.5; k <= profile.length; k += 0.5) {
+    const [n0, n1] = profile[Math.max(0, Math.min(profile.length - 1, Math.floor(k)))];
+    span(bladeStart + k * bladeScale, n0 - 1, n1 + 1, '#22160f');
+  }
+  if (dirt) {
+    const [dx, dy] = face ? at(bladeStart + 1.8 * bladeScale, 0) : at(bladeStart + 2.0, -1.5);
+    ellipse(ctx, dx, dy, 2.5, 1.8, '#22160f');
+  }
+  // wood handle & grip
+  line(ctx, tx, ty, sx, sy, PAL.wood, 2);
+  line(ctx, tx, ty, sx, sy, PAL.woodLight);
+  span(-1.5, -1.4, 1.4, PAL.woodDark);
+  // iron socket & shaded spade blade
+  span(shaftLen, -0.8, 0.8, '#56565e');
+  span(shaftLen + 0.5, -1.0, 1.0, '#56565e');
+  for (let k = 0; k < profile.length; k += 0.5) {
+    const [n0, n1] = profile[Math.floor(k)];
+    span(bladeStart + k * bladeScale, n0, n1, '#8b8b94');
+    // sunlit bevel along upper/left rim, deeper iron shadow on the opposite side
+    const [hx, hy] = at(bladeStart + k * bladeScale, n0);
+    px(ctx, Math.round(hx), Math.round(hy), k >= 3 ? '#c9ccd4' : '#a4a6ae');
+    const [lx, ly] = at(bladeStart + k * bladeScale, n1);
+    px(ctx, Math.round(lx), Math.round(ly), '#56565e');
+  }
+  if (face) {
+    const [r0x, r0y] = at(bladeStart, 0);
+    const [r1x, r1y] = at(bladeStart + 2 * bladeScale, 0);
+    line(ctx, r0x, r0y, r1x, r1y, '#56565e');
+  }
+  px(ctx, Math.round(tipX), Math.round(tipY), '#c9ccd4');
+  // mound of fresh soil riding up on the blade before the toss
+  if (dirt) {
+    const [dx, dy] = face ? at(bladeStart + 1.8 * bladeScale, 0) : at(bladeStart + 2.0, -1.4);
+    ellipse(ctx, dx, dy, 1.9, 1.2, '#6e4729');
+    px(ctx, Math.round(dx - 1), Math.round(dy), '#4d301a');
+    px(ctx, Math.round(dx + 1), Math.round(dy - 0.5), '#8a5c36');
+  }
+  ctx.restore();
+
+  // dark earth slit & displaced crumbs right where the blade slices into the ground
+  if (buried) {
+    const ex = Math.round(gx + ((clipY - gy) / uy) * ux);
+    const ey = Math.round(clipY);
+    rect(ctx, ex - 2, ey, 5, 1, '#2a1a0e');
+    const crumbY = clipAbove ? ey + 1 : ey - 1;
+    px(ctx, ex - 3, crumbY, '#6e4729');
+    px(ctx, ex + 2, crumbY, '#5a3820');
+  }
+}
+
+// Keyframes [u, gx, gy, angleRad, shaftLen, bladeScale, ease] for the four beats of digging:
+// poise above the spot -> sharp downward plunge into the earth -> pry/lever -> heave scoop & toss -> settle.
+// Ease 'in' accelerates into the thrust; 'out' snaps upward into the heave; default is smoothstep.
+// Facing south or north the shovel stays pointed straight ahead (south = +pi/2, north = -pi/2), reading through
+// vertical plunge, foreshortening as the blade pitches forward to scoop, ground clipping, and the rising soil clod.
+const DIG_KEYS = {
+  side: [
+    [0.0, 3.8, 9.2, 1.04, 8.5, 1.0, 'in'],
+    [0.24, 4.4, 12.2, 1.08, 8.5, 1.0, 'smooth'],
+    [0.4, 1.4, 14.5, 0.5, 8.5, 1.0, 'out'],
+    [0.62, 0.8, 14.6, -0.34, 8.5, 1.0, 'smooth'],
+    [0.74, 1.2, 14.2, -0.18, 8.5, 1.0, 'smooth'],
+    [1.0, 2.4, 12.4, 0.52, 8.5, 1.0, 'smooth'],
+  ],
+  down: [
+    [0.0, 0.0, 12.2, Math.PI / 2, 6.0, 1.0, 'in'],
+    [0.24, 0.0, 15.4, Math.PI / 2, 8.2, 1.0, 'smooth'],
+    [0.4, 0.0, 15.8, Math.PI / 2, 7.2, 0.92, 'out'],
+    [0.62, 0.0, 12.3, Math.PI / 2, 4.4, 0.72, 'smooth'],
+    [0.74, 0.0, 12.4, Math.PI / 2, 4.8, 0.78, 'smooth'],
+    [1.0, 0.0, 12.8, Math.PI / 2, 6.2, 0.95, 'smooth'],
+  ],
+  up: [
+    [0.0, 4.8, 9.6, -1.64, 7.0, 1.0, 'in'],
+    [0.24, 5.2, 14.4, -1.62, 7.4, 1.0, 'smooth'],
+    [0.4, 5.0, 15.0, -1.64, 6.6, 0.92, 'out'],
+    [0.62, 4.2, 8.2, -1.68, 7.2, 0.85, 'smooth'],
+    [0.74, 4.3, 9.0, -1.66, 7.0, 0.9, 'smooth'],
+    [1.0, 4.6, 11.0, -1.64, 6.6, 0.95, 'smooth'],
+  ],
+};
+
+function digPose(keys, u) {
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [u0, x0, y0, a0, s0, b0, ease] = keys[i];
+    const [u1, x1, y1, a1, s1, b1] = keys[i + 1];
+    if (u <= u1 || i === keys.length - 2) {
+      const t = Math.max(0, Math.min(1, (u - u0) / (u1 - u0)));
+      const k = ease === 'in' ? t * t : ease === 'out' ? 1 - (1 - t) * (1 - t) : smoothstep(t);
+      return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, a0 + (a1 - a0) * k, s0 + (s1 - s0) * k, b0 + (b1 - b0) * k];
+    }
+  }
+  const [, x, y, a, s, b] = keys[keys.length - 1];
+  return [x, y, a, s, b];
+}
+
+function drawShovelDig(e, x, top) {
+  const u = Math.min(1, e.chop.t / e.chop.len);
+  const dip = digBodyDip(e);
+  const skin = e.look?.skin || PAL.skin;
+  const sleeve = sleeveOf(e);
+  const farSleeve = shade(sleeve, -0.18);
+  const clipActive = u >= 0.14 && u <= 0.48;
+  const dirt = u >= 0.38 && u < DIG_HIT && !e.chop.till?.miss;
+
+  ctx.save();
+  ctx.translate(x, top);
+  if (e.dir === 'left' || e.dir === 'right') {
+    if (e.dir === 'left') ctx.scale(-1, 1);
+    const [gx, gy, a, shaftLen, bladeScale] = digPose(DIG_KEYS.side, u);
+    const [fx, fy] = [gx + Math.cos(a) * 3.8, gy + Math.sin(a) * 3.8];
+    // far arm behind the shaft reaching to the lower grip, then the shovel, then the gripping fingers & near arm
+    drawArm(e, 2, 11 + dip, fx, fy, farSleeve);
+    drawShovel(gx, gy, a, { face: false, shaftLen, bladeScale, clipY: clipActive ? 20.5 : null, dirt });
+    rect(ctx, Math.round(fx) - 1, Math.round(fy) - 1, 2, 2, skin);
+    drawArm(e, 0, 11 + dip, gx, gy, sleeve);
+  } else if (e.dir === 'down') {
+    const [gx, gy, a, shaftLen, bladeScale] = digPose(DIG_KEYS.down, u);
+    const mid = Math.min(3.6, shaftLen * 0.65);
+    const [fx, fy] = [gx + Math.cos(a) * mid, gy + Math.sin(a) * mid];
+    // left hand on the top grip, right hand lower down the shaft, shovel pointing straight south ahead of the boots
+    drawShovel(gx, gy, a, { face: true, shaftLen, bladeScale, clipY: clipActive ? 27.5 : null, dirt });
+    drawArm(e, -4, 11 + dip, gx - 0.5, gy, sleeve);
+    drawArm(e, 4, 11 + dip, fx + 0.5, fy, sleeve);
+  } else {
+    // facing north: drawn behind the hero, pointing straight north into the garden tile ahead
+    const [gx, gy, a, shaftLen, bladeScale] = digPose(DIG_KEYS.up, u);
+    const [fx, fy] = [gx + Math.cos(a) * 3.5, gy + Math.sin(a) * 3.5];
+    drawShovel(gx, gy, a, {
+      face: true,
+      shaftLen,
+      bladeScale,
+      clipY: clipActive ? 3.5 : null,
+      clipAbove: true,
+      dirt,
+    });
+    drawArm(e, 4, 11 + dip, fx, fy, sleeve);
+  }
+  ctx.restore();
+}
+
+// The swing: the arm, reaching ARM_REACH px from the shoulder (SWING_SHOULDER, from the top middle of the hero),
+// goes from up and back over the head (ARM_UP, in radians from straight up) round to out ahead (ARM_DOWN), and the
+// tool is gripped in the fist square to it: raised, it hangs back down behind the hero; in the blow it stands up
+// from the outstretched arm. The fist is drawn over the handle. Facing north the arm is hidden behind the body.
+const SWING_SHOULDER = { side: [0, 12], front: [3, 11] };
+const ARM_REACH = 3;
+const ARM_UP = -0.6;
+const ARM_DOWN = 2.8;
+
 function drawSwing(e, x, top) {
-  const s = swingPose(e.chop.t, e.chop.len);
   const tool = e.chop.tool || 'axe';
+  if (tool === 'shovel') return drawShovelDig(e, x, top);
+  const s = swingPose(e.chop.t, e.chop.len);
   const img = ((e.dir === 'up' || e.dir === 'down') && SPR.heldFront[tool]) || SPR.held[tool];
   const side = e.dir === 'left' ? -1 : 1;
   ctx.save();
   if (e.dir === 'up' || e.dir === 'down') {
-    ctx.translate(x + 4, top + 13);
+    const [sx, sy] = SWING_SHOULDER.front;
+    const [hx, hy] = [x + 4, Math.round(top + sy + s * 3)];
+    if (e.dir === 'down') drawArm(e, x + sx, top + sy, hx, hy);
+    ctx.translate(hx, hy);
     ctx.scale(1, e.dir === 'down' ? -s * 0.9 : 1 - (s + 1) * 0.3);
   } else {
-    ctx.translate(x + side * 2, top + 13);
+    const arm = ARM_UP + ((s + 1) / 2) * (ARM_DOWN - ARM_UP);
+    const a = arm - Math.PI / 2;
+    const [sx, sy] = SWING_SHOULDER.side;
+    const [hx, hy] = [sx + Math.sin(arm) * ARM_REACH, sy - Math.cos(arm) * ARM_REACH];
+    ctx.translate(x, top);
     ctx.scale(side, 1);
-    ctx.rotate(0.375 + s * 1.375);
+    if (tool === 'pickaxe') drawPickaxeSide(hx, hy, a);
+    else {
+      ctx.save();
+      ctx.translate(Math.round(hx), Math.round(hy));
+      ctx.rotate(a);
+      ctx.drawImage(img, -(img.hx ?? 4), 2 - img.height);
+      ctx.restore();
+    }
+    drawArm(e, sx, sy, hx, hy);
+    ctx.restore();
+    return;
   }
   ctx.drawImage(img, -(img.hx ?? 4), 2 - img.height);
   ctx.restore();

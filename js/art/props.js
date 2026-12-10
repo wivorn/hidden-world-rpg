@@ -349,7 +349,7 @@ export function buildShieldFront() {
     rect(g, 5, 4, 1, 3, '#8b8b94');
     px(g, 5, 5, '#c9ccd4');
   });
-  c.heldY = 10;
+  c.heldY = 8;
   return c;
 }
 
@@ -363,7 +363,7 @@ export function buildShieldSide() {
     px(g, 3, 5, '#8b8b94');
     px(g, 2, 4, '#c9ccd4');
   });
-  c.held = [5, 9];
+  c.held = [5, 7];
   return c;
 }
 

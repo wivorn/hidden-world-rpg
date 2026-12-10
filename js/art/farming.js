@@ -1,4 +1,4 @@
-// Farming (the hoe, watering can, crops and seed packets, soil, planters), and the archery target, pillars,
+// Farming (the shovel, watering can, crops and seed packets, soil, planters), and the archery target, pillars,
 // banners, torches, the bonfire and the grown dragon's frames.
 
 import {
@@ -36,46 +36,56 @@ import {
   sprite,
 } from '../game.js';
 
-export function buildHoe() {
-  return sprite(14, 15, (g) => {
-    line(g, 2, 13, 10, 4, PAL.woodLight, 2);
-    line(g, 3, 13, 10, 5, PAL.wood);
-    poly(
-      g,
-      [
-        [8, 2],
-        [13, 4],
-        [12, 7],
-        [9, 4],
-      ],
-      '#8b8b94',
-    );
-    line(g, 9, 2, 13, 4, '#c9ccd4');
-    rect(g, 9, 3, 2, 2, '#56565e');
-  });
-}
-
-// Upright in the hand, the blade jutting forward off the top of the handle, as the swing draws it.
-export function buildHeldHoe() {
-  const c = sprite(10, 16, (g) => {
-    rect(g, 2, 2, 2, 13, PAL.woodLight);
-    rect(g, 3, 2, 1, 13, PAL.wood);
-    rect(g, 2, 1, 5, 2, '#8b8b94');
-    poly(
-      g,
-      [
-        [6, 1],
-        [9, 2],
-        [9, 5],
-        [7, 3],
-      ],
-      '#8b8b94',
-    );
-    line(g, 4, 1, 8, 2, '#c9ccd4');
-    px(g, 9, 5, '#c9ccd4');
-  });
-  c.hx = 3;
-  return c;
+// A shovel lying on the slant, as it's drawn in a pack: a D-shaped grip at the top right, the long wooden shaft, and
+// the broad spade blade at the bottom left, square at its shoulders and coming to a point, light along its upper edge
+// and shaded along its lower, with the socket's ridge running down its middle. Every pixel is placed by how far it
+// lies along the shovel (u, from the blade's shoulders toward its point) and across it (v), and the dark outline is
+// drawn round the lot by hand, so it closes the grip's loop.
+export function buildShovel() {
+  const W = 16;
+  const at = Array.from({ length: W * W }, () => null);
+  const [sx, sy] = [5.5, 10.5];
+  const [dx, dy] = [-Math.SQRT1_2, Math.SQRT1_2];
+  const [gx, gy] = [sx - dx * 11, sy - dy * 11];
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const [rx, ry] = [x + 0.5 - sx, y + 0.5 - sy];
+      const u = rx * dx + ry * dy;
+      const v = rx * -dy + ry * dx;
+      const g = Math.hypot(x + 0.5 - gx, y + 0.5 - gy);
+      const half = u < 4 ? 3 : 3 - (u - 4);
+      let c = null;
+      if (g > 1.2 && g < 2.2) c = PAL.woodDark;
+      else if (u >= -0.4 && u <= 7 && Math.abs(v) <= half) {
+        if (Math.abs(v) < 0.8 && u < 2.5) c = '#56565e';
+        else if (v > 0 && v > half - 1) c = '#c9ccd4';
+        else if (v < 0 && -v > half - 1) c = '#6e6e78';
+        else c = v > 0 ? '#a4a6ae' : '#8b8b94';
+      } else if (u < -0.4 && u > -9.5 && Math.abs(v) <= 1) c = v > 0 ? PAL.woodLight : PAL.wood;
+      at[y * W + x] = c;
+    }
+  return sprite(
+    W,
+    W,
+    (g) => {
+      for (let y = 0; y < W; y++)
+        for (let x = 0; x < W; x++) {
+          const c = at[y * W + x];
+          const near = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].some(([ox, oy]) => {
+            const [nx, ny] = [x + ox, y + oy];
+            return nx >= 0 && ny >= 0 && nx < W && ny < W && at[ny * W + nx];
+          });
+          if (c) px(g, x, y, c);
+          else if (near) px(g, x, y, '#22160f');
+        }
+    },
+    false,
+  );
 }
 
 export function buildWateringCan() {

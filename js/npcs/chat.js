@@ -238,7 +238,7 @@ const REPLIES = {
     craft: ["The smith can make you one. He's by the forge.", 'Ask the smith, he makes all our tools.'],
     farm: [
       'The gardener keeps the seed shop, just east of the square.',
-      'Want to grow your own? A hoe from the smith, seeds from the gardener, a patch in the fields by the scarecrows, and water every day.',
+      'Want to grow your own? A shovel from the smith, seeds from the gardener, a patch in the fields by the scarecrows, and water every day.',
     ],
     food: [
       'The baker sells fresh bread on the square.',
@@ -310,12 +310,12 @@ const REPLIES = {
     ride: ["Fine. But if it singes my beard, I'm done."],
     aboard: ['Huh. The forge smoke looks tiny from up here.'],
     wares: [
-      'Axe, pickaxe, hoe, bow, shield, torch. You name it, I forge it.',
-      'All kinds! Axes, pickaxes, hoes, bows and shields.',
+      'Axe, pickaxe, shovel, bow, shield, torch. You name it, I forge it.',
+      'All kinds! Axes, pickaxes, shovels, bows and shields.',
     ],
     farm: [
-      "Digging a garden? You'll want a hoe. A bit of wood and a stone, and it's yours. Just ask.",
-      "Seeds are the gardener's business. Hoes are mine.",
+      "Digging a garden? You'll want a shovel. A bit of wood and a stone, and it's yours. Just ask.",
+      "Seeds are the gardener's business. Shovels are mine.",
     ],
     tor: [
       "Lightning struck my old master's anvil once. Iron draws it like a lodestone draws a needle.",
@@ -495,13 +495,13 @@ const REPLIES = {
     ],
     greet: ['Hello, hello! Mind the seedlings.', 'Morning! Lovely day for growing.'],
     farm: [
-      'Dig a patch with a hoe in the fields by the scarecrows, east of the village. The hermit has a little garden too. The smith makes hoes.',
+      'Dig a patch with a shovel in the fields by the scarecrows, east of the village. The hermit has a little garden too. The smith makes shovels.',
       'Hold a seed out of your backpack and press X by your patch to plant it.',
       "Water it once a day and it grows a step. Three good waterings and it's ripe.",
       "Eat a fruit and keep the pips. Plant those and you'll get a little fruit bush.",
       "They say a water dragon's breath waters a whole row at once. And a rainbow? Ripens anything, just like that!",
     ],
-    craft: ["A hoe? That's the smith's work. A watering can, though, I sell."],
+    craft: ["A shovel? That's the smith's work. A watering can, though, I sell."],
     food: ['Grow your own! Nothing tastes like a carrot you pulled yourself.', 'A turnip a day keeps the healer away.'],
     shop: ['Seeds for coin! Have a look at my board.', 'Ottar pays well for vegetables, you know.'],
     insult: ["Well! I've pulled weeds friendlier than you."],

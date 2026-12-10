@@ -521,6 +521,14 @@ export const Sfx = (() => {
       tone({ type: 'triangle', f0: rand(200, 240), f1: 110, dur: 0.09, vol: 0.18 * k });
       noise({ dur: 0.07, vol: 0.22 * k, f0: 1400, type: 'bandpass', q: 2 });
     },
+    digIn(k = 1) {
+      noise({ dur: 0.08, vol: 0.14 * k, f0: 1100, f1: 360, type: 'bandpass', q: 1.4 });
+      tone({ type: 'triangle', f0: 135, f1: 70, dur: 0.07, vol: 0.1 * k });
+    },
+    dig(k = 1) {
+      tone({ type: 'triangle', f0: 120, f1: 65, dur: 0.12, vol: 0.14 * k });
+      noise({ dur: 0.14, vol: 0.16 * k, f0: 750, f1: 240, type: 'bandpass', q: 1.2, attack: 0.02 });
+    },
     swish(k = 1) {
       noise({ dur: 0.12, vol: 0.06 * k, f0: 900, f1: 2600, type: 'bandpass', q: 1.5, attack: 0.04 });
     },

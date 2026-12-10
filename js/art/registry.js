@@ -105,14 +105,11 @@ import {
   buildHaversack,
   buildHearthFrames,
   buildHedgehog,
-  buildHeldHoe,
-  buildHeldPickaxe,
   buildHeldTorch,
   buildHen,
   buildHide,
   buildHideFrame,
   buildHoardChest,
-  buildHoe,
   buildHoneyCake,
   buildIceCrystal,
   buildIceCube,
@@ -196,6 +193,7 @@ import {
   buildShipView,
   buildShopHouse,
   buildShopSign,
+  buildShovel,
   buildSnake,
   buildSoil,
   buildSpecies,
@@ -622,7 +620,7 @@ export function buildSprites() {
   SPR.icon.grilledFish = buildCooked(SPR.icon.fish, 'rgba(214,140,50,0.45)', true);
   SPR.icon.bakedApple = buildCooked(SPR.icon.apple, 'rgba(110,40,10,0.45)', false);
   Object.assign(SPR.icon, {
-    hoe: buildHoe(),
+    shovel: buildShovel(),
     wateringCan: buildWateringCan(),
     carrot: buildCarrot(),
     potato: buildPotato(),
@@ -640,8 +638,6 @@ export function buildSprites() {
   SPR.crop = Object.fromEntries(Object.entries(CROPS).map(([id, c]) => [id, buildCropStages(c)]));
   SPR.held = {
     axe: SPR.axe,
-    pickaxe: buildHeldPickaxe(),
-    hoe: buildHeldHoe(),
     torch: [buildHeldTorch(0), buildHeldTorch(1)],
   };
   def('ore', { img: buildOre(false), foot: { w: 18, h: 6 }, shadow: { rx: 11, ry: 3 } });
@@ -757,7 +753,11 @@ export function buildSprites() {
       light: '#a0ac90',
     }),
   };
-  SPR.heldFront = { axe: buildAxeFront(), pickaxe: buildPickaxeFront(), shield: buildShieldFront() };
+  SPR.heldFront = {
+    axe: buildAxeFront(),
+    pickaxe: buildPickaxeFront(),
+    shield: buildShieldFront(),
+  };
   SPR.heldSide = { shield: buildShieldSide() };
   def('bushCut', { img: buildBushCut() });
   def('fenceHBroken', { img: buildBrokenFence(false) });

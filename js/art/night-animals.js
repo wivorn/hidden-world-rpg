@@ -540,21 +540,6 @@ export function buildDogHeld() {
 }
 
 // Upright versions of the tools for swinging; the grip sits 2px above the bottom.
-export function buildHeldPickaxe() {
-  const c = sprite(14, 15, (g) => {
-    rect(g, 6, 3, 2, 11, PAL.woodLight);
-    rect(g, 7, 3, 1, 11, PAL.wood);
-    line(g, 1, 4, 4, 1, '#8b8b94', 2);
-    rect(g, 4, 1, 6, 2, '#8b8b94');
-    line(g, 10, 1, 13, 4, '#8b8b94', 2);
-    px(g, 1, 5, '#c9ccd4');
-    px(g, 13, 5, '#c9ccd4');
-    rect(g, 6, 1, 2, 3, '#56565e');
-  });
-  c.hx = 7;
-  return c;
-}
-
 // Swung toward or away from the camera the pickaxe head is seen end-on: its two points stand in line with the
 // handle, one above where it meets the head and one below.
 export function buildPickaxeFront() {

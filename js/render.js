@@ -24,6 +24,7 @@ import {
   aloft,
   animTile,
   animals,
+  armDrawnApart,
   babyLift,
   babyShown,
   beginWorldView,
@@ -39,6 +40,7 @@ import {
   cropItems,
   ctx,
   deep,
+  digBodyDip,
   dpr,
   dragonView,
   dragons,
@@ -148,6 +150,7 @@ import {
   unseen,
   viewer,
   wildItems,
+  withoutArm,
   worldScale,
 } from './game.js';
 
@@ -364,7 +367,15 @@ function drawBody(e, cx, cy, lift) {
     ctx.drawImage(spr, 12, 0, 4, 11 + CHAR_LIFT, x + 4, top - CHAR_LIFT, 4, 11 + CHAR_LIFT);
     ctx.drawImage(spr, 12, 16 + CHAR_LIFT, 4, 8 - CHAR_LIFT, x + 4, top + 16, 4, 8 - CHAR_LIFT);
   } else {
-    ctx.drawImage(spr, x - 8, top - CHAR_LIFT);
+    const img = armDrawnApart(e) ? withoutArm(spr, e) : spr;
+    const dip = digBodyDip(e);
+    if (dip) {
+      // boots stay planted while the upper body dips into the shovel thrust
+      ctx.drawImage(img, 0, 17 + CHAR_LIFT, 16, 7 - CHAR_LIFT, x - 8, top + 17, 16, 7 - CHAR_LIFT);
+      ctx.drawImage(img, 0, 0, 16, 17 + CHAR_LIFT, x - 8, top - CHAR_LIFT + dip, 16, 17 + CHAR_LIFT);
+    } else {
+      ctx.drawImage(img, x - 8, top - CHAR_LIFT);
+    }
   }
   ctx.globalAlpha = held;
   drawHeldTool(e, x, top, false);

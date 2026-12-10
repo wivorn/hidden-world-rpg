@@ -499,7 +499,7 @@ export const NPCS = [
     lines: [
       'Seeds! Carrots, potatoes, turnips, cabbages, wheat. Plant them and watch them come up.',
       "Wheat for the baker, {lad}! She'll bake whatever you grow.",
-      'Dig a patch with a hoe, {lad}, out in the fields by the scarecrows. The smith makes hoes.',
+      'Dig a patch with a shovel, {lad}, out in the fields by the scarecrows. The smith makes shovels.',
       'Water your patch once a day and it grows a little each time.',
       'Eat a fruit and keep the pips. They grow too, you know.',
     ],
