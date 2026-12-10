@@ -4,8 +4,9 @@
 // change to the ground goes through setTile or setTileAt, which keeps the layers and `map` (each tile's kind, kept
 // for drawing and for everything that asks what a tile is) in step.
 //
-// Mountain faces, stairs and waterfalls are still kinds of their own here; they're to be worked out from the
-// ground's height instead.
+// Each tile has a height too (`tileHeight`), in whole levels: the open sea is 0, the land 1, the great hall's terrace
+// 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
+// castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
 
 import { MAP_W, ROWS, T, inBounds, map } from '../game.js';
 
@@ -43,6 +44,10 @@ export const tileGround = new Uint8Array(MAP_W * ROWS);
 const tileSurface = new Uint8Array(MAP_W * ROWS);
 // The map starts as open sea.
 export const tileWater = new Uint8Array(MAP_W * ROWS).fill(LIQUIDS.WATER);
+export const tileHeight = new Uint8Array(MAP_W * ROWS);
+// 1 where the ground slopes gently down to lower ground beside it, as scree does, instead of breaking off in a face.
+export const tileSlope = new Uint8Array(MAP_W * ROWS);
+export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 0);
 
 // Each kind of tile as the layer it's set in: [layer, value]. A kind of ground clears what's on it; a liquid fills
 // the tile over its ground; a surface lies on top.
@@ -130,4 +135,4 @@ export function putTiles(kinds) {
 }
 
 // Every array that says what a tile is, for borrowing a tile for a moment (see borrow in tiles.js).
-export const tileLayers = [map, tileGround, tileSurface, tileWater];
+export const tileLayers = [map, tileGround, tileSurface, tileWater, tileHeight, tileSlope];

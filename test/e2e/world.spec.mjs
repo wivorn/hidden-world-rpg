@@ -59,3 +59,53 @@ test('the ground in layers adds up to every tile, and ice lies on top of the wat
   expect(layerCheck.thawed).toBe(0);
   expect(layerCheck.grassGround).toBe(1);
 });
+
+// Every tile has a height (js/world/layers.js), and wherever the ground drops away to the south it breaks off in a
+// rock face or a waterfall (castFaces in js/world/terrain.js), unless it's steps, a slope or the mountain's own faces.
+test('the ground has heights, and every drop to the south shows a face, steps or a slope', async ({ game, page }) => {
+  await page.goto('/?seed=1');
+  await page.waitForFunction(() => gameRunning);
+  const dropCheck = await game.run(() => {
+    const unshown = [];
+    for (let y = 0; y < MAP_H - 1; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        const i = y * MAP_W + x;
+        const below = i + MAP_W;
+        if (tier[i] || tier[below] || tileHeight[i] <= tileHeight[below] || tileSlope[i]) continue;
+        if (!isLand(map[below]) || map[below] === T.STAIRS) continue;
+        if ([T.SAND, T.MUD, T.WOOD, T.LAVA].includes(map[i])) continue;
+        unshown.push([x, y]);
+      }
+    }
+    return {
+      unshown: unshown.slice(0, 5),
+      sea: heightAt(0, 0),
+      hall: heightAt(OX + 78, OY + 40),
+      village: heightAt(OX + 78, OY + 60),
+    };
+  });
+  expect(dropCheck).toEqual({ unshown: [], sea: 0, hall: 2, village: 1 });
+});
+
+// Hawk Rock's plateau stands two levels over the lowland: a ladder only reaches it from the scree slope piled against
+// its bluff, one level below; anywhere else it takes the hook.
+test('Hawk Rock: a ladder reaches the plateau from the scree, and only a hook from the lowland', async ({ game }) => {
+  await game.at('leftHome');
+  const hawkReach = await game.run(() => {
+    const hawk = isle('hawk');
+    const climbFrom = (x) => {
+      let y = hawk.y + HAWK.strip + 1;
+      while (!isLand(tileAt(x, y))) y++;
+      Object.assign(player, { x: (x + 0.5) * TILE, y: y * TILE + 4, dir: 'up' });
+      return cliffAhead()?.k;
+    };
+    const screeX = hawk.x + HAWK.low[0] + 2;
+    return {
+      scree: climbFrom(screeX),
+      lowland: climbFrom(hawk.x + 12),
+      screeLevel: heightAt(screeX, hawk.y + HAWK.scree),
+      plateauLevel: heightAt(hawk.x, hawk.y + HAWK.strip),
+    };
+  });
+  expect(hawkReach).toEqual({ scree: 2, lowland: 4, screeLevel: 2, plateauLevel: 3 });
+});

@@ -130,6 +130,8 @@ import {
   syncPack,
   tier,
   tileAt,
+  tileHeight,
+  tileSlope,
   tileX,
   tileY,
   tinkerOpen,
@@ -563,6 +565,9 @@ export function deriveTiles() {
     woodNS[i] = v > h ? 1 : 0;
   }
   markLakes(map, inland);
+  // a level is all one height: the sea, and the land a level above it
+  for (let i = 0; i < LEVEL_TILES; i++) tileHeight[i] = map[i] === T.WATER && !inland[i] ? 0 : 1;
+  tileSlope.fill(0);
   markMurk();
   reef.fill(0);
   rapids.fill(0);

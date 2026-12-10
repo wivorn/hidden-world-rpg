@@ -45,6 +45,7 @@ import {
   startHop,
   state,
   tileAt,
+  tileHeight,
   tileX,
   tileY,
   vnoise,
@@ -118,6 +119,8 @@ export function terraceMountain() {
       const face = k < TIERS && y <= b[k] + FACE;
       setTileAt(i, face ? T.CLIFF : k ? ledgeGround(k, x, y) : T.ROCK);
       tier[i] = face ? k + 1 : k;
+      // on the great hall's terrace; a face stands on the ledge at its foot
+      tileHeight[i] = 2 + k;
     }
   }
   const ground = (x, y) => isLand(tileAt(x, y));

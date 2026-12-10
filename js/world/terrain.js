@@ -10,6 +10,9 @@ import {
   setTileAt,
   springTiles,
   terraceMountain,
+  tier,
+  tileHeight,
+  tileSlope,
 } from '../game.js';
 
 export const MAP_W = 640;
@@ -315,12 +318,14 @@ export const REEF_RINGS = [
 const REEF_GAP = 3.5;
 export const reef = new Uint8Array(MAP_W * MAP_H);
 export const isReef = (tx, ty) => inBounds(tx, ty) && ty < MAP_H && reef[ty * MAP_W + tx] === 1;
-// Hawk Rock, in rows and columns from the isle's middle: the plateau above row `strip` (two rows lower over the `low`
-// columns) is ringed by cliff; the bluff runs down to row `bluff`; the rapids cross the plateau along the `stream` rows,
+// Hawk Rock, in rows and columns from the isle's middle: the plateau, down to row `strip`, stands two levels above the
+// lowland and is ringed by cliff; its bluff runs down to row `bluff`, but for the `low` columns, where a scree slope
+// piled against it leaves one level to climb, down to row `scree`. The rapids cross the plateau along the `stream` rows,
 // pouring off its east rim; a rock spur splits the lowland at the `spur` columns, but for a gap at the `gap` rows.
 export const HAWK = {
   strip: 3,
   bluff: 7,
+  scree: 9,
   low: [-14, -10],
   stream: [-1, 1],
   spur: [-5, -4],
@@ -344,6 +349,8 @@ const SPRINGS = [
   [118.2, 38.4, 2.5, 1.7],
 ];
 export const CLEARING = { x: 20, y: 57, rx: 6.5, ry: 4.5 };
+// The last row of the great hall's terrace, in village rows; the face below it runs right across the island.
+const TERRACE_EDGE = 42;
 export const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
 
 export function computeSeaDist() {
@@ -506,18 +513,10 @@ export function generateMap() {
   islandTerrain();
   markMurk();
 
-  // cliff faces below every south-facing shore
-  const shore = Uint8Array.from(
-    map,
-    (t) => t === T.GRASS || t === T.SNOW || t === T.ASH || t === T.ROCK || t === T.MOUNT || t === T.JUNGLE,
-  );
-  for (let y = 1; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const i = y * MAP_W + x;
-      if (map[i] !== T.WATER || inland[i]) continue;
-      if (shore[i - MAP_W] || (y > 1 && shore[i - 2 * MAP_W] && map[i - MAP_W] === T.CLIFF)) setTileAt(i, T.CLIFF);
-    }
-  }
+  // the open sea lies at 0, and land nothing has raised at 1
+  for (let i = 0; i < MAP_W * MAP_H; i++)
+    tileHeight[i] = map[i] === T.WATER && !inland[i] ? 0 : Math.max(1, tileHeight[i]);
+  castFaces();
 
   villageGround();
   buildRooms();
@@ -531,6 +530,29 @@ export function generateMap() {
       (map[i - 1] === T.WATER || map[i + 1] === T.WATER || map[i + MAP_W] === T.WATER || map[i + MAP_W] === T.CLIFF)
     )
       lavaShore.push(i);
+  }
+}
+
+// Where the ground drops away to the south it breaks off in a rock face FACE_ROWS rows high for each level it drops,
+// painted over the lower ground at its foot, and water pouring over the drop is a waterfall. Sand, mud, scree slopes
+// and planks go gently down instead, and a river meets the sea at the sea's own level. The mountain carves its own
+// faces (terraceMountain).
+const FACE_ROWS = 2;
+const SLOPING = new Set([T.SAND, T.MUD, T.LAVA, T.WOOD]);
+
+function castFaces() {
+  for (let x = 0; x < MAP_W; x++) {
+    for (let y = 0; y < MAP_H - 1; y++) {
+      const i = y * MAP_W + x;
+      if (tier[i] || tileSlope[i] || SLOPING.has(map[i])) continue;
+      const pours = isWet(map[i]) || map[i] === T.FALL;
+      for (let r = 1; y + r < MAP_H; r++) {
+        const j = i + r * MAP_W;
+        const drop = tileHeight[i] - tileHeight[j];
+        if (drop <= 0 || r > drop * FACE_ROWS || tier[j] || (pours && !tileHeight[j])) break;
+        setTileAt(j, pours ? T.FALL : T.CLIFF);
+      }
+    }
   }
 }
 
@@ -575,6 +597,14 @@ function villageTerrain() {
     inBlob(cx, cy, rx, ry, 28, 0.8, (x, y) => {
       if (lt(x, y) === T.ROCK) ls(x, y, T.SPRING);
     });
+  // the great hall's terrace, a level above the rest of the village, the mountain rising behind it
+  for (let y = -3; y <= TERRACE_EDGE; y++) {
+    for (let x = -3; x < 139; x++) {
+      if (!inBounds(x + OX, y + OY)) continue;
+      const i = (y + OY) * MAP_W + x + OX;
+      if (map[i] !== T.WATER || inland[i]) tileHeight[i] = 2;
+    }
+  }
   inBlob(BAY.x, BAY.y, BAY.rx, BAY.ry, 26, 0.3, (x, y) => ls(x, y, T.WATER));
   for (let y = Math.floor(BAY.y - BAY.ry - 3); y <= BAY.y + BAY.ry + 3; y++) {
     for (let x = Math.floor(BAY.x - BAY.rx - 3); x <= BAY.x + BAY.rx + 3; x++) {
@@ -595,11 +625,11 @@ function villageGround() {
       if (GR.includes(lt(x, y))) ls(x, y, t);
     });
 
-  // the shelf under the mountains, with the great hall at its head
-  fill(46, 43, 136, 44, T.CLIFF, GR);
+  // steps down the face below the great hall's terrace: the trail west to the forest, the main road, the farm track
+  fill(35, 43, 37, 44, T.STAIRS);
   fill(77, 43, 79, 44, T.STAIRS);
   fill(106, 43, 107, 44, T.STAIRS);
-  fill(53, 43, 55, 44, T.FALL);
+  // the great hall's forecourt at the terrace's edge, and the trails from it
   fill(71, 41, 85, 42, T.PATH, GR);
   trail([
     [70.5, 41.5],
@@ -612,7 +642,9 @@ function villageGround() {
     [57, 37],
     [47, 38],
     [40.5, 41],
-    [34, 46.5],
+    [36.5, 42.2],
+    [36.5, 45.6],
+    [33, 47.5],
     [28, 51.5],
     [22.5, 55.5],
   ]);
@@ -799,30 +831,35 @@ function hawkTerrain() {
     for (let x = x0; x <= x1; x++) {
       if (!land(x, y)) continue;
       const dy = y - k.y;
-      const low = inside(x, HAWK.low, k.x);
       let t = T.GRASS;
-      if (dy <= HAWK.strip + (low ? 2 : 0)) {
+      let h = 1;
+      if (dy <= HAWK.strip) {
         const stream = inside(y, HAWK.stream, k.y);
         if (coast(x, y)) t = stream && x > k.x ? T.FALL : T.CLIFF;
         else if (stream) t = T.WATER;
+        h = 3;
+      } else if (inside(x, HAWK.low, k.x) && dy <= HAWK.scree) {
+        t = T.ROCK;
+        h = 2;
       } else if (dy <= HAWK.bluff) {
-        t = T.CLIFF;
+        // the bluff's face, cast by the plateau above (castFaces)
       } else if (inside(x, HAWK.spur, k.x) && !inside(y, HAWK.gap, k.y)) {
         t = T.CLIFF;
       } else if (coast(x, y)) {
         t = T.SAND;
-      } else if (low && dy <= HAWK.bluff + 2 && hash(x, y, 171) < 0.8) {
-        t = T.ROCK;
       }
-      plan.push([x, y, t]);
+      plan.push([x, y, t, h]);
     }
   }
-  for (const [x, y, t] of plan) {
+  for (const [x, y, t, h] of plan) {
+    const i = y * MAP_W + x;
     if (t === T.WATER) {
       wetA(x, y);
-      rapids[y * MAP_W + x] = 1;
+      rapids[i] = 1;
     } else {
       setTile(x, y, t);
     }
+    tileHeight[i] = h;
+    tileSlope[i] = h === 2 ? 1 : 0;
   }
 }

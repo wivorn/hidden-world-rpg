@@ -36,6 +36,7 @@ import {
   earshot,
   give,
   hash,
+  heightAt,
   iced,
   inCave,
   inland,
@@ -1091,11 +1092,8 @@ export function updateBuild(dt) {
   const tx = tileX(player.x);
   const ty = tileY(player.y);
   if (state.indoors || state.hop || state.flight || state.sail || player.swimming || !onHawk(tx, ty)) return;
-  const k = isle('hawk');
-  const dy = ty - k.y;
-  const low = tx >= k.x + HAWK.low[0] && tx <= k.x + HAWK.low[1];
-  if (dy <= HAWK.strip + (low ? 2 : 0)) stats.hawkTop = 1;
-  if (dy < HAWK.stream[0]) stats.hawkAcross = 1;
+  if (heightAt(tx, ty) >= 3) stats.hawkTop = 1;
+  if (ty - isle('hawk').y < HAWK.stream[0]) stats.hawkAcross = 1;
 }
 
 // ---------- saving ----------
