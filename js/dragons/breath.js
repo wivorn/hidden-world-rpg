@@ -60,7 +60,6 @@ import {
   loopPose,
   makeCanvas,
   map,
-  meltAt,
   move,
   muse,
   npcs,
@@ -196,15 +195,14 @@ const BREATHS = {
 
 // What each breath does to the things and animals it reaches (see js/world/reactions.js): a plasma beam cuts where
 // its fireball blasts, and a sonic roar bowls animals over from a little further off than it reaches anything else.
-// Plasma and fire melt the snow off a tree before they can catch it. The rainbow and the fused breaths have their
-// own ways (rainbowHit, FUSED_HITS).
+// The rainbow and the fused breaths land their own ways (rainbowHit, FUSED_HITS), through the same reactions.
 const DOES = {
-  plasma: ['heat', 'blast', 'strike'],
+  plasma: ['thaw', 'heat', 'blast', 'strike'],
   plasmaBeam: ['cut', 'strike'],
-  fire: ['heat', 'flame', 'strike', 'roast'],
+  fire: ['thaw', 'heat', 'flame', 'strike', 'roast'],
   frost: ['cold'],
-  sonic: ['knock', 'push'],
-  lightning: ['heat', 'flame', 'blast', 'strike'],
+  sonic: ['knock', 'shatter', 'push'],
+  lightning: ['thaw', 'heat', 'flame', 'blast', 'strike'],
   water: ['wet', 'push'],
 };
 
@@ -1201,15 +1199,6 @@ export function blowBack(a, x, y) {
 // ---------- the fused breaths ----------
 
 const within = (o, x, y, r) => Math.hypot(o.x - x, o.y - y) < r;
-const wildNear = (x, y, r) => prey().filter((a) => alive(a) && animals.includes(a) && within(a, x, y, r));
-
-function downPrey(x, y, roast) {
-  for (const a of [...prey()]) {
-    if (!alive(a) || !huntable(a) || !within(a, x, y, 18)) continue;
-    if (roast) a.roasted = true;
-    hurtAnimal(a, 99);
-  }
-}
 
 const FUSED_HITS = {
   // Steam scalds: it cooks what it lands on, then hangs about as a cloud (see steamClouds).
@@ -1222,7 +1211,7 @@ const FUSED_HITS = {
     } else {
       if (tile === T.LAVA) addMark('crust', x, y, big ? 12 : 8);
       else if (tile === T.SNOW || tile === T.ICE) addMark('melt', x, y, big ? 15 : 9);
-      downPrey(x, y, true);
+      applyEffects(['strike', 'roast'], x, y, r, { scare: null });
     }
     scald(x, y, r);
     if (big) Sfx.hiss(earshot(x, y));
@@ -1255,15 +1244,10 @@ const FUSED_HITS = {
       seaSplash(x, y - 2, big ? 2.4 : 1);
       return;
     }
-    for (const o of state.hittables) {
-      const k = kindOf(o);
-      if (!k || !within(o, x, y + 4, r)) continue;
-      if (o.snowy > 0) unsnow(o);
-      knockOver(o, k);
-    }
-    downPrey(x, y, false);
-    for (const a of wildNear(x, y, r + 16)) blowBack(a, x, y);
-    for (const a of wildNear(x, y, r + 70)) if (!(a.frozenT > 0)) startle(a);
+    // the strike, then the wall of sound rolling out from it, bowling animals over, then sending the rest running
+    applyEffects(['knock', 'strike'], x, y, r, { scare: null });
+    applyEffects(['push'], x, y, r, { push: 16, scare: null });
+    applyEffects([], x, y, r, { scare: 70 });
   },
   // Moonbeam is cold light: it leaves a pool of moonlight, snuffs fires, draws fish up to it and lulls animals to sleep.
   moonbeam(x, y, pal, big, wet) {
@@ -1285,8 +1269,7 @@ const FUSED_HITS = {
       });
     }
     if (wet) for (const s of seaLife.schools) if (within(s, x, y, r + 10)) stunSchool(s);
-    for (const o of [...burning]) if (within(o, x, y, r)) douse(o);
-    for (const a of wildNear(x, y, r)) lull(a);
+    applyEffects(['douse', 'sleep'], x, y, r, { scare: null });
   },
 };
 
@@ -1309,10 +1292,7 @@ function puffSteam(x, y, r) {
 
 function scald(x, y, r) {
   thawGround(x, y, r);
-  meltAt(x, y + 4, r);
-  for (const o of state.hittables) if (o.snowy > 0 && within(o, x, y + 4, r)) unsnow(o);
-  for (const o of [...burning]) if (within(o, x, y, r)) douse(o);
-  for (const a of wildNear(x, y, r + 30)) if (!(a.frozenT > 0)) startle(a);
+  applyEffects(['thaw', 'douse'], x, y, r, { scare: 30 });
 }
 
 function updateSteam(dt) {
@@ -1380,10 +1360,10 @@ function rainbowHit(x, y, big, wet) {
     });
   }
   if (wet) seaSplash(x, y - 2, big ? 0.8 : 0.3);
-  for (const a of wildNear(x, y, BREATHS.rainbow.radius * (big ? 1 : 0.7))) charm(a);
+  applyEffects(['charm'], x, y, BREATHS.rainbow.radius * (big ? 1 : 0.7), { scare: null });
 }
 
-function charm(a) {
+export function charm(a) {
   if (a.frozenT > 0) return;
   Object.assign(a, { charmT: CHARM_TIME, sleepT: 0, lift: 0, emote: 'heart', emoteT: 1.8 });
 }
@@ -1502,7 +1482,7 @@ export function trailLights() {
 // Moonlight lulls an animal to sleep where it stands, for SLEEP_TIME (see updateAnimal).
 const SLEEP_TIME = 6;
 
-function lull(a) {
+export function lull(a) {
   if (a.frozenT > 0 || WILD[a.kind].night) return;
   a.sleepT = SLEEP_TIME + rand() * 2;
   a.lift = 0;
