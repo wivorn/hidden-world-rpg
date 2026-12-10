@@ -115,6 +115,7 @@ import {
   startPlay,
   terrainName,
 } from './level.js';
+import { sandboxLevel } from './sandbox.js';
 
 const ED_SAVE_KEY = 'hw-editor-level';
 const ED_ZOOMS = [1, 1.5, 2, 3, 4, 5, 6];
@@ -1787,7 +1788,7 @@ function importLevel(file) {
 
 function newLevel(kind) {
   checkpoint();
-  const L = kind === 'empty' ? blankLevel() : defaultLevel();
+  const L = kind === 'empty' ? blankLevel() : kind === 'sandbox' ? sandboxLevel() : defaultLevel();
   swapLevel(L);
   Object.assign(ed, { cx: L.spawn.x, cy: L.spawn.y });
   notice(`New level: ${L.name}. Undo brings the old one back.`);
@@ -1871,6 +1872,7 @@ function buildUi() {
     el('option', { value: '' }, 'New...'),
     el('option', { value: 'default' }, 'Dragon Isle'),
     el('option', { value: 'empty' }, 'Empty sea'),
+    el('option', { value: 'sandbox' }, 'Elements sandbox'),
   );
   const file = el('input', {
     type: 'file',

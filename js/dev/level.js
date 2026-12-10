@@ -74,6 +74,7 @@ import {
   hens,
   holes,
   iced,
+  initIce,
   inland,
   isLand,
   isWet,
@@ -242,7 +243,6 @@ const STORY_ONLY = new Set([
   'reef-0',
   'reef-1',
   'reef-2',
-  'iceWall',
   'ruinWall',
 ]);
 export const placeable = (key) => !STORY_ONLY.has(key) && !/^(dragon|egg)_/.test(key);
@@ -634,6 +634,8 @@ export function applyLevel(L, play) {
   // trees go in first, for owls to perch in and dragons and sea lions to keep clear of
   for (const type of ['object', 'egg', 'dragon', 'animal', 'sea', 'pirate'])
     for (const t of L.things) if (t.type === type) spawnThing(t, play);
+  // glacier ice melts as the ice cave's does
+  initIce();
   placeShip(L.ship);
   if (L.spawn) Object.assign(villageFire, { x: L.spawn.x, y: L.spawn.y });
   refreshGround();

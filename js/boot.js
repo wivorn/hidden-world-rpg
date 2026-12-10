@@ -29,6 +29,7 @@ const ask = new URLSearchParams(location.search);
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'editor.css' }));
     expose(await import('./dev/level.js'));
     expose(await import('./dev/editor.js'));
+    expose(await import('./dev/sandbox.js'));
   }
   if (ask.has('dev')) expose(await import('./dev/dev.js'));
   if (ask.has('gallery')) expose(await import('./dev/gallery.js'));
