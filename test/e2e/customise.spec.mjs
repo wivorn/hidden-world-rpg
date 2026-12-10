@@ -6,7 +6,16 @@ const next = (page, root, part) => row(page, root, part).locator('button[aria-la
 // how many steps of ◀ ▶ from the first choice of a part to `choice`
 const stepsTo = (game, part, choice) => game.run(([p, c]) => Object.keys(HERO_PARTS[p]).indexOf(c), [part, choice]);
 
-test('a hero made on the new-game screen is the one that plays, and is kept in the save', async ({ game, page }) => {
+// Two tests tap through many screens, which the CI runner's slower iPhone WebKit can't do inside the time limit; they
+// run in the desktop browsers.
+const notOnIphone = (testInfo) =>
+  test.skip(testInfo.project.name === 'iphone-webkit', "too slow for the time limit in the CI runner's iPhone WebKit");
+
+test('a hero made on the new-game screen is the one that plays, and is kept in the save', async ({
+  game,
+  page,
+}, testInfo) => {
+  notOnIphone(testInfo);
   await game.open();
   // step 1: a hero and a name
   await game.press(page.locator('.hero', { hasText: 'FEMALE' }));
@@ -151,7 +160,8 @@ test('nothing moves as the choices change: the hat colour row stays, dimmed, wit
   expect(await at()).toEqual(before);
 });
 
-test('the male and female heroes each have their own 15 hair styles', async ({ game, page }) => {
+test('the male and female heroes each have their own 15 hair styles', async ({ game, page }, testInfo) => {
+  notOnIphone(testInfo);
   await game.open();
   const lists = await game.run(() => HAIR_BY_SEX);
   expect(lists.male).toHaveLength(15);
