@@ -53,8 +53,15 @@ const httpError = (status, message) => Object.assign(new Error(message), { statu
 // deployed game doesn't let everyone spend the model credit. Everyone else gets her scripted lines.
 const dialogueKey = process.env.DIALOGUE_KEY || '';
 const digest = (value) => createHash('sha256').update(value).digest();
-function unlocked(header) {
-  if (!dialogueKey) return true;
+// A request from this computer itself (you, playing on 127.0.0.1) needs no key: the lock is for the deployed game.
+// Told by the connection's own address, which no one elsewhere can fake; never on Cloud Run (which sets K_SERVICE),
+// whose requests all reach it from Google's front end, and not with LOCK_LOCAL=1, for testing the lock.
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const fromThisComputer = (req) =>
+  !process.env.K_SERVICE && process.env.LOCK_LOCAL !== '1' && LOOPBACK.has(req.socket.remoteAddress);
+
+function unlocked(header, req) {
+  if (!dialogueKey || fromThisComputer(req)) return true;
   const given = /^Bearer (.+)$/.exec(header || '')?.[1] || '';
   // compare fixed-length digests, so neither the key's length nor its contents leak through timing
   return timingSafeEqual(digest(given), digest(dialogueKey));
@@ -493,7 +500,10 @@ export async function handleRequest(req, res) {
       '/api/npcs/mom/chat': [readTurn, chat],
       '/api/npcs/mom/session-end': [readSessionEnd, summarize],
       // lets the start screen check a dialogue key: reaching here means it got past the lock (no model call)
-      '/api/dialogue/check': [readJson, () => ({ locked: !!dialogueKey, model: custom || !!apiKey })],
+      '/api/dialogue/check': [
+        readJson,
+        () => ({ locked: !!dialogueKey && !fromThisComputer(req), model: custom || !!apiKey }),
+      ],
     };
     if (routes[path] && req.method === 'POST') {
       if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) throw httpError(415, 'Expected JSON');
@@ -510,7 +520,7 @@ export async function handleRequest(req, res) {
         !hosts.some((h) => req.headers.origin === 'http://' + h || req.headers.origin === 'https://' + h)
       )
         throw httpError(403, 'Origin mismatch');
-      if (!unlocked(req.headers.authorization)) throw httpError(401, 'Dialogue is locked');
+      if (!unlocked(req.headers.authorization, req)) throw httpError(401, 'Dialogue is locked');
       const [read, run] = routes[path];
       const result = await run(await read(req));
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

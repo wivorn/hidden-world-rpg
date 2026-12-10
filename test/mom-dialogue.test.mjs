@@ -259,7 +259,8 @@ test('sessions: this visit in full, the last talk as a recap, and insights summe
 });
 
 test('with DIALOGUE_KEY set, only requests carrying the key reach the model', async (t) => {
-  const { calls, post } = await start(t, () => 'Hello, love.', { DIALOGUE_KEY: 'open-sesame-1234' });
+  // LOCK_LOCAL: these requests come from this computer, which otherwise needs no key
+  const { calls, post } = await start(t, () => 'Hello, love.', { DIALOGUE_KEY: 'open-sesame-1234', LOCK_LOCAL: '1' });
   const turn = () => ({
     turnId: randomUUID(),
     message: 'Hi Mom',
@@ -283,4 +284,21 @@ test('with DIALOGUE_KEY set, only requests carrying the key reach the model', as
   const res = await post('/api/npcs/mom/chat', turn(), { authorization: 'Bearer open-sesame-1234' });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).reply, 'Hello, love.');
+});
+
+test('playing on this computer needs no dialogue key, but the deployed game does', async (t) => {
+  const turn = {
+    turnId: randomUUID(),
+    message: 'Hi Mom',
+    memory: {},
+    context: { name: 'Astra', hero: 'female', day: 1, night: false, backpack: true, toolBelt: true, eggStage: 'ruin' },
+  };
+  const local = await start(t, () => 'Hello, love.', { DIALOGUE_KEY: 'open-sesame-1234' });
+  const res = await local.post('/api/npcs/mom/chat', turn);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).reply, 'Hello, love.');
+  assert.deepEqual(await (await local.post('/api/dialogue/check', {})).json(), { locked: false, model: true });
+  // on Cloud Run every request is locked, wherever it seems to come from
+  const cloud = await start(t, () => 'Hello, love.', { DIALOGUE_KEY: 'open-sesame-1234', K_SERVICE: 'numina' });
+  assert.equal((await cloud.post('/api/npcs/mom/chat', turn)).status, 401);
 });
