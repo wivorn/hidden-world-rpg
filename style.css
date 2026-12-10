@@ -1134,6 +1134,10 @@ body.title #toast {
   width: 100%;
 }
 
+#start-new {
+  margin-top: 0;
+}
+
 /* A returning player's way back in: their hero big, as on the hero cards, with their name, the day and the season. */
 .hero.saved-hero {
   border-color: #7cf05a;
