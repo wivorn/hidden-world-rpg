@@ -119,9 +119,10 @@ const ANIMALS = [
 ];
 
 // The effects in `does` land at (x, y), reaching `r` px: `push` px further for bowling animals over, and `scare` px
-// further for sending them running (null for not at all).
+// further for sending them running (null for not at all). Gives back how many things and animals reacted.
 export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
   const has = (on) => does.includes(on);
+  let reacted = 0;
   for (const o of state.hittables) {
     const k = kindOf(o);
     const reach = r * Math.max(1, ...does.map((on) => FARTHER[on]?.[k] || 1));
@@ -129,6 +130,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     for (const row of THINGS) {
       if (!has(row.on) || (row.if && !row.if(o, k))) continue;
       row.do(o, k, x);
+      reacted++;
       if (!row.and) break;
     }
   }
@@ -138,9 +140,13 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     const d = Math.hypot(a.x - x, a.y - y);
     const wild = animals.includes(a);
     const row = ANIMALS.find((w) => has(w.on));
-    if (row && row.if(a, d, r, wild, { push })) row.do(a, x, y);
+    if (row && row.if(a, d, r, wild, { push })) {
+      row.do(a, x, y);
+      reacted++;
+    }
     if (scare !== null && wild && d < r + scare && !(a.frozenT > 0)) startle(a);
   }
+  return reacted;
 }
 
 // What a tool giving off `does` could be held to: the nearest thing within `reach` px of the player that it would do

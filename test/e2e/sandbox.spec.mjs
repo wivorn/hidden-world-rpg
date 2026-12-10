@@ -187,3 +187,33 @@ test('whatever puts out a fire puts out burning grass', async ({ game, page }) =
   });
   expect(out).toEqual({ water: [true, 0], frost: [true, 0], moonbeam: [true, 0], steam: [true, 0] });
 });
+
+test('a thrown ice cube puts out a fire, freezes an animal and frosts a tree', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  await game.run(() => {
+    bag.iceCube = 3;
+    const { bramble } = SANDBOX.things;
+    breathHit(bramble.x, bramble.y - 4, 'fire', state.PLASMA, false);
+  });
+  await game.play(0.4);
+  const results = {};
+  for (const spot of ['bramble', 'rabbit', 'oak']) {
+    await standAt(game, spot === 'rabbit' ? 'ore' : spot, 'axe');
+    results[spot] = await game.run((spot) => {
+      // a rabbit just ahead, off to the side of the ore
+      if (spot === 'rabbit')
+        window.testRabbit = spawnThing(newThing('animal', { kind: 'rabbit' }, player.x, player.y - 12), true);
+      throwItem('iceCube');
+      for (let t = 0; t < 1; t += MAX_STEP) update(MAX_STEP);
+      const at = (s) => objects.find((o) => Math.hypot(o.x - SANDBOX.things[s].x, o.y - SANDBOX.things[s].y) < 2);
+      if (spot === 'bramble') return at('bramble').burnT === undefined;
+      if (spot === 'rabbit') return testRabbit.frozenT > 0;
+      return at('oak').snowy > 0;
+    }, spot);
+  }
+  expect(results).toEqual({ bramble: true, rabbit: true, oak: true });
+  // each one melted away doing it
+  expect(await game.run(() => [bag.iceCube || 0, drops.filter((d) => d.item === 'iceCube').length])).toEqual([0, 0]);
+});

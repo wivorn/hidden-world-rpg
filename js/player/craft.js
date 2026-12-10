@@ -24,6 +24,7 @@ import {
   addAbs,
   aimedPirate,
   animalAt,
+  applyEffects,
   archery,
   arrowAtPirates,
   arrowHit,
@@ -1066,6 +1067,10 @@ export function updateDrops(dt) {
     else d.vz -= DROP_GRAVITY * dt;
     d.z += d.vz * dt;
     moveDrop(d, (d.vx + (d.float ? Math.sin(state.time * 4 + d.phase) * 16 : 0)) * dt, (d.vy || 0) * dt);
+    if (d.thrown && d.item === 'iceCube' && d.z < ICE_CUBE_HIGH && iceCubeHits(d)) {
+      drops.splice(i, 1);
+      continue;
+    }
     if (d.z > 0) continue;
     d.z = 0;
     d.vz = 0;
@@ -1084,6 +1089,7 @@ export function updateDrops(dt) {
       Sfx.plip(earshot(d.x, d.y), 1);
     } else if (d.thrown && !wetAt(d.x, d.y)) {
       d.thrown = false;
+      if (d.item === 'iceCube' && chill(d.x, d.y)) drops.splice(i, 1);
     } else if (d.thrown) {
       // a fast stone skips off the surface a few times, each hop lower and shorter, then sinks
       const sp = Math.hypot(d.vx, d.vy || 0);
@@ -1099,6 +1105,39 @@ export function updateDrops(dt) {
       }
     }
   }
+}
+
+// A thrown ice cube cools the first thing it hits that cold would change, or else where it lands
+// (js/world/reactions.js): it puts out a fire, frosts a tree and freezes an animal stock-still, and melts away doing
+// it. One that does nothing lies where it falls. It hits things up to ICE_CUBE_HIGH px off the ground, and cools
+// ICE_CHILL px round where it hits.
+const ICE_CUBE = ['cold'];
+const ICE_CUBE_HIGH = 20;
+const ICE_CHILL = 12;
+
+function chill(x, y) {
+  if (!applyEffects(ICE_CUBE, x, y, ICE_CHILL, { scare: null })) return false;
+  for (let i = 0; i < 8; i++)
+    particles.push({
+      type: 'chip',
+      x,
+      y: y - 4,
+      vx: (rand() - 0.5) * 50,
+      vy: -30 - rand() * 30,
+      c: [PAL.ice, PAL.iceLight, '#ffffff'][i % 3],
+      life: 0,
+      max: 0.4,
+    });
+  return true;
+}
+
+const inBox = (c, x, y) => !c.off && x > c.x0 - 2 && x < c.x1 + 2 && y > c.y0 - 2 && y < c.y1 + 2;
+
+function iceCubeHits(d) {
+  const a = animalAt(d.x, d.y);
+  if (a) return chill(a.x, a.y);
+  const o = state.hittables.find((h) => kindOf(h) && h.col && inBox(h.col, d.x, d.y));
+  return !!o && chill(o.x, o.y - 4);
 }
 
 // The walls of a house or a cave, and its doorway: things in the air bounce off them rather than flying through.
