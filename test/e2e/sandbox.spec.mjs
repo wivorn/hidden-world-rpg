@@ -165,3 +165,25 @@ test('the watering can puts out fires and washes snow off trees', async ({ game,
     }),
   ).toEqual({ brambleAlight: false, pineSnowy: false });
 });
+
+test('whatever puts out a fire puts out burning grass', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  const out = await game.run(() => {
+    // a patch of open grass in the yard for each, between the first two rows (frost leaves its patch iced over)
+    const things = Object.values(SANDBOX.things);
+    const result = {};
+    ['water', 'frost', 'moonbeam', 'steam'].forEach((breath, i) => {
+      const [x, y] = [(things[i].x + things[i + 1].x) / 2, things[i].y + 40];
+      const flames = () => marks.filter((m) => m.kind === 'flames' && Math.hypot(m.x - x, m.y - y) < 40).length;
+      breathHit(x, y, 'fire', state.PLASMA, true);
+      for (let t = 0; t < 0.3; t += MAX_STEP) update(MAX_STEP);
+      const before = flames();
+      breathHit(x, y, breath, state.PLASMA, true);
+      result[breath] = [before > 0, flames()];
+    });
+    return result;
+  });
+  expect(out).toEqual({ water: [true, 0], frost: [true, 0], moonbeam: [true, 0], steam: [true, 0] });
+});

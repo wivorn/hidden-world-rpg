@@ -7,9 +7,9 @@
 //   thaw     melts the snow off trees, and glacier ice; snow has to melt before anything under it can catch
 //   heat     sets brambles and logs alight
 //   flame    sets trees and bushes alight too
-//   cold     snows over trees (from further off), puts out fires, freezes animals
-//   wet      puts out fires, burning grass too, and washes the snow off trees
-//   douse    puts out fires
+//   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals
+//   wet      puts out fires (burning grass too), washes the snow off trees
+//   douse    puts out fires (burning grass too)
 //   knock    knocks things over and shakes them, as a roar does
 //   shatter  breaks glacier ice
 //   push     bowls animals over
@@ -81,16 +81,16 @@ const THINGS = [
 // Frost reaches trees from further off than anything else, to snow over them.
 const FARTHER = { cold: { tree: 1.6 } };
 
-// Then, over everywhere in reach: fires put out, and glacier ice melted or broken. A row's `targets` are what a tool
-// can be held to for it, and `say` what it would do.
+// Then, over everywhere in reach: fires put out, burning grass and all, and glacier ice melted or broken. A row's
+// `targets` are what a tool can be held to for it, and `say` what it would do.
 const AREA = [
   {
     on: ['cold', 'wet', 'douse'],
     do(x, y, r) {
       for (const o of [...burning]) if (Math.hypot(o.x - x, o.y - y) < r) douse(o);
+      putOutGrass(x, y, r);
     },
   },
-  { on: ['wet'], do: (x, y, r) => putOutGrass(x, y, r) },
   {
     on: ['thaw', 'cut', 'shatter'],
     do: (x, y, r) => meltAt(x, y + 4, r),
