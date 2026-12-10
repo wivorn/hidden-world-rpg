@@ -2901,16 +2901,19 @@ export function drawHeldTool(e, x, top, behind) {
   else if (e.windup) drawWindup(e, x, top);
   const bowUp = (e.bowT > 0 || e.nock) && has('bow');
   if (bowUp && !e.chop && !(e.blockT > 0)) drawHeld(e, SPR.icon.bow, x, top);
-  if (e.blockT > 0) drawHeld(e, SPR.icon.shield, x, top);
+  if (e.blockT > 0) drawHeld(e, SPR.icon.shield, x, top, SPR.heldSide.shield);
   else if (e === player && torchLit() && !e.chop && !e.fishing && !bowUp) drawHeldTorch(e, x, top);
 }
 
-function drawHeld(e, img, x, top) {
+// Held in front: off to the side facing east or west (`side`, if it looks different from there, held out ahead), or
+// face-on before the body facing north or south.
+function drawHeld(e, img, x, top, side = null) {
   if (e.dir === 'right' || e.dir === 'left') {
     ctx.save();
     ctx.translate(x, top);
     ctx.scale(e.dir === 'left' ? -1 : 1, 1);
-    ctx.drawImage(img, 1, 5);
+    if (side) ctx.drawImage(side, 4, 5);
+    else ctx.drawImage(img, 1, 5);
     ctx.restore();
   } else {
     ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 2 : -2), top + 6);

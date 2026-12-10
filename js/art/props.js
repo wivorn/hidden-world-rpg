@@ -343,6 +343,19 @@ export function buildShield() {
   });
 }
 
+// The shield held out to the side, facing east (flipped for west): seen nearly edge-on, a narrow oval of rim with a
+// sliver of its painted face, and the iron boss standing out from it.
+export function buildShieldSide() {
+  return sprite(6, 14, (g) => {
+    ellipse(g, 2.5, 7, 2, 6.5, PAL.woodDark);
+    ellipse(g, 2.5, 7, 1, 5.5, PAL.wood);
+    rect(g, 2, 2, 1, 4, '#b8342a');
+    rect(g, 3, 8, 1, 4, '#8a2620');
+    rect(g, 4, 6, 2, 3, '#8b8b94');
+    px(g, 5, 6, '#c9ccd4');
+  });
+}
+
 export function buildRod() {
   return sprite(14, 16, (g) => {
     line(g, 2, 14, 11, 2, PAL.woodLight, 2);
