@@ -15,6 +15,7 @@ import {
   alive,
   aloft,
   animals,
+  applyEffects,
   awayFrom,
   breakBoulder,
   breakCrystal,
@@ -191,6 +192,20 @@ const BREATHS = {
     radius: 26,
     beam: { len: 400, step: 20, time: 1.4, tilt: [0.6, -0.15], width: 0.8 },
   },
+};
+
+// What each breath does to the things and animals it reaches (see js/world/reactions.js): a plasma beam cuts where
+// its fireball blasts, and a sonic roar bowls animals over from a little further off than it reaches anything else.
+// Plasma and fire melt the snow off a tree before they can catch it. The rainbow and the fused breaths have their
+// own ways (rainbowHit, FUSED_HITS).
+const DOES = {
+  plasma: ['heat', 'blast', 'strike'],
+  plasmaBeam: ['cut', 'strike'],
+  fire: ['heat', 'flame', 'strike', 'roast'],
+  frost: ['cold'],
+  sonic: ['knock', 'push'],
+  lightning: ['heat', 'flame', 'blast', 'strike'],
+  water: ['wet', 'push'],
 };
 
 export const breathOf = (species) => ELEMENT_OF[species] || traitsOf(genesOf(species)).breath;
@@ -785,7 +800,8 @@ export function breathHit(x, y, el, pal, big, beam = false) {
     if (el !== 'frost' || !ship) hitWater(x, y, el, big, near, beam);
   } else {
     hitGround(x, y, el, pal, big, tile, beam);
-    affect(x, y, el, BREATHS[el].radius * (big ? 1 : 0.7), beam);
+    const does = DOES[beam && el === 'plasma' ? 'plasmaBeam' : el];
+    applyEffects(does, x, y, BREATHS[el].radius * (big ? 1 : 0.7), { push: el === 'sonic' ? 10 : 0 });
   }
   if (!big) return;
   for (const n of npcs) {
@@ -1092,60 +1108,9 @@ function hitGround(x, y, el, pal, big, tile, beam) {
   }
 }
 
-// The things, and the animals, caught in a blast of `r`. Plasma and fire melt the snow off a tree before they can
-// catch it.
-function affect(x, y, el, r, beam) {
-  for (const o of state.hittables) {
-    const k = kindOf(o);
-    const d = Math.hypot(o.x - x, o.y - 4 - y);
-    if (!k || d > (el === 'frost' && k === 'tree' ? r * 1.6 : r)) continue;
-    if (el === 'frost') {
-      if (o.burnT !== undefined) douse(o);
-      else if (k === 'tree') snowOver(o);
-    } else if (el === 'water') {
-      if (o.burnT !== undefined) douse(o);
-      else if (o.snowy > 0) unsnow(o);
-    } else if (el === 'sonic') {
-      if (o.snowy > 0) unsnow(o);
-      knockOver(o, k);
-    } else if (beam && el === 'plasma') {
-      if (o.snowy > 0) unsnow(o);
-      cutThrough(o, k, x);
-    } else if (o.snowy > 0) {
-      unsnow(o);
-    } else if (k === 'bramble' || k === 'log') {
-      ignite(o, rand() * 0.2);
-    } else if (el === 'fire' || el === 'lightning') {
-      if (k === 'tree' || k === 'bush') ignite(o, rand() * 0.3, true);
-      else if (el === 'lightning') blastApart(o, k);
-    } else {
-      blastApart(o, k);
-    }
-  }
-  if (el === 'frost' || el === 'water') {
-    for (const o of [...burning]) if (Math.hypot(o.x - x, o.y - y) < r) douse(o);
-  } else {
-    meltAt(x, y + 4, r);
-  }
-  for (const a of [...prey()]) {
-    if (!alive(a)) continue;
-    const d = Math.hypot(a.x - x, a.y - y);
-    const wild = animals.includes(a);
-    if (el === 'frost') {
-      if (wild && d < r) freeze(a);
-    } else if (el === 'sonic' || el === 'water') {
-      if (wild && d < r + (el === 'sonic' ? 10 : 0)) blowBack(a, x, y);
-    } else if (d < 18 && huntable(a)) {
-      if (el === 'fire') a.roasted = true;
-      hurtAnimal(a, 99);
-    }
-    if (wild && d < r + 50 && !(a.frozenT > 0)) startle(a);
-  }
-}
-
 // A plasma beam slices through what it crosses: a tree topples whole, away from where the beam came in, and the rest
 // breaks as if the Thunderdrum had roared at it. Something already alight is left to burn.
-function cutThrough(o, k, x) {
+export function cutThrough(o, k, x) {
   if (o.burnT !== undefined) return;
   if (k === 'tree') {
     shedLeaves(o, 4);
@@ -1157,7 +1122,7 @@ function cutThrough(o, k, x) {
   if (KNOCK[k]) KNOCK[k](o);
 }
 
-function blastApart(o, k) {
+export function blastApart(o, k) {
   o.shakeT = 0.3;
   if (k === 'boulder') breakBoulder(o);
   else if (k === 'crystal') breakCrystal(o);
@@ -1179,13 +1144,13 @@ const KNOCK = {
   target: hitTarget,
 };
 
-function knockOver(o, k) {
+export function knockOver(o, k) {
   o.shakeT = k === 'tree' ? 0.7 : 0.35;
   if (k === 'tree') shedLeaves(o, 6);
   if (KNOCK[k]) KNOCK[k](o);
 }
 
-function douse(o) {
+export function douse(o) {
   const i = burning.indexOf(o);
   if (i >= 0) burning.splice(i, 1);
   delete o.burnT;
@@ -1202,7 +1167,7 @@ function douse(o) {
   Sfx.hiss(0.6 * earshot(o.x, o.y));
 }
 
-function freeze(a) {
+export function freeze(a) {
   if (!(a.frozenT > 0)) Sfx.freeze(earshot(a.x, a.y));
   a.frozenT = FROZEN_TIME;
   a.lift = 0;
@@ -1226,7 +1191,7 @@ export function thaw(a) {
   startle(a);
 }
 
-function blowBack(a, x, y) {
+export function blowBack(a, x, y) {
   const [ux, uy] = awayFrom(a, x, y);
   for (let i = 0; i < 4; i++) move(a, ux * 5, uy * 5);
   a.hurtT = 0.3;
@@ -1754,13 +1719,13 @@ function thawIce(dt) {
   if (sank) sinkThrough();
 }
 
-function snowOver(o) {
+export function snowOver(o) {
   if (!(o.snowy > 0)) shedSnow(o, 6);
   o.snowy = SNOWY_TIME + rand() * 8;
   snowyTrees.add(o);
 }
 
-function unsnow(o) {
+export function unsnow(o) {
   o.snowy = 0;
   snowyTrees.delete(o);
   if (kindOf(o) === 'tree') shedSnow(o, 10);

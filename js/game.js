@@ -67,6 +67,7 @@ export * from './player/wear.js';
 export * from './creatures/wildlife.js';
 export * from './creatures/birds.js';
 export * from './dragons/breath.js';
+export * from './world/reactions.js';
 export * from './creatures/pirates.js';
 export * from './world/season.js';
 export * from './player/farm.js';
