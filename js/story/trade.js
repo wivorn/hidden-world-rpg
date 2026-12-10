@@ -262,7 +262,7 @@ export const SHOPS = {
         name: 'Leather boots',
       }),
       { id: 'saddle', price: 300, text: 'Double stitched. Strap it on a grown dragon and ride.' },
-      { id: 'tent', price: 400, text: 'Pitch it anywhere. Nap by day to wake at nightfall, by night to wake at dawn.' },
+      shopWare('tent', 400, 'Pitch it anywhere. Nap by day to wake at nightfall, by night to wake at dawn.'),
     ],
     browse: 'Hides make everything here. Bigger the beast, the more hide it gives.',
     hello: 'Buying, are we? Best leather on the island.',

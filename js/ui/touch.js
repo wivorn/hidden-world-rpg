@@ -44,6 +44,7 @@ import {
   started,
   state,
   stick,
+  storageSet,
   swoopLabel,
   swoopable,
   takeable,
@@ -69,6 +70,7 @@ let actionsShown = '';
 const ACT_KEYS = {
   SPACE: ['Space'],
   'SPACE or F': ['Space'],
+  'SHIFT + SPACE': ['Space', true],
   F: ['KeyF'],
   E: ['KeyE'],
   R: ['KeyR'],
@@ -123,7 +125,9 @@ function flightActions() {
     : overCrater()
       ? ['DROP EGG', 'Drop the egg into the volcano']
       : clutched
-        ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
+        ? pirateFlightPrompt()?.startsWith('SPACE')
+          ? ['DROP', pirateFlightPrompt().replace('SPACE  ', '')]
+          : null
         : snatchable()
           ? ['GRAB', pirateFlightPrompt().replace('SPACE  ', '')]
           : wreckBelow()
@@ -153,9 +157,10 @@ function touchActions() {
   const acts = [];
   const add = (key, label) => {
     const digit = /^\d+$/.test(key);
-    const [code, shift = false] = digit ? [`Digit${key}`] : ACT_KEYS[key] || [];
+    const slot = digit ? +key || 10 : 0;
+    const [code, shift = false] = digit ? [`Digit${slot % 10}`] : ACT_KEYS[key] || [];
     if (!code || acts.some((a) => a.code === code && a.shift === shift)) return;
-    const name = digit && hotbar[key - 1] ? `READY ${ITEMS[hotbar[key - 1]].name.toUpperCase()}` : actName(label);
+    const name = digit && hotbar[slot - 1] ? `READY ${ITEMS[hotbar[slot - 1]].name.toUpperCase()}` : actName(label);
     acts.push({ code, shift, label, name });
   };
   // Fishing keeps its touch action even when the fight hint has no leading key.
@@ -252,13 +257,15 @@ function pressAct(a, pointerId) {
   keys.add(a.code);
   if (pointerId == null) return;
   const up = (e) => {
-    if (e.pointerId !== pointerId) return;
+    if (e.type !== 'blur' && e.pointerId !== pointerId) return;
     releaseKey(a.code);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
+    window.removeEventListener('blur', up);
   };
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  window.addEventListener('blur', up);
 }
 
 function holdRun(on) {
@@ -320,7 +327,7 @@ function renderStickBtn() {
 
 stickBtn.addEventListener('click', () => {
   viewer.stickOn = !viewer.stickOn;
-  localStorage.setItem('hw-stick', viewer.stickOn ? '1' : '0');
+  storageSet('hw-stick', viewer.stickOn ? '1' : '0');
   renderStickBtn();
   stickBtn.blur();
   toast(

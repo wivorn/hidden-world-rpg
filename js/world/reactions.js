@@ -141,8 +141,8 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     if (!alive(a)) continue;
     const d = Math.hypot(a.x - x, a.y - y);
     const wild = animals.includes(a);
-    const row = ANIMALS.find((w) => has(w.on));
-    if (row && row.if(a, d, r, wild, { push })) {
+    const row = ANIMALS.find((w) => has(w.on) && w.if(a, d, r, wild, { push }));
+    if (row) {
       row.do(a, x, y);
       reacted++;
     }

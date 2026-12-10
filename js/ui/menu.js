@@ -17,6 +17,8 @@ import {
   promptText,
   renderInventory,
   state,
+  storageGet,
+  storageSet,
   toast,
   toggleIcon,
   touchPrompt,
@@ -43,7 +45,7 @@ const soundBtn = document.getElementById('sound');
 // inside it wants noticing.
 const menuBtn = document.getElementById('menu-btn');
 const menuItems = document.getElementById('menu-items');
-let menuFolded = localStorage.getItem('hw-menu-folded') === '1';
+let menuFolded = storageGet('hw-menu-folded') === '1';
 
 function renderMenu() {
   menuItems.hidden = menuFolded;
@@ -53,7 +55,7 @@ function renderMenu() {
 
 export function toggleMenu() {
   menuFolded = !menuFolded;
-  localStorage.setItem('hw-menu-folded', menuFolded ? '1' : '0');
+  storageSet('hw-menu-folded', menuFolded ? '1' : '0');
   renderMenu();
   Sfx.drop();
 }
@@ -99,11 +101,7 @@ const autoPickBtn = document.getElementById('autopick');
 export function toggleAutoPick() {
   state.autoPick = !state.autoPick;
   autoPickBtn.setAttribute('aria-pressed', String(state.autoPick));
-  try {
-    localStorage.setItem('hw-autopick', state.autoPick ? '1' : '0');
-  } catch (e) {
-    /* storage unavailable */
-  }
+  storageSet('hw-autopick', state.autoPick ? '1' : '0');
   toast(
     'AUTO PICK UP',
     state.autoPick ? 'On: walk over things to pick them up' : 'Off: press SPACE to pick things up',

@@ -8,6 +8,7 @@ import {
   MAP_W,
   PAL,
   REEF_RINGS,
+  ROOMS,
   SPR,
   Sfx,
   T,
@@ -27,7 +28,6 @@ import {
   iconImg,
   iconOf,
   iconUrls,
-  inCave,
   inland,
   isle,
   itemLabel,
@@ -131,9 +131,14 @@ export const LURE_IDS = Object.keys(LURES);
 export const fishLog = { caught: {}, told: {} };
 
 function fishZone(x, y) {
-  if (inCave()) return state.indoors.sea ? 'deep' : 'cave';
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
+  if (ty >= MAP_H) {
+    const room = Object.values(ROOMS).find(
+      (r) => r.cave && tx >= r.rx && tx < r.rx + r.w && ty >= r.ry && ty < r.ry + r.h,
+    );
+    return room?.sea ? 'deep' : 'cave';
+  }
   if (tileAt(tx, ty) === T.HOLE) return 'ice';
   if (tileAt(tx, ty) === T.SPRING) return 'volcano';
   if (inland[ty * MAP_W + tx]) return 'lake';

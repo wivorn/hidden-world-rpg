@@ -49,6 +49,8 @@ import {
   saddleUp,
   startCook,
   state,
+  storageGet,
+  storageSet,
   throwItem,
   tinkerOpen,
   toggleNote,
@@ -76,7 +78,7 @@ const packRoom = document.getElementById('pack-room');
 export const equipBtn = document.getElementById('equip-btn');
 export const hotbarFold = document.getElementById('hotbar-fold');
 export let trayOpen = false;
-let toolsFolded = localStorage.getItem('hw-tools-folded') === '1';
+let toolsFolded = storageGet('hw-tools-folded') === '1';
 export const iconUrls = {};
 export const iconOf = (id) => SPR.icon[id] || SPR.ui[id];
 const iconUrl = (id) => (iconUrls[id] ||= iconOf(id).toDataURL());
@@ -87,7 +89,7 @@ viewer.hudArt = 36;
 viewer.hudPixel = 1;
 export const hudScale = (s) =>
   Math.max(1, Math.floor((viewer.hudArt * viewer.hudPixel) / Math.max(s.width, s.height))) / viewer.hudPixel;
-const keyOf = (i) => String(i + 1);
+const keyOf = (i) => String((i + 1) % 10);
 export const primary = () => (state.hand && has(state.hand) ? state.hand : null);
 
 // With the tool in hand gone, the first one left is picked up instead.
@@ -279,7 +281,7 @@ function renderFold() {
 
 export function toggleToolsFold(folded = !toolsFolded) {
   toolsFolded = folded;
-  localStorage.setItem('hw-tools-folded', toolsFolded ? '1' : '0');
+  storageSet('hw-tools-folded', toolsFolded ? '1' : '0');
   renderInventory();
   Sfx.drop();
 }
@@ -314,8 +316,13 @@ hotbarSlots.addEventListener('pointerdown', (e) => {
     return;
   }
   useSlot(btn);
-  window.addEventListener('pointerup', releaseSlot, { once: true });
-  window.addEventListener('pointercancel', releaseSlot, { once: true });
+  const end = () => {
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    releaseSlot();
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
 });
 // Enter or Space on a focused slot; pointer presses were dealt with on the way down.
 hotbarSlots.addEventListener('click', (e) => {

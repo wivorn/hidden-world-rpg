@@ -70,6 +70,7 @@ export const Sfx = (() => {
     const t = ac.currentTime + delay;
     const src = ac.createBufferSource();
     src.buffer = noiseBuf;
+    src.loop = true;
     const filter = ac.createBiquadFilter();
     filter.type = type;
     filter.Q.value = q;
@@ -267,7 +268,7 @@ export const Sfx = (() => {
     // `area` names the tune to play, or null for none; `k` turns it down, as indoors.
     music(area, k = 1) {
       this.tune = area;
-      if (!ac || ac.state !== 'running') return;
+      if (!ready()) return;
       const now = ac.currentTime;
       for (const id of Object.keys(TUNES)) {
         const t = TUNES[id];

@@ -37,11 +37,14 @@ export function placeCollider(o) {
   if (c.cells)
     for (const k of c.cells) {
       const a = colGrid.get(k);
-      a.splice(a.indexOf(c), 1);
+      const idx = a ? a.indexOf(c) : -1;
+      if (idx >= 0) a.splice(idx, 1);
     }
   c.cells = [];
   for (let j = Math.floor(c.y0 / COL_CELL); j <= Math.floor(c.y1 / COL_CELL); j++) {
+    if (j < 0) continue;
     for (let i = Math.floor(c.x0 / COL_CELL); i <= Math.floor(c.x1 / COL_CELL); i++) {
+      if (i < 0 || i >= COL_W) continue;
       const k = j * COL_W + i;
       let a = colGrid.get(k);
       if (!a) colGrid.set(k, (a = []));
@@ -54,7 +57,9 @@ export function placeCollider(o) {
 // Whether any switched-on collider overlaps the box.
 export function solidAt(x0, y0, x1, y1) {
   for (let j = Math.floor(y0 / COL_CELL); j <= Math.floor(y1 / COL_CELL); j++) {
+    if (j < 0) continue;
     for (let i = Math.floor(x0 / COL_CELL); i <= Math.floor(x1 / COL_CELL); i++) {
+      if (i < 0 || i >= COL_W) continue;
       const a = colGrid.get(j * COL_W + i);
       if (a) for (const c of a) if (!c.off && x1 > c.x0 && x0 < c.x1 && y1 > c.y0 && y0 < c.y1) return true;
     }

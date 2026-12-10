@@ -40,31 +40,49 @@ const css = await readFile(join(root, 'style.css'), 'utf8');
 const style = `style-${hash(css)}.css`;
 
 let html = await readFile(join(root, 'index.html'), 'utf8');
-const tag = '<script type="module" src="js/boot.js"></script>';
-if (!html.includes(tag)) throw new Error(`index.html has no ${tag}`);
-html = html.replace(tag, `<script type="module" src="${game}"></script>`);
-html = html.replace('<link rel="stylesheet" href="style.css" />', `<link rel="stylesheet" href="${style}" />`);
+const replaceOnce = (text, from, to, what) => {
+  if (!text.includes(from)) throw new Error(`${what} has no ${from}`);
+  return text.replace(from, to);
+};
+html = replaceOnce(
+  html,
+  '<script type="module" src="js/boot.js"></script>',
+  `<script type="module" src="${game}"></script>`,
+  'index.html',
+);
+html = replaceOnce(
+  html,
+  '<link rel="stylesheet" href="style.css" />',
+  `<link rel="stylesheet" href="${style}" />`,
+  'index.html',
+);
 
 // Offline play: a service worker that keeps this build's files, so the game loads with no network (once it has loaded
 // with one). Each build's list is different, so a new deploy installs a new worker, which picks up the new build on
 // the next load and clears out the old one. Registered only in the build, so the source is never cached.
+const crashJs = await readFile(join(root, 'js/core/crash.js'), 'utf8');
 const offline = [
   './',
   game,
   style,
+  'editor.css',
   'js/core/crash.js',
   ...devTools.map((c) => c.fileName),
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
 ];
-const sw = (await readFile(join(root, 'scripts/sw.js'), 'utf8'))
-  .replace("'__BUILD__'", JSON.stringify(hash(code + css)))
-  .replace("['__FILES__']", JSON.stringify(offline));
-html = html.replace(
+const buildHash = hash(code + css + html + crashJs + devTools.map((c) => c.fileName).join(','));
+let sw = await readFile(join(root, 'scripts/sw.js'), 'utf8');
+sw = replaceOnce(sw, "'__BUILD__'", JSON.stringify(buildHash), 'scripts/sw.js');
+sw = replaceOnce(sw, "['__FILES__']", JSON.stringify(offline), 'scripts/sw.js');
+html = replaceOnce(
+  html,
   '</body>',
   "    <script>\n      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});\n    </script>\n  </body>",
+  'index.html',
 );
 
 await rm(dist, { recursive: true, force: true });

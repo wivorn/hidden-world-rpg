@@ -22,36 +22,44 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.pathname.includes('/api/')) return;
+  const sameOrigin = url.origin === self.location.origin;
   if (req.mode === 'navigate') {
+    if (!sameOrigin) return;
+    const isAppShell = url.pathname === '/' || url.pathname === '/index.html';
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
+          if (res.ok && isAppShell) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((c) => c.put('./', copy)));
+          }
           return res;
         })
-        .catch(() => caches.match('./')),
+        .catch(() => (isAppShell ? caches.match('./') : Response.error())),
     );
     return;
   }
-  if (/-[0-9a-f]{12}\.(?:js|css)$/.test(url.pathname)) {
+  if (sameOrigin && /-[0-9a-f]{12}\.(?:js|css)$/.test(url.pathname)) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
     return;
   }
-  // the rest the page uses (the pixel font from Google Fonts, icons, the dev tools): the kept copy, refreshed
+  // only cache our own assets and Google Fonts; never cache third-party analytics/Sentry scripts
+  if (!sameOrigin && !FONT_HOSTS.has(url.hostname)) return;
   event.respondWith(
     caches.open(CACHE).then((c) =>
       c.match(req).then((hit) => {
         const fresh = fetch(req)
           .then((res) => {
-            if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+            if (res.ok) event.waitUntil(c.put(req, res.clone()));
             return res;
           })
-          .catch(() => hit);
+          .catch(() => hit || Response.error());
         return hit || fresh;
       }),
     ),

@@ -1,7 +1,7 @@
 // Input as it arrives: the keys held down, a finger or mouse held on the world, the touch joystick, and RUN held. What
 // a key or a tap does in the game is decided in main.js; readInput turns what's held into a direction to walk.
 
-import { cam, player, screenCanvas, state, viewer } from '../game.js';
+import { cam, player, screenCanvas, state, storageGet, viewer } from '../game.js';
 
 export const keys = new Set();
 viewer.pointer = null;
@@ -50,7 +50,7 @@ const stickEl = document.getElementById('stick');
 const stickKnob = stickEl.querySelector('i');
 const STICK_R = 40;
 // whether a thumb on the world works as a joystick (the setting is saved), and how far the knob goes
-viewer.stickOn = localStorage.getItem('hw-stick') !== '0';
+viewer.stickOn = storageGet('hw-stick') !== '0';
 
 export function startStick(e, p) {
   stick = { id: e.pointerId, x0: p.x, y0: p.y, dx: 0, dy: 0, t: state.time };
