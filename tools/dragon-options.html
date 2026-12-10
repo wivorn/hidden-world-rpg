@@ -1,0 +1,1926 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Numina — Dragon Visual &amp; Animation Options</title>
+    <style>
+      :root {
+        --bg: #14181f;
+        --panel: #1d232e;
+        --panel2: #242c39;
+        --border: #323d4f;
+        --text: #ece6d8;
+        --muted: #9aa5b6;
+        --accent: #f0b84a;
+        --accent2: #58c4c0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 18px 22px 48px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.02em;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(20, 24, 31, 0.94);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 18px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .group label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-right: 2px;
+      }
+      button,
+      select {
+        background: var(--panel2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.active {
+        background: var(--accent);
+        color: #181410;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      input[type='range'] {
+        accent-color: var(--accent);
+        width: 110px;
+      }
+      .baseline-card {
+        background: var(--panel);
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+      }
+      .baseline-card.hidden {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(460px, 1fr));
+        gap: 18px;
+      }
+      @media (max-width: 1040px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 15px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .card-head h2 {
+        margin: 0;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .badge {
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--accent);
+        color: #181410;
+        padding: 2px 7px;
+        border-radius: 99px;
+      }
+      .badge.base {
+        background: #475569;
+        color: #f1f5f9;
+      }
+      .tagline {
+        color: var(--muted);
+        font-size: 12.5px;
+        margin: 2px 0 0;
+      }
+      .hero-row {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 10px;
+      }
+      .stage {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .stage-label {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        background: rgba(14, 18, 24, 0.72);
+        color: #e6dfd0;
+        padding: 2px 6px;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      canvas {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        display: block;
+      }
+      #cv-baseline,
+      .cv-views {
+        width: 100%;
+        height: auto;
+      }
+      .views-wrap {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .section-cap {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 4px;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        font-size: 11.5px;
+        color: #cfd6e2;
+        background: var(--panel2);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .notes b {
+        color: var(--accent);
+        display: block;
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Dragon Visual &amp; Animation Options</h1>
+        <div class="sub">
+          Comparing 4 directions for articulated wings, wave-tapered tails, and 3D-consistent diagonal heads — keeping
+          Numina's pixel-art style.
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="group" id="species-group">
+        <label>Dragon</label>
+      </div>
+      <div class="group">
+        <label>Play</label>
+        <button id="btn-play" class="active">Playing</button>
+        <input id="scrub" type="range" min="0" max="100" value="0" title="Scrub wingbeat phase" />
+        <span id="phase-readout" style="font-size: 11px; color: var(--muted); min-width: 34px">0%</span>
+      </div>
+      <div class="group" id="speed-group">
+        <label>Speed</label>
+        <button data-speed="0.5">0.5×</button>
+        <button data-speed="1" class="active">1×</button>
+        <button data-speed="1.5">1.5×</button>
+      </div>
+      <div class="group" id="bg-group">
+        <label>Backdrop</label>
+        <button data-bg="sky" class="active">Sky</button>
+        <button data-bg="grass">Grass</button>
+        <button data-bg="dark">Dark</button>
+      </div>
+      <div class="group">
+        <label>Extras</label>
+        <button id="btn-baseline" class="active">Show Current</button>
+        <button id="btn-saddle">Saddle</button>
+        <button id="btn-orbit" class="active">Auto-Orbit</button>
+      </div>
+    </div>
+
+    <div id="baseline-card" class="baseline-card">
+      <div class="card-head" style="margin-bottom: 10px">
+        <h2><span class="badge base">Current</span> Existing Game Dragon (for reference)</h2>
+        <span class="tagline">
+          4-frame scissor side-wings · collapsing diagonal downstrokes · 3-segment straight tail · disconnected diagonal
+          snouts
+        </span>
+      </div>
+      <div class="views-wrap"><canvas id="cv-baseline"></canvas></div>
+    </div>
+
+    <div class="grid" id="options-grid"></div>
+
+    <script>
+      // ---------- pixel-art primitives (same engine as js/core/pixel.js) ----------
+      function makeCanvas(w, h, readFreq = false) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d', readFreq ? { willReadFrequently: true } : undefined).imageSmoothingEnabled = false;
+        return c;
+      }
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function shade(hex, amt) {
+        const [r, g, b] = hexToRgb(hex);
+        const f = (v) => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+        return '#' + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1);
+      }
+      function rect(g, x, y, w, h, color) {
+        g.fillStyle = color;
+        g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+      }
+      function px(g, x, y, color) {
+        g.fillStyle = color;
+        g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+      function ellipse(g, cx, cy, rx, ry, color) {
+        g.fillStyle = color;
+        for (let dy = -Math.floor(ry); dy <= Math.floor(ry); dy++) {
+          const t = dy / (ry + 0.5);
+          const dx = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+          g.fillRect(Math.round(cx - dx), Math.round(cy + dy), dx * 2 + 1, 1);
+        }
+      }
+      function poly(g, pts, color) {
+        g.fillStyle = color;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const [, y] of pts) {
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+        for (let y = Math.floor(minY); y < Math.ceil(maxY); y++) {
+          const sy = y + 0.5;
+          const xs = [];
+          for (let i = 0; i < pts.length; i++) {
+            const [x0, y0] = pts[i];
+            const [x1, y1] = pts[(i + 1) % pts.length];
+            if ((y0 <= sy && y1 > sy) || (y1 <= sy && y0 > sy)) xs.push(x0 + ((sy - y0) / (y1 - y0)) * (x1 - x0));
+          }
+          xs.sort((a, b) => a - b);
+          for (let i = 0; i + 1 < xs.length; i += 2) {
+            const a = Math.round(xs[i]);
+            const b = Math.round(xs[i + 1]);
+            if (b > a) g.fillRect(a, y, b - a, 1);
+          }
+        }
+      }
+      function line(g, x0, y0, x1, y1, color, t = 1) {
+        if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) return;
+        g.fillStyle = color;
+        x0 = Math.round(x0);
+        y0 = Math.round(y0);
+        x1 = Math.round(x1);
+        y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0);
+        const dy = -Math.abs(y1 - y0);
+        const sx = x0 < x1 ? 1 : -1;
+        const sy = y0 < y1 ? 1 : -1;
+        const o = Math.floor(t / 2);
+        let err = dx + dy;
+        for (;;) {
+          g.fillRect(x0 - o, y0 - o, t, t);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * err;
+          if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+          }
+          if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+          }
+        }
+      }
+      const SCRATCH_W = 124;
+      const SCRATCH_H = 104;
+      const scratchIn = makeCanvas(SCRATCH_W, SCRATCH_H, true);
+      const scratchInCtx = scratchIn.getContext('2d', { willReadFrequently: true });
+      const scratchOut = makeCanvas(SCRATCH_W, SCRATCH_H);
+      const scratchOutCtx = scratchOut.getContext('2d');
+      const scratchOutImg = scratchOutCtx.createImageData(SCRATCH_W, SCRATCH_H);
+      const scratchMir = makeCanvas(SCRATCH_W, SCRATCH_H);
+      const scratchMirCtx = scratchMir.getContext('2d');
+
+      function sprite(w, h, fn, color = '#22160f') {
+        scratchInCtx.clearRect(0, 0, w, h);
+        fn(scratchInCtx);
+        const src = scratchInCtx.getImageData(0, 0, w, h).data;
+        const d = scratchOutImg.data;
+        d.fill(0);
+        const [cr, cg, cb] = hexToRgb(color);
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          for (let x = 0; x < w; x++) {
+            const i = (row + x) * 4;
+            if (src[i + 3] > 128) {
+              d[i] = src[i];
+              d[i + 1] = src[i + 1];
+              d[i + 2] = src[i + 2];
+              d[i + 3] = 255;
+            } else if (
+              (x > 0 && src[i - 4 + 3] > 128) ||
+              (x < w - 1 && src[i + 4 + 3] > 128) ||
+              (y > 0 && src[i - w * 4 + 3] > 128) ||
+              (y < h - 1 && src[i + w * 4 + 3] > 128)
+            ) {
+              d[i] = cr;
+              d[i + 1] = cg;
+              d[i + 2] = cb;
+              d[i + 3] = 255;
+            }
+          }
+        }
+        scratchOutCtx.putImageData(scratchOutImg, 0, 0);
+        return scratchOut;
+      }
+      function mirror(c) {
+        scratchMirCtx.clearRect(0, 0, c.width, c.height);
+        scratchMirCtx.save();
+        scratchMirCtx.translate(c.width, 0);
+        scratchMirCtx.scale(-1, 1);
+        scratchMirCtx.drawImage(c, 0, 0);
+        scratchMirCtx.restore();
+        return scratchMir;
+      }
+
+      // ---------- dragon species palettes (from js/art/stormcrown.js) ----------
+      const DRAGON_SPECIES = {
+        terribleTerror: {
+          name: 'Dune Spark',
+          body: '#5c9a34',
+          dark: '#3a6a1e',
+          light: '#a6d65a',
+          wing: '#e0862a',
+          eye: '#ffe44a',
+          fin: '#e0542a',
+          glint: '#ffffe0',
+          belly: '#c8e07a',
+          horn: '#f0e4b0',
+          look: { horns: 'horns', spines: 'spikes', tail: 'spade', tips: true },
+        },
+        nightFury: {
+          name: 'Shadow Fang',
+          body: '#1b1f2b',
+          dark: '#0d0f16',
+          light: '#3a4460',
+          wing: '#242a3b',
+          eye: '#9be35a',
+          fin: '#2a3044',
+          glint: '#e6ffb0',
+          ridge: '#323a52',
+          shape: { neck: 0.45, snout: 0.72 },
+          look: { horns: 'fury', spines: 'nubs', tail: 'fins' },
+        },
+        skrill: {
+          name: 'Storm Striker',
+          body: '#4b4a78',
+          dark: '#2b2a4c',
+          light: '#7f84c0',
+          wing: '#3a3966',
+          eye: '#eaf6ff',
+          fin: '#7fd8ff',
+          glint: '#ffffff',
+          belly: '#6a70a8',
+          horn: '#cfe8ff',
+          look: { horns: 'horns', spines: 'spikes', tail: 'spade', marks: 'stripes', tips: true },
+        },
+        tideGlider: {
+          name: 'Tide Glider',
+          body: '#2a7fa0',
+          dark: '#16506a',
+          light: '#6fc8d8',
+          wing: '#2f9ab0',
+          eye: '#ffe27a',
+          fin: '#58e0c8',
+          glint: '#e8fffa',
+          belly: '#9fe0d8',
+          spot: '#bff4ec',
+          shape: { neck: 1.35, snout: 1.15, tail: 1.25, chub: 0.88 },
+          look: { horns: 'fins', spines: 'none', tail: 'fins', marks: 'spots', tips: true },
+        },
+        lightFury: {
+          name: 'Moon Frost',
+          body: '#eae8f2',
+          dark: '#b4b6cc',
+          light: '#ffffff',
+          wing: '#d6d6e6',
+          eye: '#4aa8ff',
+          fin: '#c4c8de',
+          glint: '#ffffff',
+          spot: '#a4a9c6',
+          shape: { neck: 0.5, snout: 0.75 },
+          look: { horns: 'frill', tail: 'fan', marks: 'bubbles' },
+        },
+        thunderdrum: {
+          name: 'Jungle Bellow',
+          body: '#8c6a3a',
+          dark: '#5a4224',
+          light: '#c8a66a',
+          wing: '#3f7f88',
+          eye: '#ffd23a',
+          fin: '#2f9aa6',
+          glint: '#fff6c0',
+          belly: '#c8a66a',
+          look: { horns: 'crest', spines: 'plates', tail: 'club', marks: 'stripes' },
+        },
+        cloudDragon: {
+          name: 'Cloud Dragon',
+          body: '#fbf1ea',
+          dark: '#cf9fbe',
+          light: '#ffffff',
+          wing: '#f6dcea',
+          eye: '#ffc23a',
+          fin: '#ff9ccf',
+          glint: '#ffffff',
+          belly: '#fff2d8',
+          spot: '#eab95e',
+          horn: '#f2c458',
+          ridge: '#ffffff',
+          iris: ['#ff9ab4', '#ffcf6e', '#a2ecb4', '#8ccaff', '#c2a2ff'],
+          shape: { neck: 1.25, tail: 1.3, chub: 0.9, snout: 1.05 },
+          look: { horns: 'antlers', spines: 'mane', tail: 'plume', marks: 'swirls', tips: true },
+        },
+      };
+
+      const SADDLE = {
+        blanket: '#b83a2a',
+        blanketDark: '#7e2218',
+        seat: '#7a4a24',
+        seatLight: '#a8703a',
+        strap: '#4a2c14',
+        metal: '#e8d890',
+      };
+
+      const VIEWS_9 = [
+        ['right', 0],
+        ['ese', Math.PI / 8],
+        ['se', Math.PI / 4],
+        ['sse', (3 * Math.PI) / 8],
+        ['down', Math.PI / 2],
+        ['ene', -Math.PI / 8],
+        ['ne', -Math.PI / 4],
+        ['nne', (-3 * Math.PI) / 8],
+        ['up', -Math.PI / 2],
+      ];
+
+      // ---------- CURRENT GAME BASELINE (faithful condensed port for side-by-side comparison) ----------
+      const OLD_FLAP = { tip: [-13, -4, 8, -4], span: [0.85, 1, 0.8, 1], sway: [0, 1, 0, -1] };
+      function drawCurrentDragon(g, pal, view, phase, opts = {}) {
+        const f = Math.floor((phase / (Math.PI * 2)) * 4) % 4;
+        const { body: B, wing: M, light: L, dark: D, eye: E, fin: FIN, glint: GLINT } = pal;
+        const look = pal.look || {};
+        const a = { size: 1, head: 1, wing: 1, tail: 1, neck: 1, snout: 1, chub: 1, eye: 3, ew: 3 };
+        if (pal.shape) Object.keys(pal.shape).forEach((k) => (a[k] *= pal.shape[k]));
+        const HORN = pal.horn || '#ece0c4';
+        const PUPIL = '#05070a';
+        const sn = a.snout;
+        const tip = OLD_FLAP.tip[f] * a.wing;
+        const span = OLD_FLAP.span[f] * a.wing;
+        const sw = OLD_FLAP.sway[f];
+        const cx = 62;
+        const cy = 52;
+        const P = (x, y) => [cx + x, cy + y];
+        const ell = (x, y, rx, ry, c) => ellipse(g, cx + x, cy + y, rx, ry, c);
+        let hx = 0;
+        let hy = 0;
+        const head = ([x, y], dx, dy) => {
+          hx = x + dx;
+          hy = y + dy;
+        };
+        const H = (x, y) => [hx + x, hy + y];
+        const hell = (x, y, rx, ry, c) => ellipse(g, hx + x, hy + y, rx, ry, c);
+        const hpoly = (pts, c) =>
+          poly(
+            g,
+            pts.map(([x, y]) => H(x, y)),
+            c,
+          );
+        const eye = (x, y, narrow) => {
+          const [ex, ey] = H(x, y).map(Math.round);
+          const w = narrow ? 2 : 3;
+          rect(g, ex, ey, w, 3, E);
+          rect(g, ex + (w >> 1), ey + 1, 1, 1, PUPIL);
+          px(g, ex, ey, GLINT);
+        };
+        const drawEar = ([b1, tipP, b2]) => {
+          const bx = (b1[0] + b2[0]) / 2;
+          const by = (b1[1] + b2[1]) / 2;
+          const at = (k, bend = 0) => [
+            bx + (tipP[0] - bx) * k - (tipP[1] - by) * bend,
+            by + (tipP[1] - by) * k + (tipP[0] - bx) * bend,
+          ];
+          if (look.horns === 'horns' || look.horns === 'antlers') {
+            line(g, ...H(bx, by), ...H(...at(0.6, 0.14)), HORN, 2);
+            line(g, ...H(...at(0.55, 0.14)), ...H(...at(1.2, 0.04)), HORN, 1);
+          } else {
+            hpoly([b1, tipP, b2], look.horns === 'crest' ? FIN : B);
+          }
+        };
+        const tail = (x, y, segs) => {
+          const pts = [P(x, y)];
+          for (const [dx, dy] of segs) {
+            const [x0, y0] = pts[pts.length - 1];
+            pts.push([x0 + dx * a.tail, y0 + dy * a.tail]);
+          }
+          for (let i = 0; i < pts.length - 1; i++) line(g, ...pts[i], ...pts[i + 1], B, Math.max(1, 4 - i));
+          return pts[pts.length - 1];
+        };
+        const fins = ([x, y], A, Bf) => {
+          const k = look.tail === 'spade' ? 1.3 : 1;
+          const pa = A.map(([dx, dy]) => [x + dx * k, y + dy * k]);
+          const pb = Bf.map(([dx, dy]) => [x + dx * k, y + dy * k]);
+          poly(g, pa, FIN);
+          poly(g, pb, FIN);
+          if (look.tail === 'spade') poly(g, [pa[1], pa[0], pb[1]], FIN);
+          if (look.tail === 'club') ellipse(g, x, y, 3.2, 2.6, D);
+        };
+        const wing = (x, y, [ax, ay], [vx, vy], lift = 1) => {
+          const [rx, ry] = P(x, y);
+          const Q = (u, v, z) => [rx + ax * u + vx * v, ry + ay * u + vy * v + z * lift];
+          const sp = span;
+          const wrist = Q(15 * sp, -6.6, tip * 0.42);
+          poly(
+            g,
+            [
+              Q(4, -5, 0),
+              Q(33 * sp, -9, tip),
+              Q(26 * sp, 2, tip * 0.6),
+              Q(17 * sp, 0, tip * 0.35),
+              Q(10 * sp, 5, tip * 0.15),
+              Q(4, 4, 0),
+            ],
+            M,
+          );
+          poly(
+            g,
+            [Q(4, -4, 0), wrist, Q(17 * sp, 0, tip * 0.35), Q(10 * sp, 5, tip * 0.15), Q(4, 4, 0)],
+            shade(M, -0.16),
+          );
+          if (look.tips)
+            poly(
+              g,
+              [
+                Q(33 * sp, -9, tip),
+                Q(29.5 * sp, -3.5, tip * 0.8),
+                Q(26 * sp, 2, tip * 0.6),
+                Q(27 * sp, -7.4, tip * 0.85),
+              ],
+              FIN,
+            );
+          line(g, ...Q(4, -5, 0), ...Q(33 * sp, -9, tip), L, 2);
+          line(g, ...wrist, ...Q(26 * sp, 2, tip * 0.6), D);
+          line(g, ...wrist, ...Q(17 * sp, 0, tip * 0.35), D);
+        };
+        const sideWing = (near) => {
+          const y0 = near ? 3 : -3;
+          const W = (x, y) => P(2 + (x - 2) * a.wing, y0 + (y - y0) * a.wing);
+          const k = near ? [0.35, 0.75, 1, 0.75][f] : -[1, 0.75, 0.45, 0.75][f];
+          const pts = [W(-4, y0), W(8, y0), W(-6, y0 + (near ? 20 : 22) * k), W(-14, y0 + (near ? 11 : 13) * k)];
+          poly(g, pts, near ? M : D);
+          line(g, ...pts[1], ...pts[2], L, 2);
+        };
+        const c = a.chub;
+        if (view === 'right') {
+          sideWing(false);
+          fins(
+            tail(-10, 1, [
+              [-10, sw],
+              [-8, -3 - 2 * sw],
+              [-4, -5 + sw],
+            ]),
+            [
+              [0, 1],
+              [-3, -5],
+              [3, -1],
+            ],
+            [
+              [0, 1],
+              [-3, 5],
+              [3, 3],
+            ],
+          );
+          ell(0, 0, 11, 6 * c, B);
+          if (pal.belly) ell(1, 3 * c, 8, 2.2 * c, pal.belly);
+          ell(0, -3 * c, 8, 2, M);
+          const neck = P(9 + 7 * a.neck, -2 - 5 * a.neck);
+          line(g, ...P(8, -2), ...neck, B, 5);
+          head(neck, 4, -1);
+          drawEar([
+            [-4, -3],
+            [-11, -8],
+            [-1, -1],
+          ]);
+          hell(0, 0, 6, 4, B);
+          hpoly(
+            [
+              [2, -2],
+              [2 + 8 * sn, 0],
+              [1 + 8 * sn, 3],
+              [2, 4],
+            ],
+            B,
+          );
+          eye(2 - (1 - sn) * 2, -2);
+          sideWing(true);
+        } else if (view === 'down') {
+          fins(
+            tail(0, -6, [
+              [sw, -8],
+              [-2 * sw, -6],
+              [sw, -4],
+            ]),
+            [
+              [0, 2],
+              [-5, -2],
+              [-1, 5],
+            ],
+            [
+              [0, 2],
+              [5, -2],
+              [1, 5],
+            ],
+          );
+          for (const s of [-1, 1]) wing(0, -2, [s, 0], [0, 1]);
+          ell(0, 0, 7 * c, 10, B);
+          ell(0, -3, 4, 6, M);
+          const nk = 6 + 4 * a.neck;
+          ell(0, nk, 4 * c, 4, B);
+          head(P(0, nk), 0, 5);
+          for (const s of [-1, 1])
+            drawEar([
+              [4 * s, -2],
+              [9 * s, -7],
+              [2 * s, -4],
+            ]);
+          hell(0, 0, 6, 5, B);
+          eye(-5, -1);
+          eye(2, -1);
+        } else if (view === 'up') {
+          const nk = 6 + 4 * a.neck;
+          ell(0, -nk, 4 * c, 4, B);
+          head(P(0, -nk), 0, -6);
+          for (const s of [-1, 1])
+            drawEar([
+              [4 * s, 0],
+              [9 * s, 6],
+              [2 * s, 3],
+            ]);
+          hell(0, 0, 6, 5, B);
+          for (const s of [-1, 1]) wing(0, -2, [s, 0], [0, 1]);
+          ell(0, 0, 7 * c, 10, B);
+          ell(0, 2, 4, 6, M);
+          fins(
+            tail(0, 8, [
+              [sw, 8],
+              [-2 * sw, 6],
+              [sw, 4],
+            ]),
+            [
+              [0, -1],
+              [-5, 3],
+              [-1, -4],
+            ],
+            [
+              [0, -1],
+              [5, 3],
+              [1, -4],
+            ],
+          );
+        } else if (view === 'se' || view === 'ese' || view === 'sse') {
+          const k = view === 'ese' ? 0.35 : view === 'sse' ? 0.72 : 0.55;
+          fins(
+            tail(-6, -4, [
+              [-6 * (1 - k * 0.4), -5],
+              [-5 * (1 - k * 0.4), -5],
+              [-4 * (1 - k * 0.4), -4],
+            ]),
+            [
+              [0, 0],
+              [-5, -2],
+              [-1, 3],
+            ],
+            [
+              [0, 0],
+              [-1, -5],
+              [3, -1],
+            ],
+          );
+          wing(2, -4, [0.4 + k * 0.5, -0.6 + k * 0.35], [-0.7, -0.5]);
+          ell(0, 0, 9.5 - k * 1.5, 7 * c, B);
+          ell(-2, -2, 5, 3, M);
+          wing(-2, 2, [-0.5 - k * 0.4, 0.55 - k * 0.3], [0.2, 0.9], 0.55);
+          const neck = P(6 + 5 * a.neck * (1 - k * 0.5), 1 + 4 * a.neck * k);
+          line(g, ...P(6, 1), ...neck, B, 5);
+          head(neck, 3 * (1 - k * 0.4), 2);
+          drawEar([
+            [-3, -2],
+            [-10, -7],
+            [-2, -4],
+          ]);
+          drawEar([
+            [1, -4],
+            [-2, -10],
+            [3, -3],
+          ]);
+          hell(0, 0, 6, 5, B);
+          hpoly(
+            [
+              [1, -1],
+              [1 + 7 * sn * (1 - k * 0.4), 2],
+              [6 * sn * (1 - k * 0.4), 5],
+              [-1, 4],
+            ],
+            B,
+          );
+          eye(-3, -1);
+          if (view !== 'ese') eye(2, -3, 1);
+        } else {
+          // ne / ene / nne
+          const k = view === 'ene' ? 0.3 : view === 'nne' ? 0.75 : 0.5;
+          wing(-2, -3, [-0.5 - k * 0.4, -0.55 + k * 0.3], [-0.6, 0.5]);
+          const neck = P(6 * (1 - k * 0.4) + 4 * a.neck * (1 - k * 0.4), -3 - 5 * a.neck);
+          line(g, ...P(6 * (1 - k * 0.4), -3), ...neck, B, 5);
+          head(neck, 3 * (1 - k * 0.4), -3);
+          hpoly(
+            [
+              [1, -2],
+              [2 + 6 * sn * (1 - k * 0.4), -2 - 5 * sn],
+              [4 + 6 * sn * (1 - k * 0.4), -5 * sn],
+              [4, 1],
+            ],
+            B,
+          );
+          hell(0, 0, 6, 5, B);
+          drawEar([
+            [-3, 1],
+            [-9, 6],
+            [-1, 3],
+          ]);
+          drawEar([
+            [1, 1],
+            [-1, 7],
+            [3, 2],
+          ]);
+          if (view !== 'nne') eye(4 * (1 - k * 0.4), -1, 1);
+          ell(0, 0, 9.5 - k * 1.5, 7 * c, B);
+          ell(-1, -1, 5, 4, M);
+          wing(2, 1, [0.5 + k * 0.4, 0.55 - k * 0.3], [-0.2, 0.9], 0.55);
+          fins(
+            tail(-5, 3, [
+              [-7 * (1 - k * 0.4), 4],
+              [-6 * (1 - k * 0.4), 4],
+              [-4 * (1 - k * 0.4), 4],
+            ]),
+            [
+              [0, 0],
+              [-5, 1],
+              [-2, -3],
+            ],
+            [
+              [0, 0],
+              [1, 5],
+              [-3, 2],
+            ],
+          );
+        }
+      }
+
+      // ---------- 4 NEW IMPROVED DRAGON OPTIONS ----------
+      // Shared 3/4 top-down 3D projection:
+      // Local body axes: X = forward, Y = right (starboard), Z = up.
+      // Camera looks down at ~38° elevation from south (+screenY).
+      const OPTIONS = [
+        {
+          id: 'classic',
+          num: 'Option 1',
+          title: 'Faithful Classic',
+          tagline:
+            'Closest to Numina’s existing chunky pixel proportions — clean scalloped wings, smooth wave tail, fixed 3D heads.',
+          notes: {
+            Wings:
+              'Classic bat-wing silhouette with true shoulder → wrist articulation, 3 clean scallops, and synchronized side-view wingbeats.',
+            Tail: 'Smooth 10-point tapered ribbon with gentle S-wave and tangent-aligned tail tip.',
+            'Diagonal Heads':
+              'Unified cranium + bridged snout + level eyes & swept horns cleanly consistent across all 16 angles.',
+          },
+          cfg: {
+            styleId: 'classic',
+            wingSpan: 31,
+            wingChord: 15,
+            wingSweep: 4.5,
+            wristX: 6.0,
+            wristY: 15,
+            wristLead: 0.45,
+            tipTrail: -0.28,
+            flapAmp: 12.5,
+            flapSpreadMin: 0.78,
+            scallop: 0.24,
+            wingArmW: 2,
+            wingClaw: false,
+            wingVeins: false,
+            backlit: 0,
+            bodyBob: 2.0,
+            tailLen: 26,
+            tailBaseR: 3.6,
+            tailWave: 3.4,
+            tailVertWave: 2.0,
+            tailArch: 2.6,
+            tailCurl: 0,
+            tailBands: false,
+            headScale: 1.0,
+            snoutLen: 1.0,
+            snoutTaper: 0.58,
+            jawBold: 0.15,
+            eyeH: 3,
+            eyeW: 3,
+            hornLen: 8.5,
+            hornThick: 1.6,
+            hornSweep: 0.95,
+            bodyLen: 11,
+            bodyWid: 6.2,
+            neckLen: 7.8,
+          },
+        },
+        {
+          id: 'graceful',
+          num: 'Option 2',
+          title: 'Sleek & Wyvern-Swept',
+          tagline:
+            'Aerodynamic HTTYD-inspired silhouette — wide swept-back gull wings, long sinuous whip-tail, streamlined wedge head.',
+          notes: {
+            Wings:
+              'Long swept-back falcon/gull wings with high arched wrists, deep dramatic scallops, and fluid figure-8 recovery tuck.',
+            Tail: 'Extra-long sinuous whip-tail with bright dorsal ridge highlight and sleek swept rudder tip.',
+            'Diagonal Heads':
+              'Longer graceful neck, sleek tapered wedge muzzle, crisp angled brow, and long swept-back horns.',
+          },
+          cfg: {
+            styleId: 'graceful',
+            wingSpan: 41,
+            wingChord: 13.5,
+            wingSweep: 12.0,
+            wristX: 8.5,
+            wristY: 18.5,
+            wristLead: 0.65,
+            tipTrail: -0.48,
+            flapAmp: 15.0,
+            flapSpreadMin: 0.64,
+            scallop: 0.36,
+            wingArmW: 2,
+            wingClaw: false,
+            wingVeins: false,
+            backlit: 0.12,
+            bodyBob: 2.2,
+            tailLen: 36,
+            tailBaseR: 2.9,
+            tailWave: 5.8,
+            tailVertWave: 3.0,
+            tailArch: 3.8,
+            tailCurl: 0.4,
+            tailBands: false,
+            headScale: 0.92,
+            snoutLen: 1.28,
+            snoutTaper: 0.4,
+            jawBold: 0.1,
+            eyeH: 3,
+            eyeW: 3,
+            hornLen: 12.2,
+            hornThick: 1.5,
+            hornSweep: 1.25,
+            bodyLen: 12.5,
+            bodyWid: 5.1,
+            neckLen: 10.6,
+          },
+        },
+        {
+          id: 'heroic',
+          num: 'Option 3',
+          title: 'Armored Fantasy',
+          tagline:
+            'Bold classic-JRPG dragon — broad muscular bat wings with ivory wrist spurs, ridged plated tail, chiseled horned head.',
+          notes: {
+            Wings:
+              'Broad deep-chord leathery wings with thick leading arm, wrist thumb-claws, ribbed dark veins, and heavy power downstroke.',
+            Tail: 'Muscular armored tail with belly plate bands, bold dorsal spine ridge, and broad sculpted spade.',
+            'Diagonal Heads': 'Strong chiseled jaw, brow ridge, heavier chest, and proud thick curved horns.',
+          },
+          cfg: {
+            styleId: 'heroic',
+            wingSpan: 35,
+            wingChord: 20.5,
+            wingSweep: 5.0,
+            wristX: 7.0,
+            wristY: 16.5,
+            wristLead: 0.34,
+            tipTrail: -0.2,
+            flapAmp: 14.5,
+            flapSpreadMin: 0.72,
+            scallop: 0.28,
+            wingArmW: 3,
+            wingClaw: true,
+            wingVeins: true,
+            backlit: 0,
+            bodyBob: 3.0,
+            tailLen: 29,
+            tailBaseR: 4.5,
+            tailWave: 2.6,
+            tailVertWave: 2.0,
+            tailArch: 2.2,
+            tailCurl: 0,
+            tailBands: true,
+            headScale: 1.12,
+            snoutLen: 1.12,
+            snoutTaper: 0.54,
+            jawBold: 1.1,
+            eyeH: 3,
+            eyeW: 3,
+            hornLen: 11.4,
+            hornThick: 2.4,
+            hornSweep: 0.78,
+            bodyLen: 12.2,
+            bodyWid: 7.2,
+            neckLen: 7.8,
+          },
+        },
+        {
+          id: 'storybook',
+          num: 'Option 4',
+          title: 'Chibi Storybook',
+          tagline:
+            'Maximum warmth & 1× game-zoom charm — expressive big eyes, sunlit translucent wings, bouncy curled tail.',
+          notes: {
+            Wings:
+              'Lush rounded leaf-like wings with bright sunlit center glow, soft scallops, and springy tip-whip follow-through.',
+            Tail: 'Playful compact S-wave tail with a jaunty upward curl at the tip and cheerful rhythm.',
+            'Diagonal Heads':
+              'Larger expressive rounded head, big shiny eyes with bright catchlights, cute compact snout, and tidy horns.',
+          },
+          cfg: {
+            styleId: 'storybook',
+            wingSpan: 30,
+            wingChord: 17.5,
+            wingSweep: 2.5,
+            wristX: 5.0,
+            wristY: 14.2,
+            wristLead: 0.58,
+            tipTrail: -0.45,
+            flapAmp: 13.5,
+            flapSpreadMin: 0.78,
+            scallop: 0.16,
+            wingArmW: 2,
+            wingClaw: false,
+            wingVeins: false,
+            backlit: 0.3,
+            bodyBob: 3.4,
+            tailLen: 25,
+            tailBaseR: 3.8,
+            tailWave: 4.8,
+            tailVertWave: 3.2,
+            tailArch: 4.8,
+            tailCurl: 4.6,
+            tailBands: false,
+            headScale: 1.24,
+            snoutLen: 0.76,
+            snoutTaper: 0.72,
+            jawBold: 0.3,
+            eyeH: 4,
+            eyeW: 3.4,
+            hornLen: 7.2,
+            hornThick: 1.5,
+            hornSweep: 0.85,
+            bodyLen: 9.8,
+            bodyWid: 6.7,
+            neckLen: 6.6,
+          },
+        },
+      ];
+
+      function drawDragonOption(g, pal, yaw, phase, cfg, opts = {}) {
+        const { body: B, wing: M, light: L, dark: D, eye: E, fin: FIN, glint: GLINT } = pal;
+        const look = pal.look || {};
+        const shape = pal.shape || {};
+        const HORN = pal.horn || '#ece0c4';
+        const PUPIL = '#05070a';
+        const fold = !!opts.fold;
+        const saddleOn = !!opts.saddle;
+
+        const neckMul = shape.neck ?? 1;
+        const snoutMul = shape.snout ?? 1;
+        const tailMul = shape.tail ?? 1;
+        const chubMul = shape.chub ?? 1;
+
+        // Wingbeat kinematics: smooth asymmetric power downstroke + graceful recovery upstroke
+        const bob = fold ? Math.sin(phase) * 0.5 : -Math.sin(phase - 0.5) * cfg.bodyBob;
+        const cx = opts.cx ?? 62;
+        const cy = (opts.cy ?? 54) + bob;
+
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        // 3/4 top-down projection
+        const proj = (x, y, z) => [cx + x * cosY - y * sinY, cy + (x * sinY + y * cosY) * 0.58 - z * 0.86];
+        // Depth along view ray (larger = closer to camera -> draw later!)
+        const depth = (x, y) => x * sinY + y * cosY;
+
+        // ---------- 1. ARTICULATED 3D WING ----------
+        function buildWingData(side) {
+          // side: +1 = right wing, -1 = left wing
+          if (fold) {
+            // Folded wings tucked neatly along the flanks, slightly arched above the back
+            const s = side;
+            const sh = proj(3, s * (cfg.bodyWid * 0.72), 1.8);
+            const wr = proj(6, s * (cfg.bodyWid * 1.02), 5.2);
+            const t1 = proj(-11.5, s * (cfg.bodyWid * 1.15), 4.8);
+            const t2 = proj(-12.5, s * (cfg.bodyWid * 0.92), 1.0);
+            const fl = proj(-7.5, s * (cfg.bodyWid * 0.7), -1.0);
+            return {
+              d: depth(-2, s * cfg.bodyWid * 1.1),
+              draw() {
+                const baseCol = depth(0, s * 10) < 0 ? shade(M, -0.22) : M;
+                poly(g, [sh, wr, t1, t2, fl], baseCol);
+                poly(g, [sh, wr, t2, fl], shade(baseCol, -0.14));
+                if (look.tips) poly(g, [t1, [t1[0] * 0.65 + wr[0] * 0.35, t1[1] * 0.65 + wr[1] * 0.35], t2], FIN);
+                line(g, sh[0], sh[1], wr[0], wr[1], L, 2);
+                line(g, wr[0], wr[1], t1[0], t1[1], L, 1);
+                line(g, wr[0], wr[1], t2[0], t2[1], D, 1);
+              },
+            };
+          }
+
+          // Smooth wingbeat wave: wrist leads, tips trail for organic camber & whip.
+          // Spread peaks wide on the POWER DOWNSTROKE (phase ~0.5..0.85*2pi) and tucks gracefully on recovery upstroke!
+          const wWave = Math.sin(phase + cfg.wristLead);
+          const tWave = Math.sin(phase + cfg.tipTrail);
+          const spread = cfg.flapSpreadMin + (1 - cfg.flapSpreadMin) * (0.5 - 0.5 * Math.sin(phase - 0.15));
+          const span = cfg.wingSpan * spread;
+          const chord = cfg.wingChord;
+          const s = side;
+
+          // Subtle wingtip forward drive during downstroke, swept back during upstroke
+          const forwardDrive = -Math.sin(phase) * 2.8;
+          const wristZ = 2.6 + wWave * (cfg.flapAmp * 0.56);
+          const tip1Z = 2.0 + tWave * (cfg.flapAmp * 0.92);
+          const tip2Z = 1.6 + tWave * (cfg.flapAmp * 0.72) - 1.0;
+          const tip3Z = 1.0 + tWave * (cfg.flapAmp * 0.42) - 0.8;
+
+          const sh3 = [3.2, s * (cfg.bodyWid * 0.65), 1.4];
+          const el3 = [-2.0, s * (cfg.wristY * 0.52 * spread), 1.4 + wWave * (cfg.flapAmp * 0.25)];
+          const wr3 = [cfg.wristX + forwardDrive * 0.45, s * (cfg.wristY * spread), wristZ];
+          const t1_3 = [cfg.wristX - cfg.wingSweep + forwardDrive, s * span, tip1Z];
+          const t2_3 = [-chord * 0.55 + forwardDrive * 0.35, s * (span * 0.74), tip2Z];
+          const t3_3 = [-chord * 0.72, s * (span * 0.45), tip3Z];
+          const fl3 = [-cfg.bodyLen * 0.72, s * (cfg.bodyWid * 0.62), -0.4];
+
+          const sh = proj(...sh3);
+          const el = proj(...el3);
+          const wr = proj(...wr3);
+          const t1 = proj(...t1_3);
+          const t2 = proj(...t2_3);
+          const t3 = proj(...t3_3);
+          const fl = proj(...fl3);
+
+          // Concave scallop midpoints pulled inward toward wrist/elbow
+          const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+          const sc1 = lerp(lerp(t1, t2, 0.5), wr, cfg.scallop);
+          const sc2 = lerp(lerp(t2, t3, 0.5), wr, cfg.scallop * 0.9);
+          const sc3 = lerp(lerp(t3, fl, 0.5), el, cfg.scallop * 0.8);
+
+          const isFar = depth(0, s * 14) < -0.5;
+          const wingDepth = depth(0, s * 12);
+
+          return {
+            d: wingDepth,
+            draw() {
+              const baseCol = isFar ? shade(M, -0.2) : M;
+              const darkCol = shade(baseCol, -0.18);
+              const hiCol = cfg.backlit > 0 ? shade(baseCol, cfg.backlit) : shade(baseCol, 0.1);
+
+              // Main scalloped bat-wing membrane
+              poly(g, [sh, wr, t1, sc1, t2, sc2, t3, sc3, fl], baseCol);
+              // Inner membrane shadow near body & elbow
+              poly(g, [sh, wr, sc2, t3, sc3, fl], darkCol);
+              // Subtle backlit center membrane glow (Options 2 & 4)
+              if (cfg.backlit > 0) {
+                poly(
+                  g,
+                  [lerp(wr, t1, 0.35), lerp(wr, t1, 0.8), lerp(wr, sc1, 0.85), lerp(wr, t2, 0.75), lerp(wr, sc2, 0.7)],
+                  hiCol,
+                );
+              }
+              // Species wingtips (iris shimmer or accent fin tip)
+              if (look.tips && pal.iris) {
+                const tipPoly = [t1, lerp(t1, wr, 0.35), lerp(wr, t2, 0.6), t2, sc1];
+                pal.iris.forEach((ic, idx) => {
+                  const k = 1 - idx / pal.iris.length;
+                  poly(
+                    g,
+                    tipPoly.map(([px0, py0]) => [t1[0] + (px0 - t1[0]) * k, t1[1] + (py0 - t1[1]) * k]),
+                    ic,
+                  );
+                });
+              } else if (look.tips) {
+                poly(
+                  g,
+                  [t1, lerp(t1, wr, 0.32), lerp(t1, sc1, 0.75), sc1, lerp(t2, t1, 0.45)],
+                  isFar ? shade(FIN, -0.18) : FIN,
+                );
+              }
+              // Wing finger spars radiating from wrist to scallop points
+              const boneD = isFar ? shade(D, -0.1) : D;
+              const veinW = cfg.wingVeins ? 2 : 1;
+              line(g, wr[0], wr[1], t2[0], t2[1], boneD, veinW);
+              line(g, wr[0], wr[1], t3[0], t3[1], boneD, 1);
+              line(g, el[0], el[1], t3[0], t3[1], boneD, 1);
+              if (cfg.wingVeins) {
+                line(g, wr[0], wr[1], sc1[0], sc1[1], shade(baseCol, -0.28), 1);
+              }
+              // Strong leading-edge wing arm (shoulder -> wrist -> outer primary tip)
+              const armCol = isFar ? shade(L, -0.22) : L;
+              line(g, sh[0], sh[1], wr[0], wr[1], armCol, Math.round(cfg.wingArmW));
+              line(g, wr[0], wr[1], t1[0], t1[1], armCol, Math.max(1, Math.round(cfg.wingArmW - 0.6)));
+              // Optional heroic thumb-claw spur at the wrist
+              if (cfg.wingClaw) {
+                const spur = proj(wr3[0] + 3.2, wr3[1] + s * 1.0, wr3[2] + 1.8);
+                line(g, wr[0], wr[1], spur[0], spur[1], HORN, 1);
+                px(g, Math.round(spur[0]), Math.round(spur[1]), GLINT);
+              } else {
+                px(g, Math.round(wr[0]), Math.round(wr[1] - 1), GLINT);
+              }
+            },
+          };
+        }
+
+        // ---------- 2. SMOOTH TAPERED WAVE TAIL ----------
+        function buildTailData() {
+          const N = 10;
+          const len = cfg.tailLen * tailMul;
+          const pts2 = [];
+          const pts3 = [];
+          for (let i = 0; i <= N; i++) {
+            const t = i / N;
+            const wagAmp = fold ? cfg.tailWave * 0.65 : cfg.tailWave;
+            const lat = Math.sin(t * 3.6 - phase) * wagAmp * (0.18 + 0.82 * t);
+            const vert =
+              -0.4 +
+              cfg.tailArch * Math.sin(t * Math.PI * 0.85) +
+              (fold ? 0 : Math.cos(t * 3.2 - phase) * cfg.tailVertWave * t) +
+              cfg.tailCurl * t * t * t;
+            const x3 = -cfg.bodyLen * 0.78 - len * t;
+            pts3.push([x3, lat, vert]);
+            pts2.push(proj(x3, lat, vert));
+          }
+          return {
+            d: depth(-cfg.bodyLen - len * 0.35, 0),
+            draw() {
+              // Build continuous tapered ribbon polygon from left & right normals
+              const left = [];
+              const right = [];
+              for (let i = 0; i <= N; i++) {
+                const t = i / N;
+                const r = Math.max(0.7, cfg.tailBaseR * chubMul * Math.pow(1 - 0.8 * t, 0.85));
+                const prev = pts2[Math.max(0, i - 1)];
+                const next = pts2[Math.min(N, i + 1)];
+                let dx = next[0] - prev[0];
+                let dy = next[1] - prev[1];
+                const m = Math.hypot(dx, dy) || 1;
+                dx /= m;
+                dy /= m;
+                const nx = -dy;
+                const ny = dx;
+                left.push([pts2[i][0] + nx * r, pts2[i][1] + ny * r]);
+                right.push([pts2[i][0] - nx * r, pts2[i][1] - ny * r]);
+              }
+              poly(g, [...left, ...right.reverse()], B);
+
+              // Subtle underside shadow & top ridge highlight for 3D cylindrical volume
+              for (let i = 0; i < N; i++) {
+                const p0 = pts2[i];
+                const p1 = pts2[i + 1];
+                const r = Math.max(0.6, cfg.tailBaseR * chubMul * Math.pow(1 - 0.8 * (i / N), 0.85));
+                line(g, p0[0], p0[1] + r * 0.45, p1[0], p1[1] + r * 0.45, D, 1);
+                if (i < N - 1) line(g, p0[0], p0[1] - r * 0.35, p1[0], p1[1] - r * 0.35, pal.ridge || L, 1);
+              }
+              // Optional heroic belly segment bands
+              if (cfg.tailBands && pal.belly) {
+                for (const i of [2, 4, 6]) {
+                  const p = pts2[i];
+                  px(g, Math.round(p[0]), Math.round(p[1] + 1), pal.belly);
+                }
+              }
+              // Dorsal tail spikes/plates along the smooth curve
+              if (look.spines === 'spikes' || look.spines === 'plates' || look.spines === 'nubs') {
+                const col = look.spines === 'nubs' ? pal.ridge || D : FIN;
+                const sh = look.spines === 'plates' ? 3.2 : look.spines === 'spikes' ? 2.6 : 1.7;
+                for (let i = 1; i < N - 1; i += 2) {
+                  const p = pts2[i];
+                  const pNext = pts2[i + 1];
+                  const mx = (p[0] + pNext[0]) / 2;
+                  const my = (p[1] + pNext[1]) / 2;
+                  poly(
+                    g,
+                    [
+                      [p[0], p[1] - 1],
+                      [mx, my - sh - 1],
+                      [pNext[0], pNext[1] - 1],
+                    ],
+                    col,
+                  );
+                }
+              }
+
+              // Tangent-aligned tail tip!
+              const tip = pts2[N];
+              const prev = pts2[N - 2];
+              let ux = tip[0] - prev[0];
+              let uy = tip[1] - prev[1];
+              const m = Math.hypot(ux, uy) || 1;
+              ux /= m;
+              uy /= m;
+              const nx = -uy;
+              const ny = ux;
+              const T = (u, v) => [tip[0] + ux * u + nx * v, tip[1] + uy * u + ny * v];
+
+              if (look.tail === 'plume') {
+                for (const [d0, r0, s0] of [
+                  [0, 3.0, 0],
+                  [2.2, 2.5, 0.8],
+                  [4.4, 2.0, -0.7],
+                  [6.4, 1.3, 0.4],
+                ]) {
+                  const [px0, py0] = T(d0, s0);
+                  ellipse(g, px0, py0 + 0.7, r0, r0 * 0.8, D);
+                  ellipse(g, px0, py0, r0, r0 * 0.75, pal.ridge || L);
+                }
+              } else if (look.tail === 'club') {
+                const [cx0, cy0] = T(2.2, 0);
+                ellipse(g, cx0, cy0, 3.4, 2.7, D);
+                ellipse(g, cx0 - 0.6, cy0 - 0.6, 2.0, 1.5, B);
+                px(g, Math.round(cx0 + ux * 2.5), Math.round(cy0 + uy * 2.5), FIN);
+              } else if (look.tail === 'spade') {
+                // Sleek leaf/spade tip aligned cleanly along tail tangent
+                const sLen = cfg.styleId === 'heroic' ? 8.0 : cfg.styleId === 'graceful' ? 7.6 : 6.4;
+                const sWid = cfg.styleId === 'heroic' ? 4.4 : cfg.styleId === 'graceful' ? 2.8 : 3.2;
+                poly(g, [T(-0.5, 0), T(sLen * 0.35, -sWid), T(sLen, 0), T(sLen * 0.35, sWid)], FIN);
+                line(g, ...T(0, 0), ...T(sLen * 0.85, 0), shade(FIN, 0.28), 1);
+                if (cfg.backlit > 0) px(g, ...T(sLen, 0).map(Math.round), GLINT);
+              } else if (look.tail === 'fan') {
+                poly(g, [T(-1, 0), T(4.5, -4.2), T(6.2, 0), T(4.5, 4.2)], FIN);
+                line(g, ...T(0, 0), ...T(5.5, 0), L, 1);
+              } else {
+                // Swept twin rudder fins (Night Fury / Tide Glider)
+                poly(g, [T(-2.5, -0.5), T(1.5, -4.6), T(5.4, -2.2), T(2.2, -0.4)], FIN);
+                poly(g, [T(-2.5, 0.5), T(1.5, 4.6), T(5.4, 2.2), T(2.2, 0.4)], FIN);
+                line(g, ...T(-1, -0.8), ...T(4.2, -2.4), L, 1);
+                line(g, ...T(-1, 0.8), ...T(4.2, 2.4), L, 1);
+              }
+            },
+          };
+        }
+
+        // ---------- 3. TORSO, LEGS, SPINES & SADDLE ----------
+        function buildBodyData() {
+          const bLen = cfg.bodyLen;
+          const bWid = cfg.bodyWid * chubMul;
+          return {
+            d: 0,
+            draw() {
+              // Tucked flying legs or standing legs
+              const legZ = fold ? -5.8 : -4.2;
+              for (const [lx, ly] of [
+                [-5, -bWid * 0.65],
+                [-5, bWid * 0.65],
+                [4.5, -bWid * 0.65],
+                [4.5, bWid * 0.65],
+              ]) {
+                const [px0, py0] = proj(lx, ly, legZ);
+                ellipse(g, px0, py0, 2.1, 1.9, depth(lx, ly) < 0 ? D : B);
+              }
+
+              // Smooth 3D torso built from 3 overlapping body ellipses (haunch, chest, shoulder) so every diagonal has natural volume!
+              const segs = [
+                [-bLen * 0.48, 0, -0.2, bWid * 0.82],
+                [0, 0, 0.2, bWid * 0.96],
+                [bLen * 0.44, 0, 0.6, bWid * 0.84],
+              ].sort((a, b) => depth(a[0], a[1]) - depth(b[0], b[1]));
+              for (const [sx, sy, sz, sr] of segs) {
+                const [px0, py0] = proj(sx, sy, sz);
+                ellipse(g, px0, py0, sr * 1.06, sr * 0.92, B);
+              }
+              // Belly highlight (visible from side & front/SE views)
+              if (pal.belly && sinY >= -0.35) {
+                const [bx, by] = proj(1, 0, -bWid * 0.48);
+                ellipse(g, bx, by, bWid * 0.72, bWid * 0.36, pal.belly);
+              }
+              // Subtle dorsal sheen along back
+              const [dx0, dy0] = proj(-1, 0, bWid * 0.42);
+              ellipse(g, dx0, dy0, bWid * 0.55, bWid * 0.34, M);
+
+              // Species markings (stripes, spots, bubbles, swirls)
+              if (look.marks === 'stripes') {
+                for (const bx of [-5, -1, 3]) {
+                  const p0 = proj(bx, -bWid * 0.65, bWid * 0.35);
+                  const p1 = proj(bx, bWid * 0.65, bWid * 0.35);
+                  line(g, p0[0], p0[1], p1[0], p1[1], D, 1);
+                }
+              } else if (look.marks === 'spots' || look.marks === 'bubbles' || look.marks === 'swirls') {
+                const sc = pal.spot || L;
+                for (const [bx, by] of [
+                  [-5, -2],
+                  [-1, 2],
+                  [3, -2],
+                  [1, -3],
+                ]) {
+                  const [sx, sy] = proj(bx, by, bWid * 0.48);
+                  rect(g, Math.round(sx), Math.round(sy), 2, 1, sc);
+                }
+              }
+
+              // Dorsal spines/plates/mane along the back
+              if (look.spines && look.spines !== 'none') {
+                const xs = [-6.5, -3.2, 0.2, 3.6];
+                for (const bx of xs) {
+                  const base = proj(bx, 0, bWid * 0.65);
+                  const top = proj(
+                    bx - 0.8,
+                    0,
+                    bWid * 0.65 + (look.spines === 'plates' ? 4.0 : look.spines === 'spikes' ? 3.2 : 2.2),
+                  );
+                  if (look.spines === 'mane') {
+                    ellipse(g, top[0], top[1] + 0.6, 2.4, 1.8, D);
+                    ellipse(g, top[0], top[1], 2.2, 1.6, pal.ridge || L);
+                  } else {
+                    const col = look.spines === 'nubs' ? pal.ridge || D : FIN;
+                    poly(g, [[base[0] - 1.4, base[1]], top, [base[0] + 1.4, base[1]]], col);
+                  }
+                }
+              }
+
+              // Optional saddle
+              if (saddleOn) {
+                const [sx, sy] = proj(-0.5, 0, bWid * 0.62);
+                const g0 = proj(-0.5, -bWid * 0.85, 0);
+                const g1 = proj(-0.5, bWid * 0.85, 0);
+                line(g, g0[0], g0[1], g1[0], g1[1], SADDLE.strap, 1);
+                ellipse(g, sx, sy + 0.6, 5.2, 3.2, SADDLE.blanketDark);
+                ellipse(g, sx, sy + 0.2, 4.7, 2.7, SADDLE.blanket);
+                ellipse(g, sx, sy - 0.3, 3.5, 2.0, SADDLE.seat);
+                const [pmx, pmy] = proj(2.5, 0, bWid * 0.72);
+                ellipse(g, pmx, pmy, 1.3, 1.3, SADDLE.strap);
+                px(g, Math.round(pmx), Math.round(pmy - 0.5), SADDLE.metal);
+              }
+            },
+          };
+        }
+
+        // ---------- 4. 3D-CONSISTENT DRAGON HEAD & NECK (FIXES ALL DIAGONALS!) ----------
+        function buildHeadData() {
+          const nk = cfg.neckLen * neckMul;
+          const hs = cfg.headScale;
+          const sn = cfg.snoutLen * snoutMul;
+          const headBob = fold ? 0 : Math.sin(phase - 0.2) * (cfg.bodyBob * 0.35);
+          const neckBase = [cfg.bodyLen * 0.56, 0, 1.6];
+          const neckMid = [cfg.bodyLen * 0.56 + nk * 0.52, 0, (fold ? 5.6 : 3.2) + headBob * 0.5];
+          const headC = [cfg.bodyLen * 0.56 + nk, 0, (fold ? 9.2 : 4.6) + headBob];
+
+          // Local head-frame point (u = forward along snout, v = right cheek, w = up)
+          const HP = (u, v, w) => proj(headC[0] + u * hs, headC[1] + v * hs, headC[2] + w * hs);
+          const HD = (u, v) => depth(headC[0] + u * hs, headC[1] + v * hs);
+
+          // Horn/Ear geometry in 3D head coordinates
+          const drawHorn3D = (side) => {
+            const b = HP(-1.8, side * 3.1, 2.2);
+            const mid = HP(
+              -1.8 - cfg.hornLen * 0.55 * cfg.hornSweep,
+              side * (3.1 + cfg.hornLen * 0.28),
+              2.2 + cfg.hornLen * 0.35,
+            );
+            const tip = HP(
+              -1.8 - cfg.hornLen * cfg.hornSweep,
+              side * (3.1 + cfg.hornLen * 0.45),
+              2.2 + cfg.hornLen * 0.48,
+            );
+            if (look.horns === 'horns' || look.horns === 'antlers') {
+              line(g, b[0], b[1], mid[0], mid[1], HORN, Math.round(cfg.hornThick));
+              line(g, mid[0], mid[1], tip[0], tip[1], HORN, Math.max(1, Math.round(cfg.hornThick - 0.8)));
+              px(g, Math.round(tip[0]), Math.round(tip[1]), shade(HORN, -0.25));
+              if (look.horns === 'antlers') {
+                const tine = HP(-1.8 - cfg.hornLen * 0.65, side * (3.1 + cfg.hornLen * 0.55), 2.2 + cfg.hornLen * 0.62);
+                line(g, mid[0], mid[1], tine[0], tine[1], HORN, 1);
+              }
+            } else if (look.horns === 'fury') {
+              // Swept Night Fury ear-flaps with subtle lighter top edge
+              const bLow = HP(-2.2, side * 3.4, 0.2);
+              const tip2 = HP(-1.8 - cfg.hornLen * 0.65, side * (3.6 + cfg.hornLen * 0.22), 0.2 + cfg.hornLen * 0.12);
+              poly(g, [bLow, tip2, HP(-1.2, side * 2.8, -0.5)], D);
+              poly(g, [b, tip, HP(-1.2, side * 2.8, 0.6)], B);
+              line(g, b[0], b[1], tip[0], tip[1], L, 1);
+            } else if (look.horns === 'frill' || look.horns === 'crest' || look.horns === 'fins') {
+              const col = look.horns === 'frill' ? FIN : FIN;
+              poly(g, [b, tip, HP(-2.4, side * 3.0, 0.2)], col);
+              line(g, b[0], b[1], tip[0], tip[1], look.horns === 'frill' ? D : L, 1);
+            } else {
+              poly(g, [b, tip, HP(-1.5, side * 2.5, 0.8)], B);
+            }
+          };
+
+          return {
+            d: depth(headC[0], 0) + 1.5,
+            draw() {
+              // Smoothly curved tapered neck
+              const p0 = proj(...neckBase);
+              const p1 = proj(...neckMid);
+              const p2 = proj(...headC);
+              line(g, p0[0], p0[1], p1[0], p1[1], B, Math.round(5 * chubMul));
+              line(g, p1[0], p1[1], p2[0], p2[1], B, Math.round(4.4 * chubMul));
+              // Subtle neck belly & dorsal ridge
+              if (pal.belly && sinY >= -0.3) {
+                const pb = proj(neckMid[0], 0, neckMid[2] - 2.0);
+                ellipse(g, pb[0], pb[1], 2.2, 1.5, pal.belly);
+              }
+              if (look.spines && look.spines !== 'none') {
+                const ns = proj(neckMid[0] - 0.5, 0, neckMid[2] + 2.5);
+                const nt = proj(neckMid[0] - 1.5, 0, neckMid[2] + 4.8);
+                if (look.spines === 'mane') ellipse(g, nt[0], nt[1], 2.2, 1.7, pal.ridge || L);
+                else
+                  poly(
+                    g,
+                    [[ns[0] - 1.2, ns[1]], nt, [ns[0] + 1.2, ns[1]]],
+                    look.spines === 'nubs' ? pal.ridge || D : FIN,
+                  );
+              }
+
+              // Sort horns/ears: far horn behind skull, near horn after skull!
+              const hornOrder = [
+                [-1, HD(-3, -4)],
+                [1, HD(-3, 4)],
+              ].sort((a, b) => a[1] - b[1]);
+              if (hornOrder[0][1] < HD(0, 0)) drawHorn3D(hornOrder[0][0]);
+
+              // Unified 3D skull + cheek + mid-snout bridge + tapered muzzle tip!
+              // Sorted front-to-back so NE/NNE/SE/ESE all occlude cleanly in true 3D!
+              const snoutLenPx = 6.8 * sn;
+              const muzzleR = 3.2 * cfg.snoutTaper * hs;
+              const skullParts = [
+                { u: -0.4, w: 0.4, rx: 4.9 * hs, ry: 4.2 * hs, col: B }, // cranium
+                { u: snoutLenPx * 0.44, w: -0.35, rx: 3.9 * hs, ry: 3.1 * hs, col: B }, // seamless snout bridge
+                { u: snoutLenPx * 0.92, w: -0.65, rx: muzzleR * 1.05, ry: muzzleR * 0.85, col: B }, // tapered snout tip
+              ];
+              // Add bold lower jaw / chin for Heroic & Storybook options
+              if (cfg.jawBold > 0) {
+                skullParts.push({
+                  u: snoutLenPx * 0.52,
+                  w: -2.0 * cfg.jawBold,
+                  rx: 3.1 * hs,
+                  ry: 1.9 * hs,
+                  col: pal.belly && sinY > -0.2 ? shade(B, -0.1) : B,
+                });
+              }
+              skullParts.sort((a, b) => HD(a.u, 0) - HD(b.u, 0));
+              for (const part of skullParts) {
+                const [px0, py0] = HP(part.u, 0, part.w);
+                ellipse(g, px0, py0, part.rx, part.ry, part.col);
+              }
+
+              // Crown / brow highlight on top of skull
+              const [crX, crY] = HP(0.4, 0, 2.4);
+              ellipse(g, crX, crY, 2.8 * hs, 1.4 * hs, M);
+              // Snout bridge top sheen
+              const [sbX, sbY] = HP(snoutLenPx * 0.58, 0, 1.0);
+              ellipse(g, sbX, sbY, 1.8 * hs, 0.9 * hs, shade(B, 0.14));
+
+              // 3D-placed Eyes (level along the true brow line; visibility determined by outward normal!)
+              // Eye outward normal in local head coords: slightly forward (+0.52) and outward (±0.85)
+              for (const side of [-1, 1]) {
+                // Camera view vector in local coords points toward (sinY, cosY) in (X,Y) -> dot with eye normal:
+                const vis = 0.52 * sinY + side * 0.85 * cosY;
+                if (vis < 0.08) continue;
+                const [ex, ey] = HP(2.1, side * 3.1, 0.85).map(Math.round);
+                const ew = vis < 0.42 ? Math.max(1, cfg.eyeW - 1) : cfg.eyeW;
+                const eh = Math.round(cfg.eyeH);
+                // Crisp dark brow pixel above eye for expression
+                rect(g, ex - Math.floor(ew / 2), ey - Math.floor(eh / 2) - 1, ew, 1, D);
+                const ox = ex - Math.floor(ew / 2);
+                const oy = ey - Math.floor(eh / 2);
+                rect(g, ox, oy, ew, eh, E);
+                rect(g, ox + (ew >> 1), oy + 1, 1, Math.max(1, eh - 2), PUPIL);
+                px(g, ox, oy, GLINT);
+              }
+
+              // Nostrils near snout tip (only when front of snout faces viewer)
+              if (sinY > -0.35) {
+                for (const side of [-1, 1]) {
+                  if (0.7 * sinY + side * 0.7 * cosY < 0.1) continue;
+                  const [nx0, ny0] = HP(snoutLenPx * 0.88, side * 1.25, 0.15).map(Math.round);
+                  px(g, nx0, ny0, PUPIL);
+                }
+              }
+
+              // Whiskers for Cloud Dragon
+              if (look.horns === 'antlers') {
+                for (const side of [-1, 1]) {
+                  const pts = [0, 1, 2, 3, 4].map((i) => {
+                    const w = Math.sin(i * 1.1 + phase) * 1.2 * (i / 4);
+                    return HP(snoutLenPx * 0.75 - i * 2.4, side * (2.2 + i * 1.8) + w, -0.5 + w * 0.5);
+                  });
+                  for (let i = 0; i < pts.length - 1; i++)
+                    line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], HORN, 1);
+                }
+              }
+
+              // Draw remaining horn(s) in front of skull
+              if (hornOrder[0][1] >= HD(0, 0)) drawHorn3D(hornOrder[0][0]);
+              drawHorn3D(hornOrder[1][0]);
+            },
+          };
+        }
+
+        // Depth-sort all 5 anatomical assemblies (far wing, tail, body, near wing, head) cleanly!
+        const items = [buildWingData(-1), buildWingData(1), buildTailData(), buildBodyData(), buildHeadData()];
+        items.sort((a, b) => a.d - b.d);
+        for (const it of items) it.draw();
+      }
+
+      // ---------- UI & LIVE RENDERING ----------
+      const app = {
+        species: 'terribleTerror',
+        playing: true,
+        speed: 1,
+        bg: 'sky',
+        showBaseline: true,
+        saddle: false,
+        orbit: true,
+        phase: 0,
+        orbitYaw: 0.35,
+      };
+
+      const BG_FILL = {
+        sky: (g, w, h) => {
+          const grad = g.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, '#5a9be0');
+          grad.addColorStop(1, '#9fd0f6');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, w, h);
+        },
+        grass: (g, w, h) => {
+          g.fillStyle = '#538a3b';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#5f9a44';
+          for (let y = 4; y < h; y += 16) for (let x = (y % 32) / 2; x < w; x += 24) g.fillRect(x, y, 6, 3);
+        },
+        dark: (g, w, h) => {
+          g.fillStyle = '#1b2029';
+          g.fillRect(0, 0, w, h);
+        },
+      };
+
+      let dirty = true;
+      const markDirty = () => {
+        dirty = true;
+      };
+      // Build species selector buttons
+      const spGroup = document.getElementById('species-group');
+      for (const [id, pal] of Object.entries(DRAGON_SPECIES)) {
+        const b = document.createElement('button');
+        b.textContent = pal.name;
+        b.dataset.sp = id;
+        if (id === app.species) b.classList.add('active');
+        b.onclick = () => {
+          app.species = id;
+          spGroup.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x.dataset.sp === id));
+          markDirty();
+        };
+        spGroup.appendChild(b);
+      }
+
+      const btnPlay = document.getElementById('btn-play');
+      const scrub = document.getElementById('scrub');
+      const phaseReadout = document.getElementById('phase-readout');
+      btnPlay.onclick = () => {
+        app.playing = !app.playing;
+        btnPlay.textContent = app.playing ? 'Playing' : 'Paused';
+        btnPlay.classList.toggle('active', app.playing);
+        markDirty();
+      };
+      scrub.oninput = () => {
+        app.playing = false;
+        btnPlay.textContent = 'Paused';
+        btnPlay.classList.remove('active');
+        app.phase = (scrub.value / 100) * Math.PI * 2;
+        markDirty();
+      };
+      document.getElementById('speed-group').addEventListener('click', (e) => {
+        if (!e.target.dataset.speed) return;
+        app.speed = Number(e.target.dataset.speed);
+        document
+          .querySelectorAll('#speed-group button')
+          .forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === app.speed));
+      });
+      document.getElementById('bg-group').addEventListener('click', (e) => {
+        if (!e.target.dataset.bg) return;
+        app.bg = e.target.dataset.bg;
+        document
+          .querySelectorAll('#bg-group button')
+          .forEach((b) => b.classList.toggle('active', b.dataset.bg === app.bg));
+        markDirty();
+      });
+      const btnBase = document.getElementById('btn-baseline');
+      btnBase.onclick = () => {
+        app.showBaseline = !app.showBaseline;
+        btnBase.classList.toggle('active', app.showBaseline);
+        document.getElementById('baseline-card').classList.toggle('hidden', !app.showBaseline);
+        markDirty();
+      };
+      const btnSaddle = document.getElementById('btn-saddle');
+      btnSaddle.onclick = () => {
+        app.saddle = !app.saddle;
+        btnSaddle.classList.toggle('active', app.saddle);
+        markDirty();
+      };
+      const btnOrbit = document.getElementById('btn-orbit');
+      btnOrbit.onclick = () => {
+        app.orbit = !app.orbit;
+        btnOrbit.classList.toggle('active', app.orbit);
+        markDirty();
+      };
+
+      // Build option cards
+      const grid = document.getElementById('options-grid');
+      const cardCanvases = OPTIONS.map((opt) => {
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML = `
+          <div>
+            <div class="card-head">
+              <h2><span class="badge">${opt.num}</span> ${opt.title}</h2>
+            </div>
+            <p class="tagline">${opt.tagline}</p>
+          </div>
+          <div class="hero-row">
+            <div class="stage">
+              <span class="stage-label">360° Flight Turntable (drag to rotate)</span>
+              <canvas class="cv-orbit" width="320" height="220"></canvas>
+            </div>
+            <div class="stage">
+              <span class="stage-label">Perched · Folded Wings</span>
+              <canvas class="cv-perch" width="210" height="220"></canvas>
+            </div>
+          </div>
+          <div>
+            <div class="section-cap">All 9 Directions Live (Wings · Tail · Diagonal Heads)</div>
+            <div class="views-wrap"><canvas class="cv-views" width="540" height="258"></canvas></div>
+          </div>
+          <div class="notes">
+            <div><b>Wings</b>${opt.notes.Wings}</div>
+            <div><b>Tail</b>${opt.notes.Tail}</div>
+            <div><b>Diagonal Heads</b>${opt.notes['Diagonal Heads']}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+        const cvOrbit = card.querySelector('.cv-orbit');
+        // Allow dragging turntable horizontally to inspect any angle!
+        let dragging = false;
+        let lastX = 0;
+        cvOrbit.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          lastX = e.clientX;
+          app.orbit = false;
+          btnOrbit.classList.remove('active');
+          cvOrbit.setPointerCapture(e.pointerId);
+        });
+        cvOrbit.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          app.orbitYaw += (e.clientX - lastX) * 0.018;
+          lastX = e.clientX;
+          markDirty();
+        });
+        cvOrbit.addEventListener('pointerup', () => (dragging = false));
+        return {
+          opt,
+          cvOrbit,
+          cvPerch: card.querySelector('.cv-perch'),
+          cvViews: card.querySelector('.cv-views'),
+        };
+      });
+
+      const cvBaseline = document.getElementById('cv-baseline');
+      cvBaseline.width = 1080;
+      cvBaseline.height = 128;
+
+      function renderSpriteAt(targetCtx, spr, dx, dy, scale) {
+        targetCtx.imageSmoothingEnabled = false;
+        targetCtx.drawImage(
+          spr,
+          0,
+          0,
+          spr.width,
+          spr.height,
+          Math.round(dx),
+          Math.round(dy),
+          spr.width * scale,
+          spr.height * scale,
+        );
+      }
+
+      function renderFrame() {
+        const pal = DRAGON_SPECIES[app.species];
+        const phase = app.phase;
+
+        // Baseline strip (all 9 views of the existing game dragon)
+        if (app.showBaseline) {
+          const g = cvBaseline.getContext('2d');
+          BG_FILL[app.bg](g, cvBaseline.width, cvBaseline.height);
+          const cellW = cvBaseline.width / 9;
+          for (let i = 0; i < VIEWS_9.length; i++) {
+            const [name] = VIEWS_9[i];
+            const spr = sprite(SCRATCH_W, SCRATCH_H, (sg) => drawCurrentDragon(sg, pal, name, phase));
+            renderSpriteAt(g, spr, i * cellW + (cellW - SCRATCH_W) / 2, 12, 1.0);
+            g.fillStyle = 'rgba(14,18,24,0.68)';
+            g.fillRect(i * cellW + 4, 4, 34, 15);
+            g.fillStyle = '#ece6d8';
+            g.font = 'bold 10px monospace';
+            g.fillText(name, i * cellW + 8, 15);
+            g.strokeStyle = 'rgba(255,255,255,0.12)';
+            g.strokeRect(i * cellW + 0.5, 0.5, cellW - 1, cvBaseline.height - 1);
+          }
+        }
+
+        // Render all 4 options
+        for (const { opt, cvOrbit, cvPerch, cvViews } of cardCanvases) {
+          // 1. Live 360° Flight Turntable
+          {
+            const g = cvOrbit.getContext('2d');
+            BG_FILL[app.bg](g, cvOrbit.width, cvOrbit.height);
+            let y = ((app.orbitYaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            let flip = false;
+            if (y > Math.PI / 2 && y < (3 * Math.PI) / 2) {
+              flip = true;
+              y = Math.PI - y;
+            }
+            if (y > Math.PI) y -= Math.PI * 2;
+            let spr = sprite(SCRATCH_W, SCRATCH_H, (sg) =>
+              drawDragonOption(sg, pal, y, phase, opt.cfg, { saddle: app.saddle, cx: 62, cy: 54 }),
+            );
+            if (flip) spr = mirror(spr);
+            g.fillStyle = 'rgba(0,0,0,0.18)';
+            g.beginPath();
+            g.ellipse(cvOrbit.width / 2, cvOrbit.height - 26, 46, 10, 0, 0, Math.PI * 2);
+            g.fill();
+            renderSpriteAt(
+              g,
+              spr,
+              (cvOrbit.width - SCRATCH_W * 2.15) / 2,
+              (cvOrbit.height - SCRATCH_H * 2.15) / 2 - 4,
+              2.15,
+            );
+          }
+
+          // 2. Perched / Folded Wings Preview
+          {
+            const g = cvPerch.getContext('2d');
+            BG_FILL[app.bg](g, cvPerch.width, cvPerch.height);
+            const spr = sprite(SCRATCH_W, SCRATCH_H, (sg) =>
+              drawDragonOption(sg, pal, 0.14, phase * 0.7, opt.cfg, { fold: true, saddle: app.saddle, cx: 68, cy: 58 }),
+            );
+            g.fillStyle = 'rgba(0,0,0,0.22)';
+            g.beginPath();
+            g.ellipse(cvPerch.width / 2 + 6, cvPerch.height - 52, 42, 10, 0, 0, Math.PI * 2);
+            g.fill();
+            renderSpriteAt(g, spr, (cvPerch.width - SCRATCH_W * 1.9) / 2, (cvPerch.height - SCRATCH_H * 1.9) / 2, 1.9);
+          }
+
+          // 3. All 9 Views Grid (3×3)
+          {
+            const g = cvViews.getContext('2d');
+            BG_FILL[app.bg](g, cvViews.width, cvViews.height);
+            const cols = 3;
+            const rows = 3;
+            const cw = cvViews.width / cols;
+            const ch = cvViews.height / rows;
+            for (let i = 0; i < VIEWS_9.length; i++) {
+              const [name, yaw] = VIEWS_9[i];
+              const col = i % cols;
+              const row = Math.floor(i / cols);
+              const spr = sprite(SCRATCH_W, SCRATCH_H, (sg) =>
+                drawDragonOption(sg, pal, yaw, phase, opt.cfg, { saddle: app.saddle, cx: 62, cy: 54 }),
+              );
+              const sc = 0.92;
+              renderSpriteAt(
+                g,
+                spr,
+                col * cw + (cw - SCRATCH_W * sc) / 2,
+                row * ch + (ch - SCRATCH_H * sc) / 2 + 2,
+                sc,
+              );
+              g.fillStyle = 'rgba(14,18,24,0.68)';
+              g.fillRect(col * cw + 4, row * ch + 4, 34, 14);
+              g.fillStyle = '#ece6d8';
+              g.font = 'bold 10px monospace';
+              g.fillText(name, col * cw + 8, row * ch + 14);
+              g.strokeStyle = 'rgba(255,255,255,0.12)';
+              g.strokeRect(col * cw + 0.5, row * ch + 0.5, cw - 1, ch - 1);
+            }
+          }
+        }
+      }
+
+      let lastT = performance.now();
+      let accum = 0;
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        if (app.playing) {
+          app.phase = (app.phase + dt * 5.2 * app.speed) % (Math.PI * 2);
+          scrub.value = Math.round((app.phase / (Math.PI * 2)) * 100);
+          if (app.orbit) app.orbitYaw = (app.orbitYaw + dt * 0.65 * app.speed) % (Math.PI * 2);
+          accum += dt;
+          if (accum >= 1 / 20) {
+            accum = 0;
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          dirty = false;
+          phaseReadout.textContent = `${Math.round((app.phase / (Math.PI * 2)) * 100)}%`;
+          renderFrame();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>
