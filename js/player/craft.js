@@ -1928,10 +1928,12 @@ const BOAT_CAST = {
 };
 
 // Where the bobber lands: just into the first water in front of the player, and with a held cast (`power` 0-1)
-// up to CAST_REACH farther, though never past where the water runs out.
+// up to CAST_REACH farther, though always landing FAR_BANK px short of where the water runs out, so a full cast
+// across a pond drops in the water rather than on the far bank.
 const CAST_TIME = 1;
 const CAST_REACH = 96;
-function castSpot(power = 0) {
+const FAR_BANK = 10;
+export function castSpot(power = 0) {
   if ((state.indoors && !inCave()) || !canCast()) return null;
   const water = (x, y) => isFishable(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
   let x0;
@@ -1954,7 +1956,7 @@ function castSpot(power = 0) {
   }
   let reach = near;
   for (let d = near + 4; d <= near + CAST_REACH * power; d += 4) {
-    if (!water(x0 + vx * d, y0 + vy * d)) break;
+    if (!water(x0 + vx * (d + FAR_BANK), y0 + vy * (d + FAR_BANK))) break;
     reach = d;
   }
   const tx = Math.floor((x0 + vx * reach) / TILE);
