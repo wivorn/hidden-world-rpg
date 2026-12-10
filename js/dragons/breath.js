@@ -769,7 +769,7 @@ const tileUnder = (x, y) => groundAt(x, y - 1);
 
 // `big` for a fireball, or where a beam strikes and lifts off; the beam's steps in between are lesser hits.
 // Above the clouds it lands on cloud, not on the world below (see skyHit).
-function breathHit(x, y, el, pal, big, beam = false) {
+export function breathHit(x, y, el, pal, big, beam = false) {
   if (aloft()) return skyHit(x, y, el, pal, big);
   const ship = pirateBreath(x, y, el, beam);
   const tile = tileUnder(x, y);

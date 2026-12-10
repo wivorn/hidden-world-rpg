@@ -13,3 +13,4 @@ dist/
 .dist-test/
 .dist-build-test/
 test/e2e/saves/
+test/e2e/reactions.json
