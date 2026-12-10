@@ -18,7 +18,6 @@ import {
   bagFull,
   bagHint,
   board,
-  burnTarget,
   carriedOut,
   chillInHotSpring,
   climbFace,
@@ -51,7 +50,6 @@ import {
   leaveAtNursery,
   leaveAtRoost,
   ledgeDrop,
-  meltTarget,
   mountPrompt,
   napInTent,
   nearBackpack,
@@ -133,6 +131,7 @@ import {
   throwEgg,
   toggleChest,
   toolHint,
+  torchTarget,
   touchScreen,
   touchStone,
   touchTorEgg,
@@ -257,20 +256,12 @@ const INTERACTIONS = [
   },
   { id: 'cache', when: () => nearCache(), prompt: () => 'SPACE  Reach into the cairn', act: (c) => openCache(c) },
   {
-    id: 'burn',
-    when: () => burnTarget(),
-    prompt: () =>
+    id: 'torch',
+    when: () => torchTarget(),
+    prompt: ({ say }) =>
       primary() === 'torch'
-        ? 'F  Set the brambles alight with your torch'
-        : `${slotKey('torch')}  Ready your torch, then F to set the brambles alight${toolHint() ? `   ·   ${toolHint()}` : ''}`,
-  },
-  {
-    id: 'melt',
-    when: () => meltTarget(),
-    prompt: () =>
-      primary() === 'torch'
-        ? 'F  Melt the ice with your torch'
-        : `${slotKey('torch')}  Ready your torch, then F to melt the ice`,
+        ? `F  ${say} with your torch`
+        : `${slotKey('torch')}  Ready your torch, then F to ${say[0].toLowerCase()}${say.slice(1)}${toolHint() ? `   ·   ${toolHint()}` : ''}`,
   },
   {
     id: 'iceBlocking',

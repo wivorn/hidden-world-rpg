@@ -1,23 +1,11 @@
-// The ring of glacier ice round the mouth of the ice cave. Hold a torch to it (SPACE) and a few blocks melt away,
-// enough to squeeze through; a dragon's fireball melts it too. Melted ice stays melted.
+// The ring of glacier ice round the mouth of the ice cave. Hold a lit torch to it (F) and a few blocks melt away,
+// enough to squeeze through; a dragon's fire melts it too (see js/world/reactions.js). Melted ice stays melted.
 
-import {
-  Sfx,
-  boxDist,
-  canUseTool,
-  earshot,
-  faceToward,
-  muse,
-  objects,
-  particles,
-  player,
-  rand,
-  state,
-  stats,
-  torchLit,
-} from '../game.js';
+import { Sfx, boxDist, earshot, objects, particles, rand, state, stats, torchLit } from '../game.js';
 
 const MELT_TIME = 1.2;
+// how far round the front block a save from before the ring counts as melted: as far as a torch's heat reaches
+// (TORCH_HEAT in js/world/cave.js)
 const MELT_REACH = 18;
 export let iceRing = [];
 
@@ -31,10 +19,8 @@ const iceStanding = (o) => !o.hidden && o.meltT === undefined;
 export const iceBlocking = () =>
   !state.indoors && !torchLit() && iceRing.some((o) => iceStanding(o) && boxDist(o.col) < 10);
 
-export function meltTarget() {
-  if (!torchLit() || !canUseTool() || state.indoors) return null;
-  return iceRing.find((o) => iceStanding(o) && boxDist(o.col) < 12) || null;
-}
+// The blocks still standing, for a torch to be held to (see js/world/reactions.js).
+export const standingIce = () => iceRing.filter(iceStanding);
 
 // Every block within `reach` of (x, y) starts to melt, the nearest first.
 export function meltAt(x, y, reach) {
@@ -42,13 +28,6 @@ export function meltAt(x, y, reach) {
     const d = Math.hypot(o.x - x, o.y - y);
     if (iceStanding(o) && d <= reach) o.meltT = -d / 40;
   }
-}
-
-export function torchIce(o) {
-  faceToward(player, o.x - player.x, o.y - 4 - player.y);
-  if (!iceRing.some((n) => n.hidden)) muse('It hisses and drips... the ice is giving way!');
-  meltAt(o.x, o.y, MELT_REACH);
-  Sfx.stoke(0.8);
 }
 
 export function updateIce(dt) {

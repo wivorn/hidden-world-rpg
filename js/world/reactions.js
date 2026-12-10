@@ -24,6 +24,7 @@ import {
   animals,
   blastApart,
   blowBack,
+  boxDist,
   burning,
   charm,
   cutThrough,
@@ -39,6 +40,7 @@ import {
   prey,
   rand,
   snowOver,
+  standingIce,
   startle,
   state,
   unsnow,
@@ -50,20 +52,27 @@ const ofKind =
   (...kinds) =>
   (o, k) =>
     kinds.includes(k);
+// what a thing is called in a prompt, by its kind
+const NAMES = { tree: 'tree', bush: 'bush', bramble: 'brambles', log: 'log' };
 
 // Each thing in reach takes the first row it matches whose effect is among those given; a row with `and` lets it go
-// on down the list after.
+// on down the list after. `say` is what a tool held to the thing would do, for the prompt (see toolTarget).
 const THINGS = [
-  { on: 'cold', if: alight, do: douse },
+  { on: 'cold', if: alight, do: douse, say: () => 'Put out the fire' },
   { on: 'cold', if: ofKind('tree'), do: snowOver },
-  { on: 'wet', if: alight, do: douse },
-  { on: 'wet', if: snowCovered, do: unsnow },
+  { on: 'wet', if: alight, do: douse, say: () => 'Put out the fire' },
+  { on: 'wet', if: snowCovered, do: unsnow, say: (o, k) => `Wash the snow off the ${NAMES[k]}` },
   { on: 'knock', if: snowCovered, do: unsnow, and: true },
   { on: 'knock', do: knockOver },
   { on: 'cut', if: snowCovered, do: unsnow, and: true },
   { on: 'cut', do: (o, k, x) => cutThrough(o, k, x) },
-  { on: 'thaw', if: snowCovered, do: unsnow },
-  { on: 'heat', if: ofKind('bramble', 'log'), do: (o) => ignite(o, rand() * 0.2) },
+  { on: 'thaw', if: snowCovered, do: unsnow, say: (o, k) => `Melt the snow off the ${NAMES[k]}` },
+  {
+    on: 'heat',
+    if: ofKind('bramble', 'log'),
+    do: (o) => ignite(o, rand() * 0.2),
+    say: (o, k) => (alight(o) ? null : `Set the ${NAMES[k]} alight`),
+  },
   { on: 'flame', if: ofKind('tree', 'bush'), do: (o) => ignite(o, rand() * 0.3, true) },
   { on: 'blast', do: blastApart },
 ];
@@ -71,7 +80,8 @@ const THINGS = [
 // Frost reaches trees from further off than anything else, to snow over them.
 const FARTHER = { cold: { tree: 1.6 } };
 
-// Then, over everywhere in reach: fires put out, and glacier ice melted or broken.
+// Then, over everywhere in reach: fires put out, and glacier ice melted or broken. A row's `targets` are what a tool
+// can be held to for it, and `say` what it would do.
 const AREA = [
   {
     on: ['cold', 'wet', 'douse'],
@@ -79,7 +89,12 @@ const AREA = [
       for (const o of [...burning]) if (Math.hypot(o.x - x, o.y - y) < r) douse(o);
     },
   },
-  { on: ['thaw', 'cut', 'shatter'], do: (x, y, r) => meltAt(x, y + 4, r) },
+  {
+    on: ['thaw', 'cut', 'shatter'],
+    do: (x, y, r) => meltAt(x, y + 4, r),
+    targets: () => standingIce(),
+    say: 'Melt the ice',
+  },
 ];
 
 // Small prey this close to where a strike lands is killed outright.
@@ -124,4 +139,23 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     if (row && row.if(a, d, r, wild, { push })) row.do(a, x, y);
     if (scare !== null && wild && d < r + scare && !(a.frozenT > 0)) startle(a);
   }
+}
+
+// What a tool giving off `does` could be held to: the nearest thing within `reach` px of the player that it would do
+// something to, with the words for what (`say`), or null.
+export function toolTarget(does, reach) {
+  let best = null;
+  const offer = (o, say) => {
+    const d = boxDist(o.col);
+    if (say && d < reach && !(best && d >= best.d)) best = { o, d, say };
+  };
+  for (const o of state.hittables) {
+    const k = kindOf(o);
+    if (!k || !o.col || boxDist(o.col) >= reach) continue;
+    const row = THINGS.find((w) => does.includes(w.on) && (!w.if || w.if(o, k)));
+    if (row?.say) offer(o, row.say(o, k));
+  }
+  for (const row of AREA)
+    if (row.targets && row.on.some((on) => does.includes(on))) for (const o of row.targets()) offer(o, row.say);
+  return best;
 }

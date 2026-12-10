@@ -76,3 +76,64 @@ test('thunder breaks glacier ice, lightning cooks what it kills, and steam water
   });
   expect(after).toEqual({ melting: true, roasted: true, watered: true });
 });
+
+// Stands the player just below a spot in the sandbox yard, facing it, with `tool` in hand.
+function standAt(game, spot, tool) {
+  return game.run(
+    ({ spot, tool }) => {
+      const at = SANDBOX.things[spot];
+      Object.assign(player, standSpotNear(player, at.x, at.y + 8), { dir: 'up' });
+      faceToward(player, at.x - player.x, at.y - 4 - player.y);
+      updateCamera(0, true);
+      selectHand(hotbar.indexOf(tool));
+    },
+    { spot, tool },
+  );
+}
+
+test('a lit torch melts snow and ice and lights brambles and logs, but not trees', async ({ game, page }) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  await game.run(() => {
+    Object.assign(flame, { out: true, left: TORCH_BURN });
+    const tree = SANDBOX.things.pine;
+    breathHit(tree.x, tree.y - 4, 'frost', state.PLASMA, true);
+  });
+  const held = {};
+  for (const spot of ['bramble', 'fallenLog', 'pine', 'iceWall', 'oak']) {
+    await standAt(game, spot, 'torch');
+    await game.play(0.1);
+    held[spot] = await game.run(() => torchTarget()?.say || null);
+    if (held[spot]) await page.keyboard.press('f');
+    await game.play(0.5);
+  }
+  expect(held).toEqual({
+    bramble: 'Set the brambles alight',
+    fallenLog: 'Set the log alight',
+    pine: 'Melt the snow off the tree',
+    iceWall: 'Melt the ice',
+    oak: null,
+  });
+  await game.play(1);
+  expect(
+    await game.run(() => {
+      // the thing standing at its spot in the yard
+      const at = (spot) =>
+        objects.find((o) => Math.hypot(o.x - SANDBOX.things[spot].x, o.y - SANDBOX.things[spot].y) < 2);
+      return {
+        bramble: at('bramble').burnT !== undefined || at('bramble').key === 'brambleBurnt',
+        log: at('fallenLog').burnT !== undefined || !!at('fallenLog').hidden,
+        pineSnowy: at('pine').snowy > 0,
+        iceMelted: !!at('iceWall').hidden,
+        oakAlight: at('oak').burnT !== undefined,
+        // and the torch is still lit: F only puts it out when there's nothing to hold it to
+        lit: flame.out,
+      };
+    }),
+  ).toEqual({ bramble: true, log: true, pineSnowy: false, iceMelted: true, oakAlight: false, lit: true });
+  // with nothing to hold it to, F puts it out
+  await game.run(() => Object.assign(player, standableNear(player.x + 40, player.y + 40)));
+  await page.keyboard.press('f');
+  expect(await game.run(() => flame.out)).toBe(false);
+});

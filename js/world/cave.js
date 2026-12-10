@@ -4,16 +4,20 @@ import {
   DAY_LENGTH,
   Sfx,
   TILE,
+  applyEffects,
   bag,
   bagFull,
+  canUseTool,
   earshot,
   faceToward,
   give,
   grottoLights,
   has,
   hotbarEl,
+  iceRing,
   inCave,
   isLand,
+  kindOf,
   muse,
   objects,
   particles,
@@ -24,6 +28,7 @@ import {
   state,
   stats,
   tileAt,
+  toolTarget,
   viewer,
 } from '../game.js';
 
@@ -38,6 +43,25 @@ let dripT = 0;
 export const TORCH_BURN = (6 / 24) * DAY_LENGTH;
 export const flame = { out: false, left: 0 };
 export const torchLit = () => flame.out && has('torch');
+
+// What a lit torch does to what it's held to (js/world/reactions.js): it melts snow and ice, and sets brambles and
+// fallen logs alight. Trees and bushes it can't catch: that takes a dragon's fire. It reaches things within
+// TORCH_REACH px of the player, and its heat TORCH_HEAT px round the thing it's held to.
+const TORCH = ['thaw', 'heat'];
+const TORCH_REACH = 12;
+const TORCH_HEAT = 18;
+const TORCH_LINES = { bramble: 'Burn, you thorny thing!', log: 'That should burn nicely.' };
+
+export const torchTarget = () => (torchLit() && canUseTool() ? toolTarget(TORCH, TORCH_REACH) : null);
+
+export function holdTorchTo({ o }) {
+  faceToward(player, o.x - player.x, o.y - 4 - player.y);
+  if (o.key === 'iceWall' && !iceRing.some((n) => n.hidden)) muse('It hisses and drips... the ice is giving way!');
+  else if (o.snowy > 0) muse('Drip, drip... the snow is melting off it.');
+  else if (TORCH_LINES[kindOf(o)]) muse(TORCH_LINES[kindOf(o)]);
+  applyEffects(TORCH, o.x, o.y - 4, TORCH_HEAT, { scare: null });
+  Sfx.stoke(0.9);
+}
 export const torchHours = () => Math.max(1, Math.ceil(((flame.left || TORCH_BURN) / DAY_LENGTH) * 24));
 
 export function toggleTorch() {

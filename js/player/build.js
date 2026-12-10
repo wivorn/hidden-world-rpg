@@ -33,7 +33,6 @@ import {
   ctx,
   dust,
   earshot,
-  faceToward,
   give,
   hash,
   inCave,
@@ -77,7 +76,6 @@ import {
   tierAt,
   tileAt,
   toast,
-  torchLit,
   trayOpen,
   viewer,
   woodNS,
@@ -673,22 +671,6 @@ export function ignite(o, delay = 0, any = false) {
   if (o.burnT !== undefined || !(burns(o) || (any && (kindOf(o) === 'tree' || o.axe === 'bush'))) || !kindOf(o)) return;
   o.burnT = -delay;
   burning.push(o);
-}
-
-// Brambles within a torch's reach, if the player holds a lit one.
-export function burnTarget() {
-  if (!torchLit() || !canUseTool()) return null;
-  return (
-    state.hittables.find((o) => o.axe === 'bramble' && kindOf(o) && o.burnT === undefined && boxDist(o.col) < 12) ||
-    null
-  );
-}
-
-export function lightBrambles(o) {
-  faceToward(player, o.x - player.x, o.y - 4 - player.y);
-  ignite(o);
-  Sfx.stoke(1);
-  muse('Burn, you thorny thing!');
 }
 
 // A tree takes longer to burn down than a bramble, and a bush somewhere between.

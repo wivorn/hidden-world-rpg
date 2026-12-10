@@ -33,7 +33,6 @@ import {
   blocked,
   boxDist,
   buildHint,
-  burnTarget,
   burst,
   carriedOut,
   carrying,
@@ -62,6 +61,7 @@ import {
   grounded,
   haveOf,
   headPos,
+  holdTorchTo,
   hungryDragon,
   hurtAnimal,
   iceAhead,
@@ -72,11 +72,9 @@ import {
   keys,
   leafColors,
   leaveSeeds,
-  lightBrambles,
   line,
   lureOn,
   markEgg,
-  meltTarget,
   move,
   mulberry32,
   muse,
@@ -130,8 +128,8 @@ import {
   toggleNote,
   toggleTorch,
   torchHours,
-  torchIce,
   torchLit,
+  torchTarget,
   tossLog,
   updateHoles,
   upgrades,
@@ -1746,8 +1744,8 @@ export function useTool() {
   } else if (id === 'bow') drawBow();
   else if (id === 'shield') raiseShield();
   else if (id === 'torch') {
-    if (burnTarget()) lightBrambles(burnTarget());
-    else if (meltTarget()) torchIce(meltTarget());
+    const t = torchTarget();
+    if (t) holdTorchTo(t);
     else toggleTorch();
   } else if (id === 'grapple') throwGrapple();
   else if (id === 'tent') placeThing('tent');
