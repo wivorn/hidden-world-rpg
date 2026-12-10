@@ -189,6 +189,7 @@ import {
   buildSeedPacket,
   buildSheep,
   buildShield,
+  buildShieldFront,
   buildShieldSide,
   buildShip,
   buildShipVertical,
@@ -756,7 +757,7 @@ export function buildSprites() {
       light: '#a0ac90',
     }),
   };
-  SPR.heldFront = { axe: buildAxeFront(), pickaxe: buildPickaxeFront() };
+  SPR.heldFront = { axe: buildAxeFront(), pickaxe: buildPickaxeFront(), shield: buildShieldFront() };
   SPR.heldSide = { shield: buildShieldSide() };
   def('bushCut', { img: buildBushCut() });
   def('fenceHBroken', { img: buildBrokenFence(false) });

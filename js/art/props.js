@@ -317,43 +317,54 @@ export function buildBow() {
   });
 }
 
+// A round shield, face-on: a dark rim all round, the wood quartered with red, and an iron boss in the middle. Drawn
+// pixel by pixel from a true circle, so its sides are as round as its top and bottom.
 export function buildShield() {
   return sprite(14, 14, (g) => {
-    ellipse(g, 7, 7, 6, 6, PAL.wood);
-    poly(
-      g,
-      [
-        [7, 1],
-        [13, 7],
-        [7, 7],
-      ],
-      '#b8342a',
-    );
-    poly(
-      g,
-      [
-        [1, 7],
-        [7, 13],
-        [7, 7],
-      ],
-      '#b8342a',
-    );
-    ellipse(g, 7, 7, 2, 2, '#8b8b94');
+    for (let y = 0; y < 14; y++)
+      for (let x = 0; x < 14; x++) {
+        const d = Math.hypot(x + 0.5 - 7, y + 0.5 - 7);
+        if (d > 6.9) continue;
+        const red = x >= 7 !== y >= 7;
+        px(g, x, y, d > 5.7 ? PAL.woodDark : red ? '#b8342a' : PAL.wood);
+      }
+    rect(g, 5, 6, 4, 2, '#8b8b94');
+    rect(g, 6, 5, 2, 4, '#8b8b94');
     px(g, 6, 6, '#c9ccd4');
   });
 }
 
-// The shield held out to the side, facing east (flipped for west): seen nearly edge-on, a narrow oval of rim with a
-// sliver of its painted face, and the iron boss standing out from it.
-export function buildShieldSide() {
-  return sprite(6, 14, (g) => {
-    ellipse(g, 2.5, 7, 2, 6.5, PAL.woodDark);
-    ellipse(g, 2.5, 7, 1, 5.5, PAL.wood);
-    rect(g, 2, 2, 1, 4, '#b8342a');
-    rect(g, 3, 8, 1, 4, '#8a2620');
-    rect(g, 4, 6, 2, 3, '#8b8b94');
-    px(g, 5, 6, '#c9ccd4');
+// The shield as the hero holds it up facing north or south: smaller than the bag's picture, and held low (`heldY` px
+// down from the top of the hero), so it guards the body and leaves the face clear.
+export function buildShieldFront() {
+  const c = sprite(11, 11, (g) => {
+    for (let y = 0; y < 11; y++)
+      for (let x = 0; x < 11; x++) {
+        const d = Math.hypot(x + 0.5 - 5.5, y + 0.5 - 5.5);
+        if (d > 5.5) continue;
+        const red = x >= 5.5 !== y >= 5.5;
+        px(g, x, y, d > 4.4 ? PAL.woodDark : red ? '#b8342a' : PAL.wood);
+      }
+    rect(g, 4, 5, 3, 1, '#8b8b94');
+    rect(g, 5, 4, 1, 3, '#8b8b94');
+    px(g, 5, 5, '#c9ccd4');
   });
+  c.heldY = 10;
+  return c;
+}
+
+// The shield held out ahead facing east (flipped for west): edge-on it's a thin upright bar of rim, with the iron
+// boss standing out from its middle in a half circle. `held` is where it's held, from the top middle of the hero.
+export function buildShieldSide() {
+  const c = sprite(4, 11, (g) => {
+    rect(g, 0, 0, 2, 11, PAL.woodDark);
+    rect(g, 1, 1, 1, 9, PAL.wood);
+    rect(g, 2, 4, 1, 3, '#8b8b94');
+    px(g, 3, 5, '#8b8b94');
+    px(g, 2, 4, '#c9ccd4');
+  });
+  c.held = [5, 9];
+  return c;
 }
 
 export function buildRod() {
