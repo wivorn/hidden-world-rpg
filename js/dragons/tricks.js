@@ -2,6 +2,8 @@
 // the water.
 
 import {
+  DRAGON_FLAP_FRAMES,
+  DRAGON_RING,
   DRAGON_SPECIES,
   FISH_IDS,
   Sfx,
@@ -13,6 +15,7 @@ import {
   drops,
   faceToward,
   floaters,
+  flySet,
   give,
   isHorizontal,
   itemName,
@@ -38,7 +41,7 @@ import {
 
 export const DIR_VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // Mouth as [ground x offset, ground y offset, height above the dragon's altitude].
-export const MOUTH = {
+const MOUTH = {
   right: [30, 0, 18],
   left: [-30, 0, 18],
   down: [0, 8, 0],
@@ -48,6 +51,17 @@ export const MOUTH = {
   ne: [18, -6, 19],
   nw: [-18, -6, 19],
 };
+// The mouth of grown dragon `d` as `o` (the dragon, or the flight carrying it) is drawn this frame, in MOUTH's
+// form: read off its sprite in the view it has turned to and its wing beat, so breath starts just in front of
+// its own snout whatever its kind, shape or facing. MOUTH's height is kept so beams meet the ground as before.
+export function breathMouth(o, d, face) {
+  const h = MOUTH[face][2];
+  const at = flySet(d)?.breath;
+  if (!at) return MOUTH[face];
+  const view = o.turn == null ? face : DRAGON_RING[((Math.round(o.turn / (Math.PI / 8)) % 16) + 16) % 16];
+  const [x, y] = at[view][Math.floor(o.flap * 2) % DRAGON_FLAP_FRAMES] || at[view][0];
+  return [x, y + h, h];
+}
 export const FACE_VEC = { ...DIR_VEC, se: [0.71, 0.71], sw: [-0.71, 0.71], ne: [0.71, -0.71], nw: [-0.71, -0.71] };
 // Breath colours of the dragon being ridden.
 state.PLASMA = DRAGON_SPECIES.nightFury.breath;

@@ -1168,6 +1168,15 @@ export function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
   const HD = (u, v) => depth(headC[0] + u * a.head, headC[1] + v * a.head);
   const snoutLenPx = 6.8 * sn;
   const mouthPos = MOUTH_VIEWS.has(view) ? HP(snoutLenPx * 0.96, 0, -0.6) : null;
+  // With `opts.breath` (an object), fills in `at`, a point inside the snout tip in every view, and `dir`, the way
+  // the snout points on screen, for breathPoint (farming.js) to march out from to the edge of the drawn head.
+  if (opts.breath) {
+    const fdx = cosY;
+    const fdy = sinY * 0.58;
+    const fl = Math.hypot(fdx, fdy) || 1;
+    opts.breath.at = HP(snoutLenPx * 0.92, 0, -0.65);
+    opts.breath.dir = [fdx / fl, fdy / fl];
+  }
 
   const buildHead = () => ({
     d: depth(headC[0], 0) + 1.5,

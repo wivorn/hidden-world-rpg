@@ -1,0 +1,2489 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Numina — Dragon Breath Effects &amp; Mouth Placement Showcase</title>
+    <style>
+      :root {
+        --bg: #11151d;
+        --panel: #1a202c;
+        --panel2: #222a38;
+        --border: #2f3a4d;
+        --text: #ece6d8;
+        --muted: #98a4b8;
+        --accent: #f0b84a;
+        --good: #5ad87a;
+        --bad: #ff5e5e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 18px 22px 48px;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 3px;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(17, 21, 29, 0.94);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 18px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .group label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-right: 2px;
+      }
+      button {
+        background: var(--panel2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.active {
+        background: var(--accent);
+        color: #16120c;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      .placement-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+      }
+      .placement-card.hidden {
+        display: none;
+      }
+      .placement-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .placement-head h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(460px, 1fr));
+        gap: 16px;
+      }
+      @media (max-width: 1040px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pill {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 99px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .dragon-name {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stage-wrap {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        position: relative;
+      }
+      .phase-tag {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        background: rgba(12, 16, 22, 0.78);
+        color: #f4efe2;
+        padding: 2px 7px;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      canvas {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .stage-wrap canvas {
+        touch-action: none;
+      }
+      .offset-readout {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        background: var(--panel2);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 8px;
+        color: var(--good);
+      }
+      .scrub-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .scrub-wrap input[type='range'] {
+        width: 110px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .hint-tag {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        font-size: 10px;
+        background: rgba(12, 16, 22, 0.74);
+        color: #9de8b2;
+        padding: 2px 7px;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        background: var(--panel2);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 11.5px;
+        color: #cdd5e2;
+      }
+      .notes b {
+        display: block;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent);
+        margin-bottom: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Dragon Breath Effects &amp; Mouth Placement Showcase</h1>
+      <div class="sub">
+        All 10 elements (7 species + 3 fused breaths) with unique Charge, Tap Shot, and Full Beam visuals — anchored
+        pixel-accurately to each dragon's 3D snout tip across all 16 directions.
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="group" id="mode-group">
+        <label>Mode</label>
+        <button data-mode="cycle" class="active">Full Cycle</button>
+        <button data-mode="charge">Charge</button>
+        <button data-mode="shot">Tap Shot</button>
+        <button data-mode="beam">Full Beam / Storm</button>
+      </div>
+      <div class="group" id="dir-group">
+        <label>Facing</label>
+      </div>
+      <div class="group" id="bg-group">
+        <label>Backdrop</label>
+        <button data-bg="dusk" class="active">Dusk</button>
+        <button data-bg="sky">Day Sky</button>
+        <button data-bg="grass">Grass</button>
+        <button data-bg="night">Night</button>
+      </div>
+      <div class="group">
+        <label>Controls</label>
+        <button id="btn-play" class="active">Playing</button>
+        <button id="btn-speed">1×</button>
+        <div class="scrub-wrap" title="Scrub animation phase (pauses playback)">
+          <input id="scrub" type="range" min="0" max="100" value="0" />
+        </div>
+        <button id="btn-handle" class="active">Drag Handle</button>
+        <button id="btn-debug">Old MOUTH</button>
+        <button id="btn-placement" class="active">Placement Fix Panel</button>
+      </div>
+      <div class="group">
+        <label>Origin Offset</label>
+        <span id="offset-readout" class="offset-readout">right: dx +0, dy +0</span>
+        <button id="btn-reset-offset">Reset</button>
+        <button id="btn-copy-offsets">Copy Offsets</button>
+      </div>
+    </div>
+
+    <section id="placement-card" class="placement-card">
+      <div class="placement-head">
+        <h2>Mouth Placement Fix — Old Hardcoded MOUTH vs Forward 3D Breath Anchor</h2>
+        <div class="legend">
+          <span><i class="dot" style="background: var(--bad)"></i>Old hardcoded MOUTH (10–16px detached)</span>
+          <span
+            ><i class="dot" style="background: var(--good)"></i>Forward 3D breath origin (clear of face, draggable on
+            any card)</span
+          >
+        </div>
+      </div>
+      <div class="stage-wrap"><canvas id="cv-placement" width="1120" height="220"></canvas></div>
+    </section>
+
+    <div class="grid" id="breath-grid"></div>
+
+    <script>
+      // ---------- pixel-art helpers ----------
+      function makeCanvas(w, h, readFreq = false) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d', readFreq ? { willReadFrequently: true } : undefined).imageSmoothingEnabled = false;
+        return c;
+      }
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function shade(hex, amt) {
+        const [r, g, b] = hexToRgb(hex);
+        const f = (v) => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+        return '#' + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1);
+      }
+      function hash(x, y, s = 0) {
+        let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 982451653)) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+      }
+      function rect(g, x, y, w, h, color) {
+        g.fillStyle = color;
+        g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+      }
+      function px(g, x, y, color) {
+        g.fillStyle = color;
+        g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+      function ellipse(g, cx, cy, rx, ry, color) {
+        if (rx <= 0 || ry <= 0) return;
+        g.fillStyle = color;
+        for (let dy = -Math.floor(ry); dy <= Math.floor(ry); dy++) {
+          const t = dy / (ry + 0.5);
+          const dx = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+          g.fillRect(Math.round(cx - dx), Math.round(cy + dy), dx * 2 + 1, 1);
+        }
+      }
+      function poly(g, pts, color) {
+        g.fillStyle = color;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const [, y] of pts) {
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+        for (let y = Math.floor(minY); y < Math.ceil(maxY); y++) {
+          const sy = y + 0.5;
+          const xs = [];
+          for (let i = 0; i < pts.length; i++) {
+            const [x0, y0] = pts[i];
+            const [x1, y1] = pts[(i + 1) % pts.length];
+            if ((y0 <= sy && y1 > sy) || (y1 <= sy && y0 > sy)) xs.push(x0 + ((sy - y0) / (y1 - y0)) * (x1 - x0));
+          }
+          xs.sort((a, b) => a - b);
+          for (let i = 0; i + 1 < xs.length; i += 2) {
+            const a = Math.round(xs[i]);
+            const b = Math.round(xs[i + 1]);
+            if (b > a) g.fillRect(a, y, b - a, 1);
+          }
+        }
+      }
+      function line(g, x0, y0, x1, y1, color, t = 1) {
+        if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) return;
+        g.fillStyle = color;
+        x0 = Math.round(x0);
+        y0 = Math.round(y0);
+        x1 = Math.round(x1);
+        y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0);
+        const dy = -Math.abs(y1 - y0);
+        const sx = x0 < x1 ? 1 : -1;
+        const sy = y0 < y1 ? 1 : -1;
+        const o = Math.floor(t / 2);
+        let err = dx + dy;
+        for (;;) {
+          g.fillRect(x0 - o, y0 - o, t, t);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * err;
+          if (e2 >= dy) {
+            err += dy;
+            x0 += sx;
+          }
+          if (e2 <= dx) {
+            err += dx;
+            y0 += sy;
+          }
+        }
+      }
+      function strokePath(g, pts, width, color) {
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.lineWidth = width;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.strokeStyle = color;
+        g.stroke();
+      }
+      function strokeRing(g, x, y, rx, ry, color, width = 1, rot = 0) {
+        g.beginPath();
+        g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, Math.PI * 2);
+        g.lineWidth = width;
+        g.strokeStyle = color;
+        g.stroke();
+      }
+      const glowCache = new Map();
+      function glowSprite(r, color) {
+        r = Math.max(4, Math.round(r));
+        const key = `${r}|${color}`;
+        let c = glowCache.get(key);
+        if (c) return c;
+        c = makeCanvas(r * 2, r * 2);
+        const g = c.getContext('2d');
+        const [cr, cg, cb] = hexToRgb(color);
+        const gr = g.createRadialGradient(r, r, 0, r, r, r);
+        gr.addColorStop(0, `rgba(${cr},${cg},${cb},0.85)`);
+        gr.addColorStop(0.45, `rgba(${cr},${cg},${cb},0.35)`);
+        gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, r * 2, r * 2);
+        glowCache.set(key, c);
+        return c;
+      }
+
+      // Reusable scratch canvas for crisp outlined Option 1 dragon sprites
+      const SW = 112;
+      const SH = 100;
+      const sIn = makeCanvas(SW, SH, true);
+      const sInG = sIn.getContext('2d', { willReadFrequently: true });
+      const sOut = makeCanvas(SW, SH);
+      const sOutG = sOut.getContext('2d');
+      const sImg = sOutG.createImageData(SW, SH);
+      const sMir = makeCanvas(SW, SH);
+      const sMirG = sMir.getContext('2d');
+
+      // Gap (px) between the outlined snout edge and the breath origin.
+      const MOUTH_GAP = 3;
+
+      // March from the snout seed along the facing direction until we leave the opaque silhouette
+      // (checking a 3px-wide band so thin 1px snout tips don't end the march early), then step past
+      // the 1px outline + MOUTH_GAP. Capped so stray wing pixels ahead can't drag the origin away.
+      function alignMouth(src, seed) {
+        const [ux, uy] = seed.dir || [1, 0];
+        const nx = -uy;
+        const ny = ux;
+        const solid = (x, y) => {
+          const ix = Math.round(x);
+          const iy = Math.round(y);
+          if (ix < 0 || iy < 0 || ix >= SW || iy >= SH) return false;
+          return src[(iy * SW + ix) * 4 + 3] > 128;
+        };
+        const band = (x, y) => solid(x, y) || solid(x + nx, y + ny) || solid(x - nx, y - ny);
+        let edge = 0;
+        for (let s = 0; s <= 12; s += 0.5) {
+          if (band(seed[0] + ux * s, seed[1] + uy * s)) edge = s;
+          else if (s > edge + 1) break;
+        }
+        const d = edge + 1 + MOUTH_GAP;
+        return [seed[0] + ux * d, seed[1] + uy * d];
+      }
+
+      function outlinedDragon(fn, flip = false) {
+        sInG.clearRect(0, 0, SW, SH);
+        const seed = fn(sInG);
+        const src = sInG.getImageData(0, 0, SW, SH).data;
+        const mouth = alignMouth(src, seed);
+        const d = sImg.data;
+        d.fill(0);
+        for (let y = 0; y < SH; y++) {
+          const row = y * SW;
+          for (let x = 0; x < SW; x++) {
+            const i = (row + x) * 4;
+            if (src[i + 3] > 128) {
+              d[i] = src[i];
+              d[i + 1] = src[i + 1];
+              d[i + 2] = src[i + 2];
+              d[i + 3] = 255;
+            } else if (
+              (x > 0 && src[i - 4 + 3] > 128) ||
+              (x < SW - 1 && src[i + 4 + 3] > 128) ||
+              (y > 0 && src[i - SW * 4 + 3] > 128) ||
+              (y < SH - 1 && src[i + SW * 4 + 3] > 128)
+            ) {
+              d[i] = 0x22;
+              d[i + 1] = 0x16;
+              d[i + 2] = 0x0f;
+              d[i + 3] = 255;
+            }
+          }
+        }
+        sOutG.putImageData(sImg, 0, 0);
+        if (!flip) return { img: sOut, mouth };
+        sMirG.clearRect(0, 0, SW, SH);
+        sMirG.save();
+        sMirG.translate(SW, 0);
+        sMirG.scale(-1, 1);
+        sMirG.drawImage(sOut, 0, 0);
+        sMirG.restore();
+        return { img: sMir, mouth: [SW - mouth[0], mouth[1]] };
+      }
+
+      // ---------- Dragon Species & Option 1 Renderer (matching js/art/stormcrown.js) ----------
+      const RAINBOW = ['#ff5a5a', '#ffa03a', '#ffe24a', '#5ad86a', '#4aa8ff', '#5a5aff', '#b65aff'];
+      const DRAGON_SPECIES = {
+        nightFury: {
+          name: 'Shadow Fang',
+          body: '#1b1f2b',
+          dark: '#0d0f16',
+          light: '#3a4460',
+          wing: '#242a3b',
+          eye: '#9be35a',
+          fin: '#2a3044',
+          glint: '#e6ffb0',
+          ridge: '#323a52',
+          shape: { neck: 0.4, snout: 0.72 },
+          look: { horns: 'fury', spines: 'nubs', tail: 'fins' },
+          breath: ['#b05cff', '#e7c8ff', '#7a2fd6'],
+        },
+        terribleTerror: {
+          name: 'Dune Spark',
+          body: '#5c9a34',
+          dark: '#3a6a1e',
+          light: '#a6d65a',
+          wing: '#e0862a',
+          eye: '#ffe44a',
+          fin: '#e0542a',
+          glint: '#ffffe0',
+          belly: '#c8e07a',
+          horn: '#f0e4b0',
+          look: { horns: 'horns', spines: 'spikes', tail: 'spade', tips: true },
+          breath: ['#ff8a2a', '#fff0a0', '#d6421a'],
+        },
+        lightFury: {
+          name: 'Moon Frost',
+          body: '#eae8f2',
+          dark: '#b4b6cc',
+          light: '#ffffff',
+          wing: '#d6d6e6',
+          eye: '#4aa8ff',
+          fin: '#c4c8de',
+          glint: '#ffffff',
+          spot: '#a4a9c6',
+          shape: { neck: 0.45, snout: 0.75 },
+          look: { horns: 'frill', tail: 'fan', marks: 'bubbles' },
+          breath: ['#5fc8ff', '#e6f8ff', '#2f7fd6'],
+        },
+        thunderdrum: {
+          name: 'Jungle Bellow',
+          body: '#8c6a3a',
+          dark: '#5a4224',
+          light: '#c8a66a',
+          wing: '#3f7f88',
+          eye: '#ffd23a',
+          fin: '#2f9aa6',
+          glint: '#fff6c0',
+          belly: '#c8a66a',
+          look: { horns: 'crest', spines: 'plates', tail: 'club', marks: 'stripes' },
+          breath: ['#4fe0d0', '#e0fff8', '#1f9a9a'],
+        },
+        skrill: {
+          name: 'Storm Striker',
+          body: '#4b4a78',
+          dark: '#2b2a4c',
+          light: '#7f84c0',
+          wing: '#3a3966',
+          eye: '#eaf6ff',
+          fin: '#7fd8ff',
+          glint: '#ffffff',
+          belly: '#6a70a8',
+          horn: '#cfe8ff',
+          look: { horns: 'horns', spines: 'spikes', tail: 'spade', marks: 'stripes', tips: true },
+          breath: ['#8fdcff', '#ffffff', '#3f7fff'],
+        },
+        tideGlider: {
+          name: 'Tide Glider',
+          body: '#2a7fa0',
+          dark: '#16506a',
+          light: '#6fc8d8',
+          wing: '#2f9ab0',
+          eye: '#ffe27a',
+          fin: '#58e0c8',
+          glint: '#e8fffa',
+          belly: '#9fe0d8',
+          spot: '#bff4ec',
+          shape: { neck: 1.35, snout: 1.15, tail: 1.25, chub: 0.88 },
+          look: { horns: 'fins', spines: 'none', tail: 'fins', marks: 'spots', tips: true },
+          breath: ['#4fb8ff', '#e8f8ff', '#1f6fd0'],
+        },
+        cloudDragon: {
+          name: 'Cloud Dragon',
+          body: '#fbf1ea',
+          dark: '#cf9fbe',
+          light: '#ffffff',
+          wing: '#f6dcea',
+          eye: '#ffc23a',
+          fin: '#ff9ccf',
+          glint: '#ffffff',
+          belly: '#fff2d8',
+          spot: '#eab95e',
+          horn: '#f2c458',
+          ridge: '#ffffff',
+          iris: ['#ff9ab4', '#ffcf6e', '#a2ecb4', '#8ccaff', '#c2a2ff'],
+          shape: { neck: 1.3, tail: 1.35, chub: 0.88, snout: 1.1 },
+          look: { horns: 'antlers', spines: 'mane', tail: 'plume', marks: 'swirls', tips: true },
+          breath: ['#ff9ad0', '#ffffff', '#8a7aff'],
+        },
+        // Bred showcase palettes for the 3 fused breaths
+        steamBred: {
+          name: 'Bred · Fire × Water',
+          body: '#7a989e',
+          dark: '#465e66',
+          light: '#cbe0e4',
+          wing: '#c27a56',
+          eye: '#ffe07a',
+          fin: '#e8a26a',
+          glint: '#ffffff',
+          belly: '#d8e4e6',
+          horn: '#f2e8d4',
+          look: { horns: 'horns', spines: 'spikes', tail: 'spade', tips: true },
+          breath: ['#dce8ee', '#ffffff', '#8ca4b2'],
+        },
+        thunderBred: {
+          name: 'Bred · Lightning × Sonic',
+          body: '#3e5c78',
+          dark: '#22364a',
+          light: '#82b6d8',
+          wing: '#2c6878',
+          eye: '#fff07a',
+          fin: '#7fdcff',
+          glint: '#ffffff',
+          belly: '#7aa4b8',
+          horn: '#e6f4ff',
+          look: { horns: 'horns', spines: 'plates', tail: 'club', marks: 'stripes', tips: true },
+          breath: ['#8fdcff', '#fff4a8', '#3c5ec8'],
+        },
+        moonbeamBred: {
+          name: 'Bred · Frost × Plasma',
+          body: '#4e5082',
+          dark: '#2a2c50',
+          light: '#a4aef0',
+          wing: '#6f74b4',
+          eye: '#e0ecff',
+          fin: '#c8d6ff',
+          glint: '#ffffff',
+          belly: '#a8b2e2',
+          spot: '#d6e2ff',
+          shape: { neck: 0.75, snout: 0.88 },
+          look: { horns: 'frill', spines: 'nubs', tail: 'fan', marks: 'bubbles' },
+          breath: ['#b8c8ff', '#ffffff', '#5e52b8'],
+        },
+      };
+
+      const OLD_MOUTH = {
+        right: [30, 0, 18],
+        left: [-30, 0, 18],
+        down: [0, 8, 0],
+        up: [0, -10, 22],
+        se: [20, 6, 6],
+        sw: [-20, 6, 6],
+        ne: [18, -6, 19],
+        nw: [-18, -6, 19],
+        ese: [30, 0, 18],
+        sse: [20, 6, 6],
+        ene: [18, -6, 19],
+        nne: [0, -10, 22],
+      };
+
+      const DIRS = [
+        { id: 'right', yaw: 0, flip: false, vec: [1, 0] },
+        { id: 'ese', yaw: Math.PI / 8, flip: false, vec: [Math.cos(Math.PI / 8), Math.sin(Math.PI / 8)] },
+        { id: 'se', yaw: Math.PI / 4, flip: false, vec: [Math.SQRT1_2, Math.SQRT1_2] },
+        {
+          id: 'sse',
+          yaw: (3 * Math.PI) / 8,
+          flip: false,
+          vec: [Math.cos((3 * Math.PI) / 8), Math.sin((3 * Math.PI) / 8)],
+        },
+        { id: 'down', yaw: Math.PI / 2, flip: false, vec: [0, 1] },
+        { id: 'ene', yaw: -Math.PI / 8, flip: false, vec: [Math.cos(-Math.PI / 8), Math.sin(-Math.PI / 8)] },
+        { id: 'ne', yaw: -Math.PI / 4, flip: false, vec: [Math.SQRT1_2, -Math.SQRT1_2] },
+        {
+          id: 'nne',
+          yaw: (-3 * Math.PI) / 8,
+          flip: false,
+          vec: [Math.cos((-3 * Math.PI) / 8), Math.sin((-3 * Math.PI) / 8)],
+        },
+        { id: 'up', yaw: -Math.PI / 2, flip: false, vec: [0, -1] },
+        { id: 'left', yaw: 0, flip: true, vec: [-1, 0] },
+      ];
+
+      // Option 1 dragon renderer (returns exact snout mouth [mx, my] in canvas coords!)
+      function drawOption1Dragon(g, pal, yaw, phase, gx = 56, gy = 60) {
+        const { body: B, wing: M, light: L, dark: D, eye: E, fin: FIN, glint: GLINT } = pal;
+        const look = pal.look || {};
+        const sh = pal.shape || {};
+        const a = {
+          wing: sh.wing ?? 1,
+          tail: sh.tail ?? 1,
+          neck: sh.neck ?? 1,
+          snout: sh.snout ?? 1,
+          chub: sh.chub ?? 1,
+        };
+        const HORN = pal.horn || '#ece0c4';
+        const PUPIL = '#05070a';
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        const bob = -Math.sin(phase - 0.5) * 1.8;
+        const cx = gx;
+        const cy = gy - (5 * a.chub + 6) + bob;
+        const proj = (x, y, z) => [cx + (x * cosY - y * sinY), cy + (x * sinY + y * cosY) * 0.58 - z * 0.86];
+        const depth = (x, y) => x * sinY + y * cosY;
+        const bodyLen = 11;
+        const bodyWid = 6.2 * a.chub;
+
+        const buildWing = (s) => {
+          const wWave = Math.sin(phase + 0.45);
+          const tWave = Math.sin(phase - 0.28);
+          const spread = 0.78 + 0.22 * (0.5 - 0.5 * Math.sin(phase - 0.15));
+          const span = 31 * a.wing * spread;
+          const chord = 15 * a.wing;
+          const flapAmp = 12.5 * a.wing;
+          const fwd = -Math.sin(phase) * 2.6 * a.wing;
+          const shP = proj(3.2, s * (bodyWid * 0.65), 1.4);
+          const elP = proj(-2.0, s * (15 * a.wing * 0.52 * spread), 1.4 + wWave * (flapAmp * 0.25));
+          const wrP = proj(6.0 * a.wing + fwd * 0.45, s * (15 * a.wing * spread), 2.6 + wWave * (flapAmp * 0.56));
+          const t1 = proj(1.5 * a.wing + fwd, s * span, 2.0 + tWave * (flapAmp * 0.92));
+          const t2 = proj(-chord * 0.55 + fwd * 0.35, s * (span * 0.74), 1.6 + tWave * (flapAmp * 0.72) - 1.0);
+          const t3 = proj(-chord * 0.72, s * (span * 0.45), 1.0 + tWave * (flapAmp * 0.42) - 0.8);
+          const fl = proj(-bodyLen * 0.72, s * (bodyWid * 0.62), -0.4);
+          const lerp = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+          const sc1 = lerp(lerp(t1, t2, 0.5), wrP, 0.24);
+          const sc2 = lerp(lerp(t2, t3, 0.5), wrP, 0.22);
+          const sc3 = lerp(lerp(t3, fl, 0.5), elP, 0.19);
+          const isFar = depth(0, s * 14) < -0.5;
+          return {
+            d: depth(0, s * 12),
+            draw() {
+              const baseCol = isFar ? shade(M, -0.2) : M;
+              poly(g, [shP, wrP, t1, sc1, t2, sc2, t3, sc3, fl], baseCol);
+              poly(g, [shP, wrP, sc2, t3, sc3, fl], shade(baseCol, -0.18));
+              if (look.tips && pal.iris) {
+                const tp = [t1, lerp(t1, wrP, 0.35), lerp(wrP, t2, 0.6), t2, sc1];
+                pal.iris.forEach((ic, idx) => {
+                  const k = 1 - idx / pal.iris.length;
+                  poly(
+                    g,
+                    tp.map(([x0, y0]) => [t1[0] + (x0 - t1[0]) * k, t1[1] + (y0 - t1[1]) * k]),
+                    ic,
+                  );
+                });
+              } else if (look.tips) {
+                poly(
+                  g,
+                  [t1, lerp(t1, wrP, 0.32), lerp(t1, sc1, 0.75), sc1, lerp(t2, t1, 0.45)],
+                  isFar ? shade(FIN, -0.18) : FIN,
+                );
+              }
+              const boneD = isFar ? shade(D, -0.1) : D;
+              line(g, wrP[0], wrP[1], t2[0], t2[1], boneD, 1);
+              line(g, wrP[0], wrP[1], t3[0], t3[1], boneD, 1);
+              line(g, elP[0], elP[1], t3[0], t3[1], boneD, 1);
+              const armCol = isFar ? shade(L, -0.22) : L;
+              line(g, shP[0], shP[1], wrP[0], wrP[1], armCol, 2);
+              line(g, wrP[0], wrP[1], t1[0], t1[1], armCol, 1);
+              px(g, Math.round(wrP[0]), Math.round(wrP[1] - 1), GLINT);
+            },
+          };
+        };
+
+        const buildTail = () => {
+          const N = 10;
+          const tailLen = 26 * a.tail;
+          const pts2 = [];
+          for (let i = 0; i <= N; i++) {
+            const t = i / N;
+            const lat = Math.sin(t * 3.6 - phase) * 3.4 * (0.18 + 0.82 * t);
+            const vert = -0.4 + 2.6 * Math.sin(t * Math.PI * 0.85) + Math.cos(t * 3.2 - phase) * 2.0 * t;
+            pts2.push(proj(-bodyLen * 0.78 - tailLen * t, lat, vert));
+          }
+          return {
+            d: depth(-bodyLen - tailLen * 0.35, 0),
+            draw() {
+              const left = [];
+              const right = [];
+              for (let i = 0; i <= N; i++) {
+                const t = i / N;
+                const r = Math.max(0.65, 3.6 * a.chub * Math.pow(1 - 0.8 * t, 0.85));
+                const prev = pts2[Math.max(0, i - 1)];
+                const next = pts2[Math.min(N, i + 1)];
+                let dx = next[0] - prev[0];
+                let dy = next[1] - prev[1];
+                const m = Math.hypot(dx, dy) || 1;
+                dx /= m;
+                dy /= m;
+                left.push([pts2[i][0] - dy * r, pts2[i][1] + dx * r]);
+                right.push([pts2[i][0] + dy * r, pts2[i][1] - dx * r]);
+              }
+              poly(g, [...left, ...right.reverse()], B);
+              for (let i = 0; i < N; i++) {
+                const r = Math.max(0.6, 3.6 * a.chub * Math.pow(1 - 0.8 * (i / N), 0.85));
+                line(g, pts2[i][0], pts2[i][1] + r * 0.45, pts2[i + 1][0], pts2[i + 1][1] + r * 0.45, D, 1);
+                if (i < N - 1)
+                  line(
+                    g,
+                    pts2[i][0],
+                    pts2[i][1] - r * 0.35,
+                    pts2[i + 1][0],
+                    pts2[i + 1][1] - r * 0.35,
+                    pal.ridge || L,
+                    1,
+                  );
+              }
+              const tip = pts2[N];
+              const prev = pts2[N - 2];
+              let ux = tip[0] - prev[0];
+              let uy = tip[1] - prev[1];
+              const m = Math.hypot(ux, uy) || 1;
+              ux /= m;
+              uy /= m;
+              const nx = -uy;
+              const ny = ux;
+              const TP = (u, v) => [tip[0] + (ux * u + nx * v) * a.chub, tip[1] + (uy * u + ny * v) * a.chub];
+              if (look.tail === 'plume') {
+                for (const [d0, r0, s0] of [
+                  [0, 3, 0],
+                  [2.2, 2.5, 0.8],
+                  [4.4, 2, -0.7],
+                  [6.4, 1.3, 0.4],
+                ]) {
+                  const [x0, y0] = TP(d0, s0);
+                  ellipse(g, x0, y0 + 0.7, r0, r0 * 0.8, D);
+                  ellipse(g, x0, y0, r0, r0 * 0.75, pal.ridge || L);
+                }
+              } else if (look.tail === 'club') {
+                const [x0, y0] = TP(2.2, 0);
+                ellipse(g, x0, y0, 3.3, 2.6, D);
+                ellipse(g, x0 - 0.6, y0 - 0.6, 1.9, 1.4, B);
+              } else if (look.tail === 'spade') {
+                poly(g, [TP(-0.5, 0), TP(2.2, -3.2), TP(6.4, 0), TP(2.2, 3.2)], FIN);
+              } else if (look.tail === 'fan') {
+                poly(g, [TP(-1, 0), TP(4.5, -4.2), TP(6.2, 0), TP(4.5, 4.2)], FIN);
+              } else {
+                poly(g, [TP(-2.5, -0.5), TP(1.5, -4.6), TP(5.4, -2.2), TP(2.2, -0.4)], FIN);
+                poly(g, [TP(-2.5, 0.5), TP(1.5, 4.6), TP(5.4, 2.2), TP(2.2, 0.4)], FIN);
+              }
+            },
+          };
+        };
+
+        const buildBody = () => ({
+          d: 0,
+          draw() {
+            const segs = [
+              [-bodyLen * 0.48, 0, -0.2, bodyWid * 0.82],
+              [0, 0, 0.2, bodyWid * 0.96],
+              [bodyLen * 0.44, 0, 0.6, bodyWid * 0.84],
+            ].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+            for (const [sx, sy, sz, sr] of segs) {
+              const [px0, py0] = proj(sx, sy, sz);
+              ellipse(g, px0, py0, sr * 1.06, sr * 0.92, B);
+            }
+            if (pal.belly && sinY >= -0.35) {
+              const [bx, by] = proj(1, 0, -bodyWid * 0.48);
+              ellipse(g, bx, by, bodyWid * 0.72, bodyWid * 0.36, pal.belly);
+            }
+            const [dx0, dy0] = proj(-1, 0, bodyWid * 0.42);
+            ellipse(g, dx0, dy0, bodyWid * 0.55, bodyWid * 0.34, M);
+            if (look.spines && look.spines !== 'none') {
+              for (const bx of [-6.5, -3.2, 0.2, 3.6]) {
+                const base = proj(bx, 0, bodyWid * 0.65);
+                const shH = look.spines === 'plates' ? 4.0 : look.spines === 'spikes' ? 3.2 : 2.2;
+                const top = proj(bx - 0.8, 0, bodyWid * 0.65 + shH);
+                if (look.spines === 'mane') ellipse(g, top[0], top[1], 2.4, 1.8, pal.ridge || L);
+                else
+                  poly(
+                    g,
+                    [[base[0] - 1.4, base[1]], top, [base[0] + 1.4, base[1]]],
+                    look.spines === 'nubs' ? pal.ridge || D : FIN,
+                  );
+              }
+            }
+          },
+        });
+
+        const nk = 7.8 * a.neck;
+        const headBob = Math.sin(phase - 0.2) * 0.7;
+        const neckBase = [bodyLen * 0.56, 0, 1.6];
+        const neckMid = [bodyLen * 0.56 + nk * 0.52, 0, 3.2 + headBob * 0.5];
+        const headC = [bodyLen * 0.56 + nk, 0, 4.6 + headBob];
+        const hc2 = proj(...headC);
+        const HP = (u, v, w) => [hc2[0] + (u * cosY - v * sinY), hc2[1] + (u * sinY + v * cosY) * 0.58 - w * 0.86];
+        const HD = (u, v) => depth(headC[0] + u, headC[1] + v);
+        const snoutLenPx = 6.8 * a.snout;
+        // Seed point inside the snout tip + screen-space facing dir; outlinedDragon() marches from here
+        // to the real rendered silhouette edge so the breath origin sits just in front of every mouth.
+        const mouth = HP(snoutLenPx * 0.92, 0, -0.65);
+        const fdx = cosY;
+        const fdy = sinY * 0.58;
+        const fl = Math.hypot(fdx, fdy) || 1;
+        mouth.dir = [fdx / fl, fdy / fl];
+
+        const buildHead = () => ({
+          d: depth(headC[0], 0) + 1.5,
+          draw() {
+            const p0 = proj(...neckBase);
+            const p1 = proj(...neckMid);
+            line(g, p0[0], p0[1], p1[0], p1[1], B, Math.round(5 * a.chub));
+            line(g, p1[0], p1[1], hc2[0], hc2[1], B, Math.round(4.4 * a.chub));
+            const drawHorn = (s) => {
+              const b = HP(-1.8, s * 3.1, 2.2);
+              const mid = HP(-1.8 - 4.4, s * 5.5, 5.2);
+              const tip = HP(-1.8 - 8.1, s * 6.9, 6.3);
+              if (look.horns === 'horns' || look.horns === 'antlers') {
+                line(g, b[0], b[1], mid[0], mid[1], HORN, 2);
+                line(g, mid[0], mid[1], tip[0], tip[1], HORN, 1);
+              } else if (look.horns === 'fury') {
+                poly(g, [HP(-2.2, s * 3.4, 0.2), HP(-7.1, s * 5.5, 1.2), HP(-1.2, s * 2.8, -0.5)], D);
+                poly(g, [b, tip, HP(-1.2, s * 2.8, 0.6)], B);
+                line(g, b[0], b[1], tip[0], tip[1], L, 1);
+              } else {
+                poly(g, [b, tip, HP(-2.4, s * 3.0, 0.2)], FIN);
+              }
+            };
+            const horns = [
+              [-1, HD(-3, -4)],
+              [1, HD(-3, 4)],
+            ].sort((p, q) => p[1] - q[1]);
+            if (horns[0][1] < HD(0, 0)) drawHorn(horns[0][0]);
+            const parts = [
+              { u: -0.4, w: 0.4, rx: 4.9, ry: 4.2 },
+              { u: snoutLenPx * 0.44, w: -0.35, rx: 3.9, ry: 3.1 },
+              { u: snoutLenPx * 0.92, w: -0.65, rx: 1.95, ry: 1.55 },
+              { u: snoutLenPx * 0.52, w: -0.9, rx: 2.8, ry: 1.7 },
+            ].sort((p, q) => HD(p.u, 0) - HD(q.u, 0));
+            for (const p of parts) {
+              const [x0, y0] = HP(p.u, 0, p.w);
+              ellipse(g, x0, y0, p.rx, p.ry, B);
+            }
+            const [crX, crY] = HP(0.4, 0, 2.4);
+            ellipse(g, crX, crY, 2.8, 1.4, M);
+            for (const s of [-1, 1]) {
+              const vis = 0.52 * sinY + s * 0.85 * cosY;
+              if (vis < 0.08) continue;
+              const [ex0, ey0] = HP(2.1, s * 3.1, 0.85).map(Math.round);
+              const w = vis < 0.42 ? 2 : 3;
+              const ex = ex0 - Math.floor(w / 2);
+              const ey = ey0 - 1;
+              rect(g, ex, ey - 1, w, 1, D);
+              rect(g, ex, ey, w, 3, E);
+              rect(g, ex + (w >> 1), ey + 1, 1, 1, PUPIL);
+              px(g, ex, ey, GLINT);
+            }
+            if (horns[0][1] >= HD(0, 0)) drawHorn(horns[0][0]);
+            drawHorn(horns[1][0]);
+          },
+        });
+
+        const items = [buildWing(-1), buildWing(1), buildTail(), buildBody(), buildHead()];
+        items.sort((p, q) => p.d - q.d);
+        for (const it of items) it.draw();
+        return mouth;
+      }
+
+      // ---------- 10 UNIQUE BREATH EFFECT RENDERERS ----------
+      function makeJag(x0, y0, x1, y1, steps, wob, seed) {
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        const nx = -(y1 - y0) / len;
+        const ny = (x1 - x0) / len;
+        const pts = [[x0, y0]];
+        for (let i = 1; i < steps; i++) {
+          const u = i / steps;
+          const j = (hash(i, Math.floor(seed), 91) - 0.5) * 2 * wob * Math.sin(u * Math.PI);
+          pts.push([x0 + (x1 - x0) * u + nx * j, y0 + (y1 - y0) * u + ny * j]);
+        }
+        pts.push([x1, y1]);
+        return pts;
+      }
+
+      function drawStar(g, x, y, r, color) {
+        x = Math.round(x);
+        y = Math.round(y);
+        rect(g, x - r, y, r * 2 + 1, 1, color);
+        rect(g, x, y - r, 1, r * 2 + 1, color);
+        px(g, x, y, '#ffffff');
+      }
+
+      function drawSnowflake(g, x, y, r, color, rot = 0) {
+        for (let k = 0; k < 3; k++) {
+          const a = rot + (k * Math.PI) / 3;
+          line(g, x - Math.cos(a) * r, y - Math.sin(a) * r, x + Math.cos(a) * r, y + Math.sin(a) * r, color, 1);
+        }
+        px(g, Math.round(x), Math.round(y), '#ffffff');
+      }
+
+      function drawCrescent(g, x, y, r, ux, uy, cLight, cEdge) {
+        // Drawn as a crisp curved crescent moon pointing along (ux, uy)
+        const ang = Math.atan2(uy, ux);
+        const pts = [];
+        for (let i = -4; i <= 4; i++) {
+          const a = ang + (i / 4) * 1.45;
+          pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+        }
+        for (let i = 4; i >= -4; i--) {
+          const a = ang + (i / 4) * 1.3;
+          pts.push([x - ux * r * 0.35 + Math.cos(a) * (r * 0.72), y - uy * r * 0.35 + Math.sin(a) * (r * 0.72)]);
+        }
+        poly(g, pts, cEdge);
+        const inner = pts.map(([px0, py0]) => [x + (px0 - x) * 0.78, y + (py0 - y) * 0.78]);
+        poly(g, inner, cLight);
+        px(g, Math.round(x + ux * r * 0.85), Math.round(y + uy * r * 0.85), '#ffffff');
+      }
+
+      // 1. UNIQUE CHARGE-UP AT MOUTH
+      function drawBreathCharge(g, el, pal, x, y, c, t) {
+        const rGlow = Math.round(10 + 16 * c);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.45 + 0.45 * c;
+        g.drawImage(
+          glowSprite(rGlow, el === 'rainbow' ? RAINBOW[Math.floor(t * 10) % 7] : pal[0]),
+          x - rGlow,
+          y - rGlow,
+        );
+        g.restore();
+
+        if (el === 'plasma') {
+          // Imploding violet rings pulling into a dense singularity + orbiting ion sparks
+          for (let k = 0; k < 2; k++) {
+            const u = 1 - ((t * 2.8 + k * 0.5) % 1);
+            g.globalAlpha = (1 - u) * 0.85;
+            strokeRing(g, x, y, 2 + u * 11 * c, 2 + u * 11 * c, pal[k ? 1 : 0], 1);
+          }
+          g.globalAlpha = 1;
+          for (let i = 0; i < 4; i++) {
+            const a = t * 8 + (i * Math.PI) / 2;
+            const d = (4 + 4 * c) * (0.7 + 0.3 * Math.sin(t * 12 + i));
+            px(g, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), i % 2 ? '#ffffff' : pal[1]);
+          }
+          ellipse(g, x, y, 2 + 2.5 * c, 2 + 2.5 * c, pal[2]);
+          ellipse(g, x, y, 1.4 + 1.8 * c, 1.4 + 1.8 * c, pal[0]);
+          ellipse(g, x, y, 0.8 + 1.1 * c, 0.8 + 1.1 * c, '#ffffff');
+        } else if (el === 'fire') {
+          // Flickering flame tongues + rising ember sparks
+          for (let i = 0; i < 6; i++) {
+            const u = (t * 2.4 + i / 6) % 1;
+            const ex = x + Math.sin(t * 9 + i * 2.1) * (3 + 4 * c) * u;
+            const ey = y - u * (6 + 9 * c);
+            px(g, Math.round(ex), Math.round(ey), u < 0.4 ? '#fff6b0' : u < 0.75 ? pal[0] : pal[2]);
+          }
+          const wob = Math.sin(t * 28) * 1.1;
+          ellipse(g, x, y - 1, 2.5 + 3.2 * c, 2.5 + 3.6 * c + wob * 0.4, pal[2]);
+          ellipse(g, x, y - 0.5, 1.8 + 2.4 * c, 1.8 + 2.6 * c, pal[0]);
+          ellipse(g, x, y, 1 + 1.4 * c, 1 + 1.5 * c, pal[1]);
+          px(g, Math.round(x), Math.round(y), '#ffffff');
+        } else if (el === 'frost') {
+          // Rotating 6-point crystal prism + cold mist flecks
+          drawSnowflake(g, x, y, 3 + 5 * c, pal[1], t * 3.5);
+          drawSnowflake(g, x, y, 2 + 3 * c, '#ffffff', -t * 2.5);
+          for (let i = 0; i < 5; i++) {
+            const a = t * 4 + i * 1.25;
+            const d = 4 + 6 * c * ((i % 2) * 0.4 + 0.6);
+            px(g, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), i % 2 ? '#ffffff' : pal[0]);
+          }
+        } else if (el === 'sonic') {
+          // Shivering concentric pressure arcs vibrating around the jaws
+          for (let k = 0; k < 3; k++) {
+            const u = (t * 3.4 + k / 3) % 1;
+            g.globalAlpha = (1 - u) * 0.9;
+            strokeRing(g, x, y, (2 + 9 * u) * (0.6 + 0.5 * c), (2 + 9 * u) * (0.6 + 0.5 * c), k ? pal[0] : pal[1], 1.5);
+          }
+          g.globalAlpha = 1;
+          ellipse(g, x + Math.sin(t * 60) * 0.6, y, 1.5 + 1.5 * c, 1.5 + 1.5 * c, '#ffffff');
+        } else if (el === 'lightning') {
+          // Snapping jagged micro-arcs jumping outward around the snout
+          for (let i = 0; i < 3; i++) {
+            const a = hash(i, Math.floor(t * 18), 7) * Math.PI * 2;
+            const len = 5 + 9 * c;
+            const pts = makeJag(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, 4, 2.5, t * 18 + i * 13);
+            strokePath(g, pts, 2, pal[2]);
+            strokePath(g, pts, 1, '#ffffff');
+          }
+          drawStar(g, x, y, Math.round(2 + 2.5 * c), pal[0]);
+        } else if (el === 'water') {
+          // Orbiting glossy water droplets coalescing into a wobbling hydro-orb
+          const wob = Math.sin(t * 20) * 0.9;
+          ellipse(g, x, y, 2.5 + 2.8 * c + wob, 2.5 + 2.8 * c - wob, pal[2]);
+          ellipse(g, x, y, 1.8 + 2.1 * c + wob * 0.5, 1.8 + 2.1 * c - wob * 0.5, pal[0]);
+          px(g, Math.round(x - 1 - c), Math.round(y - 1 - c), '#ffffff');
+          for (let i = 0; i < 4; i++) {
+            const a = t * 6.5 + (i * Math.PI) / 2;
+            const r = 4.5 + 5 * (1 - ((t * 1.5 + i * 0.25) % 1)) * c;
+            ellipse(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 1.2, 1.2, i % 2 ? pal[1] : pal[0]);
+          }
+        } else if (el === 'rainbow') {
+          // Rotating 7-color prism dots + twinkling 4-point stars
+          for (let i = 0; i < RAINBOW.length; i++) {
+            const a = t * 5 + (i / RAINBOW.length) * Math.PI * 2;
+            const r = 3 + 5 * c;
+            ellipse(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 1.4, 1.4, RAINBOW[i]);
+          }
+          drawStar(g, x, y, Math.round(2 + 3 * c), '#fff4c4');
+        } else if (el === 'steam') {
+          // Tight hissing vapor puffs swirling with subtle warm scalding core
+          for (let k = 0; k < 4; k++) {
+            const a = t * 5.5 + (k * Math.PI) / 2;
+            const r = 1.5 + 3.2 * c;
+            g.globalAlpha = 0.72;
+            ellipse(
+              g,
+              x + Math.cos(a) * r,
+              y + Math.sin(a) * r * 0.8 - 1,
+              2.2 + 2 * c,
+              1.9 + 1.8 * c,
+              k % 2 ? '#ffffff' : pal[0],
+            );
+          }
+          g.globalAlpha = 1;
+          ellipse(g, x, y, 1.4 + 1.2 * c, 1.4 + 1.2 * c, '#ffd8b0');
+        } else if (el === 'thunder') {
+          // Sonic rings + snapping gold-cyan lightning sparks
+          for (let k = 0; k < 2; k++) {
+            const u = (t * 4 + k * 0.5) % 1;
+            g.globalAlpha = 1 - u;
+            strokeRing(g, x, y, 2 + 9 * u * (0.6 + 0.5 * c), 2 + 9 * u * (0.6 + 0.5 * c), pal[k ? 1 : 0], 1.5);
+          }
+          g.globalAlpha = 1;
+          const a = hash(1, Math.floor(t * 16), 3) * Math.PI * 2;
+          const pts = makeJag(
+            x - Math.cos(a) * 6 * c,
+            y - Math.sin(a) * 6 * c,
+            x + Math.cos(a) * 6 * c,
+            y + Math.sin(a) * 6 * c,
+            4,
+            2.5,
+            t * 16,
+          );
+          strokePath(g, pts, 1.2, pal[1]);
+          ellipse(g, x, y, 1.8 + 1.6 * c, 1.8 + 1.6 * c, '#ffffff');
+        } else if (el === 'moonbeam') {
+          // Rotating glowing silver crescent + floating indigo stardust
+          drawCrescent(g, x, y, 3.2 + 3.6 * c, Math.cos(t * 3), Math.sin(t * 3), '#ffffff', pal[0]);
+          for (let i = 0; i < 4; i++) {
+            const a = -t * 3.5 + (i * Math.PI) / 2;
+            const d = 5 + 4 * c;
+            px(g, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), i % 2 ? '#ffffff' : pal[0]);
+          }
+        }
+      }
+
+      // 2. UNIQUE TAP SHOT PROJECTILE
+      function drawBreathShot(g, el, pal, x0, y0, x1, y1, u, t) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d;
+        const uy = dy / d;
+        const nx = -uy;
+        const ny = ux;
+        const x = x0 + dx * u;
+        const y = y0 + dy * u;
+        const s = 1.15;
+
+        if (el === 'lightning') {
+          // Instant crackling jagged sky-bolt + branching micro-forks
+          const flash = u < 0.35 ? 1 : u < 0.55 ? 0.5 : Math.max(0, 1 - (u - 0.55) / 0.45);
+          const pts = makeJag(x0, y0, x1, y1, Math.max(5, Math.round(d / 12)), 5.5, Math.floor(t * 20));
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          g.globalAlpha = 0.5 * flash;
+          strokePath(g, pts, 7, pal[0]);
+          g.drawImage(glowSprite(18, pal[0]), x1 - 18, y1 - 18);
+          g.restore();
+          g.globalAlpha = flash;
+          strokePath(g, pts, 3, pal[2]);
+          strokePath(g, pts, 1.5, '#ffffff');
+          // Two branching forks
+          for (const idx of [2, Math.max(2, pts.length - 3)]) {
+            const [fx0, fy0] = pts[Math.min(pts.length - 2, idx)];
+            const side = idx % 2 ? 1 : -1;
+            const fork = makeJag(
+              fx0,
+              fy0,
+              fx0 + (ux * 14 + nx * side * 14),
+              fy0 + (uy * 14 + ny * side * 14),
+              3,
+              3,
+              t * 20 + idx,
+            );
+            strokePath(g, fork, 1.8, pal[0]);
+            strokePath(g, fork, 0.9, '#ffffff');
+          }
+          drawStar(g, x1, y1, 5, pal[0]);
+          g.globalAlpha = 1;
+          return;
+        }
+
+        // Glow aura behind projectile
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.75;
+        const gr = 18;
+        g.drawImage(glowSprite(gr, el === 'rainbow' ? RAINBOW[Math.floor(t * 12) % 7] : pal[0]), x - gr, y - gr);
+        g.restore();
+
+        if (el === 'plasma') {
+          // Ionized tapered wake + orbiting plasma arcs around a bright core
+          for (let i = 6; i >= 1; i--) {
+            const k = i / 6;
+            const wob = Math.sin(t * 28 - i * 1.4) * 1.8 * k;
+            ellipse(
+              g,
+              x - ux * i * 3.2 + nx * wob,
+              y - uy * i * 3.2 + ny * wob,
+              (4.2 - i * 0.55) * s,
+              (4.2 - i * 0.55) * s,
+              i > 3 ? pal[2] : pal[0],
+            );
+          }
+          // Twin orbiting violet ion sparks
+          for (const sgn of [-1, 1]) {
+            const a = t * 14 + (sgn > 0 ? Math.PI : 0);
+            const ox = x + (ux * Math.cos(a) * 5 + nx * Math.sin(a) * 6.5);
+            const oy = y + (uy * Math.cos(a) * 5 + ny * Math.sin(a) * 6.5);
+            ellipse(g, ox, oy, 1.4, 1.4, pal[1]);
+          }
+          ellipse(g, x, y, 5.2 * s, 5.2 * s, pal[2]);
+          ellipse(g, x, y, 3.8 * s, 3.8 * s, pal[0]);
+          ellipse(g, x + ux, y + uy, 2.2 * s, 2.2 * s, pal[1]);
+          rect(g, x - 1, y - 1, 2, 2, '#ffffff');
+        } else if (el === 'fire') {
+          // Tumbling teardrop dragonfire with soot smoke wisps + dancing flame licks + bright embers
+          for (let i = 5; i >= 1; i--) {
+            const wob = Math.sin(t * 26 - i * 1.6) * 2.2;
+            const px0 = x - ux * i * 3.8 + nx * wob;
+            const py0 = y - uy * i * 3.8 + ny * wob - i * 0.9;
+            if (i >= 4) {
+              g.globalAlpha = 0.45;
+              ellipse(g, px0, py0 - 1, 3.2, 2.6, '#3a2a24');
+              g.globalAlpha = 1;
+            }
+            ellipse(g, px0, py0, (5.2 - i * 0.75) * s, (4.6 - i * 0.65) * s, i > 2 ? pal[2] : pal[0]);
+          }
+          // Flame licks curling backward off the outer edges
+          for (const sgn of [-1, 1]) {
+            const fl = Math.sin(t * 32 + sgn * 2) * 1.5;
+            poly(
+              g,
+              [
+                [x + nx * sgn * 3.5, y + ny * sgn * 3.5],
+                [x - ux * 8 + nx * sgn * (5.5 + fl), y - uy * 8 + ny * sgn * (5.5 + fl)],
+                [x - ux * 3, y - uy * 3],
+              ],
+              pal[2],
+            );
+          }
+          ellipse(g, x, y, 5.5 * s, 5.0 * s, pal[2]);
+          ellipse(g, x + ux * 0.8, y + uy * 0.8, 4.1 * s, 3.8 * s, pal[0]);
+          ellipse(g, x + ux * 1.5, y + uy * 1.5, 2.4 * s, 2.2 * s, pal[1]);
+          px(g, Math.round(x + ux * 2), Math.round(y + uy * 2), '#ffffff');
+          // Flying ember flecks
+          for (let i = 0; i < 4; i++) {
+            const ex = x - ux * (6 + i * 5) + nx * Math.sin(t * 20 + i * 3) * 5;
+            const ey = y - uy * (6 + i * 5) + ny * Math.sin(t * 20 + i * 3) * 5 - i;
+            px(g, Math.round(ex), Math.round(ey), i % 2 ? '#fff4a0' : pal[0]);
+          }
+        } else if (el === 'frost') {
+          // Faceted crystalline ice lance + twin orbiting satellite shards + sparkling frost dust
+          const shard = (cx0, cy0, lenF, lenB, hw, col) =>
+            poly(
+              g,
+              [
+                [cx0 + ux * lenF, cy0 + uy * lenF],
+                [cx0 + nx * hw, cy0 + ny * hw],
+                [cx0 - ux * lenB, cy0 - uy * lenB],
+                [cx0 - nx * hw, cy0 - ny * hw],
+              ],
+              col,
+            );
+          shard(x, y, 10.5 * s, 7.5 * s, 4.4 * s, pal[2]);
+          shard(x, y, 8.8 * s, 5.8 * s, 3.2 * s, pal[0]);
+          shard(x + ux * 1.2, y + uy * 1.2, 5.5 * s, 3.0 * s, 1.6 * s, pal[1]);
+          line(g, x - ux * 3, y - uy * 3, x + ux * 7, y + uy * 7, '#ffffff', 1);
+          // Twin floating satellite ice shards
+          for (const sgn of [-1, 1]) {
+            const off = 5.5 + Math.sin(t * 14 + sgn) * 1.5;
+            shard(x - ux * 4 + nx * sgn * off, y - uy * 4 + ny * sgn * off, 4, 3, 1.4, pal[1]);
+          }
+          // Sparkling frost trail
+          for (let i = 1; i <= 5; i++) {
+            const sx = x - ux * i * 4.5 + nx * (i % 2 ? 3 : -3);
+            const sy = y - uy * i * 4.5 + ny * (i % 2 ? 3 : -3);
+            if (i % 2) drawSnowflake(g, sx, sy, 2, pal[1], t * 4 + i);
+            else px(g, Math.round(sx), Math.round(sy), '#ffffff');
+          }
+        } else if (el === 'sonic') {
+          // 3 stacked forward-facing crescent shock-bellows racing ahead!
+          const ang = Math.atan2(uy, ux);
+          for (let k = 0; k < 3; k++) {
+            const off = (k - 1) * 5.5;
+            const r = (5.5 + k * 2.8) * s;
+            g.globalAlpha = 1 - k * 0.24;
+            g.beginPath();
+            g.arc(x - ux * off, y - uy * off, r, ang - 0.95, ang + 0.95);
+            g.lineWidth = k === 0 ? 2.5 : 1.6;
+            g.strokeStyle = k === 0 ? '#ffffff' : k === 1 ? pal[1] : pal[0];
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+          ellipse(g, x + ux * 2, y + uy * 2, 2.2, 2.2, pal[1]);
+        } else if (el === 'water') {
+          // Streamlined surging hydro-torpedo + corkscrew foam collar + trailing splash droplets
+          for (let i = 5; i >= 1; i--) {
+            const wob = Math.sin(t * 22 - i * 1.4) * 1.5;
+            ellipse(
+              g,
+              x - ux * i * 3.8 + nx * wob,
+              y - uy * i * 3.8 + ny * wob,
+              (4.2 - i * 0.6) * s,
+              (3.4 - i * 0.45) * s,
+              i % 2 ? pal[0] : pal[2],
+            );
+          }
+          const wob = Math.sin(t * 26) * 0.8;
+          ellipse(g, x, y, 5.4 * s + wob, 4.6 * s - wob, pal[2]);
+          ellipse(g, x + ux, y + uy, 4.0 * s, 3.4 * s, pal[0]);
+          // Crisp foam collar + glossy white highlight
+          const ang = Math.atan2(uy, ux);
+          g.beginPath();
+          g.arc(x - ux * 1.5, y - uy * 1.5, 4.5, ang - 1.1, ang + 1.1);
+          g.lineWidth = 1.4;
+          g.strokeStyle = '#ffffff';
+          g.stroke();
+          ellipse(g, x + ux * 1.8 - nx * 1.2, y + uy * 1.8 - ny * 1.2, 1.8, 1.1, '#ffffff');
+          // Spray droplets peeling off sides
+          for (let i = 0; i < 4; i++) {
+            const sgn = i % 2 ? 1 : -1;
+            const px0 = x - ux * (4 + i * 4.5) + nx * sgn * (3.5 + i * 1.1);
+            const py0 = y - uy * (4 + i * 4.5) + ny * sgn * (3.5 + i * 1.1);
+            px(g, Math.round(px0), Math.round(py0), i % 2 ? '#ffffff' : pal[1]);
+          }
+        } else if (el === 'rainbow') {
+          // Prismatic shooting star with 3 braided wavy rainbow ribbons
+          for (let rIdx = 0; rIdx < 3; rIdx++) {
+            const pts = [];
+            for (let i = 0; i <= 7; i++) {
+              const dist = i * 3.4;
+              const wave = Math.sin(t * 16 - i * 0.9 + rIdx * 2.1) * (2.6 + i * 0.35);
+              pts.push([x - ux * dist + nx * wave, y - uy * dist + ny * wave]);
+            }
+            strokePath(g, pts, 1.8, RAINBOW[(Math.floor(t * 8) + rIdx * 2) % RAINBOW.length]);
+          }
+          drawStar(g, x, y, 5, '#fff4b8');
+          drawStar(g, x - ux * 12 + nx * 4, y - uy * 12 + ny * 4, 2, '#ffffff');
+          drawStar(g, x - ux * 18 - nx * 4, y - uy * 18 - ny * 4, 2, RAINBOW[Math.floor(t * 10) % 7]);
+        } else if (el === 'steam') {
+          // Churning billowing vapor vortex with warm scalding core
+          for (let i = 4; i >= 1; i--) {
+            g.globalAlpha = 0.55 - i * 0.09;
+            const r = (4.0 + i * 1.4) * s;
+            const wob = Math.sin(t * 14 - i * 1.3) * 2.2;
+            ellipse(g, x - ux * i * 4.8 + nx * wob, y - uy * i * 4.8 + ny * wob - i * 0.8, r, r * 0.82, '#eef4f8');
+          }
+          g.globalAlpha = 0.92;
+          for (let k = 0; k < 4; k++) {
+            const a = t * 8 + (k * Math.PI) / 2;
+            ellipse(
+              g,
+              x + Math.cos(a) * 2.6,
+              y + Math.sin(a) * 2.2,
+              3.8 * s,
+              3.2 * s,
+              k === 0 ? '#ffd8b4' : k % 2 ? '#ffffff' : pal[0],
+            );
+          }
+          g.globalAlpha = 1;
+        } else if (el === 'thunder') {
+          // Sonic shock-crescents bridged by crackling gold-white lightning!
+          const ang = Math.atan2(uy, ux);
+          for (let k = 0; k < 3; k++) {
+            const off = (k - 1) * 5;
+            const r = (5.5 + k * 2.6) * s;
+            g.globalAlpha = 1 - k * 0.22;
+            g.beginPath();
+            g.arc(x - ux * off, y - uy * off, r, ang - 1.0, ang + 1.0);
+            g.lineWidth = 1.8;
+            g.strokeStyle = k ? pal[0] : pal[1];
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+          const arcPts = makeJag(
+            x - ux * 8 - nx * 4,
+            y - uy * 8 - ny * 4,
+            x + ux * 5 + nx * 4,
+            y + uy * 5 + ny * 4,
+            5,
+            3,
+            t * 22,
+          );
+          strokePath(g, arcPts, 2, pal[2]);
+          strokePath(g, arcPts, 1, '#ffffff');
+          ellipse(g, x, y, 2.5, 2.5, pal[1]);
+        } else if (el === 'moonbeam') {
+          // Luminous gliding silver crescent blade + trailing shimmering lunar motes
+          for (let i = 1; i <= 5; i++) {
+            const mx = x - ux * i * 4.5 + nx * Math.sin(t * 10 + i * 2) * 3;
+            const my = y - uy * i * 4.5 + ny * Math.sin(t * 10 + i * 2) * 3;
+            g.globalAlpha = 1 - i * 0.16;
+            if (i % 2) drawStar(g, mx, my, 2, pal[0]);
+            else ellipse(g, mx, my, 1.3, 1.3, '#ffffff');
+          }
+          g.globalAlpha = 0.4;
+          strokeRing(g, x, y, 7.5, 7.5, pal[0], 1);
+          g.globalAlpha = 1;
+          drawCrescent(g, x, y, 6.2 * s, ux, uy, '#ffffff', pal[0]);
+        }
+      }
+
+      // 3. UNIQUE FULL BEAM / STORM (dramatic downward ground-rake -> upward sky-lift sweep!)
+      // Matches BREATHS[el].tilt in js/dragons/breath.js: starts steep downward (+tilt0) onto
+      // the ground close in front of the dragon, drags forward along the ground, then lifts into the sky (-tilt1).
+      const BEAM_SWEEP = {
+        plasma: { tilt0: 0.72, tilt1: -0.34, len: 138 },
+        fire: { tilt0: 0.86, tilt1: -0.24, len: 118 },
+        frost: { tilt0: 0.64, tilt1: -0.3, len: 130 },
+        sonic: { tilt0: 0.76, tilt1: -0.34, len: 128 },
+        water: { tilt0: 0.72, tilt1: -0.28, len: 126 },
+        rainbow: { tilt0: 0.66, tilt1: -0.3, len: 138 },
+        steam: { tilt0: 0.85, tilt1: -0.24, len: 116 },
+        thunder: { tilt0: 0.76, tilt1: -0.34, len: 138 },
+        moonbeam: { tilt0: 0.64, tilt1: -0.3, len: 136 },
+        lightning: { tilt0: 0.65, tilt1: 0.65, len: 124 },
+      };
+
+      function drawGroundWake(g, el, pal, wx0, wy0, wx1, wy1, t, fade) {
+        const dx = wx1 - wx0;
+        const dy = wy1 - wy0;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 2) return;
+        g.save();
+        // Scorched / frosted / wet raked wake along the ground plane
+        g.globalAlpha = 0.34 * fade;
+        const baseColor =
+          el === 'fire'
+            ? '#2a120a'
+            : el === 'frost'
+              ? '#b8eeff'
+              : el === 'water'
+                ? '#2d8ae8'
+                : el === 'steam'
+                  ? '#dce8f0'
+                  : pal[2];
+        strokePath(
+          g,
+          [
+            [wx0, wy0],
+            [wx1, wy1],
+          ],
+          el === 'fire' || el === 'steam' ? 7 : 4.5,
+          baseColor,
+        );
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.55 * fade;
+        const glowColor = el === 'rainbow' ? RAINBOW[Math.floor(t * 10) % 7] : pal[0];
+        strokePath(
+          g,
+          [
+            [wx0, wy0],
+            [wx1, wy1],
+          ],
+          2.2,
+          glowColor,
+        );
+        // Sparkling embers / frost flecks along the raked ground track
+        const steps = Math.max(3, Math.floor(dist / 14));
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const sx = wx0 + dx * u + Math.sin(t * 9 + i * 2.1) * 1.6;
+          const sy = wy0 + dy * u - (Math.sin(t * 11 + i * 3) * 0.5 + 0.5) * 2.5;
+          px(g, Math.round(sx), Math.round(sy), i % 2 ? '#ffffff' : pal[1]);
+        }
+        g.restore();
+      }
+
+      function drawBreathBeam(g, el, pal, x0, y0, x1, y1, t, fade, hitGround = true) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const nx = -uy;
+        const ny = ux;
+        const rot = Math.atan2(dy, dx);
+
+        if (el === 'lightning') {
+          // Storm strike: thick braided bolt + crackling electrified ring at target + spidering sub-bolts!
+          const seed = Math.floor(t * 16);
+          const main = makeJag(x0, y0, x1, y1, Math.max(6, Math.round(len / 12)), 7, seed);
+          const ringR = 22;
+          const ringPts = [];
+          for (let i = 0; i <= 14; i++) {
+            const a = (i / 14) * Math.PI * 2;
+            const k = i === 14 ? 1 : 0.88 + hash(i, seed, 55) * 0.24;
+            ringPts.push([x1 + Math.cos(a) * ringR * k, y1 + Math.sin(a) * ringR * 0.55 * k]);
+          }
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          g.globalAlpha = 0.45 * fade;
+          strokePath(g, main, 9, pal[0]);
+          g.drawImage(glowSprite(28, pal[0]), x1 - 28, y1 - 28);
+          g.restore();
+          g.globalAlpha = fade;
+          strokePath(g, ringPts, 2.5, pal[2]);
+          strokePath(g, ringPts, 1.2, '#ffffff');
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2 + seed * 0.4;
+            const sub = makeJag(x1, y1, x1 + Math.cos(a) * ringR, y1 + Math.sin(a) * ringR * 0.55, 4, 3, seed + i * 7);
+            strokePath(g, sub, 1.5, pal[0]);
+            strokePath(g, sub, 0.8, '#ffffff');
+          }
+          strokePath(g, main, 3.8, pal[2]);
+          strokePath(g, main, 1.8, '#ffffff');
+          g.globalAlpha = 1;
+          return;
+        }
+
+        // Additive glow along beam + mouth + ground impact (or sky tip)
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.globalAlpha = 0.28 * fade;
+        strokePath(
+          g,
+          [
+            [x0, y0],
+            [x1, y1],
+          ],
+          el === 'fire' || el === 'steam' ? 18 : 13,
+          pal[0],
+        );
+        g.globalAlpha = 0.8 * fade;
+        g.drawImage(glowSprite(15, pal[0]), x0 - 15, y0 - 15);
+        const endGlow = hitGround ? 24 : 14;
+        g.drawImage(glowSprite(endGlow, pal[0]), x1 - endGlow, y1 - endGlow);
+        g.restore();
+
+        g.globalAlpha = fade;
+        if (el === 'plasma') {
+          // Precision white-hot laser core wrapped in double-helix violet energy ribbons!
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            6.5,
+            pal[2],
+          );
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            4.0,
+            pal[0],
+          );
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            1.8,
+            '#ffffff',
+          );
+          for (const ph of [0, Math.PI]) {
+            const hPts = [];
+            const steps = Math.max(10, Math.round(len / 5));
+            for (let i = 0; i <= steps; i++) {
+              const u = i / steps;
+              const amp = Math.sin(u * Math.PI) * 5.2;
+              const off = Math.sin(u * 18 - t * 22 + ph) * amp;
+              hPts.push([x0 + dx * u + nx * off, y0 + dy * u + ny * off]);
+            }
+            strokePath(g, hPts, 1.4, ph ? pal[1] : pal[0]);
+          }
+          if (hitGround) {
+            strokeRing(g, x1, y1, 9, 4.5, pal[1], 1.5);
+            ellipse(g, x1, y1, 5, 2.8, '#ffffff');
+          } else {
+            drawStar(g, x1, y1, 4, '#ffffff');
+          }
+        } else if (el === 'fire') {
+          // Roaring widening inferno cone with turbulent tongues & embers
+          const n = Math.max(8, Math.floor(len / 5));
+          for (const [c, s] of [
+            [pal[2], 1],
+            [pal[0], 0.72],
+            [pal[1], 0.36],
+          ]) {
+            for (let i = 0; i <= n; i++) {
+              const u = i / n;
+              const wob = Math.sin(t * 24 - u * 16) * 3.0 * u;
+              const r = (2.2 + 11.5 * u) * s * (0.85 + 0.15 * Math.sin(t * 36 + i));
+              ellipse(g, x0 + dx * u + nx * wob, y0 + dy * u + ny * wob - u * 2.5, r, r * 0.85, c);
+            }
+          }
+          if (hitGround) {
+            for (let i = 0; i < 6; i++) {
+              const u = (t * 2.5 + i / 6) % 1;
+              const ex = x1 + Math.cos(i * 1.9 + t * 4) * 14 * u;
+              const ey = y1 - u * 12 + Math.sin(i * 2.3) * 4;
+              px(g, Math.round(ex), Math.round(ey), u < 0.5 ? '#fff8b0' : pal[0]);
+            }
+          }
+        } else if (el === 'frost') {
+          // Glacial blizzard ray + streaming spinning snowflakes + crystalline ground spikes!
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            5.5,
+            pal[2],
+          );
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            3.2,
+            pal[0],
+          );
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            1.4,
+            '#ffffff',
+          );
+          for (let i = 0; i < 7; i++) {
+            const u = (i / 7 + t * 1.6) % 1;
+            const side = (i % 2 ? 1 : -1) * (3 + 7 * u);
+            drawSnowflake(
+              g,
+              x0 + dx * u + nx * side,
+              y0 + dy * u + ny * side,
+              2.6,
+              i % 2 ? '#ffffff' : pal[1],
+              t * 5 + i,
+            );
+          }
+          if (hitGround) {
+            for (const [ox, h] of [
+              [-7, 8],
+              [-2, 12],
+              [3, 10],
+              [7, 7],
+            ]) {
+              poly(
+                g,
+                [
+                  [x1 + ox - 2, y1 + 1],
+                  [x1 + ox, y1 - h],
+                  [x1 + ox + 2, y1 + 1],
+                ],
+                pal[1],
+              );
+              line(g, x1 + ox, y1, x1 + ox, y1 - h, '#ffffff', 1);
+            }
+          } else {
+            drawSnowflake(g, x1, y1, 5.5, '#ffffff', t * 6);
+          }
+        } else if (el === 'sonic') {
+          // Megaphone cone of elliptical shock-rings + twin oscillating soundwave sine ribbons!
+          for (const ph of [0, Math.PI]) {
+            const sPts = [];
+            for (let i = 0; i <= 18; i++) {
+              const u = i / 18;
+              const off = Math.sin(u * 22 - t * 28 + ph) * (2 + 6 * u);
+              sPts.push([x0 + dx * u + nx * off, y0 + dy * u + ny * off]);
+            }
+            strokePath(g, sPts, 1.3, ph ? pal[1] : pal[0]);
+          }
+          for (let k = 0; k < 7; k++) {
+            const u = (t * 2.6 + k / 7) % 1;
+            g.globalAlpha = fade * (1 - u * 0.55);
+            strokeRing(g, x0 + dx * u, y0 + dy * u, 2 + 2.5 * u, 4 + 12 * u, pal[1], 2, rot);
+            strokeRing(g, x0 + dx * u, y0 + dy * u, 1 + 2 * u, 2.5 + 9 * u, pal[0], 1, rot);
+          }
+          g.globalAlpha = fade;
+          if (hitGround) strokeRing(g, x1, y1, 14, 7, pal[1], 1.5);
+        } else if (el === 'water') {
+          // Pressurized fire-hose torrent with spiraling white foam streaks + impact splash crown!
+          const n = Math.max(8, Math.floor(len / 4));
+          for (const [c, s] of [
+            [pal[2], 1],
+            [pal[0], 0.72],
+            [pal[1], 0.32],
+          ]) {
+            for (let i = 0; i <= n; i++) {
+              const u = i / n;
+              const r = (2.4 + 2.6 * u + Math.sin(t * 28 - u * 20) * 1.1) * s;
+              ellipse(g, x0 + dx * u, y0 + dy * u, r, r, c);
+            }
+          }
+          const fPts = [];
+          for (let i = 0; i <= 16; i++) {
+            const u = i / 16;
+            const off = Math.sin(u * 16 - t * 26) * (2 + 2.5 * u);
+            fPts.push([x0 + dx * u + nx * off, y0 + dy * u + ny * off]);
+          }
+          strokePath(g, fPts, 1.3, '#ffffff');
+          if (hitGround) {
+            ellipse(g, x1, y1, 9, 4.5, pal[0]);
+            ellipse(g, x1, y1, 5.5, 2.5, '#ffffff');
+            for (let i = 0; i < 6; i++) {
+              const u = (t * 3 + i / 6) % 1;
+              const sx = x1 + (i - 2.5) * 4.5 * u;
+              const sy = y1 - Math.sin(u * Math.PI) * 11;
+              ellipse(g, sx, sy, 1.3, 1.3, i % 2 ? '#ffffff' : pal[1]);
+            }
+          } else {
+            for (let i = 0; i < 4; i++) {
+              const a = t * 8 + i * 1.5;
+              ellipse(g, x1 + Math.cos(a) * 4.5, y1 + Math.sin(a) * 4.5, 1.3, 1.3, '#ffffff');
+            }
+          }
+        } else if (el === 'rainbow') {
+          // Undulating aurora silk 7-band rainbow stream + twinkling stars + prism halo
+          const steps = 16;
+          RAINBOW.forEach((c, idx) => {
+            const offBase = (idx - 3) * 1.6;
+            const pts = [];
+            for (let i = 0; i <= steps; i++) {
+              const u = i / steps;
+              const wave = Math.sin(t * 10 - u * 10 + idx * 0.4) * (1.2 + 2.5 * u);
+              const off = offBase * (0.45 + 1.2 * u) + wave;
+              pts.push([x0 + dx * u + nx * off, y0 + dy * u + ny * off]);
+            }
+            strokePath(g, pts, 2.0, c);
+          });
+          for (let i = 0; i < 6; i++) {
+            const u = (i / 6 + t * 1.2) % 1;
+            const side = Math.sin(i * 2.4 + t * 6) * 8 * u;
+            drawStar(g, x0 + dx * u + nx * side, y0 + dy * u + ny * side, i % 2 ? 3 : 2, '#ffffff');
+          }
+          if (hitGround) {
+            for (let i = 0; i < RAINBOW.length; i += 2) ellipse(g, x1, y1, 10 - i, 5 - i * 0.5, RAINBOW[i]);
+          }
+          drawStar(g, x1, y1, 4, '#ffffff');
+        } else if (el === 'steam') {
+          // Dense geyser fog cone with rolling silver-white vapor & subtle scalding throat glow
+          const n = Math.max(8, Math.floor(len / 6));
+          for (let i = 0; i <= n; i++) {
+            const u = i / n;
+            const wob = Math.sin(t * 14 - u * 12) * 3.5 * u;
+            const r = 3.0 + 13 * u;
+            g.globalAlpha = fade * (0.65 - u * 0.15);
+            ellipse(g, x0 + dx * u + nx * wob, y0 + dy * u + ny * wob - u * 3.5, r, r * 0.8, pal[2]);
+            g.globalAlpha = fade * (0.85 - u * 0.15);
+            ellipse(
+              g,
+              x0 + dx * u + nx * wob * 0.6,
+              y0 + dy * u + ny * wob * 0.6 - u * 4.5,
+              r * 0.78,
+              r * 0.65,
+              i < 3 ? '#ffe0c4' : '#ffffff',
+            );
+          }
+          g.globalAlpha = fade;
+        } else if (el === 'thunder') {
+          // Huge booming sonic rings threaded through by twin braided cyan & gold-white lightning bolts!
+          for (let k = 0; k < 6; k++) {
+            const u = (t * 2.8 + k / 6) % 1;
+            g.globalAlpha = fade * (1 - u * 0.5);
+            strokeRing(g, x0 + dx * u, y0 + dy * u, 2.5 + 3 * u, 5 + 14 * u, pal[0], 2, rot);
+          }
+          g.globalAlpha = fade;
+          const b1 = makeJag(x0, y0, x1, y1, Math.max(5, Math.round(len / 13)), 6, Math.floor(t * 20));
+          const b2 = makeJag(x0, y0, x1, y1, Math.max(5, Math.round(len / 13)), 5, Math.floor(t * 20) + 41);
+          strokePath(g, b1, 2.6, pal[2]);
+          strokePath(g, b1, 1.4, '#ffffff');
+          strokePath(g, b2, 1.6, pal[1]);
+          if (hitGround) strokeRing(g, x1, y1, 15, 7.5, pal[1], 2);
+          drawStar(g, x1, y1, 5, '#ffffff');
+        } else if (el === 'moonbeam') {
+          // Serene silver-indigo lunar pillar with floating crescent glints & stardust pool!
+          g.globalAlpha = 0.45 * fade;
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            11,
+            pal[2],
+          );
+          g.globalAlpha = 0.8 * fade;
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            5.5,
+            pal[0],
+          );
+          g.globalAlpha = fade;
+          strokePath(
+            g,
+            [
+              [x0, y0],
+              [x1, y1],
+            ],
+            2.2,
+            '#ffffff',
+          );
+          for (let i = 0; i < 5; i++) {
+            const u = (i / 5 + t * 0.9) % 1;
+            const side = Math.sin(u * 12 + t * 4 + i) * 7;
+            if (i % 2)
+              drawCrescent(g, x0 + dx * u + nx * side, y0 + dy * u + ny * side, 3.2, ux, uy, '#ffffff', pal[0]);
+            else drawStar(g, x0 + dx * u + nx * side, y0 + dy * u + ny * side, 2, '#ffffff');
+          }
+          if (hitGround) {
+            strokeRing(g, x1, y1, 14, 7, pal[0], 1.5);
+            strokeRing(g, x1, y1, 8, 4, '#ffffff', 1);
+          } else {
+            drawCrescent(g, x1, y1, 5.5, ux, uy, '#ffffff', pal[0]);
+          }
+        }
+        g.globalAlpha = 1;
+      }
+
+      // ---------- 10 BREATH CARDS METADATA ----------
+      const BREATH_CARDS = [
+        {
+          el: 'plasma',
+          title: 'Plasma Breath',
+          species: 'nightFury',
+          badgeBg: '#7a2fd6',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Imploding violet rings pulling into a dense singularity with orbiting ion sparks.',
+            'Tap Shot': 'Comet-tailed plasma orb flanked by twin orbiting violet energy arcs.',
+            'Full Beam': 'White-hot cutting laser wrapped in an intertwined double-helix plasma spiral.',
+          },
+        },
+        {
+          el: 'fire',
+          title: 'Fire Breath',
+          species: 'terribleTerror',
+          badgeBg: '#d6421a',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Flickering golden-orange flame tongues and rising ember flecks at the jaws.',
+            'Tap Shot': 'Roaring tumbling fireball with curling flame licks, dark soot wisps & embers.',
+            'Full Beam': 'Widening turbulent inferno cone with lively ground ember spray.',
+          },
+        },
+        {
+          el: 'frost',
+          title: 'Frost Breath',
+          species: 'lightFury',
+          badgeBg: '#2f7fd6',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Counter-rotating 6-point crystal prism condensing out of swirling cold flecks.',
+            'Tap Shot': 'Faceted glacial spearhead with twin orbiting satellite ice shards & frost dust.',
+            'Full Beam': 'Glacial blizzard stream carrying spinning snowflakes & erupting ground crystal spikes.',
+          },
+        },
+        {
+          el: 'sonic',
+          title: 'Sonic Roar',
+          species: 'thunderdrum',
+          badgeBg: '#1f9a9a',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Shivering concentric pressure ripples vibrating around the throat & jaws.',
+            'Tap Shot': 'Three stacked forward-facing crescent shockwave bellows racing ahead.',
+            'Full Beam': 'Megaphone cone of pulsing shock-rings with twin oscillating soundwave ribbons.',
+          },
+        },
+        {
+          el: 'lightning',
+          title: 'Lightning Bolt',
+          species: 'skrill',
+          badgeBg: '#3f7fff',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Wild snapping micro-arcs leaping around the snout & horns.',
+            'Tap Shot': 'Instant jagged white-hot sky-bolt with branching micro-forks & star strike.',
+            'Storm (Full)': 'Heavy braided bolt blasting an electrified ground ring with spidering sub-arcs.',
+          },
+        },
+        {
+          el: 'water',
+          title: 'Water Jet',
+          species: 'tideGlider',
+          badgeBg: '#1f6fd0',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Orbiting glossy water droplets coalescing into a wobbling hydro-orb.',
+            'Tap Shot': 'Streamlined hydro-torpedo with a crisp white foam collar & trailing spray.',
+            'Full Beam': 'Pressurized fire-hose torrent with spiraling foam streak & splash crown.',
+          },
+        },
+        {
+          el: 'rainbow',
+          title: 'Rainbow Prism',
+          species: 'cloudDragon',
+          badgeBg: '#c850b8',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Rotating 7-color prism halo around a twinkling 4-point star.',
+            'Tap Shot': 'Gleaming shooting star trailing three braided wavy rainbow ribbons.',
+            'Full Beam': 'Undulating 7-band aurora silk banner sprinkled with stars & prism halo.',
+          },
+        },
+        {
+          el: 'steam',
+          title: 'Steam · Fused',
+          species: 'steamBred',
+          badgeBg: '#6c8494',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Hissing swirling vapor puffs with a faint warm scalding core.',
+            'Tap Shot': 'Pressurized churning vapor vortex trailing soft ghost-white wisps.',
+            'Full Beam': 'Dense billowing geyser fog bank expanding into a rolling cloud.',
+          },
+        },
+        {
+          el: 'thunder',
+          title: 'Thunder · Fused',
+          species: 'thunderBred',
+          badgeBg: '#3c5ec8',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Vibrating golden-cyan pressure rings crackling with internal sparks.',
+            'Tap Shot': 'Thunderclap shock-crescents bridged by jagged gold-white lightning.',
+            'Full Beam': 'Booming sonic rings threaded through by twin braided cyan & gold bolts.',
+          },
+        },
+        {
+          el: 'moonbeam',
+          title: 'Moonbeam · Fused',
+          species: 'moonbeamBred',
+          badgeBg: '#5e52b8',
+          badgeFg: '#fff',
+          notes: {
+            Charge: 'Gently rotating glowing silver crescent sigil with pale-violet motes.',
+            'Tap Shot': 'Luminous silver crescent blade gliding smoothly with shimmering stardust.',
+            'Full Beam': 'Ethereal indigo-silver lunar pillar with drifting crescents & moon-ring pool.',
+          },
+        },
+      ];
+
+      // ---------- UI & LIVE RENDER LOOP ----------
+      const app = {
+        mode: 'cycle',
+        dir: 'right',
+        bg: 'dusk',
+        playing: true,
+        speed: 1,
+        showHandle: true,
+        debugMouth: false,
+        showPlacement: true,
+        t: 0,
+        offsets: Object.fromEntries(DIRS.map((d) => [d.id, { dx: 0, dy: 0 }])),
+        draggingCard: null,
+        hoverCard: null,
+      };
+
+      const offsetReadout = document.getElementById('offset-readout');
+      function fmtSigned(n) {
+        const v = Math.round(n * 2) / 2;
+        return `${v >= 0 ? '+' : ''}${v}`;
+      }
+      function updateOffsetReadout() {
+        const o = app.offsets[app.dir] || { dx: 0, dy: 0 };
+        offsetReadout.textContent = `${app.dir}: dx ${fmtSigned(o.dx)}, dy ${fmtSigned(o.dy)}`;
+      }
+      updateOffsetReadout();
+
+      const BG_FILL = {
+        dusk: (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, '#1f2544');
+          gr.addColorStop(0.55, '#3b3c60');
+          gr.addColorStop(1, '#2a3d34');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, w, h);
+        },
+        sky: (g, w, h) => {
+          const gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, '#5a9be0');
+          gr.addColorStop(1, '#9fd0f6');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, w, h);
+        },
+        grass: (g, w, h) => {
+          g.fillStyle = '#4a7a36';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = '#568c3f';
+          for (let y = 6; y < h; y += 18) for (let x = (y % 36) / 2; x < w; x += 26) g.fillRect(x, y, 6, 3);
+        },
+        night: (g, w, h) => {
+          g.fillStyle = '#0f1320';
+          g.fillRect(0, 0, w, h);
+        },
+      };
+
+      // Populate facing buttons
+      const dirGroup = document.getElementById('dir-group');
+      for (const d of DIRS) {
+        const b = document.createElement('button');
+        b.textContent = d.id;
+        b.dataset.dir = d.id;
+        if (d.id === app.dir) b.classList.add('active');
+        b.onclick = () => {
+          app.dir = d.id;
+          dirGroup.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x.dataset.dir === d.id));
+          updateOffsetReadout();
+        };
+        dirGroup.appendChild(b);
+      }
+
+      document.getElementById('mode-group').addEventListener('click', (e) => {
+        if (!e.target.dataset.mode) return;
+        app.mode = e.target.dataset.mode;
+        document
+          .querySelectorAll('#mode-group button')
+          .forEach((b) => b.classList.toggle('active', b.dataset.mode === app.mode));
+      });
+      document.getElementById('bg-group').addEventListener('click', (e) => {
+        if (!e.target.dataset.bg) return;
+        app.bg = e.target.dataset.bg;
+        document
+          .querySelectorAll('#bg-group button')
+          .forEach((b) => b.classList.toggle('active', b.dataset.bg === app.bg));
+      });
+      const btnPlay = document.getElementById('btn-play');
+      btnPlay.onclick = () => {
+        app.playing = !app.playing;
+        btnPlay.textContent = app.playing ? 'Playing' : 'Paused';
+        btnPlay.classList.toggle('active', app.playing);
+      };
+      const btnSpeed = document.getElementById('btn-speed');
+      const SPEEDS = [0.5, 1, 1.5];
+      btnSpeed.onclick = () => {
+        app.speed = SPEEDS[(SPEEDS.indexOf(app.speed) + 1) % SPEEDS.length];
+        btnSpeed.textContent = `${app.speed}×`;
+      };
+      const scrubEl = document.getElementById('scrub');
+      function cycleDuration() {
+        return app.mode === 'cycle' ? 4.8 : app.mode === 'beam' ? 2.1 : app.mode === 'charge' ? 1.35 : 0.95;
+      }
+      scrubEl.addEventListener('input', () => {
+        app.playing = false;
+        btnPlay.textContent = 'Paused';
+        btnPlay.classList.remove('active');
+        app.t = (Number(scrubEl.value) / 100) * cycleDuration();
+      });
+      const btnHandle = document.getElementById('btn-handle');
+      btnHandle.onclick = () => {
+        app.showHandle = !app.showHandle;
+        btnHandle.classList.toggle('active', app.showHandle);
+      };
+      const btnDebug = document.getElementById('btn-debug');
+      btnDebug.onclick = () => {
+        app.debugMouth = !app.debugMouth;
+        btnDebug.classList.toggle('active', app.debugMouth);
+      };
+      const btnPlacement = document.getElementById('btn-placement');
+      btnPlacement.onclick = () => {
+        app.showPlacement = !app.showPlacement;
+        btnPlacement.classList.toggle('active', app.showPlacement);
+        document.getElementById('placement-card').classList.toggle('hidden', !app.showPlacement);
+      };
+      document.getElementById('btn-reset-offset').onclick = () => {
+        app.offsets[app.dir] = { dx: 0, dy: 0 };
+        updateOffsetReadout();
+      };
+      const btnCopyOffsets = document.getElementById('btn-copy-offsets');
+      btnCopyOffsets.onclick = async () => {
+        const nonZero = {};
+        for (const [k, v] of Object.entries(app.offsets)) {
+          if (v.dx !== 0 || v.dy !== 0) nonZero[k] = { dx: v.dx, dy: v.dy };
+        }
+        const payload = JSON.stringify(Object.keys(nonZero).length ? nonZero : { [app.dir]: app.offsets[app.dir] });
+        try {
+          await navigator.clipboard.writeText(payload);
+          btnCopyOffsets.textContent = 'Copied!';
+        } catch {
+          window.prompt('Copy breath origin offsets (px):', payload);
+          btnCopyOffsets.textContent = 'Shown';
+        }
+        setTimeout(() => {
+          btnCopyOffsets.textContent = 'Copy Offsets';
+        }, 1200);
+      };
+
+      // Build breath showcase cards (260x120 scene scaled 2x -> 520x240)
+      const SCENE_W = 260;
+      const SCENE_H = 120;
+      const grid = document.getElementById('breath-grid');
+      const cards = BREATH_CARDS.map((meta) => {
+        const pal = DRAGON_SPECIES[meta.species];
+        const card = document.createElement('section');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-top">
+            <h2><span class="pill" style="background:${meta.badgeBg};color:${meta.badgeFg}">${meta.el}</span> ${meta.title}</h2>
+            <span class="dragon-name">${pal.name}</span>
+          </div>
+          <div class="stage-wrap">
+            <span class="phase-tag">Charge</span>
+            <span class="hint-tag">Drag green dot</span>
+            <canvas width="520" height="240"></canvas>
+          </div>
+          <div class="notes">
+            ${Object.entries(meta.notes)
+              .map(([k, v]) => `<div><b>${k}</b>${v}</div>`)
+              .join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+        const cv = card.querySelector('canvas');
+        const obj = {
+          meta,
+          pal,
+          cv,
+          tag: card.querySelector('.phase-tag'),
+          hint: card.querySelector('.hint-tag'),
+          baseMouth: [0, 0],
+          origin: [0, 0],
+        };
+
+        const toScene = (e) => {
+          const r = cv.getBoundingClientRect();
+          return [((e.clientX - r.left) / r.width) * SCENE_W, ((e.clientY - r.top) / r.height) * SCENE_H];
+        };
+        const applyDrag = (e) => {
+          const [sx, sy] = toScene(e);
+          const dx = Math.max(-30, Math.min(30, Math.round((sx - obj.baseMouth[0]) * 2) / 2));
+          const dy = Math.max(-30, Math.min(30, Math.round((sy - obj.baseMouth[1]) * 2) / 2));
+          app.offsets[app.dir] = { dx, dy };
+          updateOffsetReadout();
+        };
+
+        cv.addEventListener('pointerdown', (e) => {
+          const [sx, sy] = toScene(e);
+          const dist = Math.hypot(sx - obj.origin[0], sy - obj.origin[1]);
+          if (dist <= 22 || e.shiftKey) {
+            app.draggingCard = obj;
+            cv.setPointerCapture(e.pointerId);
+            cv.style.cursor = 'grabbing';
+            applyDrag(e);
+          }
+        });
+        cv.addEventListener('pointermove', (e) => {
+          if (app.draggingCard === obj) {
+            applyDrag(e);
+            return;
+          }
+          const [sx, sy] = toScene(e);
+          const near = Math.hypot(sx - obj.origin[0], sy - obj.origin[1]) <= 16;
+          app.hoverCard = near ? obj : app.hoverCard === obj ? null : app.hoverCard;
+          cv.style.cursor = near ? 'grab' : 'default';
+        });
+        const endDrag = (e) => {
+          if (app.draggingCard === obj) {
+            app.draggingCard = null;
+            if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId);
+            cv.style.cursor = 'grab';
+          }
+        };
+        cv.addEventListener('pointerup', endDrag);
+        cv.addEventListener('pointercancel', endDrag);
+        cv.addEventListener('pointerleave', () => {
+          if (app.hoverCard === obj) app.hoverCard = null;
+        });
+
+        return obj;
+      });
+
+      const cvPlacement = document.getElementById('cv-placement');
+      const PLACEMENT_VIEWS = ['right', 'se', 'down', 'ne', 'up'];
+
+      function renderPlacementPanel(phase) {
+        if (!app.showPlacement) return;
+        const g = cvPlacement.getContext('2d');
+        BG_FILL[app.bg](g, cvPlacement.width, cvPlacement.height);
+        const rows = [
+          { sp: 'nightFury', label: 'Shadow Fang (short neck)' },
+          { sp: 'tideGlider', label: 'Tide Glider (long neck)' },
+        ];
+        const labelW = 175;
+        const colW = (cvPlacement.width - labelW) / PLACEMENT_VIEWS.length;
+        const rowH = cvPlacement.height / rows.length;
+        rows.forEach((row, r) => {
+          const pal = DRAGON_SPECIES[row.sp];
+          g.fillStyle = '#ece6d8';
+          g.font = 'bold 12px monospace';
+          g.fillText(row.label, 12, r * rowH + rowH / 2 + 4);
+          PLACEMENT_VIEWS.forEach((vName, c) => {
+            const dInfo = DIRS.find((x) => x.id === vName);
+            const x0 = labelW + c * colW;
+            const y0 = r * rowH;
+            const { img, mouth } = outlinedDragon(
+              (sg) => drawOption1Dragon(sg, pal, dInfo.yaw, phase, 56, 60),
+              dInfo.flip,
+            );
+            const sc = 1.05;
+            const ox = x0 + (colW - SW * sc) / 2;
+            const oy = y0 + (rowH - SH * sc) / 2 + 6;
+            g.imageSmoothingEnabled = false;
+            g.drawImage(img, 0, 0, SW, SH, Math.round(ox), Math.round(oy), Math.round(SW * sc), Math.round(SH * sc));
+
+            // Fixed forward 3D breath anchor + any user drag offset for this view
+            const userOff = app.offsets[vName] || { dx: 0, dy: 0 };
+            const fx = ox + (mouth[0] + userOff.dx) * sc;
+            const fy = oy + (mouth[1] + userOff.dy) * sc;
+            // Old hardcoded MOUTH anchor relative to ground point (56, 60) -> (56 + mx, 60 + my - mh)
+            const [omx, omy, omh] = OLD_MOUTH[vName];
+            const badX = ox + (56 + omx) * sc;
+            const badY = oy + (60 + omy - omh) * sc;
+
+            // Draw connector line showing offset error
+            g.strokeStyle = 'rgba(255,94,94,0.6)';
+            g.lineWidth = 1;
+            g.beginPath();
+            g.moveTo(badX, badY);
+            g.lineTo(fx, fy);
+            g.stroke();
+
+            // Red X for old hardcoded mouth
+            g.strokeStyle = '#ff5e5e';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.moveTo(badX - 4, badY - 4);
+            g.lineTo(badX + 4, badY + 4);
+            g.moveTo(badX + 4, badY - 4);
+            g.lineTo(badX - 4, badY + 4);
+            g.stroke();
+
+            // Green crosshair for exact new 3D mouth
+            g.strokeStyle = '#5ad87a';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.moveTo(fx - 5, fy);
+            g.lineTo(fx + 5, fy);
+            g.moveTo(fx, fy - 5);
+            g.lineTo(fx, fy + 5);
+            g.stroke();
+
+            g.fillStyle = 'rgba(12,16,22,0.72)';
+            g.fillRect(x0 + 4, y0 + 4, 38, 15);
+            g.fillStyle = '#ece6d8';
+            g.font = 'bold 10px monospace';
+            g.fillText(vName, x0 + 8, y0 + 15);
+            g.strokeStyle = 'rgba(255,255,255,0.1)';
+            g.strokeRect(x0 + 0.5, y0 + 0.5, colW - 1, rowH - 1);
+          });
+        });
+      }
+
+      // Draw one live breath scene (offscreen low-res 260x120 scaled 2x crisp!)
+      const sceneCv = makeCanvas(SCENE_W, SCENE_H);
+      const sceneG = sceneCv.getContext('2d');
+
+      function renderScene(card, dirInfo, phase, t) {
+        const { meta, pal, cv, tag, hint } = card;
+        const g = sceneG;
+        const W = SCENE_W;
+        const H = SCENE_H;
+        BG_FILL[app.bg](g, W, H);
+        hint.style.display = app.showHandle ? 'block' : 'none';
+
+        // Dragon hovers in mid-air above the ground plane so the full beam can shoot sharply downward,
+        // rake forward along the ground, and sweep dramatically upward into the sky!
+        const [vx, vy] = dirInfo.vec;
+        const dxPos = Math.round(W / 2 - vx * 66);
+        const dyPos = Math.round(H * 0.44 - vy * 14);
+        const groundY = Math.min(H - 12, Math.max(76, dyPos + 32));
+
+        // Subtle ground horizon band so the downward-to-upward ground rake reads vividly
+        g.fillStyle = app.bg === 'sky' ? 'rgba(58,108,52,0.34)' : 'rgba(10,16,22,0.28)';
+        g.fillRect(0, groundY - 6, W, H - (groundY - 6));
+        g.fillStyle = 'rgba(255,255,255,0.08)';
+        g.fillRect(0, groundY - 6, W, 1);
+
+        const { img, mouth } = outlinedDragon(
+          (sg) => drawOption1Dragon(sg, pal, dirInfo.yaw, phase, 56, 60),
+          dirInfo.flip,
+        );
+        const baseMx = dxPos - 56 + mouth[0];
+        const baseMy = dyPos - 60 + mouth[1];
+        const off = app.offsets[dirInfo.id] || { dx: 0, dy: 0 };
+        const mx = baseMx + off.dx;
+        const my = baseMy + off.dy;
+        card.baseMouth = [baseMx, baseMy];
+        card.origin = [mx, my];
+
+        // Target ground point for Tap Shot / Lightning Storm
+        const shotReach = 128;
+        const tx = Math.max(18, Math.min(W - 18, mx + vx * shotReach));
+        const ty = Math.max(16, Math.min(H - 10, my + vy * shotReach * 0.48 + (Math.abs(vy) < 0.25 ? 18 : 0)));
+
+        // Determine active animation phase within cycle
+        let subMode = app.mode;
+        let subU = 0;
+        if (app.mode === 'cycle') {
+          const cyc = t % 4.8;
+          if (cyc < 1.35) {
+            subMode = 'charge';
+            subU = cyc / 1.35;
+          } else if (cyc < 2.35) {
+            subMode = 'shot';
+            subU = (cyc - 1.35) / 1.0;
+          } else {
+            subMode = 'beam';
+            subU = (cyc - 2.35) / 2.45;
+          }
+        } else if (app.mode === 'charge') {
+          subU = (t / 1.35) % 1;
+        } else if (app.mode === 'shot') {
+          subU = (t / 0.95) % 1;
+        } else {
+          subU = (t / 2.1) % 1;
+        }
+
+        // Compute dramatic beam path matching beamPath(b) in js/dragons/breath.js:
+        // Shoot sharply down onto the ground close in front -> rake forward along ground -> lift off into the sky!
+        let beamPt = null;
+        if (subMode === 'beam') {
+          const sw = BEAM_SWEEP[meta.el] || BEAM_SWEEP.plasma;
+          if (meta.el === 'lightning') {
+            beamPt = { x1: tx, y1: Math.min(H - 14, groundY + vy * 18), hitGround: true, wake: null };
+          } else {
+            const tilt = sw.tilt0 + (sw.tilt1 - sw.tilt0) * subU;
+            const drop = Math.sin(tilt);
+            const fullLen = sw.len * Math.min(1, subU / 0.14);
+            const mouthH = Math.max(14, groundY - my);
+            const hitGround = drop > 0 && fullLen * drop >= mouthH;
+            const len = hitGround ? mouthH / drop : fullLen;
+            const reach = len * Math.cos(tilt);
+            // Project 3D horizontal reach + vertical drop/lift onto screen
+            const bx1 = mx + vx * reach;
+            const by1 = hitGround ? groundY + vy * reach * 0.34 : my + vy * reach * 0.34 + len * drop;
+
+            // Compute raked ground wake span from initial ground hit to current (or lift-off) hit point
+            const drop0 = Math.sin(sw.tilt0);
+            const reach0 = (mouthH / drop0) * Math.cos(sw.tilt0);
+            const wx0 = mx + vx * reach0;
+            const wy0 = groundY + vy * reach0 * 0.34;
+            let wake = null;
+            let wakeFadeMul = 1;
+            if (subU >= 0.08) {
+              const liftSin = Math.min(0.95, mouthH / sw.len);
+              const liftTilt = Math.asin(liftSin);
+              const liftU = Math.max(0.15, (sw.tilt0 - liftTilt) / (sw.tilt0 - sw.tilt1));
+              const wakeReach = sw.len * Math.cos(liftTilt);
+              const wx1 = hitGround ? bx1 : mx + vx * wakeReach;
+              const wy1 = hitGround ? by1 : groundY + vy * wakeReach * 0.34;
+              wake = [wx0, wy0, wx1, wy1];
+              if (!hitGround) wakeFadeMul = Math.max(0.15, 1 - (subU - liftU) / 0.32);
+            }
+            beamPt = { x1: bx1, y1: by1, hitGround, wake, wakeFadeMul };
+          }
+        }
+
+        tag.textContent =
+          subMode === 'charge'
+            ? `Charge · ${Math.round(subU * 100)}%`
+            : subMode === 'shot'
+              ? meta.el === 'lightning'
+                ? 'Tap Bolt'
+                : 'Tap Shot'
+              : meta.el === 'lightning'
+                ? 'Full Storm'
+                : beamPt && beamPt.hitGround
+                  ? 'Full Beam · Ground Rake'
+                  : 'Full Beam · Sky Lift';
+
+        // Ground shadow under flying dragon
+        ellipse(g, dxPos, groundY, 18, 4.2, 'rgba(0,0,0,0.28)');
+
+        // Draw raked ground wake underneath both dragon & beam
+        if (subMode === 'beam' && beamPt && beamPt.wake) {
+          const fade = subU > 0.86 ? Math.max(0, 1 - (subU - 0.86) / 0.14) : 1;
+          drawGroundWake(g, meta.el, pal.breath, ...beamPt.wake, t, fade * (beamPt.wakeFadeMul ?? 1));
+        }
+
+        // When facing away (up/ne/nne), breath goes BEHIND the dragon's head!
+        const behind = dirInfo.id === 'up' || dirInfo.id === 'ne' || dirInfo.id === 'nne';
+        const drawEffect = () => {
+          if (subMode === 'charge') {
+            drawBreathCharge(g, meta.el, pal.breath, mx, my, Math.min(1, subU * 1.1), t);
+          } else if (subMode === 'shot') {
+            drawBreathShot(g, meta.el, pal.breath, mx, my, tx, ty, Math.min(1, subU), t);
+          } else if (beamPt) {
+            const fade = subU > 0.86 ? Math.max(0, 1 - (subU - 0.86) / 0.14) : 1;
+            drawBreathBeam(g, meta.el, pal.breath, mx, my, beamPt.x1, beamPt.y1, t, fade, beamPt.hitGround);
+          }
+        };
+
+        if (behind) drawEffect();
+        g.drawImage(img, dxPos - 56, dyPos - 60);
+        if (!behind) drawEffect();
+
+        // Optional old hardcoded MOUTH comparison marker
+        if (app.debugMouth) {
+          const [omx, omy, omh] = OLD_MOUTH[dirInfo.id];
+          const bx = dxPos + omx;
+          const by = dyPos + omy - omh;
+          line(g, bx - 3, by - 3, bx + 3, by + 3, '#ff5e5e', 1);
+          line(g, bx + 3, by - 3, bx - 3, by + 3, '#ff5e5e', 1);
+        }
+
+        // Draggable origin handle reticle (stays crisp on top so user can grab & move it freely!)
+        if (app.showHandle) {
+          const active = app.draggingCard === card || app.hoverCard === card;
+          const col = active ? '#a8ffbf' : '#5ad87a';
+          // Faint guide from default forward anchor when offset is non-zero
+          if (off.dx !== 0 || off.dy !== 0) {
+            g.save();
+            g.globalAlpha = 0.55;
+            line(g, baseMx, baseMy, mx, my, '#f0b84a', 1);
+            px(g, Math.round(baseMx), Math.round(baseMy), '#f0b84a');
+            g.restore();
+          }
+          strokeRing(g, mx, my, active ? 5.5 : 4.2, active ? 5.5 : 4.2, 'rgba(10,14,20,0.85)', 2);
+          strokeRing(g, mx, my, active ? 5.5 : 4.2, active ? 5.5 : 4.2, col, 1);
+          line(g, mx - 2.5, my, mx + 2.5, my, col, 1);
+          line(g, mx, my - 2.5, mx, my + 2.5, col, 1);
+        }
+
+        const outG = cv.getContext('2d');
+        outG.imageSmoothingEnabled = false;
+        outG.drawImage(sceneCv, 0, 0, W, H, 0, 0, cv.width, cv.height);
+      }
+
+      let lastT = performance.now();
+      let accum = 0;
+      let first = true;
+      function tick(now) {
+        const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+        lastT = now;
+        if (app.playing) {
+          app.t += dt * app.speed;
+          scrubEl.value = String(Math.round(((app.t % cycleDuration()) / cycleDuration()) * 100));
+        }
+        accum += dt;
+        if (first || (app.playing && accum >= 1 / 24) || !app.playing) {
+          if (accum >= 1 / 24) accum = 0;
+          first = false;
+          const dirInfo = DIRS.find((d) => d.id === app.dir) || DIRS[0];
+          const phase = (app.t * 4.8) % (Math.PI * 2);
+          renderPlacementPanel(phase);
+          for (const card of cards) renderScene(card, dirInfo, phase, app.t);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

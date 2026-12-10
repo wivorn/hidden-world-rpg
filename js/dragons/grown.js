@@ -7,7 +7,6 @@ import {
   EDIBLE,
   GROWN,
   MAP_W,
-  MOUTH,
   PEN_PACE,
   ROOST_SLOTS,
   Sfx,
@@ -16,6 +15,7 @@ import {
   WILD,
   alive,
   aloft,
+  breathMouth,
   breathOf,
   burst,
   cam,
@@ -654,7 +654,7 @@ function updateHunt(b, dt) {
 }
 
 function huntFire(b, a) {
-  const [mx, my, mh] = MOUTH[b.face || b.dir];
+  const [mx, my, mh] = breathMouth(b, b, b.face || b.dir);
   const x0 = b.x + mx;
   const y0 = b.y + my;
   if (breathOf(b.species) === 'lightning') {

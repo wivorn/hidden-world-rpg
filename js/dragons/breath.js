@@ -5,7 +5,6 @@ import {
   GROWN,
   MAP_H,
   MAP_W,
-  MOUTH,
   PAL,
   SPR,
   Sfx,
@@ -20,6 +19,7 @@ import {
   breakBoulder,
   breakCrystal,
   breakFence,
+  breathMouth,
   burning,
   burst,
   cam,
@@ -240,7 +240,7 @@ export function releaseBreath() {
 
 // The mouth as a ground point and a height above it.
 function mouthAt(f, face) {
-  const [mx, my, mh] = MOUTH[face];
+  const [mx, my, mh] = breathMouth(f, f.dragon, face);
   return [f.x + mx, f.y + my, f.alt + flightBob(f) + mh];
 }
 

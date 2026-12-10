@@ -29,6 +29,7 @@ import {
   mirror,
   mulberry32,
   outline,
+  pixelsOf,
   poly,
   px,
   rect,
@@ -688,21 +689,54 @@ const DRAGON_FRONTS = new Set(['down', 'se', 'ese', 'sse']);
 // fit. Each frame has an `under` layer, an `over` layer (or null) drawn on top of the rider, and a seat (in the
 // unpadded 72x60). `mouth` gives where its mouth is in each facing. With `saddle` it wears its saddle.
 export const FLY_PAD = 20;
+// How far in front of the outlined snout breath starts, so it gathers clear of the face.
+const BREATH_GAP = 3;
+
+// Where breath leaves the mouth in one frame, from the ground point: out from `seed` (inside the snout tip) along
+// the way the snout points until the drawn head ends, then BREATH_GAP further. Each step looks a pixel either side
+// too, so a thin snout tip doesn't stop it short, and it stops at the first gap so a wing ahead can't pull it away.
+function breathPoint(layers, seed, gx, gy) {
+  const { width: w, height: h } = layers[0];
+  const data = layers.map(pixelsOf);
+  const solid = (x, y) => {
+    const [ix, iy] = [Math.round(x), Math.round(y)];
+    return ix >= 0 && iy >= 0 && ix < w && iy < h && data.some((d) => d[(iy * w + ix) * 4 + 3] > 128);
+  };
+  const [ux, uy] = seed.dir;
+  const [x0, y0] = seed.at;
+  let edge = 0;
+  for (let s = 0; s <= 12; s += 0.5) {
+    const [x, y] = [x0 + ux * s, y0 + uy * s];
+    if (solid(x, y) || solid(x - uy, y + ux) || solid(x + uy, y - ux)) edge = s;
+    else if (s > edge + 1) break;
+  }
+  const d = edge + 0.5 + BREATH_GAP;
+  return [Math.round(x0 + ux * d - gx), Math.round(y0 + uy * d - gy)];
+}
+
 function buildFlyingDragon(pal, saddle) {
   const a = DRAGON_AGES[DRAGON_AGES.length - 1];
   const [w, h] = [72 + FLY_PAD * 2, 60 + FLY_PAD * 2];
+  const [gx, gy] = [36 + FLY_PAD, 40 + FLY_PAD];
   const set = {};
+  // `breath[view][frame]`: where breath leaves the mouth, from the ground point on screen
+  set.breath = {};
   for (const view of DRAGON_VIEWS) {
+    set.breath[view] = [];
     set[view] = Array.from({ length: DRAGON_FLAP_FRAMES }, (_, f) => {
       const over = DRAGON_FRONTS.has(view) ? makeCanvas(w, h) : null;
+      const seed = { at: [gx, gy], dir: [1, 0] };
       const under = sprite(w, h, (g) =>
-        drawDragon(g, pal, a, view, f, false, 36 + FLY_PAD, 40 + FLY_PAD, {
+        drawDragon(g, pal, a, view, f, false, gx, gy, {
           saddle,
           over: over && over.getContext('2d'),
+          breath: seed,
         }),
       );
+      const top = over && outline(over);
+      set.breath[view][f] = breathPoint(top ? [under, top] : [under], seed, gx, gy);
       const [sx, sy] = DRAGON_SEATS[view];
-      return { under, over: over && outline(over), seat: [36 + sx, 29 + sy] };
+      return { under, over: top, seat: [36 + sx, 29 + sy] };
     });
   }
   for (const [from, to] of DRAGON_MIRRORS) {
@@ -711,6 +745,7 @@ function buildFlyingDragon(pal, saddle) {
       over: fr.over && mirror(fr.over),
       seat: [72 - fr.seat[0], fr.seat[1]],
     }));
+    set.breath[to] = set.breath[from].map(([x, y]) => [-x, y]);
   }
   set.mouth = dragonMouths(pal, a, false);
   return set;
