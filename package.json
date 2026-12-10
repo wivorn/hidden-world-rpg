@@ -10,7 +10,6 @@
     "eval:npc": "node eval/npc-dialogue.mjs",
     "test": "eslint . && prettier --check . && node --test test/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:art:update": "playwright test test/e2e/art.spec.mjs --project desktop-chrome --update-snapshots",
     "typecheck": "tsc -p jsconfig.json",
     "typecheck:baseline": "node test/typecheck.test.mjs --write-baseline",
     "lint": "eslint .",

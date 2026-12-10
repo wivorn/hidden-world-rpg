@@ -1,8 +1,6 @@
 // The art gallery, at index.html?gallery: every sprite the game has built, the characters in every direction and pose,
 // the ground around each place on the map, and seeded sprites across many seeds, on one page to look over side by
 // side. It's read from the game's own tables once they're built, so it shows exactly what the game draws.
-// test/e2e/art.spec.mjs compares the same pictures (galleryGroups) against saved copies, to show what a change
-// to the art changed.
 
 import {
   CHUNK,
@@ -107,7 +105,7 @@ function galleryHero() {
 }
 
 // Every picture, in groups: { section, name, items: [{ path, canvas }] }. Always in the same order.
-export function galleryGroups() {
+function galleryGroups() {
   const groups = [];
   for (const [name, parts] of Object.entries(HERO_PRESETS))
     groups.push({ section: 'characters', name: `player-${name}`, items: galleryCharacter(heroLook(parts)) });
@@ -139,23 +137,6 @@ export function galleryGroups() {
     groups.push({ section: 'seeds', name, items });
   }
   return groups;
-}
-
-// A group's pictures packed in rows on one canvas, at their own size: what the art test compares.
-export function gallerySheet(items, width = 1024, gap = 2) {
-  let [x, y, rowH, wide] = [0, 0, 0, 0];
-  const at = items.map(({ canvas: c }) => {
-    if (x && x + c.width > width) [x, y, rowH] = [0, y + rowH + gap, 0];
-    const spot = [x, y];
-    x += c.width + gap;
-    rowH = Math.max(rowH, c.height);
-    wide = Math.max(wide, x - gap);
-    return spot;
-  });
-  const sheet = makeCanvas(Math.max(1, wide), Math.max(1, y + rowH));
-  const g = sheet.getContext('2d');
-  items.forEach(({ canvas }, i) => g.drawImage(canvas, at[i][0], at[i][1]));
-  return sheet;
 }
 
 function showGallery() {

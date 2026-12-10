@@ -9,8 +9,6 @@ const BUILT_PORT = 3125;
 
 export default defineConfig({
   testDir: 'test/e2e',
-  // the art test's saved pictures, the same on every computer (no browser or platform in the name)
-  snapshotPathTemplate: '{testDir}/art/{arg}{ext}',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

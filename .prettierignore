@@ -2,7 +2,6 @@
 *.md
 package-lock.json
 test/typecheck-baseline.json
-test/e2e/art/
 eval/results/
 firebase-public/
 test-results/

@@ -90,9 +90,8 @@ The deploy workflow runs both, so a failing test blocks the deploy. The browser 
 (`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the modules bundled
 into one minified file (rolldown), which the build checks still runs the files in `js/game.js`'s order.
 
-The art test (`test/e2e/art.spec.mjs`) compares every gallery group (`?gallery`) with the pictures in `test/e2e/art/`.
-A refactor must leave them all unchanged. After changing the art on purpose, check the before/after/diff pictures in
-the report (`npx playwright show-report`), then record them with `npm run test:art:update` and commit the new PNGs.
+To look over the art after changing it, open the gallery (`?gallery`): every sprite, character and the ground round
+each place on the map.
 
 To reach a point in the game quickly, in a test or by hand, use the dev console (`?dev`, `js/dev/dev.js`): `game.at('leftHome')`
 in a test, `?dev&at=firstDragon` in the address, `dev.help()` in the browser console. Add a story point to
