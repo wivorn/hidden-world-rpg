@@ -4,6 +4,7 @@
 import {
   BABY_REACH,
   DIR_VEC,
+  DRAGON_FLAP_FRAMES,
   DRAGON_RING,
   DRAGON_SCALES,
   DRAGON_SPECIES,
@@ -274,7 +275,7 @@ export function drawBaby(b, cx, cy) {
   const face = dragonView(b, b.face || b.dir);
   if (b.stage === GROWN) {
     const set = flySet(b);
-    const fr = set[face][Math.floor(b.flap) % 4];
+    const fr = set[face][Math.floor(b.flap * 2) % DRAGON_FLAP_FRAMES];
     ctx.drawImage(fr.under, x - 36 - FLY_PAD, y - 40 - FLY_PAD);
     if (fr.over) ctx.drawImage(fr.over, x - 36 - FLY_PAD, y - 40 - FLY_PAD);
     if (b.holding && set.mouth[face]) drawHeldLog(x + set.mouth[face][0], y + set.mouth[face][1]);

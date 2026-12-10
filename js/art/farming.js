@@ -4,7 +4,7 @@
 import {
   CLOUD_TONES,
   DRAGON_AGES,
-  DRAGON_FLAP,
+  DRAGON_FLAP_FRAMES,
   DRAGON_MIRRORS,
   DRAGON_RING,
   DRAGON_SCALES,
@@ -586,12 +586,12 @@ export function buildBonfireFrames() {
 }
 
 // The grown dragon on the ground side on, wings folded, facing right, in one of DRAGON_POSES: breathing in (`breath`
-// 1) or out, mid-stride (`step`), its eyes as `eyes` and tail swung by `wag`. 100x58, with the ground point at
-// (50, PERCH_Y) and room below it for a lying dragon's belly and tail. With `saddle` it wears its saddle.
-const PERCH_Y = 46;
+// 1) or out, mid-stride (`step`), its eyes as `eyes` and tail swung by `wag`. 112x60, with the ground point at
+// (56, PERCH_Y) and room for long tails and lying poses. With `saddle` it wears its saddle.
+const PERCH_Y = 48;
 function buildDragonFrame(pal, { saddle, pose, step, eyes, breath, wag }) {
   const a = DRAGON_AGES[DRAGON_AGES.length - 1];
-  return sprite(100, 58, (g) =>
+  return sprite(112, 60, (g) =>
     drawDragon(
       g,
       pal,
@@ -599,7 +599,7 @@ function buildDragonFrame(pal, { saddle, pose, step, eyes, breath, wag }) {
       'right',
       -1,
       true,
-      50,
+      56,
       PERCH_Y - (step < 0 ? 1 : 0),
       {
         saddle,
@@ -628,8 +628,8 @@ function dragonPicker(pal) {
       const from = DRAGON_MIRRORS.find(([, to]) => to === view)?.[0];
       img = from
         ? mirror(turning(saddle, from, eyes))
-        : sprite(100, 58, (g) =>
-            drawDragon(g, pal, a, view, -1, true, 50, PERCH_Y, { saddle, eyes, blink: eyes === 'blink' }),
+        : sprite(112, 60, (g) =>
+            drawDragon(g, pal, a, view, -1, true, 56, PERCH_Y, { saddle, eyes, blink: eyes === 'blink' }),
           );
       kept.set(key, img);
     }
@@ -683,17 +683,17 @@ const DRAGON_SEATS = {
 // Views whose head comes round in front of the rider, and so goes on a separate `over` layer.
 const DRAGON_FRONTS = new Set(['down', 'se', 'ese', 'sse']);
 
-// The grown dragon in the air, 72x60 with the ground point at (36, 40), in all eight facings and four wing
+// The grown dragon in the air, 72x60 with the ground point at (36, 40), in all sixteen facings and eight wing
 // beats, drawn onto canvases FLY_PAD bigger all round so raised wingtips and bred kinds' big wings and long tails
 // fit. Each frame has an `under` layer, an `over` layer (or null) drawn on top of the rider, and a seat (in the
 // unpadded 72x60). `mouth` gives where its mouth is in each facing. With `saddle` it wears its saddle.
-export const FLY_PAD = 16;
+export const FLY_PAD = 20;
 function buildFlyingDragon(pal, saddle) {
   const a = DRAGON_AGES[DRAGON_AGES.length - 1];
   const [w, h] = [72 + FLY_PAD * 2, 60 + FLY_PAD * 2];
   const set = {};
   for (const view of DRAGON_VIEWS) {
-    set[view] = DRAGON_FLAP.tip.map((_, f) => {
+    set[view] = Array.from({ length: DRAGON_FLAP_FRAMES }, (_, f) => {
       const over = DRAGON_FRONTS.has(view) ? makeCanvas(w, h) : null;
       const under = sprite(w, h, (g) =>
         drawDragon(g, pal, a, view, f, false, 36 + FLY_PAD, 40 + FLY_PAD, {

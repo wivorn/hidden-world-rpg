@@ -3,6 +3,8 @@
 
 import {
   CHAR_LIFT,
+  DRAGON_FLAP,
+  DRAGON_FLAP_FRAMES,
   DRAGON_POSES,
   DRAGON_SCALES,
   FADE,
@@ -458,7 +460,12 @@ export function flightLook(f) {
   const face = pose?.face || f.face || f.dir;
   if (pose) f.turn = null;
   const view = dragonView(f, face);
-  return { pose, face, view, fr: flySet(f.dragon)[view][pose?.glide ? 1 : Math.floor(f.flap) % 4] };
+  return {
+    pose,
+    face,
+    view,
+    fr: flySet(f.dragon)[view][pose?.glide ? DRAGON_FLAP.glide : Math.floor(f.flap * 2) % DRAGON_FLAP_FRAMES],
+  };
 }
 
 // Where a passenger sits from the rider's seat, by which way the rider is seen.

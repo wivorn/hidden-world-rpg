@@ -14,7 +14,6 @@
  "js/art/registry.js  TS2741  Property 'shine' is missing in type '{ body: string; belly: string; fin: string; len: number; tall: number; stripe: string; spots: number[][]; }' but required in type '{ belly: any; body: any; eye?: boolean; fin: any; len?: number; shine: any; spotColor?: any; spots: any; stripe: any; tall?: number; }'.": 1,
  "js/art/registry.js  TS2741  Property 'stripe' is missing in type '{ body: string; belly: string; fin: string; len: number; tall: number; spots: number[][]; shine: string; }' but required in type '{ belly: any; body: any; eye?: boolean; fin: any; len?: number; shine: any; spotColor?: any; spots: any; stripe: any; tall?: number; }'.": 1,
  "js/art/registry.js  TS2741  Property 'stripe' is missing in type '{ body: string; belly: string; fin: string; len: number; tall: number; spots: number[][]; spotColor: string; shine: string; }' but required in type '{ belly: any; body: any; eye?: boolean; fin: any; len?: number; shine: any; spotColor?: any; spots: any; stripe: any; tall?: number; }'.": 3,
- "js/art/stormcrown.js  TS2345  Argument of type 'any[]' is not assignable to parameter of type '[any, any]'.": 19,
  "js/core/loop.js  TS2554  Expected 0 arguments, but got 1.": 1,
  "js/creatures/birds.js  TS2345  Argument of type 'number[]' is not assignable to parameter of type '[any, any]'.": 1,
  "js/creatures/birds.js  TS2365  Operator '>' cannot be applied to types 'string | number' and 'number'.": 1,

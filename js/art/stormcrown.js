@@ -747,17 +747,33 @@ export const DRAGON_POSES = {
 };
 // Size of the young dragon after eating 0-2 fish, as a fraction of the grown dragon's.
 export const DRAGON_SCALES = DRAGON_AGES.slice(0, -1).map((a) => a.size);
-// Wing beat of the flying dragon: wingtip height, span and tail sway per frame.
-export const DRAGON_FLAP = { tip: [-13, -4, 8, -4], span: [0.85, 1, 0.8, 1], sway: [0, 1, 0, -1] };
+// Wing beat of the flying dragon: eight smooth frames per beat (0 = upstroke peak, 2 = level glide, 4 = downstroke peak).
+export const DRAGON_FLAP_FRAMES = 8;
+export const DRAGON_FLAP = { frames: DRAGON_FLAP_FRAMES, glide: 2 };
 
-// Draws a dragon in proportions `a` (see DRAGON_AGES), laid out like the grown flying dragon scaled
-// by a.size, with its ground point at (gx, gy). `view` is 'down', 'up', 'right', 'se' or 'ne'; `f` is
-// the wing beat frame (0-3) or -1 for folded wings; `stand` puts the feet on the ground point.
+// Yaw angle (radians clockwise from facing right) for each of the nine drawn dragon views.
+const DRAGON_YAW = {
+  right: 0,
+  ese: Math.PI / 8,
+  se: Math.PI / 4,
+  sse: (3 * Math.PI) / 8,
+  down: Math.PI / 2,
+  ene: -Math.PI / 8,
+  ne: -Math.PI / 4,
+  nne: (-3 * Math.PI) / 8,
+  up: -Math.PI / 2,
+};
+const MOUTH_VIEWS = new Set(['right', 'ese', 'se', 'sse', 'down', 'ene']);
+
+// Draws a dragon in proportions `a` (see DRAGON_AGES) using 3/4 top-down 3D projection for consistent wings, smooth
+// tapered wave tails, and unified diagonal heads across all sixteen facings. Ground point is (gx, gy); `view` is one
+// of DRAGON_VIEWS; `f` is the wing beat frame (0..DRAGON_FLAP_FRAMES-1) or -1 for folded wings; `stand` puts the feet
+// on the ground point.
 // `pal.look` gives the kind its own horns, spines, tail tip, markings and wingtips (see DRAGON_LOOKS).
-// `opts.saddle` straps a saddle on its back; with `opts.over` (a second canvas) the neck and head of the
-// front-facing views go there instead, to be drawn over a rider. `opts.blink` half-shuts the eyes, and `opts.eyes` can
-// make them 'happy' (shut in smiling arcs), 'shut' or 'sad' (heavy-lidded and drooping). Side on, `opts.pose` is one of
-// DRAGON_POSES and `opts.wag` (1 or -1) swings the tail.
+// `opts.saddle` straps a saddle on its back; with `opts.over` (a second canvas) the neck and head go there instead, to
+// be drawn over a rider. `opts.blink` half-shuts the eyes, and `opts.eyes` can make them 'happy' (smiling arcs),
+// 'shut' or 'sad' (heavy-lidded and drooping). Side on, `opts.pose` is one of DRAGON_POSES, `opts.step` strides, and
+// `opts.wag` (1 or -1) swings the tail.
 // Returns where its mouth is, or null when it faces away.
 export function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
   const { body: B, wing: M, light: L, dark: D, eye: E, fin: FIN, glint: GLINT } = pal;
@@ -770,1156 +786,535 @@ export function drawDragon(g, pal, a, view, f, stand, gx, gy, opts = {}) {
   const HORN = pal.horn || '#ece0c4';
   const PUPIL = '#05070a';
   if (opts.blink) a = { ...a, eye: 1 };
+
   const S = a.size;
   const HS = S * a.head;
   const sn = a.snout;
-  const fold = f < 0;
-  const tip = fold ? 0 : DRAGON_FLAP.tip[f] * a.wing;
-  const span = fold ? 0 : DRAGON_FLAP.span[f] * a.wing;
-  const sw = fold ? (opts.wag || 0) * 1.5 : DRAGON_FLAP.sway[f];
-  const ly = 5 * a.chub + 1;
-  const cx = gx;
-  const cy = gy - (ly + (stand ? 2 : 5) - sink) * S;
-  // Leaning back to sit, its rear drops and its front rises.
-  const P = (x, y) => [cx + x * S, cy + (y - x * tilt) * S];
-  const T = (t) => Math.max(1, Math.round(t * S * a.chub));
-  const ell = (x, y, rx, ry, c) => ellipse(g, cx + x * S, cy + (y - x * tilt) * S, rx * S, ry * S, c);
-  // `opts.step` (1 or -1) puts one foot forward and lifts it, the other back, for a walking stride. The feet stay on
-  // the ground whatever the pose: sitting, the hind legs fold into haunches; crouched, they bend; lying, the forepaws
-  // stretch out in front.
-  const step = opts.step || 0;
-  const foot = (x, y, rx, ry) => ellipse(g, cx + x * S, cy + y * S, rx * S, ry * S, B);
-  const legs = (...xs) =>
-    xs.forEach((x, i) => {
-      const s = i % 2 ? -step : step;
-      const y = ly - sink;
-      if (pose === 'sit' && i % 2 === 0) foot(x * a.chub - 1, y - 0.6, 3.4 * a.chub, 2.6);
-      else if (pose === 'crouch') foot(x * a.chub, y + 0.4, 2.4 * a.chub, 1.6);
-      else if (pose === 'lie') foot(x * a.chub + (i % 2 ? 4 : 0), y + 0.8, 2.6 * a.chub, 1.2);
-      else foot(x * a.chub + s * 3, y - (s > 0 ? 0.5 : 0), 2 * a.chub, 2);
-    });
-
-  // Head parts are laid out around the head's centre and scaled by a.head on top of a.size.
-  let hx = 0;
-  let hy = 0;
-  const head = ([x, y], dx, dy) => {
-    hx = x + dx * HS;
-    hy = y + dy * HS;
-  };
-  const H = (x, y) => [hx + x * HS, hy + y * HS];
-  const round = 1 + (a.head - 1) * 0.25;
-  const young = a.head - 1;
-  const lift = young * 1.5;
-  const hell = (x, y, rx, ry, c) => ellipse(g, hx + x * HS, hy + y * HS, rx * HS, ry * HS * round, c);
-  const hpoly = (pts, c) =>
-    poly(
-      g,
-      pts.map(([x, y]) => H(x, y)),
-      c,
-    );
-  // Pixel-exact so the eyes stay crisp at every size; big eyes get a pupil and a glint. Shut, they're a dim line
-  // along the bottom of the eye, or a smiling arc; sad, the top is lidded over and the back corner droops.
-  const eye = (x, y, narrow) => {
-    const [ex, ey] = H(x, y).map(Math.round);
-    const w = narrow ? Math.max(1, a.ew - 1) : a.ew;
-    const low = ey + a.eye - 1;
-    if (opts.eyes === 'shut') return rect(g, ex, low, w, 1, shade(E, -0.35));
-    if (opts.eyes === 'happy') {
-      for (let i = 0; i < w; i++) px(g, ex + i, w > 2 && (i === 0 || i === w - 1) ? low : low - 1, E);
-      return;
-    }
-    rect(g, ex, ey, w, a.eye, E);
-    if (opts.eyes === 'sad' && a.eye > 1) {
-      rect(g, ex, ey, w, 1, D);
-      px(g, ex, ey + 1, D);
-      if (a.eye > 2) px(g, ex + (w >> 1), low, PUPIL);
-      px(g, ex, low + 1, '#9fd8ff');
-      return;
-    }
-    if (a.eye > 2) {
-      rect(g, ex + (w >> 1), ey + 1, 1, Math.max(1, a.eye - 2), PUPIL);
-      px(g, ex, ey, GLINT);
-    } else if (view === 'right') {
-      px(g, ex, ey, PUPIL);
-    }
-  };
-  const nostril = (x, y) => px(g, ...H(x, y), PUPIL);
-  // An ear or horn rooted between head points b1 and b2, reaching for `tip`, in the kind's style. The furies'
-  // ear-flaps and frills lie over the head, so they wait for `ears()` once it's drawn.
-  const later = [];
-  const ear = (pts) => (look.horns === 'fury' || look.horns === 'frill' ? later.push(pts) : drawEar(pts));
-  const ears = () => later.splice(0).forEach(drawEar);
-  // A leaf from base point p to a point at t, `hw` wide either side at the base and a bit more at its middle.
-  const leaf = (p, t, hw, c) => {
-    const n = Math.hypot(t[0] - p[0], t[1] - p[1]) || 1;
-    const [wx, wy] = [(-(t[1] - p[1]) / n) * hw, ((t[0] - p[0]) / n) * hw];
-    const q = [p[0] + (t[0] - p[0]) * 0.4, p[1] + (t[1] - p[1]) * 0.4];
-    hpoly(
-      [
-        [p[0] - wx, p[1] - wy],
-        [q[0] - wx * 1.3, q[1] - wy * 1.3],
-        t,
-        [q[0] + wx * 1.3, q[1] + wy * 1.3],
-        [p[0] + wx, p[1] + wy],
-      ],
-      c,
-    );
-  };
-  const drawEar = ([b1, tip, b2]) => {
-    const bx = (b1[0] + b2[0]) / 2;
-    const by = (b1[1] + b2[1]) / 2;
-    const at = (k, bend = 0) => [
-      bx + (tip[0] - bx) * k - (tip[1] - by) * bend,
-      by + (tip[1] - by) * k + (tip[0] - bx) * bend,
-    ];
-    if (look.horns === 'horns') {
-      line(g, ...H(bx, by), ...H(...at(0.6, 0.14)), HORN, Math.max(1, Math.round(2 * HS)));
-      line(g, ...H(...at(0.55, 0.14)), ...H(...at(1.2, 0.04)), HORN, 1);
-      px(g, ...H(...at(1.2, 0.04)), shade(HORN, -0.35));
-    } else if (look.horns === 'crest') {
-      for (const k of [0.1, 0.5, 0.9]) {
-        const p = [b1[0] + (b2[0] - b1[0]) * k, b1[1] + (b2[1] - b1[1]) * k];
-        const w = [(b2[0] - b1[0]) * 0.16, (b2[1] - b1[1]) * 0.16];
-        hpoly(
-          [
-            [p[0] - w[0], p[1] - w[1]],
-            [p[0] + (tip[0] - bx) * 0.7, p[1] + (tip[1] - by) * 0.7],
-            [p[0] + w[0], p[1] + w[1]],
-          ],
-          FIN,
-        );
-      }
-    } else if (look.horns === 'none') {
-      hpoly([b1, at(0.4), b2], B);
-    } else if (look.horns === 'fury') {
-      // a broad ear-flap edged in light, with a smaller one tucked in behind it
-      const e1 = [b1[0] + (b1[0] - bx) * 0.8, b1[1] + (b1[1] - by) * 0.8];
-      const e2 = [b2[0] + (b2[0] - bx) * 0.8, b2[1] + (b2[1] - by) * 0.8];
-      const m = [(e1[0] + e2[0]) / 2, (e1[1] + e2[1]) / 2];
-      const back = at(0.62, -0.45);
-      leaf([(m[0] + e2[0]) / 2, (m[1] + e2[1]) / 2], back, 1.5, D);
-      line(g, ...H(...m), ...H(...back), shade(B, 0.1));
-      const t = at(0.88, 0.05);
-      leaf([(e1[0] + m[0]) / 2, (e1[1] + m[1]) / 2], t, 2.1, B);
-      line(g, ...H(...e1), ...H(...t), L);
-    } else if (look.horns === 'frill') {
-      // swept-back leaf frills, longest at the front, each with a vein down it
-      [
-        [0.1, 1.15],
-        [0.5, 0.95],
-        [0.9, 0.72],
-      ].forEach(([k, len], i) => {
-        const p = [b1[0] + (b2[0] - b1[0]) * k, b1[1] + (b2[1] - b1[1]) * k];
-        const t = [p[0] + (tip[0] - bx) * len, p[1] + (tip[1] - by) * len];
-        leaf(p, t, 1.4, i % 2 ? FIN : B);
-        line(g, ...H(...p), ...H(...t), D);
-      });
-    } else if (look.horns === 'antlers') {
-      // a branching antler, a tine forking off to either side partway up
-      line(g, ...H(bx, by), ...H(...at(1.1, 0.06)), HORN, Math.max(1, Math.round(1.6 * HS)));
-      line(g, ...H(...at(0.45, 0.04)), ...H(...at(0.78, -0.34)), HORN);
-      line(g, ...H(...at(0.72, 0.06)), ...H(...at(0.98, 0.32)), HORN);
-      px(g, ...H(...at(1.1, 0.06)), shade(HORN, 0.5));
-    } else {
-      hpoly([b1, tip, b2], B);
-    }
-  };
-  // With antlers come long whiskers, rippling in the wind: one from head point (x, y), trailing off along (dx, dy).
-  const wave = Math.max(0, f) * 1.6;
-  const whisker = (x, y, dx, dy) => {
-    if (look.horns !== 'antlers') return;
-    const n = Math.hypot(dx, dy) || 1;
-    const [ux, uy] = [dx / n, dy / n];
-    const pts = [0, 1, 2, 3, 4, 5].map((i) => {
-      const w = Math.sin(i * 1.25 + wave) * 1.2 * (i / 5);
-      return H(x + ux * i * 2.2 - uy * w, y + uy * i * 2.2 + ux * w);
-    });
-    for (let i = 0; i < pts.length - 1; i++) line(g, ...pts[i], ...pts[i + 1], HORN);
-  };
-  // Spikes or plates along the back at body points `pts`, standing out towards `[ux, uy]`.
-  const spines = (pts, [ux, uy]) => {
-    if (!look.spines) return;
-    if (look.spines === 'mane') {
-      // a mane of little cloud puffs, each shadowed underneath
-      pts.forEach(([x, y], i) => {
-        const r = (i % 2 ? 2.3 : 2.9) * Math.max(1, a.head * 0.8);
-        const [mx, my] = P(x + ux * 2, y + uy * 2);
-        ellipse(g, mx, my + 0.8 * S, r * S, r * 0.8 * S, D);
-        ellipse(g, mx, my, r * S, r * 0.75 * S, pal.ridge || L);
-      });
-      return;
-    }
-    if (look.spines === 'nubs') {
-      for (const [x, y] of pts)
-        poly(
-          g,
-          [
-            P(x - uy * 1.2, y + ux * 1.2),
-            P(x + ux * 2 + uy * 0.6, y + uy * 2 - ux * 0.6),
-            P(x + uy * 1.2, y - ux * 1.2),
-          ],
-          pal.ridge || D,
-        );
-      return;
-    }
-    const big = look.spines === 'plates';
-    const h = big ? 4.5 : 3.2;
-    const w = big ? 2.2 : 1.3;
-    for (const [x, y] of pts) {
-      poly(g, [P(x - uy * w, y + ux * w), P(x + ux * h, y + uy * h), P(x + uy * w, y - ux * w)], FIN);
-      if (big) line(g, ...P(x, y), ...P(x + ux * h * 0.7, y + uy * h * 0.7), shade(FIN, 0.3));
-    }
-  };
-  // Stripes as [x0, y0, x1, y1] across the back, or spots at [x, y], in body points.
-  const marks = (stripes, spots) => {
-    if (look.marks === 'stripes')
-      for (const [x0, y0, x1, y1] of stripes) line(g, ...P(x0, y0), ...P(x1, y1), D, T(1.4));
-    if (look.marks === 'spots') {
-      const s = Math.max(1, Math.round(1.8 * S));
-      for (const [x, y] of spots) rect(g, ...P(x, y).map(Math.round), s, s, pal.spot || L);
-    }
-    // curls like the edge of a cloud
-    if (look.marks === 'swirls') {
-      const C = pal.spot || D;
-      for (const [x, y] of spots) {
-        const [sx, sy] = P(x, y).map(Math.round);
-        if (S < 0.7) {
-          px(g, sx, sy, C);
-          continue;
-        }
-        for (const [dx, dy] of [
-          [0, 2],
-          [0, 1],
-          [1, 0],
-          [2, 0],
-          [3, 1],
-          [2, 2],
-        ])
-          px(g, sx + dx, sy + dy, C);
-      }
-    }
-    // the light fury's clusters of little rings, a smaller one beside each
-    if (look.marks === 'bubbles') {
-      const C = pal.spot || D;
-      for (const [x, y] of spots) {
-        const [sx, sy] = P(x, y).map(Math.round);
-        if (S < 0.7) {
-          px(g, sx, sy, C);
-          continue;
-        }
-        for (const [dx, dy] of [
-          [1, 0],
-          [0, 1],
-          [2, 1],
-          [1, 2],
-        ])
-          px(g, sx + dx, sy + dy, C);
-        px(g, sx + 3, sy + 3, C);
-      }
-    }
-  };
-  const belly = (x, y, rx, ry) => {
-    if (pal.belly) ell(x, y, rx, ry, pal.belly);
-  };
-  // A saddle on a red blanket, its girth strap from (x0, y0) to (x1, y1) and its pommel at `pom` from the seat.
-  const saddle = (x, y, rx, ry, pom, strap) => {
-    if (!opts.saddle) return;
-    if (strap) line(g, ...P(strap[0], strap[1]), ...P(strap[2], strap[3]), SADDLE.strap, T(1.3));
-    ell(x, y + 0.8, rx + 1.8, ry + 1.4, SADDLE.blanketDark);
-    ell(x, y + 0.4, rx + 1.3, ry + 1, SADDLE.blanket);
-    ell(x, y, rx, ry, SADDLE.seat);
-    ell(x - rx * 0.2, y - ry * 0.25, rx * 0.55, ry * 0.45, SADDLE.seatLight);
-    ell(x + pom[0], y + pom[1], 1.4, 1.4, SADDLE.strap);
-    px(g, ...P(x + pom[0], y + pom[1] - 0.6), SADDLE.metal);
-  };
-  // Everything after this goes on the over layer, in front of a rider.
-  const front = () => {
-    if (opts.over) g = opts.over;
-  };
-
-  const tail = (x, y, segs) => {
-    const pts = [P(x, y)];
-    for (const [dx, dy] of segs) {
-      const [x0, y0] = pts[pts.length - 1];
-      pts.push([x0 + dx * S * a.tail, y0 + dy * S * a.tail]);
-    }
-    for (let i = 0; i < pts.length - 1; i++) line(g, ...pts[i], ...pts[i + 1], B, T(4 - i));
-    if (look.spines === 'spikes') {
-      for (let i = 1; i < pts.length - 1; i++) {
-        const [x0, y0] = pts[i];
-        const [x1, y1] = pts[i + 1];
-        const n = Math.hypot(x1 - x0, y1 - y0) || 1;
-        const s = x1 - x0 > 0 ? -1 : 1;
-        const [nx, ny] = [(-(y1 - y0) / n) * s, ((x1 - x0) / n) * s];
-        poly(
-          g,
-          [
-            [x0, y0],
-            [(x0 + x1) / 2 + nx * 2.5 * S, (y0 + y1) / 2 + ny * 2.5 * S],
-            [(x0 + x1) / 2, (y0 + y1) / 2],
-          ],
-          FIN,
-        );
-      }
-    }
-    return pts[pts.length - 1];
-  };
-  // The tail's tip: a pair of fins, or the kind's club, spade, fan or plume.
-  const fins = ([x, y], A, Bf) => {
-    if (look.tail === 'plume') {
-      // a tuft of cloud streaming off the tip, thinning as it trails away, with wisps of colour in it
-      const k = S * a.chub;
-      const bx = (A[1][0] + Bf[1][0]) / 2;
-      const by = (A[1][1] + Bf[1][1]) / 2;
-      const n = Math.hypot(bx, by) || 1;
-      const [ux, uy] = [bx / n, by / n];
-      const puffs = [
-        [0, 3.2, 0],
-        [2.4, 2.8, 1],
-        [4.6, 2.3, -1],
-        [6.6, 1.7, 0.8],
-        [8.2, 1.1, -0.4],
-      ].map(([d, r, s]) => [x + (ux * d - uy * s) * k, y + (uy * d + ux * s) * k, r * k]);
-      for (const [px0, py0, r] of puffs) ellipse(g, px0, py0 + 0.8 * k, r, r * 0.8, D);
-      for (const [px0, py0, r] of puffs) ellipse(g, px0, py0, r, r * 0.75, pal.ridge || L);
-      if (pal.iris && S > 0.7) {
-        pal.iris.forEach((c, i) => {
-          const d = 1.5 + i * 1.4;
-          const s = i % 2 ? 1.4 : -1.4;
-          px(g, Math.round(x + (ux * d - uy * s) * k), Math.round(y + (uy * d + ux * s) * k), c);
-        });
-      }
-      return;
-    }
-    const k = (look.tail === 'spade' ? 1.3 : look.tail === 'club' ? 0.55 : 1) * S * a.chub;
-    const pts = (shape) => shape.map(([dx, dy]) => [x + dx * k, y + dy * k]);
-    const pa = pts(A);
-    const pb = pts(Bf);
-    poly(g, pa, FIN);
-    poly(g, pb, FIN);
-    if (look.tail === 'spade') poly(g, [pa[1], pa[0], pb[1]], FIN);
-    if (look.tail === 'fan')
-      poly(
-        g,
-        pts([
-          A[0],
-          [(A[1][0] + Bf[1][0]) * 0.75, (A[1][1] + Bf[1][1]) * 0.75],
-          [(A[2][0] + Bf[2][0]) / 2, (A[2][1] + Bf[2][1]) / 2],
-        ]),
-        shade(FIN, 0.25),
-      );
-    if (look.tail === 'club') {
-      ellipse(g, x, y, 3.2 * S * a.chub, 2.6 * S * a.chub, D);
-      ellipse(g, x - 0.8 * S, y - 0.8 * S, 1.6 * S * a.chub, 1.2 * S * a.chub, B);
-    }
-  };
-  // A kind's shimmering wingtips: the shape `pts` in bands of its `iris` colours, nested in towards the tip `at`.
-  const irisBands = (pts, at) =>
-    pal.iris.forEach((c, i) => {
-      const k = 1 - i / pal.iris.length;
-      poly(
-        g,
-        pts.map(([x, y]) => [at[0] + (x - at[0]) * k, at[1] + (y - at[1]) * k]),
-        c,
-      );
-    });
-  // A wing rooted at body point (x, y) spreading along the screen direction `[ax, ay]`, with its
-  // membrane running along `[vx, vy]`; folded, it lies along the flank with its tip towards `[bx, by]`.
-  const wing = (x, y, [ax, ay], [vx, vy], [bx, by], lift = 1) => {
-    const [rx, ry] = P(x, y);
-    if (fold) {
-      const F = (u, back) => [rx + (ax * u + bx * back * a.wing) * S, ry + (ay * u + by * back * a.wing) * S];
-      poly(g, [F(3, -4), F(8, -1), F(9, 10), F(5, 7), F(3, 4)], M);
-      line(g, ...F(8, -1), ...F(9, 10), L);
-      return;
-    }
-    // u along the span, v across the membrane, z (wingtip lift) straight up the screen.
-    const Q = (u, v, z) => [rx + (ax * u + vx * v) * S, ry + (ay * u + vy * v + z * lift) * S];
-    const sp = span;
-    const wrist = Q(15 * sp, -6.6, tip * 0.42);
-    poly(
-      g,
-      [
-        Q(4, -5, 0),
-        Q(33 * sp, -9, tip),
-        Q(26 * sp, 2, tip * 0.6),
-        Q(17 * sp, 0, tip * 0.35),
-        Q(10 * sp, 5, tip * 0.15),
-        Q(4, 4, 0),
-      ],
-      M,
-    );
-    // the membrane in the shadow of the body, and the kind's coloured tips
-    poly(g, [Q(4, -4, 0), wrist, Q(17 * sp, 0, tip * 0.35), Q(10 * sp, 5, tip * 0.15), Q(4, 4, 0)], shade(M, -0.16));
-    if (look.tips && pal.iris)
-      irisBands(
-        [
-          Q(33 * sp, -9, tip),
-          Q(29.5 * sp, -3.5, tip * 0.8),
-          Q(26 * sp, 2, tip * 0.6),
-          Q(21 * sp, 1, tip * 0.5),
-          Q(22 * sp, -7.8, tip * 0.65),
-        ],
-        Q(33 * sp, -9, tip),
-      );
-    else if (look.tips)
-      poly(
-        g,
-        [Q(33 * sp, -9, tip), Q(29.5 * sp, -3.5, tip * 0.8), Q(26 * sp, 2, tip * 0.6), Q(27 * sp, -7.4, tip * 0.85)],
-        FIN,
-      );
-    line(g, ...Q(4, -5, 0), ...Q(33 * sp, -9, tip), L, T(2));
-    // finger bones fanning from the wrist to the scallops of the trailing edge
-    line(g, ...wrist, ...Q(26 * sp, 2, tip * 0.6), D);
-    line(g, ...wrist, ...Q(17 * sp, 0, tip * 0.35), D);
-    line(g, ...Q(9 * sp, -5.4, tip * 0.25), ...Q(10 * sp, 5, tip * 0.15), D);
-    if (S > 0.7) px(g, ...wrist.map((v, i) => v - (i ? 1 : 0)), GLINT);
-  };
-  // Side view: the far wing rises above the back, the near one hangs over the flank.
-  const sideWing = (near) => {
-    const y0 = near ? 3 : -3;
-    const W = (x, y) => P(2 + (x - 2) * a.wing, y0 + (y - y0) * a.wing);
-    let pts;
-    if (fold) {
-      pts = near ? [W(-4, 1), W(8, 0), W(-14, -3), W(-11, 2)] : [W(-4, -3), W(8, -3), W(-14, -9), W(-10, -4)];
-    } else {
-      const k = near ? [0.35, 0.75, 1, 0.75][f] : -[1, 0.75, 0.45, 0.75][f];
-      pts = [W(-4, y0), W(8, y0), W(-6, y0 + (near ? 20 : 22) * k), W(-14, y0 + (near ? 11 : 13) * k)];
-    }
-    const mid = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
-    poly(g, pts, near ? M : D);
-    if (!fold) {
-      poly(g, [pts[0], pts[1], mid(pts[1], pts[2], 0.45), mid(pts[0], pts[3], 0.6)], shade(near ? M : D, -0.14));
-      if (look.tips && pal.iris) irisBands([pts[2], mid(pts[1], pts[2], 0.6), mid(pts[3], pts[2], 0.45)], pts[2]);
-      else if (look.tips) poly(g, [pts[2], mid(pts[1], pts[2], 0.78), mid(pts[3], pts[2], 0.7)], FIN);
-      line(g, ...mid(pts[1], pts[2], 0.45), ...pts[3], D);
-      line(g, ...mid(pts[1], pts[2], 0.45), ...mid(pts[3], pts[2], 0.5), D);
-    }
-    line(g, ...pts[1], ...pts[2], L, T(2));
-  };
-
-  if (view === 'right') {
-    sideWing(false);
-    // sitting, the tail runs back along the ground with its tip curled up; lying, it lies out flat
-    const segs =
-      pose === 'sit'
-        ? [
-            [-8, 2.5 + sw * 0.5],
-            [-8, 0],
-            [-4, -3 + sw],
-          ]
-        : pose === 'lie'
-          ? [
-              [-10, 1.5],
-              [-8, 0.5 - sw * 0.5],
-              [-5, -1 - sw],
-            ]
-          : [
-              [-10, sw],
-              [-8, -3 - 2 * sw],
-              [-4, -5 + sw],
-            ];
-    fins(
-      tail(-10, 1, segs),
-      [
-        [0, 1],
-        [-3, -5],
-        [3, -1],
-      ],
-      [
-        [0, 1],
-        [-3, 5],
-        [3, 3],
-      ],
-    );
-    legs(-5, 5);
-    const c = a.chub;
-    if (tilt) {
-      ell(-3.5, 0.3, 8, 5.8 * c, B);
-      ell(3.5, -0.3, 8, 5.8 * c, B);
-    } else {
-      ell(0, 0, 11, 6 * c, B);
-    }
-    belly(1, 3 * c, 8, 2.2 * c);
-    ell(0, -3 * c, 8, 2, M);
-    marks(
-      [
-        [-6, -5 * c, -5, -1],
-        [-1, -5.8 * c, 0, -1.5],
-        [4, -5.2 * c, 5, -1],
-      ],
-      [
-        [-7, -3],
-        [-3, -4.5],
-        [2, -3.5],
-        [6, -2.5],
-        [-1, -1.5],
-      ],
-    );
-    spines(
-      [
-        [-8, -4.4 * c],
-        [-4, -5.6 * c],
-        [0, -6 * c],
-        [4, -5.6 * c],
-      ],
-      [0, -1],
-    );
-    saddle(0, -5 * c, 4.5, 2, [3.6, -1.6], [0, -3, 0, 5.4 * c]);
-    // standing with its wings folded it holds its head up; in the air it stretches out; lying, it rests its chin low
-    const up = stand && fold && pose !== 'lie';
-    const neck =
-      pose === 'lie'
-        ? P(10 + 6 * a.neck, 1 - 2 * a.neck)
-        : up
-          ? P(9 + 5 * a.neck, -6 - 7 * a.neck)
-          : P(9 + 7 * a.neck, -2 - 5 * a.neck);
-    line(g, ...P(8, -2), ...neck, B, T(5));
-    if (look.spines)
-      spines([up ? [9 + 2.5 * a.neck, -5 - 4 * a.neck] : [9 + 3.5 * a.neck, -3 - 3 * a.neck]], [-0.5, -1]);
-    head(neck, 4, (up ? -2 : pose === 'lie' ? 1 : -1) - lift);
-    ear([
-      [-4, -3],
-      [-11 + 2 * young, -8 - 1.5 * young],
-      [-1, -1],
-    ]);
-    hell(0, 0, 6, 4, B);
-    hpoly(
-      [
-        [2, -2],
-        [2 + 8 * sn, 0],
-        [1 + 8 * sn, 3],
-        [2, 4],
-      ],
-      B,
-    );
-    hell(-1, -2, 3, 1, M);
-    ears();
-    eye(2 - (1 - sn) * 2, -1 - (a.eye - 2));
-    nostril(2 + 6 * sn, 1);
-    whisker(1 + 6 * sn, 2.5, -1, 0.9);
-    whisker(1 + 7 * sn, 2, -1, 0.3);
-    sideWing(true);
-    return H(2 + 8 * sn, 2);
-  }
-  if (view === 'down') {
-    fins(
-      tail(0, -6, [
-        [sw, -8],
-        [-2 * sw, -6],
-        [sw, -4],
-      ]),
-      [
-        [0, 2],
-        [-5, -2],
-        [-1, 5],
-      ],
-      [
-        [0, 2],
-        [5, -2],
-        [1, 5],
-      ],
-    );
-    if (!fold) for (const s of [-1, 1]) wing(0, -2, [s, 0], [0, 1], [0, -1]);
-    legs(-5, 5);
-    const c = a.chub;
-    ell(0, 0, 7 * c, 10, B);
-    if (fold) belly(0, 4, 4.5 * c, 5);
-    ell(0, -3, 4, 6, M);
-    marks(
-      [
-        [-3 * c, -6, 3 * c, -6],
-        [-4.5 * c, -2, 4.5 * c, -2],
-        [-4 * c, 2, 4 * c, 2],
-      ],
-      [
-        [-3, -6],
-        [2, -4],
-        [-2, -1],
-        [3, 1],
-      ],
-    );
-    spines(
-      [
-        [0, -8],
-        [0, -4.5],
-        [0, -1],
-      ],
-      [0, -1],
-    );
-    saddle(0, -2, 4, 4.5, [0, 4], [-7 * c, -2, 7 * c, -2]);
-    // Folded, the wings hang at its sides like little arms.
-    for (const s of fold ? [-1, 1] : []) {
-      const x0 = 6 * a.chub * s;
-      const k = a.wing;
-      const pts = [P(x0 - s, -6), P(x0 + 6 * k * s, 2 * k), P(x0 + 3 * k * s, 6 * k), P(x0 - s, 3)];
-      poly(g, pts, M);
-      line(g, ...pts[0], ...pts[1], L);
-    }
-    front();
-    const nk = 6 + 4 * a.neck;
-    if (stand) {
-      head(P(0, -2), 0, -5 * round);
-    } else {
-      ell(0, nk, 4 * a.chub, 4, B);
-      head(P(0, nk), 0, 5);
-    }
-    for (const s of [-1, 1])
-      ear([
-        [4 * s, -2],
-        [(9 + young) * s, -7 + young],
-        [2 * s, -4],
-      ]);
-    hell(0, 0, 6, 5, B);
-    hell(0, -2, 4, 2, M);
-    ears();
-    const ey = -(a.eye - 2) / HS;
-    eye(-4 - (a.ew - 2) / HS, ey);
-    eye(2, ey);
-    nostril(-2, 3 + sn);
-    nostril(1, 3 + sn);
-    for (const s of [-1, 1]) whisker(3 * s, 3 + sn, s, 0.9);
-    return H(0, 4);
-  }
-  if (view === 'up') {
-    const nk = 6 + 4 * a.neck;
-    if (stand) legs(-5, 5);
-    ell(0, -nk, 4 * a.chub, 4, B);
-    head(P(0, -nk), 0, -6);
-    for (const s of [-1, 1])
-      ear([
-        [4 * s, 0],
-        [9 * s, 6],
-        [2 * s, 3],
-      ]);
-    hell(0, 0, 6, 5, B);
-    hell(0, -1, 4, 2, M);
-    ears();
-    for (const s of [-1, 1]) whisker(4 * s, -2, s * 0.6, 1);
-    if (!fold) for (const s of [-1, 1]) wing(0, -2, [s, 0], [0, 1], [0, 1]);
-    const c = a.chub;
-    ell(0, 0, 7 * c, 10, B);
-    ell(0, 2, 4, 6, M);
-    marks(
-      [
-        [-4 * c, -3, 4 * c, -3],
-        [-4.5 * c, 1, 4.5 * c, 1],
-        [-3 * c, 5, 3 * c, 5],
-      ],
-      [
-        [-3, -4],
-        [2, -2],
-        [-2, 2],
-        [3, 5],
-      ],
-    );
-    spines(
-      [
-        [0, 0],
-        [0, 3.5],
-        [0, 7],
-      ],
-      [0, 1],
-    );
-    saddle(0, -2, 4, 4.5, [0, -4], [-7 * c, -2, 7 * c, -2]);
-    if (fold) for (const s of [-1, 1]) wing(0, -4, [s, 0], [0, 1], [0.4 * s, 1]);
-    fins(
-      tail(0, 8, [
-        [sw, 8],
-        [-2 * sw, 6],
-        [sw, 4],
-      ]),
-      [
-        [0, -1],
-        [-5, 3],
-        [-1, -4],
-      ],
-      [
-        [0, -1],
-        [5, 3],
-        [1, -4],
-      ],
-    );
-    return null;
-  }
-  if (view === 'se') {
-    fins(
-      tail(-6, -4, [
-        [-6, -5 + sw],
-        [-5, -5 - sw],
-        [-4, -4],
-      ]),
-      [
-        [0, 0],
-        [-5, -2],
-        [-1, 3],
-      ],
-      [
-        [0, 0],
-        [-1, -5],
-        [3, -1],
-      ],
-    );
-    wing(2, -4, [0.75, -0.45], [-0.6, -0.5], [-0.8, -0.6]);
-    legs(-4, 5);
-    const c = a.chub;
-    ell(0, 0, 9, 7 * c, B);
-    belly(2, 3 * c, 6, 3 * c);
-    ell(-2, -2, 5, 3, M);
-    marks(
-      [
-        [-6, -4 * c, -4, -0.5],
-        [-2, -5.6 * c, 0, -1.5],
-        [2.5, -5.4 * c, 4.5, -1],
-      ],
-      [
-        [-6, -3],
-        [-2, -5],
-        [2, -3],
-        [-1, -1],
-        [4, -1],
-      ],
-    );
-    spines(
-      [
-        [-6.5, -4.4 * c],
-        [-3, -6 * c],
-        [1, -6.4 * c],
-        [4.5, -5.4 * c],
-      ],
-      [0, -1],
-    );
-    saddle(-1, -4.5 * c, 5, 2.8, [3.6, 0.6], [-1, -2, -1, 6 * c]);
-    wing(-2, 2, [-0.75, 0.45], [0.2, 0.9], [-0.8, -0.6], 0.5);
-    front();
-    const neck = P(6 + 5 * a.neck, 1 + 4 * a.neck);
-    line(g, ...P(6, 1), ...neck, B, T(5));
-    head(neck, 3, 2 - lift);
-    ear([
-      [-3, -2],
-      [-10, -7],
-      [-2, -4],
-    ]);
-    ear([
-      [1, -4],
-      [-2, -10],
-      [3, -3],
-    ]);
-    hell(0, 0, 6, 5, B);
-    hpoly(
-      [
-        [1, -1],
-        [1 + 7 * sn, 2],
-        [6 * sn, 5],
-        [-1, 4],
-      ],
-      B,
-    );
-    hell(-1, -2, 3, 2, M);
-    ears();
-    eye(-3, -(a.eye - 2));
-    eye(2, -2 - (a.eye - 2), 1);
-    nostril(1 + 6 * sn, 2);
-    whisker(1 + 5 * sn, 4, -1, 0.8);
-    whisker(4 * sn, 4.5, -0.3, 1);
-    return H(1 + 5 * sn, 4);
-  }
-  // The views in between, each halfway between the two either side of it: turned a little toward the viewer from
-  // side on (ese) or from head on (sse), and a little away from side on (ene) or from tail on (nne).
-  if (view === 'ese') {
-    const c = a.chub;
-    fins(
-      tail(-8, -1.5, [
-        [-8, -2.5 + sw],
-        [-6.5, -4 - 1.5 * sw],
-        [-4, -4.5 + 0.5 * sw],
-      ]),
-      [
-        [0, 0.5],
-        [-4, -4],
-        [1, 1],
-      ],
-      [
-        [0, 0.5],
-        [-3, 3],
-        [3, 1.5],
-      ],
-    );
-    wing(2, -3.5, [0.3, -0.62], [-0.8, -0.25], [-0.9, -0.3]);
-    legs(-4.5, 5);
-    ell(0, 0, 10, 6.5 * c, B);
-    belly(1.5, 3 * c, 7, 2.6 * c);
-    ell(-1, -2.5 * c, 6.5, 2.5, M);
-    marks(
-      [
-        [-6, -4.5 * c, -4.5, -0.75],
-        [-1.5, -5.7 * c, 0, -1.5],
-        [3.25, -5.3 * c, 4.75, -1],
-      ],
-      [
-        [-6.5, -3],
-        [-2.5, -4.75],
-        [2, -3.25],
-        [5, -1.75],
-        [-1, -1.25],
-      ],
-    );
-    spines(
-      [
-        [-7.25, -4.4 * c],
-        [-3.5, -5.8 * c],
-        [0.5, -6.2 * c],
-        [4.25, -5.5 * c],
-      ],
-      [0, -1],
-    );
-    saddle(-0.5, -4.75 * c, 4.75, 2.4, [3.6, -0.5], [-0.5, -2.5, -0.5, 5.7 * c]);
-    wing(0, 2.5, [-0.4, 0.58], [0.45, 0.85], [-0.9, -0.3], 0.4);
-    front();
-    const up = stand && fold;
-    const neck = up ? P(7.5 + 5 * a.neck, -2.5 - 1.5 * a.neck) : P(7.5 + 6 * a.neck, -0.5 - 0.5 * a.neck);
-    line(g, ...P(7, -0.5), ...neck, B, T(5));
-    head(neck, 3.5, (up ? 0 : 0.5) - lift);
-    ear([
-      [-3.5, -2.5],
-      [-10.5 + young, -7.5 - 0.75 * young],
-      [-1.5, -2.5],
-    ]);
-    ear([
-      [0.5, -3.5],
-      [-3.5, -9],
-      [2.5, -3],
-    ]);
-    hell(0, 0, 6, 4.5, B);
-    hpoly(
-      [
-        [1.5, -1.5],
-        [1.5 + 7.5 * sn, 1],
-        [0.5 + 7 * sn, 4],
-        [0.5, 4],
-      ],
-      B,
-    );
-    hell(-1, -2, 3, 1.5, M);
-    ears();
-    eye(-0.5 - (1 - sn), -0.5 - (a.eye - 2));
-    nostril(1.5 + 6 * sn, 1.5);
-    whisker(1 + 5.5 * sn, 3.25, -1, 0.85);
-    whisker(0.5 + 5.5 * sn, 3.25, -0.65, 0.65);
-    return H(1.5 + 6.5 * sn, 3);
-  }
-  if (view === 'sse') {
-    const c = a.chub;
-    fins(
-      tail(-3, -5, [
-        [-3 + 0.5 * sw, -6.5 + 0.5 * sw],
-        [-2.5 - sw, -5.5 - 0.5 * sw],
-        [-2 + 0.5 * sw, -4],
-      ]),
-      [
-        [0, 1],
-        [-5, -2],
-        [-1, 4],
-      ],
-      [
-        [0, 1],
-        [2, -3.5],
-        [2, 2],
-      ],
-    );
-    wing(1, -3, [0.9, -0.22], [-0.35, -0.85], [-0.4, -0.8]);
-    legs(-4.5, 5);
-    ell(0, 0, 4.5 + 3.5 * c, 5 + 3.5 * c, B);
-    belly(1, 2 + 1.5 * c, 3 + 2.25 * c, 2.5 + 1.5 * c);
-    ell(-1, -2.5, 4.5, 4.5, M);
-    marks(
-      [
-        [-3 - 1.5 * c, -3 - 2 * c, -2 + 1.5 * c, -3.25],
-        [-1 - 2.25 * c, -1 - 2.8 * c, 2.25 * c, -1.75],
-        [1.25 - 2 * c, 1 - 2.7 * c, 2.25 + 2 * c, 0.5],
-      ],
-      [
-        [-4.5, -4.5],
-        [0, -4.5],
-        [0, -2],
-        [1, 0],
-        [4, -1],
-      ],
-    );
-    spines(
-      [
-        [-3.25, -6.2],
-        [-1.5, -5.25],
-        [0.5, -3.7],
-      ],
-      [0, -1],
-    );
-    saddle(-0.5, -3.25, 4.5, 3.6, [1.8, 2.3], [-4, -2, 3, 2]);
-    wing(-1, 0, [-0.9, 0.22], [0.1, 0.95], [-0.4, -0.8], 0.75);
-    front();
-    const up = stand && fold;
-    const neck = up ? P(3 + 2.5 * a.neck, -0.5 + 2 * a.neck) : P(3 + 2.5 * a.neck, 3.5 + 4 * a.neck);
-    line(g, ...P(3, 0.5), ...neck, B, T(5));
-    head(neck, 1.5, (up ? -1.5 : 3.5) - lift);
-    ear([
-      [-3.5, -2],
-      [-9.5 - 0.5 * young, -7 + 0.5 * young],
-      [-2, -4],
-    ]);
-    ear([
-      [3.5, -2.5],
-      [3.5 + 0.5 * young, -8.5 + 0.5 * young],
-      [1.5, -4],
-    ]);
-    hell(0, 0, 6, 5, B);
-    hpoly(
-      [
-        [0.5, 0],
-        [0.5 + 3.5 * sn, 2.5],
-        [3 * sn, 4.5],
-        [-0.5, 4],
-      ],
-      B,
-    );
-    hell(-0.5, -2, 3.5, 2, M);
-    ears();
-    const ey = -(a.eye - 2) * (0.5 + 0.5 / HS);
-    eye(-3.5 - (a.ew - 2) / (2 * HS), ey);
-    eye(2, ey - 1);
-    nostril(-1 + 1.5 * sn, 2 + sn);
-    nostril(0.5 + 3 * sn, 2.5);
-    whisker(-1 + 2 * sn, 3.5 + 0.5 * sn, -1, 0.85);
-    whisker(2 + 2 * sn, 3.5, 0.35, 1);
-    return H(0.5 + 2.5 * sn, 4);
-  }
-  if (view === 'ene') {
-    const c = a.chub;
-    fins(
-      tail(-7.5, 2, [
-        [-8.5, 2 + sw],
-        [-7, 0.5 - 1.5 * sw],
-        [-4, -0.5 + 0.5 * sw],
-      ]),
-      [
-        [0, 0.5],
-        [-4, -2],
-        [0.5, -2],
-      ],
-      [
-        [0, 0.5],
-        [-1, 5],
-        [3, 2.5],
-      ],
-    );
-    wing(0, -3, [-0.35, -0.62], [-0.85, 0.25], [-0.9, 0.3]);
-    legs(-4.5, 4.5);
-    ell(0, 0, 10, 6.5 * c, B);
-    belly(1, 3.2 * c, 6, 1.6 * c);
-    ell(-0.5, -2 * c, 6.5, 3, M);
-    marks(
-      [
-        [-6, -4 * c, -4.5, 0],
-        [-1.5, -5.4 * c, 0, -0.75],
-        [3.25, -5.1 * c, 4.75, -0.5],
-      ],
-      [
-        [-6, -2.5],
-        [-2, -4.25],
-        [2.5, -3.25],
-        [3, -0.75],
-        [-2.5, 0.25],
-      ],
-    );
-    spines(
-      [
-        [-6.75, -4.7 * c],
-        [-3, -5.9 * c],
-        [1, -6.1 * c],
-        [4.75, -5.1 * c],
-      ],
-      [0, -1],
-    );
-    saddle(-0.5, -4.75 * c, 4.75, 2.4, [3.6, -1.7], [-0.5, -2.5, -0.5, 5.7 * c]);
-    const up = stand && fold;
-    const neck = up ? P(7.5 + 5 * a.neck, -4.5 - 6.5 * a.neck) : P(7.5 + 6 * a.neck, -2.5 - 5.5 * a.neck);
-    line(g, ...P(7, -2.5), ...neck, B, T(5));
-    if (look.spines)
-      spines([up ? [8 + 2.5 * a.neck, -4.5 - 4 * a.neck] : [8 + 3 * a.neck, -3.5 - 3 * a.neck]], [-0.5, -1]);
-    head(neck, 3.5, (up ? -2.5 : -2) - lift);
-    ear([
-      [-3.5, -1],
-      [-10 + young, -1 - 0.75 * young],
-      [-1, 1],
-    ]);
-    hell(0, 0, 6, 4.5, B);
-    hpoly(
-      [
-        [1.5, -2],
-        [2 + 7 * sn, -1 - 2.5 * sn],
-        [2.5 + 7 * sn, 1.5 - 2.5 * sn],
-        [3, 2.5],
-      ],
-      B,
-    );
-    hell(-1.5, -2, 3, 1.25, M);
-    ears();
-    eye(2.5 - (1 - sn), -1 - (a.eye - 2));
-    nostril(1.5 + 6 * sn, 0.5 - 1.5 * sn);
-    whisker(2 + 6 * sn, 1 - 1.5 * sn, -0.9, 0.9);
-    wing(2, 2, [0.4, 0.58], [-0.78, 0.63], [-0.9, 0.3], 0.4);
-    return H(2.5 + 7 * sn, 1 - 2 * sn);
-  }
-  if (view === 'nne') {
-    const c = a.chub;
-    wing(-1, -2.5, [-0.9, -0.22], [-0.37, 0.93], [-0.6, 0.8]);
-    const neck = P(3 + 2.5 * a.neck, -4.5 - 5 * a.neck);
-    line(g, ...P(3, -3.5), ...neck, B, T(5));
-    head(neck, 1.5, -4.5 - lift);
-    hpoly(
-      [
-        [1, -2],
-        [1.5 + 3 * sn, -2 - 3 * sn],
-        [3 + 3 * sn, -3 * sn],
-        [3, 0],
-      ],
-      B,
-    );
-    hell(0, 0, 6, 5, B);
-    ear([
-      [-3.5, 0.5],
-      [-9, 6],
-      [-1.5, 3],
-    ]);
-    ear([
-      [2.5, 0.5],
-      [4, 6.5],
-      [2.5, 2.5],
-    ]);
-    hell(-1, -1.5, 3.5, 1.75, M);
-    ears();
-    whisker(-4, -2, -0.6, 1);
-    whisker(4 + 2.5 * sn, -1 - 2 * sn, 0.2, 1);
-    legs(-4.5, 4.5);
-    ell(0, 0, 4.5 + 3.5 * c, 5 + 3.5 * c, B);
-    ell(-0.5, 0.5, 4.5, 5, M);
-    marks(
-      [
-        [-3 - 1.5 * c, 2.5 - 1.5 * c, -2 + 1.5 * c, 3],
-        [-1 - 2.25 * c, 0.5 - 2.5 * c, 2.25 * c, 0.5],
-        [1.25 - 2 * c, -1.5 - 2.5 * c, 2.25 + 2 * c, -1.5],
-      ],
-      [
-        [-4, -3],
-        [0.5, -3],
-        [0.5, -0.5],
-        [1.5, 3],
-        [-4, 2],
-      ],
-    );
-    spines(
-      [
-        [-2.75, 1],
-        [-1, -1.35],
-        [1, -3.1],
-      ],
-      [-0.6, -0.4],
-    );
-    saddle(-0.5, -3.25, 4.5, 3.6, [1.8, -2.9], [-4, -2, 3, 2]);
-    wing(1, -0.5, [0.9, 0.22], [-0.1, 0.95], [-0.2, 0.8], 0.75);
-    fins(
-      tail(-2.5, 5.5, [
-        [-3.5 + 0.5 * sw, 6 + 0.5 * sw],
-        [-3 - sw, 5 - 0.5 * sw],
-        [-2 + 0.5 * sw, 4],
-      ]),
-      [
-        [0, -0.5],
-        [-5, 2],
-        [-1.5, -3.5],
-      ],
-      [
-        [0, -0.5],
-        [3, 4],
-        [-1, -1],
-      ],
-    );
-    return null;
-  }
-  wing(-2, -3, [-0.75, -0.45], [-0.6, 0.5], [-0.8, 0.6]);
-  const neck = P(6 + 5 * a.neck, -3 - 6 * a.neck);
-  line(g, ...P(6, -3), ...neck, B, T(5));
-  head(neck, 3, -3 - lift);
-  hpoly(
-    [
-      [1, -2],
-      [2 + 6 * sn, -2 - 5 * sn],
-      [4 + 6 * sn, -5 * sn],
-      [4, 1],
-    ],
-    B,
-  );
-  hell(0, 0, 6, 5, B);
-  ear([
-    [-3, 1],
-    [-9, 6],
-    [-1, 3],
-  ]);
-  ear([
-    [1, 1],
-    [-1, 7],
-    [3, 2],
-  ]);
-  hell(-2, -2, 3, 1.5, M);
-  ears();
-  eye(4, -1, 1);
-  whisker(4 + 5 * sn, -4 * sn, -0.7, 1);
-  legs(-4, 4);
   const c = a.chub;
-  ell(0, 0, 9, 7 * c, B);
-  ell(-1, -1, 5, 4, M);
-  marks(
-    [
-      [-6, -3 * c, -4, 1],
-      [-2, -5 * c, 0, 0],
-      [2.5, -5 * c, 4.5, 0],
-    ],
-    [
-      [-5, -2],
-      [-1, -4],
-      [3, -3],
-      [0, 1],
-      [-4, 2],
-    ],
-  );
-  spines(
-    [
-      [-5.5, -5 * c],
-      [-2, -6.2 * c],
-      [2, -6.2 * c],
-      [5.5, -4.6 * c],
-    ],
-    [0, -1],
-  );
-  saddle(-1, -4.5 * c, 5, 2.8, [3.6, -1.8], [-1, -2, -1, 6 * c]);
-  wing(2, 1, [0.75, 0.45], [-0.2, 0.9], [-0.8, 0.6], 0.5);
-  fins(
-    tail(-5, 3, [
-      [-7, 4 + sw],
-      [-6, 4 - sw],
-      [-4, 4],
-    ]),
-    [
-      [0, 0],
-      [-5, 1],
-      [-2, -3],
-    ],
-    [
-      [0, 0],
-      [1, 5],
-      [-3, 2],
-    ],
-  );
-  return null;
+  const fold = f < 0;
+  // Frame 0 starts at upstroke peak (22%), frame 2 at wide level glide (47%), frame 4 at downstroke peak (72%).
+  const phase = fold ? 0 : (f / DRAGON_FLAP_FRAMES + 0.22) * Math.PI * 2;
+  const yaw = DRAGON_YAW[view] ?? 0;
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+
+  // Subtle vertical body counter-bob during flight; ground point anchors feet when standing.
+  const bob = fold || stand ? 0 : -Math.sin(phase - 0.5) * 1.8;
+  const ly = 5 * c + 1;
+  const cx = gx;
+  const cy = gy - (ly + (stand ? 2 : 5) - sink) * S + bob * S;
+
+  // 3/4 top-down projection from dragon local 3D (x = forward, y = right/starboard, z = up).
+  const proj = (x, y, z) => {
+    const zt = z + x * tilt;
+    return [cx + (x * cosY - y * sinY) * S, cy + ((x * sinY + y * cosY) * 0.58 - zt * 0.86) * S];
+  };
+  const depth = (x, y) => x * sinY + y * cosY;
+  const T = (t) => Math.max(1, Math.round(t * S));
+
+  const bodyLen = 11;
+  const bodyWid = 6.2 * c;
+  const wingSpan = 31 * a.wing;
+  const wingChord = 15 * a.wing;
+  const tailLen = 26 * a.tail;
+
+  // ---------- 1. articulated 3D wings ----------
+  const buildWing = (side) => {
+    const s = side;
+    if (fold) {
+      const sh = proj(3, s * (bodyWid * 0.72), 1.8);
+      const wr = proj(6, s * (bodyWid * 1.02), 5.2 * a.wing);
+      const t1 = proj(-11.5 * a.wing, s * (bodyWid * 1.15), 4.8 * a.wing);
+      const t2 = proj(-12.5 * a.wing, s * (bodyWid * 0.92), 1.0);
+      const fl = proj(-7.5, s * (bodyWid * 0.7), -1.0);
+      const isFar = depth(0, s * 10) < -0.5;
+      return {
+        d: depth(-2, s * bodyWid * 1.1),
+        draw() {
+          const baseCol = isFar ? shade(M, -0.22) : M;
+          poly(g, [sh, wr, t1, t2, fl], baseCol);
+          poly(g, [sh, wr, t2, fl], shade(baseCol, -0.14));
+          if (look.tips && !pal.iris)
+            poly(
+              g,
+              [t1, [t1[0] * 0.65 + wr[0] * 0.35, t1[1] * 0.65 + wr[1] * 0.35], t2],
+              isFar ? shade(FIN, -0.18) : FIN,
+            );
+          line(g, sh[0], sh[1], wr[0], wr[1], isFar ? shade(L, -0.2) : L, T(2));
+          line(g, wr[0], wr[1], t1[0], t1[1], isFar ? shade(L, -0.2) : L, 1);
+          line(g, wr[0], wr[1], t2[0], t2[1], D, 1);
+        },
+      };
+    }
+
+    // Wrist leads the wingbeat while wingtips trail for organic camber; span spreads widest on the power downstroke.
+    const wWave = Math.sin(phase + 0.45);
+    const tWave = Math.sin(phase - 0.28);
+    const spread = 0.78 + 0.22 * (0.5 - 0.5 * Math.sin(phase - 0.15));
+    const span = wingSpan * spread;
+    const flapAmp = 12.5 * a.wing;
+    const forwardDrive = -Math.sin(phase) * 2.6 * a.wing;
+    const wristZ = 2.6 + wWave * (flapAmp * 0.56);
+    const tip1Z = 2.0 + tWave * (flapAmp * 0.92);
+    const tip2Z = 1.6 + tWave * (flapAmp * 0.72) - 1.0;
+    const tip3Z = 1.0 + tWave * (flapAmp * 0.42) - 0.8;
+
+    const sh = proj(3.2, s * (bodyWid * 0.65), 1.4);
+    const el = proj(-2.0, s * (15 * a.wing * 0.52 * spread), 1.4 + wWave * (flapAmp * 0.25));
+    const wr = proj(6.0 * a.wing + forwardDrive * 0.45, s * (15 * a.wing * spread), wristZ);
+    const t1 = proj(1.5 * a.wing + forwardDrive, s * span, tip1Z);
+    const t2 = proj(-wingChord * 0.55 + forwardDrive * 0.35, s * (span * 0.74), tip2Z);
+    const t3 = proj(-wingChord * 0.72, s * (span * 0.45), tip3Z);
+    const fl = proj(-bodyLen * 0.72, s * (bodyWid * 0.62), -0.4);
+
+    const lerp = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+    const sc1 = lerp(lerp(t1, t2, 0.5), wr, 0.24);
+    const sc2 = lerp(lerp(t2, t3, 0.5), wr, 0.22);
+    const sc3 = lerp(lerp(t3, fl, 0.5), el, 0.19);
+    const isFar = depth(0, s * 14) < -0.5;
+
+    return {
+      d: depth(0, s * 12),
+      draw() {
+        const baseCol = isFar ? shade(M, -0.2) : M;
+        poly(g, [sh, wr, t1, sc1, t2, sc2, t3, sc3, fl], baseCol);
+        poly(g, [sh, wr, sc2, t3, sc3, fl], shade(baseCol, -0.18));
+        if (look.tips && pal.iris) {
+          const tipPoly = [t1, lerp(t1, wr, 0.35), lerp(wr, t2, 0.6), t2, sc1];
+          pal.iris.forEach((ic, idx) => {
+            const k = 1 - idx / pal.iris.length;
+            poly(
+              g,
+              tipPoly.map(([px0, py0]) => [t1[0] + (px0 - t1[0]) * k, t1[1] + (py0 - t1[1]) * k]),
+              ic,
+            );
+          });
+        } else if (look.tips) {
+          poly(
+            g,
+            [t1, lerp(t1, wr, 0.32), lerp(t1, sc1, 0.75), sc1, lerp(t2, t1, 0.45)],
+            isFar ? shade(FIN, -0.18) : FIN,
+          );
+        }
+        const boneD = isFar ? shade(D, -0.1) : D;
+        line(g, wr[0], wr[1], t2[0], t2[1], boneD, 1);
+        line(g, wr[0], wr[1], t3[0], t3[1], boneD, 1);
+        line(g, el[0], el[1], t3[0], t3[1], boneD, 1);
+        const armCol = isFar ? shade(L, -0.22) : L;
+        line(g, sh[0], sh[1], wr[0], wr[1], armCol, T(2));
+        line(g, wr[0], wr[1], t1[0], t1[1], armCol, Math.max(1, T(1.5)));
+        if (S > 0.7) px(g, Math.round(wr[0]), Math.round(wr[1] - 1), GLINT);
+      },
+    };
+  };
+
+  // ---------- 2. smooth tapered wave tail ----------
+  const buildTail = () => {
+    const N = 10;
+    const wag = opts.wag || 0;
+    const pts2 = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const lat = fold
+        ? wag * 3.2 * Math.sin(t * Math.PI * 0.9) * (0.2 + 0.8 * t)
+        : Math.sin(t * 3.6 - phase) * 3.4 * (0.18 + 0.82 * t);
+      const vert =
+        pose === 'sit'
+          ? -3.4 * t + 3.2 * t * t * t + wag * t
+          : pose === 'lie'
+            ? -2.8 * t + 1.2 * t * t - wag * 0.8 * t
+            : -0.4 + 2.6 * Math.sin(t * Math.PI * 0.85) + (fold ? wag * 1.4 * t : Math.cos(t * 3.2 - phase) * 2.0 * t);
+      const x3 = -bodyLen * 0.78 - tailLen * t;
+      pts2.push(proj(x3, lat, vert));
+    }
+    return {
+      d: depth(-bodyLen - tailLen * 0.35, 0),
+      draw() {
+        const left = [];
+        const right = [];
+        for (let i = 0; i <= N; i++) {
+          const t = i / N;
+          const r = Math.max(0.65 * S, 3.6 * c * S * Math.pow(1 - 0.8 * t, 0.85));
+          const prev = pts2[Math.max(0, i - 1)];
+          const next = pts2[Math.min(N, i + 1)];
+          let dx = next[0] - prev[0];
+          let dy = next[1] - prev[1];
+          const m = Math.hypot(dx, dy) || 1;
+          dx /= m;
+          dy /= m;
+          const nx = -dy;
+          const ny = dx;
+          left.push([pts2[i][0] + nx * r, pts2[i][1] + ny * r]);
+          right.push([pts2[i][0] - nx * r, pts2[i][1] - ny * r]);
+        }
+        poly(g, [...left, ...right.reverse()], B);
+
+        // Subtle underside shade and dorsal ridge highlight for cylindrical volume
+        if (S >= 0.5) {
+          for (let i = 0; i < N; i++) {
+            const p0 = pts2[i];
+            const p1 = pts2[i + 1];
+            const r = Math.max(0.6 * S, 3.6 * c * S * Math.pow(1 - 0.8 * (i / N), 0.85));
+            line(g, p0[0], p0[1] + r * 0.45, p1[0], p1[1] + r * 0.45, D, 1);
+            if (i < N - 1) line(g, p0[0], p0[1] - r * 0.35, p1[0], p1[1] - r * 0.35, pal.ridge || L, 1);
+          }
+        }
+        // Dorsal tail spikes/plates/nubs along the curve
+        if (look.spines === 'spikes' || look.spines === 'plates' || look.spines === 'nubs') {
+          const col = look.spines === 'nubs' ? pal.ridge || D : FIN;
+          const sh = (look.spines === 'plates' ? 3.2 : look.spines === 'spikes' ? 2.6 : 1.7) * S;
+          for (let i = 1; i < N - 1; i += 2) {
+            const p = pts2[i];
+            const pNext = pts2[i + 1];
+            const mx = (p[0] + pNext[0]) / 2;
+            const my = (p[1] + pNext[1]) / 2;
+            poly(
+              g,
+              [
+                [p[0], p[1] - S],
+                [mx, my - sh - S],
+                [pNext[0], pNext[1] - S],
+              ],
+              col,
+            );
+          }
+        }
+
+        // Tangent-aligned tail tip
+        const tip = pts2[N];
+        const prev = pts2[N - 2];
+        let ux = tip[0] - prev[0];
+        let uy = tip[1] - prev[1];
+        const m = Math.hypot(ux, uy) || 1;
+        ux /= m;
+        uy /= m;
+        const nx = -uy;
+        const ny = ux;
+        const k = S * c;
+        const TP = (u, v) => [tip[0] + (ux * u + nx * v) * k, tip[1] + (uy * u + ny * v) * k];
+
+        if (look.tail === 'plume') {
+          for (const [d0, r0, s0] of [
+            [0, 3.0, 0],
+            [2.2, 2.5, 0.8],
+            [4.4, 2.0, -0.7],
+            [6.4, 1.3, 0.4],
+          ]) {
+            const [px0, py0] = TP(d0, s0);
+            ellipse(g, px0, py0 + 0.7 * k, r0 * k, r0 * 0.8 * k, D);
+            ellipse(g, px0, py0, r0 * k, r0 * 0.75 * k, pal.ridge || L);
+          }
+          if (pal.iris && S > 0.7) {
+            pal.iris.forEach((ic, idx) => {
+              const [px0, py0] = TP(1.4 + idx * 1.2, idx % 2 ? 1.2 : -1.2);
+              px(g, Math.round(px0), Math.round(py0), ic);
+            });
+          }
+        } else if (look.tail === 'club') {
+          const [cx0, cy0] = TP(2.2, 0);
+          ellipse(g, cx0, cy0, 3.3 * k, 2.6 * k, D);
+          ellipse(g, cx0 - 0.6 * k, cy0 - 0.6 * k, 1.9 * k, 1.4 * k, B);
+          px(g, Math.round(cx0 + ux * 2.4 * k), Math.round(cy0 + uy * 2.4 * k), FIN);
+        } else if (look.tail === 'spade') {
+          poly(g, [TP(-0.5, 0), TP(2.2, -3.2), TP(6.4, 0), TP(2.2, 3.2)], FIN);
+          line(g, ...TP(0, 0), ...TP(5.4, 0), shade(FIN, 0.28), 1);
+        } else if (look.tail === 'fan') {
+          poly(g, [TP(-1, 0), TP(4.5, -4.2), TP(6.2, 0), TP(4.5, 4.2)], FIN);
+          line(g, ...TP(0, 0), ...TP(5.5, 0), shade(FIN, 0.25), 1);
+        } else {
+          // Swept twin rudder fins
+          poly(g, [TP(-2.5, -0.5), TP(1.5, -4.6), TP(5.4, -2.2), TP(2.2, -0.4)], FIN);
+          poly(g, [TP(-2.5, 0.5), TP(1.5, 4.6), TP(5.4, 2.2), TP(2.2, 0.4)], FIN);
+          line(g, ...TP(-1, -0.8), ...TP(4.2, -2.4), L, 1);
+          line(g, ...TP(-1, 0.8), ...TP(4.2, 2.4), L, 1);
+        }
+      },
+    };
+  };
+
+  // ---------- 3. torso, legs, markings, spines & saddle ----------
+  const buildBody = () => ({
+    d: 0,
+    draw() {
+      const step = opts.step || 0;
+      const footY = gy - 1.5 * S;
+      const legList = [
+        [-5, -bodyWid * 0.62, 0],
+        [-5, bodyWid * 0.62, 0],
+        [4.5, -bodyWid * 0.62, 1],
+        [4.5, bodyWid * 0.62, 1],
+      ].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+      for (const [lx, ly0, frontLeg] of legList) {
+        const s = frontLeg ? -step : step;
+        const [px0, py0] = proj(lx + (stand ? s * 2.5 : 0) + (pose === 'lie' && frontLeg ? 3.5 : 0), ly0, -4.4);
+        const fy = stand ? footY - (s > 0 ? 0.5 * S : 0) : py0;
+        const rx = (pose === 'sit' && !frontLeg ? 3.2 : pose === 'lie' ? 2.6 : 2.1) * c * S;
+        const ry = (pose === 'sit' && !frontLeg ? 2.4 : pose === 'crouch' ? 1.5 : pose === 'lie' ? 1.2 : 1.9) * S;
+        ellipse(g, px0, fy, rx, ry, depth(lx, ly0) < 0 ? D : B);
+      }
+
+      // Three overlapping 3D body volumes (haunch, chest, shoulder) so every diagonal reads naturally
+      const segs = [
+        [-bodyLen * 0.48, 0, -0.2, bodyWid * 0.82],
+        [0, 0, 0.2, bodyWid * 0.96],
+        [bodyLen * 0.44, 0, 0.6, bodyWid * 0.84],
+      ].sort((p, q) => depth(p[0], p[1]) - depth(q[0], q[1]));
+      for (const [sx, sy, sz, sr] of segs) {
+        const [px0, py0] = proj(sx, sy, sz);
+        ellipse(g, px0, py0, sr * 1.06 * S, sr * 0.92 * S, B);
+      }
+      if (pal.belly && sinY >= -0.35) {
+        const [bx, by] = proj(1, 0, -bodyWid * 0.48);
+        ellipse(g, bx, by, bodyWid * 0.72 * S, bodyWid * 0.36 * S, pal.belly);
+      }
+      const [dx0, dy0] = proj(-1, 0, bodyWid * 0.42);
+      ellipse(g, dx0, dy0, bodyWid * 0.55 * S, bodyWid * 0.34 * S, M);
+
+      // Species markings
+      if (look.marks === 'stripes') {
+        for (const bx of [-5, -1, 3]) {
+          const p0 = proj(bx, -bodyWid * 0.65, bodyWid * 0.35);
+          const p1 = proj(bx, bodyWid * 0.65, bodyWid * 0.35);
+          line(g, p0[0], p0[1], p1[0], p1[1], D, T(1.3));
+        }
+      } else if (look.marks === 'spots' || look.marks === 'bubbles' || look.marks === 'swirls') {
+        const sc = pal.spot || (look.marks === 'spots' ? L : D);
+        const sz = Math.max(1, Math.round(1.8 * S));
+        for (const [bx, by] of [
+          [-5, -2],
+          [-1, 2],
+          [3, -2],
+          [1, -3],
+        ]) {
+          const [sx, sy] = proj(bx, by, bodyWid * 0.48).map(Math.round);
+          if (look.marks === 'bubbles' && S >= 0.7) {
+            for (const [ox, oy] of [
+              [1, 0],
+              [0, 1],
+              [2, 1],
+              [1, 2],
+            ])
+              px(g, sx + ox, sy + oy, sc);
+          } else if (look.marks === 'swirls' && S >= 0.7) {
+            for (const [ox, oy] of [
+              [0, 2],
+              [0, 1],
+              [1, 0],
+              [2, 0],
+              [3, 1],
+              [2, 2],
+            ])
+              px(g, sx + ox, sy + oy, sc);
+          } else {
+            rect(g, sx, sy, sz, sz, sc);
+          }
+        }
+      }
+
+      // Dorsal spines / plates / nubs / cloud mane along the back
+      if (look.spines && look.spines !== 'none') {
+        for (const [idx, bx] of [-6.5, -3.2, 0.2, 3.6].entries()) {
+          const base = proj(bx, 0, bodyWid * 0.65);
+          const sh = look.spines === 'plates' ? 4.0 : look.spines === 'spikes' ? 3.2 : 2.2;
+          const top = proj(bx - 0.8, 0, bodyWid * 0.65 + sh);
+          if (look.spines === 'mane') {
+            const r = (idx % 2 ? 2.2 : 2.7) * S;
+            ellipse(g, top[0], top[1] + 0.7 * S, r, r * 0.8, D);
+            ellipse(g, top[0], top[1], r, r * 0.75, pal.ridge || L);
+          } else {
+            const col = look.spines === 'nubs' ? pal.ridge || D : FIN;
+            const hw = (look.spines === 'plates' ? 1.8 : 1.3) * S;
+            poly(g, [[base[0] - hw, base[1]], top, [base[0] + hw, base[1]]], col);
+            if (look.spines === 'plates') line(g, base[0], base[1], top[0], top[1], shade(FIN, 0.3), 1);
+          }
+        }
+      }
+
+      // Optional leather saddle on red blanket
+      if (opts.saddle) {
+        const [sx, sy] = proj(-0.5, 0, bodyWid * 0.62);
+        const g0 = proj(-0.5, -bodyWid * 0.85, 0);
+        const g1 = proj(-0.5, bodyWid * 0.85, 0);
+        line(g, g0[0], g0[1], g1[0], g1[1], SADDLE.strap, T(1.3));
+        ellipse(g, sx, sy + 0.7 * S, 5.2 * S, 3.2 * S, SADDLE.blanketDark);
+        ellipse(g, sx, sy + 0.2 * S, 4.7 * S, 2.7 * S, SADDLE.blanket);
+        ellipse(g, sx, sy - 0.3 * S, 3.5 * S, 2.0 * S, SADDLE.seat);
+        ellipse(g, sx - 0.7 * S, sy - 0.8 * S, 1.9 * S, 0.9 * S, SADDLE.seatLight);
+        const [pmx, pmy] = proj(2.5, 0, bodyWid * 0.72);
+        ellipse(g, pmx, pmy, 1.3 * S, 1.3 * S, SADDLE.strap);
+        px(g, Math.round(pmx), Math.round(pmy - 0.5 * S), SADDLE.metal);
+      }
+    },
+  });
+
+  // ---------- 4. 3D-consistent dragon head & neck ----------
+  const nk = 7.8 * a.neck;
+  const youngLift = Math.max(0, a.head - 1) * 1.4;
+  const headBob = fold || stand ? 0 : Math.sin(phase - 0.2) * 0.7;
+  const upHead = stand && fold && pose !== 'lie';
+  const neckBase = [bodyLen * 0.56, 0, 1.6];
+  const neckMid = [
+    bodyLen * 0.56 + nk * 0.52,
+    0,
+    (pose === 'lie' ? 0.6 : upHead ? 5.6 : 3.2) + headBob * 0.5 + youngLift * 0.4,
+  ];
+  const headC = [bodyLen * 0.56 + nk, 0, (pose === 'lie' ? 0.4 : upHead ? 9.2 : 4.6) + headBob + youngLift];
+  const hc2 = proj(...headC);
+  // Head parts project around the head centre scaled by HS = S * a.head so babies keep adorable big heads.
+  const HP = (u, v, w) => [
+    hc2[0] + (u * cosY - v * sinY) * HS,
+    hc2[1] + ((u * sinY + v * cosY) * 0.58 - w * 0.86) * HS,
+  ];
+  const HD = (u, v) => depth(headC[0] + u * a.head, headC[1] + v * a.head);
+  const snoutLenPx = 6.8 * sn;
+  const mouthPos = MOUTH_VIEWS.has(view) ? HP(snoutLenPx * 0.96, 0, -0.6) : null;
+
+  const buildHead = () => ({
+    d: depth(headC[0], 0) + 1.5,
+    draw() {
+      // On front-facing flying views, draw neck and head onto the over canvas so they sit in front of a rider.
+      if (opts.over) g = opts.over;
+
+      const p0 = proj(...neckBase);
+      const p1 = proj(...neckMid);
+      line(g, p0[0], p0[1], p1[0], p1[1], B, Math.max(1, Math.round(5 * c * S)));
+      line(g, p1[0], p1[1], hc2[0], hc2[1], B, Math.max(1, Math.round(4.4 * c * S)));
+      if (pal.belly && sinY >= -0.3) {
+        const pb = proj(neckMid[0], 0, neckMid[2] - 2.0);
+        ellipse(g, pb[0], pb[1], 2.2 * S, 1.5 * S, pal.belly);
+      }
+      if (look.spines && look.spines !== 'none') {
+        const ns = proj(neckMid[0] - 0.5, 0, neckMid[2] + 2.4);
+        const nt = proj(neckMid[0] - 1.5, 0, neckMid[2] + 4.6);
+        if (look.spines === 'mane') ellipse(g, nt[0], nt[1], 2.2 * S, 1.7 * S, pal.ridge || L);
+        else
+          poly(
+            g,
+            [[ns[0] - 1.2 * S, ns[1]], nt, [ns[0] + 1.2 * S, ns[1]]],
+            look.spines === 'nubs' ? pal.ridge || D : FIN,
+          );
+      }
+
+      // Young dragons have shorter stubby horns/ears that grow as they mature.
+      const hornLen = 8.5 / (1 + Math.max(0, a.head - 1) * 0.45);
+      const drawHorn = (side) => {
+        const b = HP(-1.8, side * 3.1, 2.2);
+        const mid = HP(-1.8 - hornLen * 0.52, side * (3.1 + hornLen * 0.28), 2.2 + hornLen * 0.35);
+        const tip = HP(-1.8 - hornLen * 0.95, side * (3.1 + hornLen * 0.45), 2.2 + hornLen * 0.48);
+        if (look.horns === 'horns' || look.horns === 'antlers') {
+          line(g, b[0], b[1], mid[0], mid[1], HORN, Math.max(1, Math.round(1.7 * HS)));
+          line(g, mid[0], mid[1], tip[0], tip[1], HORN, 1);
+          px(g, Math.round(tip[0]), Math.round(tip[1]), shade(HORN, -0.3));
+          if (look.horns === 'antlers') {
+            const tine = HP(-1.8 - hornLen * 0.65, side * (3.1 + hornLen * 0.55), 2.2 + hornLen * 0.62);
+            line(g, mid[0], mid[1], tine[0], tine[1], HORN, 1);
+          }
+        } else if (look.horns === 'fury') {
+          const bLow = HP(-2.2, side * 3.4, 0.2);
+          const tip2 = HP(-1.8 - hornLen * 0.62, side * (3.6 + hornLen * 0.22), 0.2 + hornLen * 0.12);
+          poly(g, [bLow, tip2, HP(-1.2, side * 2.8, -0.5)], D);
+          poly(g, [b, tip, HP(-1.2, side * 2.8, 0.6)], B);
+          line(g, b[0], b[1], tip[0], tip[1], L, 1);
+        } else if (look.horns === 'frill' || look.horns === 'crest' || look.horns === 'fins') {
+          poly(g, [b, tip, HP(-2.4, side * 3.0, 0.2)], FIN);
+          line(g, b[0], b[1], tip[0], tip[1], look.horns === 'frill' ? D : L, 1);
+        } else if (look.horns === 'none') {
+          poly(g, [b, HP(-4.2, side * 3.8, 3.2), HP(-1.5, side * 2.6, 1.0)], B);
+        } else {
+          poly(g, [b, tip, HP(-1.5, side * 2.5, 0.8)], B);
+        }
+      };
+
+      const hornOrder = [
+        [-1, HD(-3, -4)],
+        [1, HD(-3, 4)],
+      ].sort((p, q) => p[1] - q[1]);
+      if (hornOrder[0][1] < HD(0, 0)) drawHorn(hornOrder[0][0]);
+
+      // Unified 3D skull + snout bridge + tapered muzzle tip + subtle lower jaw
+      const muzzleR = 3.2 * 0.58 * HS;
+      const skullParts = [
+        { u: -0.4, w: 0.4, rx: 4.9 * HS, ry: 4.2 * HS, col: B },
+        { u: snoutLenPx * 0.44, w: -0.35, rx: 3.9 * HS, ry: 3.1 * HS, col: B },
+        { u: snoutLenPx * 0.92, w: -0.65, rx: muzzleR * 1.05, ry: muzzleR * 0.85, col: B },
+        { u: snoutLenPx * 0.52, w: -0.9, rx: 2.8 * HS, ry: 1.7 * HS, col: B },
+      ].sort((p, q) => HD(p.u, 0) - HD(q.u, 0));
+      for (const part of skullParts) {
+        const [px0, py0] = HP(part.u, 0, part.w);
+        ellipse(g, px0, py0, part.rx, part.ry, part.col);
+      }
+
+      // Crown & snout bridge highlights
+      const [crX, crY] = HP(0.4, 0, 2.4);
+      ellipse(g, crX, crY, 2.8 * HS, 1.4 * HS, M);
+      const [sbX, sbY] = HP(snoutLenPx * 0.58, 0, 1.0);
+      ellipse(g, sbX, sbY, 1.8 * HS, 0.9 * HS, shade(B, 0.14));
+
+      // Pixel-exact 3D-placed eyes with all mood expressions (open, blink, happy, shut, sad)
+      for (const side of [-1, 1]) {
+        const vis = 0.52 * sinY + side * 0.85 * cosY;
+        if (vis < 0.08) continue;
+        const [ex0, ey0] = HP(2.1, side * 3.1, 0.85).map(Math.round);
+        const w = vis < 0.42 ? Math.max(1, a.ew - 1) : a.ew;
+        const h = a.eye;
+        const ex = ex0 - Math.floor(w / 2);
+        const ey = ey0 - Math.floor(h / 2);
+        const low = ey + h - 1;
+        if (opts.eyes === 'shut') {
+          rect(g, ex, low, w, 1, shade(E, -0.35));
+          continue;
+        }
+        if (opts.eyes === 'happy') {
+          for (let i = 0; i < w; i++) px(g, ex + i, w > 2 && (i === 0 || i === w - 1) ? low : low - 1, E);
+          continue;
+        }
+        if (h > 1) rect(g, ex, ey - 1, w, 1, D);
+        rect(g, ex, ey, w, h, E);
+        if (opts.eyes === 'sad' && h > 1) {
+          rect(g, ex, ey, w, 1, D);
+          px(g, ex, ey + 1, D);
+          if (h > 2) px(g, ex + (w >> 1), low, PUPIL);
+          px(g, ex, low + 1, '#9fd8ff');
+        } else if (h > 2) {
+          rect(g, ex + (w >> 1), ey + 1, 1, Math.max(1, h - 2), PUPIL);
+          px(g, ex, ey, GLINT);
+        } else if (view === 'right') {
+          px(g, ex, ey, PUPIL);
+        }
+      }
+
+      // Nostrils near snout tip
+      if (sinY > -0.35) {
+        for (const side of [-1, 1]) {
+          if (0.7 * sinY + side * 0.7 * cosY < 0.1) continue;
+          const [nx0, ny0] = HP(snoutLenPx * 0.88, side * 1.25, 0.15).map(Math.round);
+          px(g, nx0, ny0, PUPIL);
+        }
+      }
+
+      // Rippling whiskers for antlered dragons (Cloud Dragon)
+      if (look.horns === 'antlers') {
+        const wave = Math.max(0, f) * 0.85;
+        const wk = Math.min(1, S * 1.35);
+        for (const side of [-1, 1]) {
+          const pts = [0, 1, 2, 3, 4].map((i) => {
+            const wv = Math.sin(i * 1.15 + wave) * 1.2 * (i / 4) * wk;
+            return HP(snoutLenPx * 0.75 - i * 2.4 * wk, side * (2.2 + i * 1.8 * wk) + wv, -0.5 + wv * 0.5);
+          });
+          for (let i = 0; i < pts.length - 1; i++) line(g, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], HORN, 1);
+        }
+      }
+
+      if (hornOrder[0][1] >= HD(0, 0)) drawHorn(hornOrder[0][0]);
+      drawHorn(hornOrder[1][0]);
+    },
+  });
+
+  // Depth-sort wings, tail, body, and head cleanly for every angle.
+  const items = [buildWing(-1), buildWing(1), buildTail(), buildBody(), buildHead()];
+  items.sort((p, q) => p.d - q.d);
+  for (const it of items) it.draw();
+  return mouthPos;
 }
 
 export const DRAGON_VIEWS = ['down', 'up', 'right', 'se', 'ne', 'ese', 'sse', 'ene', 'nne'];
@@ -1994,7 +1389,7 @@ export function buildBabyDragon(pal, stage) {
     sprite(ox * 2, oy + Math.ceil(16 * a.size) + 2 + pad, (g) => drawDragon(g, pal, a, view, f, stand, ox, oy));
   const set = { ox, oy, mouth: dragonMouths(pal, a, false) };
   for (const view of DRAGON_VIEWS)
-    set[view] = [frame(view, -1, true), frame(view, 0, true), frame(view, 0, false), frame(view, 2, false)];
+    set[view] = [frame(view, -1, true), frame(view, 0, true), frame(view, 0, false), frame(view, 4, false)];
   for (const [from, to] of DRAGON_MIRRORS) set[to] = set[from].map(mirror);
   set.box = opaqueBox(set.down[0], set.down[1]);
   set.top = oy - opaqueBox(...set.down)[1];
