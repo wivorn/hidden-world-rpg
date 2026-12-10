@@ -536,6 +536,15 @@ export const Sfx = (() => {
       tone({ type: 'triangle', f0: 520, f1: 300, dur: 0.18, vol: 0.08 });
       noise({ dur: 0.1, vol: 0.05, f0: 1600, f1: 3200, type: 'bandpass', q: 2 });
     },
+    bowDraw() {
+      // soft taut wood-and-string stretch as the bowstring comes back
+      noise({ dur: 0.16, vol: 0.04, f0: 600, f1: 1400, type: 'bandpass', q: 3, attack: 0.04 });
+      tone({ type: 'triangle', f0: 170, f1: 230, dur: 0.14, vol: 0.03, attack: 0.03 });
+    },
+    bowFull() {
+      // subtle crisp taut tick when the draw reaches full power
+      tone({ type: 'triangle', f0: 780, f1: 920, dur: 0.06, vol: 0.035 });
+    },
     munch() {
       for (let i = 0; i < 3; i++)
         noise({ dur: 0.06, vol: 0.12, f0: rand(900, 1400), f1: 400, type: 'bandpass', q: 2, delay: i * 0.13 });

@@ -2133,11 +2133,13 @@ function drawBow() {
   if (player.bowT > 0 || player.throwT > 0 || player.nock) return;
   if (!has('arrow')) {
     player.bowT = 0.8;
+    player.bowShot = null;
     muse('Out of arrows!');
     return;
   }
-  player.nock = { t: 0 };
-  Sfx.swish(0.3);
+  player.bowShot = null;
+  player.nock = { t: 0, full: false };
+  Sfx.bowDraw();
 }
 
 // Letting go of F.
@@ -2150,6 +2152,7 @@ export function loose() {
   renderInventory();
   stats.shots++;
   player.bowT = 0.45;
+  player.bowShot = { power, len: 0.45 };
   const [vx, vy] = state.sail ? shotDir() : DIR_VEC[player.dir];
   const { reach, speed } = bowTier();
   const life = (ARROW_MIN + (reach - ARROW_MIN) * power) / speed;
@@ -2177,7 +2180,13 @@ function updateDraw(dt) {
   }
   if (!player.nock) return;
   if (primary() !== 'bow' || !canShoot()) player.nock = null;
-  else player.nock.t += dt;
+  else {
+    player.nock.t += dt;
+    if (!player.nock.full && player.nock.t >= DRAW_TIME) {
+      player.nock.full = true;
+      Sfx.bowFull();
+    }
+  }
 }
 
 // A little bar over the player's head that fills as the bowstring comes back or the cast winds up. Fighting a big
@@ -2592,7 +2601,7 @@ export function throwItem(id, all = false) {
 }
 
 function updateTools(dt) {
-  if (player.bowT > 0) player.bowT -= dt;
+  if (player.bowT > 0 && (player.bowT -= dt) <= 0) player.bowShot = null;
   if (player.throwT > 0) player.throwT -= dt;
   if (player.guard && (primary() !== 'shield' || !canUseTool())) player.guard = false;
   updateDraw(dt);
@@ -2912,22 +2921,189 @@ export function drawHeldTool(e, x, top, behind) {
   if (e.chop) drawSwing(e, x, top);
   if (e.fishing) drawFishingLine(e, x, top);
   else if (e.windup) drawWindup(e, x, top);
-  const bowUp = (e.bowT > 0 || e.nock) && has('bow');
-  if (bowUp && !e.chop && !e.guard) drawHeld(e, SPR.icon.bow, x, top);
+  const aiming = bowUp(e);
+  if (aiming) drawHeldBow(e, x, top);
   if (e.guard) drawHeldShield(e, x, top);
-  else if (e === player && torchLit() && !e.chop && !e.fishing && !bowUp) drawHeldTorch(e, x, top);
+  else if (e === player && torchLit() && !e.chop && !e.fishing && !aiming) drawHeldTorch(e, x, top);
 }
 
-function drawHeld(e, img, x, top) {
-  if (e.dir === 'right' || e.dir === 'left') {
-    ctx.save();
-    ctx.translate(x, top);
-    ctx.scale(e.dir === 'left' ? -1 : 1, 1);
-    ctx.drawImage(img, 1, 5);
-    ctx.restore();
-  } else {
-    ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 2 : -2), top + 6);
+// Each bow tier's look: starter shortbow, taller pale-tipped longbow, dark horn bow with gold grip and ivory tips.
+const BOW_STYLE = [
+  { wood: PAL.wood, light: PAL.woodLight, grip: PAL.woodDark, tip: PAL.woodDark, span: 5.8 },
+  { wood: '#7a4a24', light: '#b87a42', grip: '#3e2412', tip: '#dfd5bc', span: 6.8 },
+  { wood: '#4a3525', light: '#7a5c44', grip: PAL.gold, tip: '#f0e7cf', span: 6.3 },
+];
+
+// A curved bow limb drawn in short integer steps along a quadratic curve, so it bends smoothly as the string is pulled.
+function drawBowCurve(x0, y0, cx, cy, x1, y1, color, w = 1) {
+  const N = 6;
+  let px0 = x0;
+  let py0 = y0;
+  for (let i = 1; i <= N; i++) {
+    const t = i / N;
+    const m = 1 - t;
+    const px1 = m * m * x0 + 2 * m * t * cx + t * t * x1;
+    const py1 = m * m * y0 + 2 * m * t * cy + t * t * y1;
+    line(ctx, px0, py0, px1, py1, color, w);
+    px0 = px1;
+    py0 = py1;
   }
+}
+
+// A two-segment arm (shoulder -> elbow -> hand), outlined dark, for pulling the bowstring back.
+function drawBentArm(e, sx, sy, ex, ey, hx, hy, sleeve = sleeveOf(e)) {
+  line(ctx, sx, sy, ex, ey, '#22160f', 4);
+  line(ctx, ex, ey, hx, hy, '#22160f', 4);
+  line(ctx, sx, sy, ex, ey, sleeve, 2);
+  line(ctx, ex, ey, hx, hy, sleeve, 2);
+  rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, e.look?.skin || PAL.skin);
+}
+
+// A sleek nocked arrow with red fletching at the nock and a bright glint at the steel tip at full draw.
+function drawNockedArrow(tx, ty, hx, hy, ux, uy, full) {
+  const [nx, ny] = [-uy, ux];
+  // light 1px underside shadow only so the shaft reads crisply without looking bulky
+  line(ctx, tx + nx * 0.8, ty + ny * 0.8, hx + nx * 0.8, hy + ny * 0.8, '#22160f');
+  line(ctx, tx, ty, hx, hy, PAL.woodLight);
+  px(ctx, Math.round(tx + nx), Math.round(ty + ny), PAL.red);
+  px(ctx, Math.round(tx - nx), Math.round(ty - ny), PAL.red);
+  px(ctx, Math.round(tx - ux + nx), Math.round(ty - uy + ny), PAL.red);
+  px(ctx, Math.round(tx - ux - nx), Math.round(ty - uy - ny), PAL.red);
+  px(ctx, Math.round(hx), Math.round(hy), '#c9ccd4');
+  px(ctx, Math.round(hx + ux), Math.round(hy + uy), full ? '#ffffff' : '#c9ccd4');
+  if (full) {
+    const pulse = Math.floor(state.time * 8) % 2;
+    const gx = Math.round(hx + ux);
+    const gy = Math.round(hy + uy);
+    if (pulse) {
+      px(ctx, gx + Math.round(nx), gy + Math.round(ny), '#fff27a');
+      px(ctx, gx - Math.round(nx), gy - Math.round(ny), '#fff27a');
+    } else {
+      px(ctx, gx + Math.round(ux), gy + Math.round(uy), '#fff27a');
+    }
+  }
+}
+
+// A sleeved elbow peeking out from behind the torso (no hand, since the hand is in front of the body).
+function drawElbow(sx, sy, ex, ey, sleeve) {
+  line(ctx, sx, sy, ex, ey, '#22160f', 4);
+  line(ctx, sx, sy, ex, ey, sleeve, 2);
+}
+
+// The bow drawn, held at full tension, and loosed with a vibrating string and archer's follow-through.
+// Side-on the bow stands upright in the far hand while the near arm draws the string and nocked arrow back to the
+// cheek; facing south or north the bow arcs horizontally ahead (south or north) so it always aims straight forward.
+function drawHeldBow(e, x, top) {
+  const style = BOW_STYLE[upgrades.bow] || BOW_STYLE[0];
+  const drawing = !!e.nock;
+  const p = drawing ? Math.min(1, e.nock.t / DRAW_TIME) : 0;
+  const shot = !drawing && e.bowShot;
+  const rt = shot ? Math.max(0, shot.len - e.bowT) : 0;
+  const shotPower = shot ? Math.max(0.35, shot.power) : 0;
+  const settle = shot ? smoothstep(Math.max(0, Math.min(1, (rt - 0.24) / 0.21))) : drawing ? 0 : 1;
+  // positive bend flexes the limbs back under draw; negative bend is the snappy forward spring right after release
+  const bend = drawing ? p : shot ? -0.24 * Math.exp(-rt * 18) * Math.cos(rt * 42) * shotPower : 0;
+  const twang = shot ? Math.sin(rt * 95) * Math.exp(-rt * 13) * 2.8 * shotPower : 0;
+  const recoil = shot ? Math.exp(-rt * 20) * shotPower : 0;
+  const sleeve = sleeveOf(e);
+  const farSleeve = shade(sleeve, -0.18);
+  const skin = e.look?.skin || PAL.skin;
+  const H = style.span;
+
+  ctx.save();
+  ctx.translate(x, top);
+  if (e.dir === 'right' || e.dir === 'left') {
+    if (e.dir === 'left') ctx.scale(-1, 1);
+    const bx = 8.4 + p * 0.4 + recoil * 0.8 - settle * 1.1;
+    const by = 11.8 - recoil * 0.6 + settle * 1.3;
+    const tipX = bx - 2.6 - bend * 2.2;
+    const tipDy = H - bend * 0.6;
+    const topY = by - tipDy;
+    const botY = by + tipDy;
+    const strX = drawing ? tipX - 0.5 - p * 4.5 : tipX + twang;
+    const ctrlX = bx + 0.9 - bend * 0.4;
+
+    // far (bow) arm extended forward behind the bow
+    drawArm(e, 2, 11, bx - 0.5, by, farSleeve);
+    // bow stave: dark outline, wood limbs, light inner belly, pale/dark tips, wrapped grip
+    drawBowCurve(tipX, topY, ctrlX, by - tipDy * 0.45, bx, by, '#22160f', 3);
+    drawBowCurve(bx, by, ctrlX, by + tipDy * 0.45, tipX, botY, '#22160f', 3);
+    drawBowCurve(tipX, topY, ctrlX, by - tipDy * 0.45, bx, by, style.wood, 1);
+    drawBowCurve(bx, by, ctrlX, by + tipDy * 0.45, tipX, botY, style.wood, 1);
+    px(ctx, Math.round(bx), Math.round(by - 2), style.light);
+    px(ctx, Math.round(bx), Math.round(by + 2), style.light);
+    px(ctx, Math.round(tipX), Math.round(topY), style.tip);
+    px(ctx, Math.round(tipX), Math.round(botY), style.tip);
+    rect(ctx, Math.round(bx) - 1, Math.round(by) - 1, 2, 3, style.grip);
+    // bowstring over the stave tips so the taut V stays crisp against the body
+    line(ctx, tipX, topY, strX, by, '#efe8d2');
+    line(ctx, tipX, botY, strX, by, '#efe8d2');
+    // bow hand wrapping over the grip
+    rect(ctx, Math.round(bx) - 1, Math.round(by) - 1, 2, 2, skin);
+    // near (draw) arm: pulls elbow back as the string draws to the cheek, snaps back on release follow-through
+    const [dx, dy] = drawing ? [strX, by] : shot ? [-2.0 + settle * 2.5, 11.4 + settle * 2.2] : [1.5, 13.5];
+    const ex = Math.min(-0.6, dx - 2.0);
+    const ey = dy + 0.6;
+    if (dx < 2.2) drawBentArm(e, 0, 11, ex, ey, dx, dy, sleeve);
+    else drawArm(e, 0, 11, dx, dy, sleeve);
+    // nocked arrow over the hands so shaft, red fletching, and tip glint stay sharp
+    if (drawing) drawNockedArrow(strX, by, strX + 9.2, by, 1, 0, p >= 1);
+  } else if (e.dir === 'down') {
+    const by = 17.6 + p * 0.4 + recoil * 0.7 - settle * 1.2;
+    const tipDx = H + 0.6 - bend * 0.7;
+    const tipY = by - 2.6 - bend * 1.8;
+    const strY = drawing ? tipY - 0.5 - p * 2.4 : tipY + twang;
+    const ctrlY = by + 0.8 - bend * 0.3;
+
+    // left (bow) arm reaching down to the grip
+    drawArm(e, -4, 11, -1.0, by - 0.5, sleeve);
+    // horizontal bow arc pointing straight south toward the camera
+    drawBowCurve(-tipDx, tipY, -tipDx * 0.48, ctrlY, 0, by, '#22160f', 3);
+    drawBowCurve(0, by, tipDx * 0.48, ctrlY, tipDx, tipY, '#22160f', 3);
+    drawBowCurve(-tipDx, tipY, -tipDx * 0.48, ctrlY, 0, by, style.wood, 1);
+    drawBowCurve(0, by, tipDx * 0.48, ctrlY, tipDx, tipY, style.wood, 1);
+    px(ctx, -2, Math.round(by), style.light);
+    px(ctx, 2, Math.round(by), style.light);
+    px(ctx, Math.round(-tipDx), Math.round(tipY), style.tip);
+    px(ctx, Math.round(tipDx), Math.round(tipY), style.tip);
+    rect(ctx, -1, Math.round(by) - 1, 3, 2, style.grip);
+    // bowstring curving back toward the chest, crisp over the limb tips
+    line(ctx, -tipDx, tipY, 0, strY, '#efe8d2');
+    line(ctx, tipDx, tipY, 0, strY, '#efe8d2');
+    rect(ctx, -1, Math.round(by) - 1, 2, 2, skin);
+    // right (draw) arm pulling string back toward chest, kicking slightly aside on release
+    const [dx, dy] = drawing ? [0.6, strY] : shot ? [2.6 - settle * 0.6, 10.8 + settle * 2.4] : [2.5, 13.5];
+    drawArm(e, 4, 11, dx, dy, sleeve);
+    // nocked arrow pointing straight south over the hands
+    if (drawing) drawNockedArrow(0, strY, 0, strY + 8.8, 0, 1, p >= 1);
+  } else {
+    // facing north: drawn behind the hero, arcing straight north above the head with sleeved elbows at the sides
+    const by = -1.8 - recoil * 0.7 + settle * 1.8;
+    const tipDx = H + 0.6 - bend * 0.6;
+    const tipY = by + 2.8 + bend * 2.1;
+    const strY = drawing ? tipY + 0.5 + p * 3.0 : tipY - twang;
+    const ctrlY = by - 0.8 + bend * 0.3;
+
+    // sleeved elbows peeking past the torso/backpack (hands are hidden in front of the body)
+    drawElbow(-4, 11, -5.0, 8.2 + settle * 1.8, sleeve);
+    const drawElbowY = drawing ? 9.2 + p * 2.8 : shot ? 12.2 + settle * 0.6 : 11.4;
+    drawElbow(4, 11, 5.4, drawElbowY, sleeve);
+    // horizontal bow arc crowning the hero and pointing straight north
+    drawBowCurve(-tipDx, tipY, -tipDx * 0.48, ctrlY, 0, by, '#22160f', 3);
+    drawBowCurve(0, by, tipDx * 0.48, ctrlY, tipDx, tipY, '#22160f', 3);
+    drawBowCurve(-tipDx, tipY, -tipDx * 0.48, ctrlY, 0, by, style.wood, 1);
+    drawBowCurve(0, by, tipDx * 0.48, ctrlY, tipDx, tipY, style.wood, 1);
+    px(ctx, -2, Math.round(by), style.light);
+    px(ctx, 2, Math.round(by), style.light);
+    px(ctx, Math.round(-tipDx), Math.round(tipY), style.tip);
+    px(ctx, Math.round(tipDx), Math.round(tipY), style.tip);
+    rect(ctx, -1, Math.round(by) - 1, 3, 2, style.grip);
+    // bowstring & nocked arrow pointing straight north
+    line(ctx, -tipDx, tipY, 0, strY, '#efe8d2');
+    line(ctx, tipDx, tipY, 0, strY, '#efe8d2');
+    if (drawing) drawNockedArrow(0, strY, 0, strY - 9.2, 0, -1, p >= 1);
+  }
+  ctx.restore();
 }
 
 // The shield up: side-on facing east or west, held out at arm's length with the hand on its grip; face-on facing
@@ -3007,10 +3183,13 @@ function drawWindup(e, x, top) {
 // The sleeve, as the hero's own arms are drawn (a coat's, else the tunic's shadow), and the skin of the hand.
 const sleeveOf = (e) => (e.look?.coat ? e.look.coat.dark : shade(e.look?.tunic || '#3f6ea8', -0.25));
 
-// While a tool is swung (including facing north when digging), or the shield's held up side-on, the arm(s) are drawn
-// on their own (drawArm), so the hanging one(s) in the hero's picture are left out.
+// While a tool is swung (including facing north when digging), drawing/loosing the bow, or holding the shield up
+// side-on, the arm(s) are drawn on their own (drawArm), so the hanging one(s) in the hero's picture are left out.
+const bowUp = (e) => !e.chop && !e.guard && (e.nock || e.bowT > 0) && has('bow');
 export const armDrawnApart = (e) =>
-  (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) || (e.guard && (e.dir === 'left' || e.dir === 'right'));
+  (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) ||
+  bowUp(e) ||
+  (e.guard && (e.dir === 'left' || e.dir === 'right'));
 
 // A 1px crouch into the shovel thrust as the blade drives into the earth and levers the soil loose.
 export function digBodyDip(e) {
@@ -3028,7 +3207,7 @@ const OUTLINE = [0x22, 0x16, 0x0f];
 const armless = new WeakMap();
 const armlessBoth = new WeakMap();
 export function withoutArm(spr, e) {
-  const both = e.dir === 'down' && e.chop?.tool === 'shovel';
+  const both = (e.dir === 'down' && e.chop?.tool === 'shovel') || ((e.dir === 'down' || e.dir === 'up') && bowUp(e));
   const cache = both ? armlessBoth : armless;
   let c = cache.get(spr);
   if (c) return c;
