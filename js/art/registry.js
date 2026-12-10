@@ -152,6 +152,7 @@ import {
   buildPebble,
   buildPenguin,
   buildPickaxe,
+  buildPickaxeFront,
   buildPie,
   buildPillar,
   buildPine,
@@ -754,7 +755,7 @@ export function buildSprites() {
       light: '#a0ac90',
     }),
   };
-  SPR.heldFront = { axe: buildAxeFront() };
+  SPR.heldFront = { axe: buildAxeFront(), pickaxe: buildPickaxeFront() };
   def('bushCut', { img: buildBushCut() });
   def('fenceHBroken', { img: buildBrokenFence(false) });
   def('fenceVBroken', { img: buildBrokenFence(true) });

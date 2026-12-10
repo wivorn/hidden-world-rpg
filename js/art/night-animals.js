@@ -555,6 +555,22 @@ export function buildHeldPickaxe() {
   return c;
 }
 
+// Swung toward or away from the camera the pickaxe head is seen end-on: its two points stand in line with the
+// handle, one above where it meets the head and one below.
+export function buildPickaxeFront() {
+  return sprite(8, 17, (g) => {
+    rect(g, 3, 6, 2, 10, PAL.woodLight);
+    rect(g, 4, 6, 1, 10, PAL.wood);
+    rect(g, 3, 1, 2, 9, '#8b8b94');
+    rect(g, 4, 1, 1, 9, '#56565e');
+    rect(g, 2, 4, 4, 3, '#8b8b94');
+    rect(g, 5, 4, 1, 3, '#56565e');
+    rect(g, 2, 4, 4, 1, '#a4a6ae');
+    px(g, 3, 0, '#c9ccd4');
+    px(g, 3, 10, '#c9ccd4');
+  });
+}
+
 // Swung toward or away from the camera the axe head is seen edge-on, its edge in line with the handle.
 export function buildAxeFront() {
   return sprite(8, 15, (g) => {
