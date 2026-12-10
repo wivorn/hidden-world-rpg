@@ -36,7 +36,9 @@ import {
   kindOf,
   knockOver,
   lull,
+  marks,
   meltAt,
+  objects,
   prey,
   putOutGrass,
   rand,
@@ -166,4 +168,16 @@ export function toolTarget(does, reach) {
   for (const row of AREA)
     if (row.targets && row.on.some((on) => does.includes(on))) for (const o of row.targets()) offer(o, row.say);
   return best;
+}
+
+// Fire at (x, y), for an arrow to catch alight in: a campfire, bonfire, brazier, torch or forge, a thing burning, or
+// burning grass.
+const FIRES = new Set(['campfire', 'bonfire', 'brazier', 'torch', 'forge']);
+const nearBox = (c, x, y, m) => c && !c.off && x > c.x0 - m && x < c.x1 + m && y > c.y0 - m && y < c.y1 + m;
+export function fireAt(x, y) {
+  return (
+    burning.some((o) => o.burnT >= 0 && (nearBox(o.col, x, y, 4) || Math.hypot(o.x - x, o.y - 4 - y) < 10)) ||
+    marks.some((m) => m.kind === 'flames' && Math.hypot(m.x - x, m.y - y) < m.r) ||
+    objects.some((o) => FIRES.has(o.key) && !o.hidden && nearBox(o.col, x, y, 4))
+  );
 }

@@ -217,3 +217,33 @@ test('a thrown ice cube puts out a fire, freezes an animal and frosts a tree', a
   // each one melted away doing it
   expect(await game.run(() => [bag.iceCube || 0, drops.filter((d) => d.item === 'iceCube').length])).toEqual([0, 0]);
 });
+
+test('an arrow shot through a campfire catches alight and sets light to the bramble it hits', async ({
+  game,
+  page,
+}) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+  const shot = await game.run(() => {
+    const fire = SANDBOX.things.campfire;
+    const bramble = spawnThing(newThing('object', { key: 'bramble' }, fire.x + 40, fire.y), true);
+    Object.assign(player, { x: fire.x - 40, y: fire.y - 3, dir: 'right' });
+    updateCamera(0, true);
+    selectHand(hotbar.indexOf('bow'));
+    player.nock = { t: 1 };
+    loose();
+    const arrow = arrows.at(-1);
+    let flying = false;
+    for (let t = 0; t < 1; t += MAX_STEP) {
+      update(MAX_STEP);
+      flying ||= !!arrow.fire && arrow.x > fire.x && !arrow.stuck;
+    }
+    return {
+      alight: flying,
+      landedBy: arrow.x < bramble.x,
+      bramble: bramble.burnT !== undefined || bramble.broken === true,
+    };
+  });
+  expect(shot).toEqual({ alight: true, landedBy: true, bramble: true });
+});

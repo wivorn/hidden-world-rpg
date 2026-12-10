@@ -55,6 +55,7 @@ import {
   faceToward,
   farmHint,
   feedFromLine,
+  fireAt,
   fireNear,
   flame,
   freedBy,
@@ -2199,6 +2200,22 @@ export function drawDrawMeter(cx, cy) {
   ctx.fillRect(x, y, Math.round(16 * p), 2);
 }
 
+// An arrow that flies through fire catches alight and flies on through it, drawn burning, and gives off heat where it
+// comes down (js/world/reactions.js): it sets brambles and logs alight and melts snow and ice, within ARROW_HEAT px.
+// It burns away doing it, and roasts any animal it kills.
+const FIRE_ARROW = ['thaw', 'heat'];
+const ARROW_HEAT = 14;
+
+function lightArrow(a) {
+  a.fire = true;
+  Sfx.stoke(0.3 * earshot(a.x, a.y));
+}
+
+function burnOutArrow(a) {
+  applyEffects(FIRE_ARROW, a.x, a.y, ARROW_HEAT, { scare: null });
+  a.keep = null;
+}
+
 // A spent arrow can be picked up again: always from a target, half the time from the ground, never from the sea.
 // During one of the archer's challenges, hits stay `pinned` in the target and are never given back.
 const PINNED_MAX = 10;
@@ -2223,10 +2240,23 @@ function updateArrows(dt) {
       arrows.splice(i, 1);
       continue;
     }
+    const inFire = fireAt(a.x, a.y);
+    if (inFire && !a.fire) lightArrow(a);
+    if (a.fire && rand() < dt * 24)
+      particles.push({
+        type: 'ember',
+        x: a.x,
+        y: a.y - a.h,
+        vx: (rand() - 0.5) * 12,
+        vy: -14 - rand() * 12,
+        life: 0,
+        max: 0.3 + rand() * 0.3,
+      });
     const prey = animalAt(a.x, a.y);
     if (prey) {
       arrows.splice(i, 1);
-      if (rand() < 0.5) spawnDrop('arrow', prey.x, prey.y + 2);
+      if (a.fire) prey.roasted = true;
+      else if (rand() < 0.5) spawnDrop('arrow', prey.x, prey.y + 2);
       hurtAnimal(prey, ARROW_DAMAGE);
       continue;
     }
@@ -2253,17 +2283,21 @@ function updateArrows(dt) {
         const pinned = arrows.filter((p) => p.pinned === target);
         if (pinned.length > PINNED_MAX) arrows.splice(arrows.indexOf(pinned[0]), 1);
       } else a.keep = { x: target.x + (rand() - 0.5) * 8, y: target.y + 6 };
+      if (a.fire) burnOutArrow(a);
       arrowHit(target, a);
     } else if (
       a.t > a.life ||
-      (!((!state.indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
+      // fire doesn't stop an arrow: it flies on through, alight
+      (!inFire && !((!state.indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
     ) {
       if ((!state.indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
         seaSplash(a.x, a.y, 0.3);
+        if (a.fire) Sfx.hiss(0.4 * earshot(a.x, a.y));
         arrows.splice(i, 1);
       } else {
         a.stuck = 0.01;
-        if (rand() < 0.5) a.keep = { x: a.x, y: a.y + 2 };
+        if (a.fire) burnOutArrow(a);
+        else if (rand() < 0.5) a.keep = { x: a.x, y: a.y + 2 };
         Sfx.thunk(0.4 * earshot(a.x, a.y));
       }
       arrowMiss(a);
@@ -2276,9 +2310,19 @@ export function drawArrows(cx, cy) {
     if (!sameSpace(a)) continue;
     ctx.globalAlpha = a.stuck > 1.2 ? (1.6 - a.stuck) / 0.4 : 1;
     const m = Math.hypot(a.vx, a.vy) || 1;
-    drawShaft(Math.round(a.x) - cx, Math.round(a.y - a.h) - cy, a.vx / m, a.vy / m, PAL.red);
+    const [x, y] = [Math.round(a.x) - cx, Math.round(a.y - a.h) - cy];
+    drawShaft(x, y, a.vx / m, a.vy / m, PAL.red);
+    if (a.fire && a.stuck < 1.2) drawArrowFlame(x, y);
   }
   ctx.globalAlpha = 1;
+}
+
+// A flame flickering round an arrow's tip.
+function drawArrowFlame(x, y) {
+  const k = Math.floor(state.time * 14) % 2;
+  px(ctx, x, y - 1, '#ff8a2a');
+  px(ctx, x + k, y - 2, '#ffd85a');
+  px(ctx, x - 1 + k, y, '#c8401e');
 }
 
 // An arrow with its tip at x, y pointing along the unit vector ux, uy.
