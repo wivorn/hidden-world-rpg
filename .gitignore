@@ -15,3 +15,6 @@ firebase-debug*.log
 /test-results/
 /playwright-report/
 .dist-build-test/
+
+# Agent worktrees & local tool state
+/.claude/

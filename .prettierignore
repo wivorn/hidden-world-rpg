@@ -7,6 +7,7 @@ firebase-public/
 test-results/
 playwright-report/
 .dialogue/
+.claude/
 npcs/
 dist/
 .dist-test/

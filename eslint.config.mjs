@@ -11,6 +11,7 @@ export default [
   {
     ignores: [
       'node_modules/',
+      '.claude/',
       'test-results/',
       'playwright-report/',
       'eval/results/',

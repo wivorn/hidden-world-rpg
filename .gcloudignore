@@ -6,6 +6,7 @@
 .gitignore
 .gcloudignore
 .dialogue/
+.claude/
 node_modules/
 eval/
 test/
