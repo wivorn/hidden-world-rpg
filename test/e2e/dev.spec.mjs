@@ -109,9 +109,13 @@ test("the level editor's play mode leaves out the story and never saves", async 
 });
 
 test('the same seed in the address gives the same random numbers from the start', async ({ page }) => {
+  // the game's frames held: the sheep turn about as it runs, and how far it has got by now differs
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
   const run = async () => {
     await page.goto('/?seed=1234');
-    await page.waitForFunction(() => gameRunning);
+    await page.waitForFunction(() => typeof snapshot === 'function');
     return page.evaluate(() => ({ seed: randomSeed, sheep: sheep.map((s) => [s.dir, s.phase]) }));
   };
   const first = await run();
