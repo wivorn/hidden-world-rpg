@@ -76,6 +76,7 @@ import {
   drawLightning,
   drawMarks,
   drawNight,
+  drawObjectFire,
   drawParticles,
   drawPirateAim,
   drawPirateArrows,
@@ -280,6 +281,7 @@ export function drawObject(o, cx, cy) {
   ctx.drawImage(img, sx, sy);
   if (o.burnT >= 0 || o.charred) drawCharred(o, img, sx, sy);
   ctx.globalAlpha = 1;
+  if (o.burnT >= 0) drawObjectFire(o, cx, cy);
   if (o.rider) {
     const carry = o === shipObj && carrying();
     if (carry) drawHeldEgg(sx + view.seat[0], sy + view.seat[1] - 15);

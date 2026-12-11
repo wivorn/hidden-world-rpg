@@ -1,6 +1,17 @@
 // Stoking a fire with logs: the bonfire, campfires and the forge blaze up, and fade.
 
-import { Sfx, drops, earshot, faceToward, objects, particles, player, poly, rand } from '../game.js';
+import {
+  Sfx,
+  drawCellularFlame,
+  drops,
+  earshot,
+  ellipse,
+  faceToward,
+  objects,
+  particles,
+  player,
+  rand,
+} from '../game.js';
 
 const BLAZE_PER_LOG = 0.34;
 export const BLAZE_FADE = 1 / 160;
@@ -48,33 +59,22 @@ export function stoke(o) {
   particles.push({ type: 'smoke', x: o.x, y: o.y - 24, vx: 4, vy: -16, life: 0, max: 2 });
 }
 
-// Extra tongues of flame over the bonfire sprite, taller the more it's been fed.
+// Pulsing coal bed and crisp cellular pixel flames over a stoked bonfire or campfire, taller the more it's been fed.
 export function drawBlaze(g, x, y, t, o) {
   const k = o.blaze || 0;
   if (k <= 0.02) return;
-  const n = 3 + Math.round(k * 2);
-  /** @type {[string, number][]} */
-  const layers = [
-    ['#c8401e', 1],
-    ['#ff8a2a', 0.72],
-    ['#ffd85a', 0.42],
-  ];
-  for (const [c, s] of layers) {
-    for (let i = 0; i < n; i++) {
-      const u = n === 1 ? 0 : i / (n - 1) - 0.5;
-      const h = (10 + 22 * k) * s * (0.75 + 0.25 * Math.sin(t * 11 + i * 2.3 + o.phase)) * (1 - Math.abs(u) * 0.8);
-      const w = (3 + 3 * k) * s + 1;
-      const bx = Math.round(x + u * (10 + 6 * k));
-      const sway = Math.round(Math.sin(t * 7 + i * 1.7) * 2 * k);
-      poly(
-        g,
-        [
-          [bx - w, y - 7],
-          [bx + w, y - 7],
-          [bx + sway, y - 7 - h],
-        ],
-        c,
-      );
-    }
+  const pulse = 0.72 + 0.28 * Math.sin(t * 8 + (o.phase || 0));
+  const a = g.globalAlpha;
+  g.globalAlpha = a * Math.min(0.8, 0.35 + k * 0.45) * pulse;
+  ellipse(g, x, y - 6, 4 + k * 4, 1.5 + k, '#d83814');
+  ellipse(g, x, y - 6, 2 + k * 2.5, 1 + k * 0.5, '#ffb038');
+  g.globalAlpha = a;
+  const n = 2 + Math.round(k * 2);
+  const span = 6 + k * 6;
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : i / (n - 1) - 0.5;
+    const bx = x + u * span;
+    const edge = 1 - Math.abs(u) * 0.55;
+    drawCellularFlame(g, bx, y - 6, (0.55 + k * 0.75) * edge, (o.phase || 0) + i * 3.1, 'wood', 0.8 + k * 0.75);
   }
 }

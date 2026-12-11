@@ -53,6 +53,7 @@ import {
   hurryBack,
   hurtAnimal,
   ignite,
+  isMetalItem,
   kindOf,
   knockOver,
   likeOf,
@@ -298,6 +299,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
 const ITEM_ROWS = [
   { on: 'heat', if: (d) => COOKS[d.item], do: roast },
   { on: 'heat', if: (d) => ITEMS[d.item].burns && !onFire(d), do: burnUp },
+  { on: 'heat', if: (d) => isMetalItem(d.item), do: heatMetal },
   { on: 'thaw', if: (d) => ITEMS[d.item].melts, do: meltAway },
 ];
 
@@ -310,6 +312,7 @@ export function reactItems(does, x, y, r) {
 
 function roast(d) {
   d.item = COOKS[d.item];
+  d.roastT = 2.4;
   Sfx.sizzle();
   for (let i = 0; i < 4; i++)
     particles.push({
@@ -321,6 +324,10 @@ function roast(d) {
       life: 0,
       max: 1.1,
     });
+}
+
+function heatMetal(d) {
+  d.hotT = 9;
 }
 
 // Whether an item's lying burning. Put out, it's still there.

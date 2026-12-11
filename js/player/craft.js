@@ -49,7 +49,9 @@ import {
   digEnter,
   dog,
   dragons,
+  drawCellularFlame,
   drawDropFire,
+  drawHotTint,
   drawPour,
   drawShadow,
   dust,
@@ -1079,6 +1081,8 @@ export function updateDrops(dt) {
   autoPickUp();
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
+    if (d.hotT > 0) d.hotT = Math.max(0, d.hotT - dt);
+    if (d.roastT > 0) d.roastT = Math.max(0, d.roastT - dt);
     if (d.floating) {
       driftLog(d, dt);
       continue;
@@ -1250,8 +1254,19 @@ export function drawDrop(d, cx, cy) {
     return;
   }
   drawShadow(Math.round(d.x) - cx, Math.round(d.y) - cy, img.width / 2 - 1, 1.5);
-  ctx.drawImage(img, Math.round(d.x - img.width / 2) - cx, Math.round(d.y - 2 - img.height - d.z) - cy);
-  if (onFire(d)) drawDropFire(d, Math.round(d.x) - cx, Math.round(d.y) - 2 - cy);
+  const dx = Math.round(d.x) - cx;
+  const dy = Math.round(d.y) - 2 - cy;
+  const sx = Math.round(d.x - img.width / 2) - cx;
+  const sy = Math.round(d.y - 2 - img.height - d.z) - cy;
+  if (d.roastT > 0) {
+    const rk = Math.min(1, d.roastT / 1.2);
+    drawCellularFlame(ctx, dx - 3, dy + 1, rk * 0.75, d.phase, 'roast', 0.65);
+    drawCellularFlame(ctx, dx + 3, dy + 1, rk * 0.75, d.phase + 2.4, 'roast', 0.65);
+  }
+  ctx.drawImage(img, sx, sy);
+  if (d.hotT > 0) drawHotTint(ctx, img, sx, sy, Math.min(1, d.hotT / 6), d.phase);
+  else if (d.roastT > 0) drawHotTint(ctx, img, sx, sy, Math.min(0.4, (d.roastT / 2.4) * 0.4), d.phase);
+  if (onFire(d)) drawDropFire(d, dx, dy);
 }
 
 // Floats an item icon up from a spot in the world.
@@ -2321,17 +2336,22 @@ export function drawArrows(cx, cy) {
     const m = Math.hypot(a.vx, a.vy) || 1;
     const [x, y] = [Math.round(a.x) - cx, Math.round(a.y - a.h) - cy];
     drawShaft(x, y, a.vx / m, a.vy / m, PAL.red);
-    if (a.fire && a.stuck < 1.2) drawArrowFlame(x, y);
+    if (a.fire && a.stuck < 1.2) drawArrowFlame(x, y, a.vx / m, a.vy / m, !!a.stuck);
   }
   ctx.globalAlpha = 1;
 }
 
-// A flame flickering round an arrow's tip.
-function drawArrowFlame(x, y) {
-  const k = Math.floor(state.time * 14) % 2;
-  px(ctx, x, y - 1, '#ff8a2a');
-  px(ctx, x + k, y - 2, '#ffd85a');
-  px(ctx, x - 1 + k, y, '#c8401e');
+// A velocity-aligned comet tail in flight, and a tight cellular pixel flame at the tip once stuck.
+function drawArrowFlame(x, y, ux, uy, stuck) {
+  if (stuck) {
+    drawCellularFlame(ctx, x, y, 0.75, x * 0.17 + y * 0.23, 'grass', 0.55);
+    return;
+  }
+  const k = Math.floor(state.time * 18) % 2;
+  px(ctx, x, y, '#fff2a0');
+  px(ctx, Math.round(x - ux * 1.5), Math.round(y - uy * 1.5) - k, '#ffd85a');
+  px(ctx, Math.round(x - ux * 3), Math.round(y - uy * 3) - (1 - k), '#ff7820');
+  px(ctx, Math.round(x - ux * 4.5), Math.round(y - uy * 4.5), '#b83214');
 }
 
 // An arrow with its tip at x, y pointing along the unit vector ux, uy.
