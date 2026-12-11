@@ -1,0 +1,110 @@
+import { test, expect } from './game.mjs';
+
+// Ground that changes for a while and then changes back (js/world/ground.js), and what changes it (GROUND in
+// js/world/reactions.js).
+
+// The middle of the tile of `kind` nearest the player whose neighbours are all the same, put on window.testSpot.
+const findSpot = (game, kind) =>
+  game.run((name) => {
+    let best = null;
+    for (let i = 0; i < MAP_W * MAP_H; i++) {
+      if (map[i] !== T[name]) continue;
+      if (name === 'GRASS' && [-1, 1, -MAP_W, MAP_W].some((n) => map[i + n] !== T.GRASS)) continue;
+      const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
+      const d = Math.hypot(x - player.x, y - player.y);
+      if (d > 60 && !(best && best.d <= d)) best = { i, x, y, d };
+    }
+    window.testSpot = best;
+    return best.i;
+  }, kind);
+const kindThere = (game) => game.run(() => Object.keys(T).find((k) => T[k] === map[testSpot.i]));
+const affect = (game, effect) => game.run((e) => affectGround([e], testSpot.x, testSpot.y, 2), effect);
+const nearlyOver = (game) => game.run(() => (groundChanges.get(testSpot.i).left = 0.5));
+
+test('fire burns grass black, so it will not burn again till it grows back', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await affect(game, 'flame');
+  expect(await kindThere(game)).toBe('SCORCHED');
+  expect(await game.run(() => burnable(map[testSpot.i]))).toBe(false);
+  await nearlyOver(game);
+  await game.play(1);
+  expect(await kindThere(game)).toBe('GRASS');
+});
+
+test('a soaking, or rain, brings burnt grass back sooner', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await affect(game, 'flame');
+  await game.run(() => Object.assign(weather, { kind: 'rain', want: 'rain', level: 1, left: 999 }));
+  const before = await game.run(() => groundChanges.get(testSpot.i).left);
+  await game.play(2);
+  expect(before - (await game.run(() => groundChanges.get(testSpot.i).left))).toBeGreaterThan(4);
+  await affect(game, 'wet');
+  await game.play(6);
+  expect(await kindThere(game)).toBe('GRASS');
+});
+
+test('burnt grass frozen over thaws back to burnt grass', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await affect(game, 'flame');
+  await affect(game, 'cold');
+  expect(await kindThere(game)).toBe('ICE');
+  await affect(game, 'thaw');
+  await game.play(0.5);
+  expect(await kindThere(game)).toBe('SCORCHED');
+  await nearlyOver(game);
+  await game.play(1);
+  expect(await kindThere(game)).toBe('GRASS');
+});
+
+test('water turns dirt to mud, which dries, sooner for a fire', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'DIRT');
+  await affect(game, 'wet');
+  expect(await kindThere(game)).toBe('MUD');
+  await affect(game, 'flame');
+  await game.play(0.5);
+  expect(await kindThere(game)).toBe('DIRT');
+});
+
+test('lava crusts over to walk on, and waits for whoever is on it before it melts', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'LAVA');
+  await affect(game, 'wet');
+  expect(await kindThere(game)).toBe('CRUST');
+  const stands = await game.run(() => {
+    Object.assign(player, { x: testSpot.x, y: testSpot.y + 2 });
+    groundChanges.get(testSpot.i).left = 0.5;
+    return isLand(tileAt(Math.floor(player.x / TILE), Math.floor(player.y / TILE)));
+  });
+  expect(stands).toBe(true);
+  await game.play(2);
+  expect(await kindThere(game)).toBe('CRUST');
+  await game.run(() => Object.assign(player, { x: testSpot.x - 200 }));
+  await game.play(2);
+  expect(await kindThere(game)).toBe('LAVA');
+});
+
+test('changed ground comes back after saving and continuing, and then changes back', async ({ game, page }) => {
+  await game.at('leftHome');
+  const i = await findSpot(game, 'GRASS');
+  await affect(game, 'flame');
+  await affect(game, 'cold');
+  await game.run(() => saveGame());
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !state.fade);
+  const back = await game.run((at) => {
+    const kinds = [map[at]];
+    hurryBack(at);
+    for (let t = 0; t < 0.2; t += MAX_STEP) update(MAX_STEP);
+    kinds.push(map[at]);
+    hurryBack(at);
+    for (let t = 0; t < 0.2; t += MAX_STEP) update(MAX_STEP);
+    kinds.push(map[at]);
+    return kinds.map((t) => Object.keys(T).find((k) => T[k] === t));
+  }, i);
+  expect(back).toEqual(['ICE', 'SCORCHED', 'GRASS']);
+});

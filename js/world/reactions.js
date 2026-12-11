@@ -4,11 +4,13 @@
 // tree, and a new kind of thing, or of breath, is a row or two rather than a branch in every breath.
 //
 // The effects:
-//   thaw     melts the snow off trees, and glacier ice; snow has to melt before anything under it can catch
+//   thaw     melts the snow off trees, glacier ice and frozen ground; snow has to melt before what's under it can catch
 //   heat     sets brambles and logs alight
-//   flame    sets trees and bushes alight too
-//   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals
-//   wet      puts out fires (burning grass too), washes the snow off trees
+//   flame    sets trees and bushes alight too; chars grass, dries mud, melts through crusted lava
+//   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals, the ground and
+//            water, and crusts lava over
+//   wet      puts out fires (burning grass too), washes the snow off trees, turns dirt to mud, crusts lava over and
+//            brings burnt grass back
 //   douse    puts out fires (burning grass too)
 //   knock    knocks things over and shakes them, as a roar does
 //   shatter  breaks glacier ice
@@ -20,28 +22,40 @@
 //   charm    holds animals spellbound
 
 import {
+  MAP_H,
+  MAP_W,
+  T,
+  TILE,
   alive,
   animals,
   blastApart,
   blowBack,
   boxDist,
   burning,
+  changeGround,
+  changedTo,
   charm,
+  chars,
   cutThrough,
   douse,
   freeze,
+  freezes,
+  groundChanges,
   huntable,
+  hurryBack,
   hurtAnimal,
   ignite,
   kindOf,
   knockOver,
   lull,
+  map,
   marks,
   meltAt,
   objects,
   prey,
   putOutGrass,
   rand,
+  shipObj,
   snowOver,
   standingIce,
   startle,
@@ -119,6 +133,51 @@ const ANIMALS = [
   { on: 'sleep', if: (a, d, r, wild) => wild && d < r, do: lull },
   { on: 'charm', if: (a, d, r, wild) => wild && d < r, do: charm },
 ];
+
+// The ground: each tile in reach takes the first row whose effect is among those given and that fits it. Most of it
+// changes back after a while (js/world/ground.js).
+const ICE_TIME = 25;
+const CRUST_TIME = 12;
+const MUD_TIME = 40;
+const SCORCH_TIME = 60;
+const WASHED_TIME = 5;
+// frost near the ship doesn't freeze her in
+const atShip = (tx, ty) => shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40;
+const GROUND = [
+  { on: 'cold', if: (t, i) => changedTo(i, T.ICE), do: (i) => changeGround(i, T.ICE, ICE_TIME) },
+  { on: 'cold', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME) },
+  {
+    on: 'cold',
+    if: (t, i, tx, ty) => freezes(t) && !(t === T.WATER && atShip(tx, ty)),
+    do: (i) => changeGround(i, T.ICE, ICE_TIME + rand() * 8),
+  },
+  { on: 'wet', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME) },
+  { on: 'wet', if: (t) => t === T.DIRT, do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20) },
+  // a good soaking brings burnt grass back
+  { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i) },
+  { on: 'thaw', if: (t, i) => changedTo(i, T.ICE), do: hurryBack },
+  // fire dries out mud, and melts through crust
+  { on: 'flame', if: (t, i) => changedTo(i, T.MUD) || changedTo(i, T.CRUST), do: hurryBack },
+  { on: 'flame', if: (t) => chars(t), do: (i) => changeGround(i, T.SCORCHED, SCORCH_TIME + rand() * 30) },
+];
+
+function regrowSoon(i) {
+  const c = groundChanges.get(i);
+  if (c) c.left = Math.min(c.left, WASHED_TIME);
+}
+
+// The effects in `does` land on the ground at (x, y), on the tile there and any whose middle is within `r` px.
+export function affectGround(does, x, y, r) {
+  const [x0, y0] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
+  for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) {
+    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+      if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) continue;
+      if (Math.hypot((tx + 0.5) * TILE - x, (ty + 0.5) * TILE - y) > r && !(tx === x0 && ty === y0)) continue;
+      const i = ty * MAP_W + tx;
+      GROUND.find((row) => does.includes(row.on) && row.if(map[i], i, tx, ty))?.do(i);
+    }
+  }
+}
 
 // The effects in `does` land at (x, y), reaching `r` px: `push` px further for bowling animals over, and `scare` px
 // further for sending them running (null for not at all). Gives back how many things and animals reacted.

@@ -6,6 +6,7 @@ import {
   PAL,
   T,
   TILE,
+  changedTo,
   elev,
   ellipse,
   faceTile,
@@ -283,7 +284,8 @@ function mudTile(g, x, y, X, Y) {
     rect(g, sx, sy, 4, 2, PAL.mudDark);
     rect(g, sx + 1, sy, 2, 1, '#7d8a66');
   }
-  if (hash(x, y, 2413) < 0.5) {
+  // reeds grow in the swamp, not where dirt has been washed to mud
+  if (!changedTo(y * MAP_W + x, T.MUD) && hash(x, y, 2413) < 0.5) {
     const sx = X + 2 + Math.floor(hash(x, y, 2414) * 11);
     const sy = Y + 4 + Math.floor(hash(x, y, 2415) * 10);
     line(g, sx, sy, sx - 1, sy - 3, '#6f8a3a');
@@ -534,6 +536,35 @@ function ashTile(g, x, y, X, Y) {
   rim(g, x, y, X, Y);
 }
 
+// Burnt grass: black earth, a few grey flecks of ash and charred stalks, the green creeping back in at the edges.
+function scorchedTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, '#3b312a', '#4c4037', '#271f1a', 18);
+  for (let i = 0; i < 3; i++)
+    px(g, X + Math.floor(hash(x, y, 880 + i) * 16), Y + Math.floor(hash(x, y, 884 + i) * 16), '#7c736b');
+  for (let i = 0; i < 2; i++) {
+    const sx = X + 2 + Math.floor(hash(x, y, 888 + i) * 12);
+    const sy = Y + 5 + Math.floor(hash(x, y, 890 + i) * 10);
+    line(g, sx, sy, sx + (hash(x, y, 892 + i) < 0.5 ? -1 : 1), sy - 3, '#17110e');
+  }
+  blendGrass(g, x, y, X, Y);
+  blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
+  rim(g, x, y, X, Y);
+}
+
+// Lava skinned over with black rock, still glowing through the cracks.
+function crustTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, '#352b2c', '#4a3d3d', PAL.basalt, 18);
+  let cx = X + Math.floor(hash(x, y, 895) * 8);
+  let cy = Y + 2 + Math.floor(hash(x, y, 896) * 12);
+  for (let i = 0; i < 3; i++) {
+    const nx = Math.min(X + 15, cx + 2 + Math.floor(hash(x, y, 897 + i) * 4));
+    const ny = Math.max(Y, Math.min(Y + 15, cy + Math.round((hash(x, y, 901 + i) - 0.5) * 7)));
+    line(g, cx, cy, nx, ny, PAL.lavaDark);
+    px(g, nx, ny, PAL.lava);
+    [cx, cy] = [nx, ny];
+  }
+}
+
 export function lavaTile(g, x, y, X, Y) {
   rect(g, X, Y, 16, 16, PAL.lavaDark);
   for (let i = 0; i < 4; i++) {
@@ -660,6 +691,8 @@ const SPLIT_RANK = {
   [T.JUNGLE]: 14,
   [T.GRASS]: 15,
   [T.MUD]: 16,
+  [T.SCORCHED]: 17,
+  [T.CRUST]: 18,
 };
 const SPLIT_CORNERS = [
   [-1, -1],
@@ -668,7 +701,7 @@ const SPLIT_CORNERS = [
   [1, 1],
 ];
 // ground that draws a rocky lip where it meets water
-const RIMMED = new Set([T.GRASS, T.ROCK, T.SNOW, T.ASH, T.JUNGLE]);
+const RIMMED = new Set([T.GRASS, T.ROCK, T.SNOW, T.ASH, T.JUNGLE, T.SCORCHED]);
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
 
 // How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
@@ -915,6 +948,12 @@ function paintGround(g, x, y, X, Y) {
       break;
     case T.MUD:
       mudTile(g, x, y, X, Y);
+      break;
+    case T.SCORCHED:
+      scorchedTile(g, x, y, X, Y);
+      break;
+    case T.CRUST:
+      crustTile(g, x, y, X, Y);
       break;
     default:
       waterTile(g, x, y, X, Y);

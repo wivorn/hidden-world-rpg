@@ -3,7 +3,6 @@
 import {
   FACE_VEC,
   GROWN,
-  MAP_H,
   MAP_W,
   PAL,
   SPR,
@@ -11,6 +10,7 @@ import {
   T,
   TILE,
   WILD,
+  affectGround,
   alive,
   aloft,
   animals,
@@ -24,6 +24,7 @@ import {
   burning,
   burst,
   cam,
+  chars,
   chopLog,
   ctx,
   cutBramble,
@@ -39,7 +40,6 @@ import {
   fell,
   fireballs,
   flightBob,
-  freezes,
   genesOf,
   glowSprite,
   groundAt,
@@ -61,7 +61,6 @@ import {
   line,
   loopPose,
   makeCanvas,
-  map,
   move,
   muse,
   npcs,
@@ -75,14 +74,11 @@ import {
   rand,
   rect,
   rescuer,
-  retile,
   seaLife,
   seaSplash,
-  setTileAt,
   shakeFruit,
   shedLeaves,
   sheep,
-  shipObj,
   sky,
   skyHit,
   smash,
@@ -95,6 +91,7 @@ import {
   takeOff,
   tileAt,
   traitsOf,
+  underFrost,
   viewer,
   weather,
 } from '../game.js';
@@ -218,7 +215,6 @@ const CHARGE_TIME = 1.2;
 const BEAM_REACH = 0.1;
 const BEAM_FADE = 0.15;
 const FROZEN_TIME = 4;
-const ICE_TIME = 25;
 const SNOWY_TIME = 30;
 export const beams = [];
 
@@ -819,14 +815,14 @@ export function breathHit(x, y, el, pal, big, beam = false) {
 // as it sweeps on over the ice it has made.
 function frostRadius(x, y, big, beam) {
   const sea =
-    isWet(tileUnder(x, y)) || iced.get(Math.floor((y - 1) / TILE) * MAP_W + Math.floor(x / TILE))?.was === T.WATER;
+    isWet(tileUnder(x, y)) || underFrost(Math.floor((y - 1) / TILE) * MAP_W + Math.floor(x / TILE)) === T.WATER;
   if (beam && sea) return big ? 44 : 34;
   return big ? 24 : 15;
 }
 
 function hitWater(x, y, el, big, near, beam) {
   if (el === 'frost') {
-    freezeGround(x, y, frostRadius(x, y, big, beam));
+    affectGround(['cold'], x, y, frostRadius(x, y, big, beam));
     for (let i = 0; i < (big ? 8 : 2); i++)
       particles.push({
         type: 'chip',
@@ -939,7 +935,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
   };
   if (tile === T.LAVA) {
     if (el === 'frost' || el === 'water') {
-      addMark('crust', x, y, big ? 14 : 9);
+      affectGround([el === 'frost' ? 'cold' : 'wet'], x, y, big ? 20 : 12);
       steam(big ? 8 : 2);
       if (big) Sfx.hiss(earshot(x, y));
     } else {
@@ -986,10 +982,11 @@ function hitGround(x, y, el, pal, big, tile, beam) {
       life: 0,
       max: 0.45,
     });
+    affectGround(['wet'], x, y, big ? 18 : 10);
     if (!cold) addMark('melt', x, y, big ? 13 : 8);
     return;
   }
-  if (el !== 'frost' && el !== 'sonic') thawGround(x, y, BREATHS[el].radius * (big ? 1 : 0.7));
+  if (el !== 'frost' && el !== 'sonic') affectGround(['thaw'], x, y, BREATHS[el].radius * (big ? 1 : 0.7));
   if (el === 'lightning') {
     sparksAt(x, y, big ? 22 : 8);
     if (big) {
@@ -1067,7 +1064,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
         life: 0,
         max: 1,
       });
-    freezeGround(x, y, frostRadius(x, y, big, beam));
+    affectGround(['cold'], x, y, frostRadius(x, y, big, beam));
     return;
   } else {
     for (let i = 0; i < (big ? 12 : 4); i++) {
@@ -1103,7 +1100,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
     addMark('melt', x, y, big ? 15 : 9);
     steam(big ? 6 : 1);
   } else {
-    addMark('scorch', x, y, big ? 14 : 8);
+    scorch(x, y, big ? 14 : 8);
   }
 }
 
@@ -1210,7 +1207,7 @@ const FUSED_HITS = {
       for (const s of seaLife.schools) if (within(s, x, y, r + 6)) stunSchool(s, true);
       seaSplash(x, y - 2, big ? 1 : 0.5);
     } else {
-      if (tile === T.LAVA) addMark('crust', x, y, big ? 12 : 8);
+      if (tile === T.LAVA) affectGround(['wet'], x, y, big ? 18 : 12);
       else if (tile === T.SNOW || tile === T.ICE) addMark('melt', x, y, big ? 15 : 9);
       applyEffects(['strike'], x, y, r, { scare: null });
     }
@@ -1292,7 +1289,7 @@ function puffSteam(x, y, r) {
 }
 
 function scald(x, y, r) {
-  thawGround(x, y, r);
+  affectGround(['thaw'], x, y, r);
   applyEffects(['thaw', 'douse'], x, y, r, { scare: 30 });
 }
 
@@ -1491,7 +1488,7 @@ export function lull(a) {
 
 // ---------- marks left on the ground ----------
 
-const MARK_LIFE = { scorch: 30, melt: 20, crust: 10, flames: 1.6, moon: 40, rainbow: 25 };
+const MARK_LIFE = { scorch: 30, melt: 20, flames: 1.6, moon: 40, rainbow: 25 };
 export const marks = [];
 
 // Flames landing on grass creep on across it: partway through burning each patch may light one more beside it, up
@@ -1513,6 +1510,14 @@ export function addMark(kind, x, y, r, gen = 0) {
   };
   marks.push(m);
   return m;
+}
+
+// Fire chars the ground where it lands: grass burns black, till it grows back (js/world/ground.js), and anything else
+// is left with a scorch mark that fades.
+function scorch(x, y, r) {
+  const charred = chars(tileUnder(x, y));
+  affectGround(['flame'], x, y, r);
+  if (!charred) addMark('scorch', x, y, r);
 }
 
 // Pools of moonlight and rainbow shimmers light up the dark round them (see nightLights).
@@ -1546,11 +1551,16 @@ function creepFire(m, lit) {
     ignite(o, rand() * 0.3, true);
   }
   if (m.gen >= GRASS_FIRE_GENS || rand() > GRASS_FIRE_ODDS) return;
-  const a = rand() * Math.PI * 2;
-  const d = 10 + rand() * 6;
-  const x = m.x + Math.cos(a) * d;
-  const y = m.y + Math.sin(a) * d * 0.7;
-  if (burnable(tileUnder(x, y))) lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
+  // not back over what's burnt already: a burnt strip stops a fire
+  for (let k = 0; k < 4; k++) {
+    const a = rand() * Math.PI * 2;
+    const d = 12 + rand() * 8;
+    const x = m.x + Math.cos(a) * d;
+    const y = m.y + Math.sin(a) * d * 0.7;
+    if (!burnable(tileUnder(x, y))) continue;
+    lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
+    break;
+  }
 }
 
 function updateMarks(dt) {
@@ -1561,7 +1571,7 @@ function updateMarks(dt) {
     else if (m.kind === 'flames' && !m.crept && m.t > m.max * 0.4) creepFire(m, lit);
   }
   for (const { x, y, r, gen } of lit) {
-    addMark('scorch', x, y, r * 1.1);
+    scorch(x, y, r * 1.1);
     addMark('flames', x, y, r, gen);
     for (let i = 0; i < 2; i++)
       particles.push({
@@ -1575,54 +1585,12 @@ function updateMarks(dt) {
         max: 0.5 + rand() * 0.3,
       });
   }
-  thawIce(dt);
+  meltSnowyTrees(dt);
 }
 
 // ---------- frozen ground and snowy trees ----------
 
-// Frost turns the tiles it lands on to ice: water and open ground alike. Each thaws back after a while, though
-// frozen water waits until nobody is standing on it. Plasma and fire thaw it on the spot.
-export const iced = new Map();
 export const snowyTrees = new Set();
-const retiles = [];
-
-function tilesNear(x, y, r, fn) {
-  for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) {
-    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
-      if (
-        tx >= 0 &&
-        ty >= 0 &&
-        tx < MAP_W &&
-        ty < MAP_H &&
-        Math.hypot((tx + 0.5) * TILE - x, (ty + 0.5) * TILE - y) <= r
-      )
-        fn(tx, ty, ty * MAP_W + tx);
-    }
-  }
-}
-
-function freezeGround(x, y, r) {
-  tilesNear(x, y, r, (tx, ty, i) => {
-    const f = iced.get(i);
-    if (f) {
-      f.t = 0;
-      return;
-    }
-    if (!freezes(map[i])) return;
-    if (map[i] === T.WATER && shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40)
-      return;
-    iced.set(i, { tx, ty, was: map[i], t: 0, max: ICE_TIME + rand() * 8 });
-    setTileAt(i, T.ICE);
-    retiles.push([tx, ty]);
-  });
-}
-
-function thawGround(x, y, r) {
-  tilesNear(x, y, r, (tx, ty, i) => {
-    const f = iced.get(i);
-    if (f) f.t = f.max;
-  });
-}
 
 // Someone on foot is on or right next to the tile.
 export function standingOn(tx, ty) {
@@ -1635,7 +1603,7 @@ export function standingOn(tx, ty) {
 
 // Sea ice melting away under the player drops them in, for the dragon they last rode to swoop down and
 // scoop up; a dragon perched out on it takes to the air, and stays by the player if it brought them out here.
-function sinkThrough() {
+export function sinkThrough() {
   for (const b of dragons) {
     if (b.stage !== GROWN || !b.perched || !isWet(tileUnder(b.obj.x, b.obj.y))) continue;
     takeOff(b);
@@ -1652,43 +1620,8 @@ function sinkThrough() {
   muse(`Whoa! The ice gave way! ${b.name}!`);
 }
 
-// (Not called updateIce: that's ice.js's, which melts the ice-cave wall.)
-function thawIce(dt) {
-  let sank = false;
-  for (const [i, f] of iced) {
-    if ((f.t += dt) < f.max) continue;
-    if (f.was === T.WATER && standingOn(f.tx, f.ty)) {
-      f.t = f.max - 1;
-      continue;
-    }
-    iced.delete(i);
-    if (map[i] !== T.ICE) continue;
-    setTileAt(i, f.was);
-    sank ||= f.was === T.WATER;
-    retiles.push([f.tx, f.ty]);
-    const x = (f.tx + 0.5) * TILE;
-    const y = (f.ty + 0.5) * TILE;
-    if (onScreen(x, y, cam.x, cam.y, 20)) {
-      for (let k = 0; k < 2; k++)
-        particles.push({
-          type: 'drop',
-          x: x + (rand() - 0.5) * 12,
-          y: y - 2,
-          vx: (rand() - 0.5) * 20,
-          vy: -30 - rand() * 20,
-          life: 0,
-          max: 0.4,
-        });
-    }
-  }
-  for (const o of snowyTrees) {
-    if ((o.snowy -= dt) <= 0 || kindOf(o) !== 'tree') unsnow(o);
-  }
-  if (retiles.length) {
-    retile(retiles);
-    retiles.length = 0;
-  }
-  if (sank) sinkThrough();
+function meltSnowyTrees(dt) {
+  for (const o of snowyTrees) if ((o.snowy -= dt) <= 0 || kindOf(o) !== 'tree') unsnow(o);
 }
 
 export function snowOver(o) {
@@ -1787,11 +1720,6 @@ export function drawMarks(cx, cy) {
       blotch(m, x, y, r, '#6f8496');
       ctx.globalAlpha = 0.35 * fade;
       ellipse(ctx, x - 1, y - 1, r * 0.4, r * 0.18, '#d8ecf8');
-    } else if (m.kind === 'crust') {
-      ctx.globalAlpha = 0.85 * fade;
-      blotch(m, x, y, r, '#3a2a2a');
-      ctx.globalAlpha = 0.6 * fade;
-      ellipse(ctx, x + 1, y, r * 0.4, r * 0.15, '#5a4040');
     } else if (m.kind === 'moon') {
       const shimmer = 0.85 + 0.15 * Math.sin(state.time * 3 + m.seed);
       ctx.globalCompositeOperation = 'lighter';

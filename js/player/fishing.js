@@ -16,6 +16,8 @@ import {
   bag,
   burst,
   canUseTool,
+  changeGround,
+  changedTo,
   chips,
   countTag,
   dragonLogOpen,
@@ -24,7 +26,6 @@ import {
   give,
   has,
   hudScale,
-  iced,
   iconImg,
   iconOf,
   iconUrls,
@@ -34,7 +35,6 @@ import {
   journalOpen,
   keys,
   makeCanvas,
-  map,
   mapOpen,
   muse,
   npcSay,
@@ -43,10 +43,8 @@ import {
   primary,
   rand,
   renderInventory,
-  retile,
   seaDist,
   seaSplash,
-  setTileAt,
   solidAt,
   standingOn,
   state,
@@ -210,10 +208,9 @@ export const kindsCaught = () => FISH_IDS.filter((id) => fishLog.caught[id]).len
 const HOLE_HITS = 4;
 const HOLE_REACH = 10;
 const HOLE_FREEZE = 150;
-export const holes = new Map();
 let holeCut = null;
 
-const lakeIce = (tx, ty) => ty < MAP_H && tileAt(tx, ty) === T.ICE && !iced.has(ty * MAP_W + tx);
+const lakeIce = (tx, ty) => ty < MAP_H && tileAt(tx, ty) === T.ICE && !changedTo(ty * MAP_W + tx, T.ICE);
 
 // The tile just past the player's feet in the way they face, if it's lake ice the pickaxe could open; `near` marks
 // one beside another hole.
@@ -243,27 +240,18 @@ export function chipIce({ tx, ty }, tool) {
   Sfx.clang(0.4 * earshot(at.x, at.y));
   if ((holeCut.hp -= toolPower(tool)) > 0) return;
   holeCut = null;
-  setTileAt(i, T.HOLE);
-  holes.set(i, 0);
-  retile([[tx, ty]]);
+  changeGround(i, T.HOLE, HOLE_FREEZE);
   seaSplash(at.x, at.y - 4, 0.5);
   Sfx.splash(0.4);
   if (!stats.iceHoles++) muse("Through the ice! There's dark water down there. Now for the rod...");
 }
 
-export function updateHoles(dt) {
+// A hole with a line in it stays open.
+export function keepHoleOpen() {
   const f = player.fishing;
-  const fished = f && !f.boat ? Math.floor(f.y / TILE) * MAP_W + Math.floor(f.x / TILE) : -1;
-  for (const [i, t] of holes) {
-    if (i === fished || t + dt < HOLE_FREEZE) {
-      holes.set(i, i === fished ? 0 : t + dt);
-      continue;
-    }
-    holes.delete(i);
-    if (map[i] !== T.HOLE) continue;
-    setTileAt(i, T.ICE);
-    retile([[i % MAP_W, Math.floor(i / MAP_W)]]);
-  }
+  if (!f || f.boat) return;
+  const i = Math.floor(f.y / TILE) * MAP_W + Math.floor(f.x / TILE);
+  if (changedTo(i, T.HOLE)) changeGround(i, T.HOLE, HOLE_FREEZE);
 }
 
 // ---------- the fisher's commentary ----------

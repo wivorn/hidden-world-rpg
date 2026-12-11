@@ -34,7 +34,6 @@ import {
   hungerHint,
   huntable,
   hurtAnimal,
-  iced,
   inBounds,
   inGrotto,
   inRoostPen,
@@ -64,6 +63,7 @@ import {
   strikeBolt,
   tileX,
   tileY,
+  underFrost,
   updateRescue,
   villageFire,
 } from '../game.js';
@@ -127,7 +127,7 @@ function grownLeader(b) {
 
 // Off melting sea ice, a dragon circles over the player while they're still out on the ice, watching for it to
 // give way under them too; back on solid ground it lands beside them.
-const onSeaIce = () => iced.get(tileY(player.y) * MAP_W + tileX(player.x))?.was === T.WATER;
+const onSeaIce = () => underFrost(tileY(player.y) * MAP_W + tileX(player.x)) === T.WATER;
 function escortLeader(b) {
   if (!onSeaIce() && !player.swimming) return grownLeader(b);
   const a = state.time * 0.9;

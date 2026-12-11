@@ -27,6 +27,7 @@ import {
   faceToward,
   grounded,
   has,
+  inBounds,
   inland,
   isWet,
   isle,
@@ -54,6 +55,7 @@ import {
   tierOf,
   tileAt,
   unseen,
+  usualGround,
 } from '../game.js';
 
 // `hp`, `meat` and `hide` only for game animals; the bigger the beast, the more hides. Speeds in px/s; `shy` is how close the player can get before it bolts,
@@ -400,7 +402,7 @@ export function nearWet(tx, ty, r) {
 function habitat(kind, x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
-  const t = tileAt(tx, ty);
+  const t = inBounds(tx, ty) ? usualGround(ty * MAP_W + tx) : T.WATER;
   return WILD[kind].tiles.includes(t) && (t !== T.WATER || !!WILD[kind].sea || inland[ty * MAP_W + tx] === 1);
 }
 

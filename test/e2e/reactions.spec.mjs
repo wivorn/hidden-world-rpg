@@ -85,7 +85,7 @@ async function shoot(game, page, breath, big, beam) {
         ),
         drops: drops.filter(inYard).map((d) => `${d.item} ${r2(d.x)} ${r2(d.y)}`),
         tiles,
-        iced: iced.size,
+        changed: groundChanges.size,
         marks: marks.map((m) => `${m.kind} ${r2(m.x)} ${r2(m.y)}`),
         burning: burning.length,
         smoulder: smoulder.length,

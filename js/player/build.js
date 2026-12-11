@@ -38,7 +38,6 @@ import {
   handholds,
   hash,
   heightAt,
-  iced,
   inCave,
   inland,
   isLand,
@@ -80,6 +79,7 @@ import {
   tileAt,
   toast,
   trayOpen,
+  underFrost,
   viewer,
   woodNS,
 } from '../game.js';
@@ -170,8 +170,8 @@ function waterAhead(span) {
 
 const solidGround = (tx, ty) => {
   if (!isLand(tileAt(tx, ty))) return false;
-  const f = iced.get(ty * MAP_W + tx);
-  return !f || !isWet(f.was);
+  const under = underFrost(ty * MAP_W + tx);
+  return under === undefined || !isWet(under);
 };
 
 function campfireSpot() {

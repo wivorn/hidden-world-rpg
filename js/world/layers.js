@@ -37,6 +37,8 @@ const SURFACES = {
   HAY: 6,
   DECK: 7, // planks: boardwalks, bridges and jetties
   HOLE: 8, // ice with a hole cut in it for fishing
+  SCORCHED: 9, // burnt, till the grass grows back
+  CRUST: 10, // black rock skinned over lava
 };
 const LIQUIDS = { DRY: 0, WATER: 1, SPRING: 2, LAVA: 3, FALL: 4 };
 
@@ -63,10 +65,11 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   wet      can be swum and fished in
 //   freezes  frost turns it to ice for a while
 //   burns    fire spreads across it
+//   chars    fire leaves it burnt black for a while
 //   slopes   goes gently down to lower ground beside it, instead of breaking off in a face or a ledge
 //   step     what a footstep on it sounds like, if not grass
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
- *   wet?: boolean, freezes?: boolean, burns?: boolean, slopes?: boolean, step?: string }} TileKind */
+ *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string }} TileKind */
 /** @type {Record<number, TileKind>} */
 const TILE_KINDS = {
   [T.DIRT]: { ground: GROUNDS.SOIL, walk: true, freezes: true },
@@ -87,13 +90,15 @@ const TILE_KINDS = {
   [T.SPRING]: { water: LIQUIDS.SPRING, solid: true, wet: true },
   [T.LAVA]: { water: LIQUIDS.LAVA, solid: true, slopes: true },
   [T.FALL]: { water: LIQUIDS.FALL, solid: true },
-  [T.GRASS]: { land: SURFACES.GRASS, walk: true, freezes: true, burns: true },
-  [T.JUNGLE]: { land: SURFACES.JUNGLE, walk: true, freezes: true, burns: true },
+  [T.GRASS]: { land: SURFACES.GRASS, walk: true, freezes: true, burns: true, chars: true },
+  [T.JUNGLE]: { land: SURFACES.JUNGLE, walk: true, freezes: true, burns: true, chars: true },
   [T.SNOW]: { land: SURFACES.SNOW, walk: true, freezes: true, step: 'sand' },
   [T.FIELD]: { land: SURFACES.FIELD, walk: true, freezes: true, burns: true },
-  [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true },
+  [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true },
+  [T.SCORCHED]: { land: SURFACES.SCORCHED, walk: true, freezes: true, step: 'sand' },
   [T.ICE]: { float: SURFACES.ICE, walk: true, step: 'stone' },
   [T.WOOD]: { float: SURFACES.DECK, slopes: true, step: 'wood' },
+  [T.CRUST]: { float: SURFACES.CRUST, walk: true, step: 'stone' },
   // takes a line, but is too small to swim or dive into, so it isn't wet
   [T.HOLE]: { float: SURFACES.HOLE, solid: true },
 };
@@ -103,6 +108,7 @@ export const isWet = (t) => !!TILE_KINDS[t].wet;
 export const isFishable = (t) => isWet(t) || t === T.HOLE;
 export const freezes = (t) => !!TILE_KINDS[t].freezes;
 export const burnable = (t) => !!TILE_KINDS[t].burns;
+export const chars = (t) => !!TILE_KINDS[t].chars;
 export const stepSound = (t) => TILE_KINDS[t].step || 'grass';
 // Whether tile i goes gently down to lower ground beside it.
 export const slopesDown = (i) => !!TILE_KINDS[map[i]].slopes || tileSlope[i] === 1;

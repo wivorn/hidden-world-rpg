@@ -73,6 +73,7 @@ import {
   inCave,
   isFishable,
   isWet,
+  keepHoleOpen,
   keys,
   leafColors,
   leaveSeeds,
@@ -137,7 +138,6 @@ import {
   torchLit,
   torchTarget,
   tossLog,
-  updateHoles,
   upgrades,
   useLure,
   useShovel,
@@ -2611,7 +2611,7 @@ function updateTools(dt) {
   if (player.guard && (primary() !== 'shield' || !canUseTool())) player.guard = false;
   updateDraw(dt);
   updateFishing(dt);
-  updateHoles(dt);
+  keepHoleOpen();
   updateArrows(dt);
 }
 

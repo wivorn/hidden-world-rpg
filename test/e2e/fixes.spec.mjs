@@ -91,8 +91,7 @@ test('campfires and tents cannot be placed on temporary dragon-frozen sea ice', 
         const tx = wx + dx;
         const ty = wy + dy;
         const idx = ty * MAP_W + tx;
-        iced.set(idx, { tx, ty, was: map[idx], t: 0, max: 25 });
-        map[idx] = T.ICE;
+        changeGround(idx, T.ICE, 25);
       }
     }
     state.indoors = null;
@@ -106,8 +105,8 @@ test('campfires and tents cannot be placed on temporary dragon-frozen sea ice', 
     placeThing('campfire');
     placeThing('tent');
     const afterSeaIce = objects.length - before;
-    // clearing temporary iced entries leaves permanent ice where both can be placed
-    iced.clear();
+    // forgetting that it's only frozen for now leaves permanent ice where both can be placed
+    groundChanges.clear();
     placeThing('campfire');
     const afterCampfire = objects.length - before;
     player.dir = 'up';
