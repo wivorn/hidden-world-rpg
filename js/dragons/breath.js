@@ -1504,7 +1504,7 @@ function scorch(x, y, r, reach = r) {
 }
 
 // Sets fire to the grass on the tile at (x, y), unless it's alight already. A fire lit on foot is `small`: too small to
-// set trees and bushes alight.
+// set trees alight.
 function lightGrass(x, y, gen = 0, small = false) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);

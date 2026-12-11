@@ -24,10 +24,15 @@ import {
   drops,
   faceToward,
   give,
+  groundAt,
   groundTarget,
   has,
+  hotbarEl,
+  isSolidTile,
+  isWet,
   itemName,
   muse,
+  nearWet,
   particles,
   player,
   popIcon,
@@ -36,6 +41,7 @@ import {
   rand,
   rect,
   renderInventory,
+  skipRipple,
   solidAt,
   spawnDrop,
   spill,
@@ -43,6 +49,8 @@ import {
   stats,
   swing,
   tileAt,
+  tileX,
+  tileY,
   toolTarget,
   viewer,
 } from '../game.js';
@@ -231,6 +239,35 @@ export const plantHint = (id) => (SEED_CROP[id] && plantSpot() ? `X  Plant the $
 
 // What water does to what it's poured on (js/world/reactions.js): it puts out fires and washes snow off trees. The
 // can reaches things within CAN_REACH px of the player, and wets CAN_WET px round the one it's poured on.
+// How many times the can pours before it's empty, and how many it has left in it. It's filled at any water: by
+// facing it, or once it's empty just by standing next to it.
+export const CAN_FULL = 20;
+export const canWater = { left: CAN_FULL };
+const FILL_REACH = 22;
+
+function waterAhead() {
+  const [vx, vy] = DIR_VEC[player.dir];
+  for (let d = 6; d <= FILL_REACH; d += 4) {
+    const [x, y] = [player.x + vx * d, player.y - 1 + vy * d];
+    const t = groundAt(x, y);
+    if (isWet(t)) return { x, y };
+    if (isSolidTile(t)) return null;
+  }
+  return null;
+}
+
+// Where the can could be filled from here, or null if there's no water to hand, or no need.
+function fillSpot() {
+  if (canWater.left >= CAN_FULL) return null;
+  return waterAhead() || (canWater.left <= 0 && !state.indoors ? nearWet(tileX(player.x), tileY(player.y), 1) : null);
+}
+
+// The bar under the can on the hotbar, as under a torch.
+function showWater() {
+  const bar = /** @type {HTMLElement | null} */ (hotbarEl.querySelector('[data-item="wateringCan"] .burn'));
+  bar?.style.setProperty('--burn', (canWater.left / CAN_FULL).toFixed(3));
+}
+
 const CAN = ['wet'];
 const CAN_REACH = 14;
 const CAN_WET = 14;
@@ -260,6 +297,14 @@ function canTarget() {
 // simply pour straight ahead anywhere with no restriction.
 export function pourCan() {
   if (player.pour) return;
+  const water = fillSpot();
+  if (water) {
+    faceToward(player, water.x - player.x, water.y - player.y);
+    player.pour = { t: 0, fill: true, x: water.x, y: water.y, done: false };
+    Sfx.swish(0.4);
+    return;
+  }
+  if (canWater.left <= 0) return muse("It's empty! I'll fill it up again by some water.");
   const p = canTarget();
   const thing = !p && canThing();
   if (thing) {
@@ -452,6 +497,8 @@ export function leaveSeeds(id) {
 export function farmHint(id) {
   if (id === 'shovel') return tillSpot() ? 'F  Dig a patch of soil' : '';
   if (id !== 'wateringCan') return '';
+  if (fillSpot()) return 'F  Fill the watering can';
+  if (canWater.left <= 0) return 'The watering can is empty. Fill it by some water';
   const p = canTarget();
   const thing = !p && canThing();
   if (thing) return `F  ${thing.say}`;
@@ -462,6 +509,7 @@ export function farmHint(id) {
 }
 
 export function updateFarm(dt) {
+  showWater();
   const pour = player.pour;
   if (pour) {
     pour.t += dt;
@@ -470,7 +518,7 @@ export function updateFarm(dt) {
       pour.x = player.x + vx * 16;
       pour.y = player.y + (vy < 0 ? -19 : vy > 0 ? 12 : -1);
     }
-    if (pour.t > 0.18 && pour.t < POUR_TIME - 0.14 && rand() < dt * 48) {
+    if (!pour.fill && pour.t > 0.18 && pour.t < POUR_TIME - 0.14 && rand() < dt * 48) {
       const [sx, sy, sz] = spoutAt(player);
       const tx = pour.x + (rand() - 0.5) * 7;
       const ty = pour.y + (rand() - 0.5) * 5;
@@ -487,14 +535,18 @@ export function updateFarm(dt) {
     }
     if (!pour.done && pour.t > 0.42) {
       pour.done = true;
+      if (pour.fill) {
+        canWater.left = CAN_FULL;
+        skipRipple(pour.x, pour.y);
+      } else canWater.left--;
       if (pour.plot) waterPlot(pour.plot, !!pour.free);
       if (pour.ground) affectGround(CAN, pour.x, pour.y, 1);
       else if (pour.thing) applyEffects(CAN, pour.thing.x, pour.thing.y - 4, CAN_WET, { scare: null });
-      else if (openAir()) {
+      else if (!pour.fill && openAir()) {
         affectGround(CAN, pour.x, pour.y, 1);
         applyEffects(CAN, pour.x, pour.y, CAN_WET, { scare: null });
-      } else if (state.indoors) spill(pour.x, pour.y);
-      Sfx.splash(0.25);
+      } else if (!pour.fill && state.indoors) spill(pour.x, pour.y);
+      Sfx.splash(pour.fill ? 0.4 : 0.25);
     }
     if (pour.t > POUR_TIME) player.pour = null;
   }

@@ -25,6 +25,80 @@ test('dead trees, reeds and scarecrows burn, and grow back', async ({ game }) =>
   }
 });
 
+test('a torch sets any small plant alight, but not a tree', async ({ game }) => {
+  await game.at('leftHome');
+  // no snake to bite them in the jungle
+  await game.run(() => {
+    animals.length = 0;
+  });
+  for (const key of ['bushPink', 'fern', 'bramble', 'reeds', 'cactus', 'pine']) {
+    await game.run((k) => {
+      bag.torch = 1;
+      Object.assign(flame, { out: true, left: TORCH_BURN });
+      window.testThing = state.hittables.find((o) => o.key === k && kindOf(o));
+      Object.assign(player, { x: testThing.x, y: testThing.y + 5 });
+      const held = torchTarget();
+      if (held) holdTorchTo(held);
+    }, key);
+    await game.play(0.6);
+    expect([key, await testThingLit(game)]).toEqual([key, key !== 'pine']);
+    await game.run(() => [...burning].forEach((o) => douse(o)));
+  }
+});
+
+test('SHIFT+F points the torch ahead, with nothing there to burn too, and does not put it out', async ({
+  game,
+  page,
+}) => {
+  await game.at('leftHome');
+  await game.run(() => {
+    for (const each of ['backpack', 'torch']) bag[each] = 1;
+    hotbar.splice(0, hotbar.length, 'torch');
+    selectHand(0);
+    Object.assign(flame, { out: true, left: TORCH_BURN });
+    // on a path, with nothing about that burns
+    const i = Array.from(map).findIndex(
+      (t, k) => t === T.PATH && map[k - MAP_W] === T.PATH && map[k + MAP_W] === T.PATH,
+    );
+    Object.assign(player, { x: ((i % MAP_W) + 0.5) * TILE, y: (Math.floor(i / MAP_W) + 0.6) * TILE, dir: 'down' });
+  });
+  await game.play(0.1);
+  await page.keyboard.press('Shift+F');
+  expect(await game.run(() => [!!player.thrust, flame.out])).toEqual([true, true]);
+  await game.play(0.6);
+  expect(await game.run(() => [!!player.thrust, flame.out])).toEqual([false, true]);
+});
+
+test('taking up the watering can puts a lit torch away, and no other tool does', async ({ game }) => {
+  await game.at('leftHome');
+  const stillLit = (tool) =>
+    game.run((id) => {
+      for (const each of ['backpack', 'torch', 'wateringCan', 'axe']) bag[each] = 1;
+      hotbar.splice(0, hotbar.length, 'torch', 'wateringCan', 'axe');
+      selectHand(0);
+      Object.assign(flame, { out: true, left: 50 });
+      selectHand(hotbar.indexOf(id));
+      updateTorch(MAX_STEP);
+      return [flame.out, bag.torch, flame.left > 49];
+    }, tool);
+  expect(await stillLit('axe')).toEqual([true, 1, true]);
+  expect(await stillLit('wateringCan')).toEqual([false, 1, true]);
+});
+
+test('going in the water puts a torch out, but keeps it to light again', async ({ game }) => {
+  await game.at('leftHome');
+  await game.run(() => {
+    bag.torch = 1;
+    Object.assign(flame, { out: true, left: 50 });
+    player.swimming = true;
+    for (let t = 0; t < 0.1; t += MAX_STEP) updateTorch(MAX_STEP);
+    player.swimming = false;
+  });
+  expect(await game.run(() => [bag.torch, flame.out, flame.left])).toEqual([1, false, 50]);
+  await game.run(() => toggleTorch());
+  expect(await game.run(() => [torchLit(), bag.torch])).toEqual([true, 1]);
+});
+
 test('a soaked thing will not catch fire till it has dried out', async ({ game }) => {
   await game.at('leftHome');
   await findThing(game, 'bramble');

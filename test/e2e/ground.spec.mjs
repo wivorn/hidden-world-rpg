@@ -178,6 +178,9 @@ test('SHIFT+F with a lit torch burns the grass ahead, which spreads but not to t
     Object.assign(testPine, { x: testSpot.x + 8, y: testSpot.y + 4 });
   });
   await page.keyboard.press('Shift+F');
+  // the torch is pushed out ahead first
+  expect(await game.run(() => !!player.thrust)).toBe(true);
+  await game.play(0.3);
   expect(await game.run(() => marks.some((m) => m.kind === 'flames' && m.tile === testSpot.i))).toBe(true);
   await game.play(1.2);
   expect(await kindThere(game)).toBe('SCORCHED');
@@ -265,6 +268,48 @@ test('the watering can pours freely anywhere, indoors and in all four directions
   await page.keyboard.press('f');
   await game.play(0.45);
   expect(await game.run(() => Boolean(player.pour) && cropItems(cam.x, cam.y).length > 0)).toBe(true);
+});
+
+test('the watering can runs dry, and fills again only by water', async ({ game, page }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await faceSpot(game, 'wateringCan');
+  const pourOnce = async () => {
+    await page.keyboard.press('f');
+    await game.play(1);
+    return game.run(() => canWater.left);
+  };
+  const full = await game.run(() => CAN_FULL);
+  expect(await pourOnce()).toBe(full - 1);
+  await game.run(() => (canWater.left = 1));
+  expect(await pourOnce()).toBe(0);
+  const bar = () =>
+    game.run(() => hotbarEl.querySelector('[data-item="wateringCan"] .burn').style.getPropertyValue('--burn'));
+  expect(+(await bar())).toBe(0);
+  // empty, and nowhere near water: no more comes out
+  expect(await game.run(() => toolHint())).toContain('empty');
+  await page.keyboard.press('f');
+  expect(await game.run(() => !!player.pour)).toBe(false);
+  // at the edge of the river, facing it
+  await game.run(() => {
+    for (let i = MAP_W; i < MAP_W * (MAP_H - 1); i++) {
+      const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.7) * TILE];
+      if (map[i] !== T.GRASS || map[i + 1] !== T.WATER || !inland[i + 1] || blocked(x - 5, y - 4, x + 5, y, player))
+        continue;
+      Object.assign(player, { x: x + 2, y, dir: 'right' });
+      break;
+    }
+  });
+  expect(await game.run(() => toolHint())).toBe('F  Fill the watering can');
+  expect(await pourOnce()).toBe(full);
+  expect(+(await bar())).toBe(1);
+  // full, it pours instead, and what's left is saved
+  expect(await pourOnce()).toBe(full - 1);
+  await game.run(() => saveGame());
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run(() => canWater.left)).toBe(full - 1);
 });
 
 test('a fire arrow burns the grass where it comes down', async ({ game }) => {

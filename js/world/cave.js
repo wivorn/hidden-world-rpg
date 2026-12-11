@@ -25,8 +25,10 @@ import {
   particles,
   player,
   popIcon,
+  primary,
   rand,
   renderInventory,
+  smooth,
   state,
   stats,
   tileAt,
@@ -41,13 +43,14 @@ let wasInCave = false;
 let dripT = 0;
 
 // Torches are used up. F with one selected pulls it out and lights it, or puts it away again (snuffed, keeping what's
-// left of it). A lit torch burns six game hours in all; dunk it in the water and it's gone.
+// left of it). A lit torch burns six game hours in all; water puts it out, to be lit again on land,
+// and it's put away to take up the watering can.
 export const TORCH_BURN = (6 / 24) * DAY_LENGTH;
 export const flame = { out: false, left: 0 };
 export const torchLit = () => flame.out && has('torch');
 
-// What a lit torch does to what it's held to (js/world/reactions.js): it melts snow and ice, and sets brambles and
-// fallen logs alight. Trees and bushes it can't catch: that takes a dragon's fire. It reaches things within
+// What a lit torch does to what it's held to (js/world/reactions.js): it melts snow and ice, and sets bushes, brambles,
+// reeds and other small plants alight. Trees it can't catch: that takes a dragon's fire. It reaches things within
 // TORCH_REACH px of the player, and its heat TORCH_HEAT px round the thing it's held to. Grass it can burn.
 const TORCH = ['thaw', 'heat'];
 const TORCH_REACH = 12;
@@ -55,6 +58,40 @@ const TORCH_HEAT = 18;
 const TORCH_LINES = { bramble: 'Burn, you thorny thing!', log: 'That should burn nicely.' };
 
 export const torchTarget = () => (torchLit() && canUseTool() ? toolTarget(TORCH, TORCH_REACH) : null);
+
+// The torch is pushed out ahead and drawn back over THRUST_TIME seconds, and what it's held to catches THRUST_HIT in.
+const THRUST_TIME = 0.5;
+const THRUST_HIT = 0.16;
+const THRUST_OUT = 0.14;
+
+// Pushes the torch out ahead; `act` is what it does there, if anything.
+export function thrustTorch(act) {
+  if (player.thrust) return;
+  player.thrust = { t: 0, act };
+  Sfx.swish(0.5);
+}
+
+// How far out the torch is held, from 0 (at the player's side) to 1.
+export function torchOut(e) {
+  if (!e.thrust) return 0;
+  const { t } = e.thrust;
+  return smooth(Math.max(0, Math.min(1, t / THRUST_OUT, (THRUST_TIME - t) / THRUST_OUT)));
+}
+
+function updateThrust(dt) {
+  const p = player.thrust;
+  if (!p) return;
+  if (!torchLit() || !canUseTool()) {
+    player.thrust = null;
+    return;
+  }
+  p.t += dt;
+  if (p.act && p.t >= THRUST_HIT) {
+    p.act();
+    p.act = null;
+  }
+  if (p.t >= THRUST_TIME) player.thrust = null;
+}
 
 // SHIFT+F sets light to the grass ahead, or melts frozen ground.
 export const torchGround = () => (torchLit() && canUseTool() ? groundTarget(['thaw', 'flame']) : null);
@@ -66,6 +103,10 @@ export function burnGround({ x, y }) {
 
 export function holdTorchTo({ o }) {
   faceToward(player, o.x - player.x, o.y - 4 - player.y);
+  thrustTorch(() => touchTorchTo(o));
+}
+
+function touchTorchTo(o) {
   if (o.key === 'iceWall' && !iceRing.some((n) => n.hidden)) muse('It hisses and drips... the ice is giving way!');
   else if (o.snowy > 0) muse('Drip, drip... the snow is melting off it.');
   else if (TORCH_LINES[kindOf(o)]) muse(TORCH_LINES[kindOf(o)]);
@@ -118,7 +159,7 @@ function loseTorch() {
 }
 
 function showBurn() {
-  const bar = hotbarEl.querySelector('.burn');
+  const bar = hotbarEl.querySelector('[data-item="torch"] .burn');
   if (!bar) return;
   bar.style.setProperty('--burn', (flame.left / TORCH_BURN).toFixed(3));
   bar.classList.toggle('lit', flame.out);
@@ -126,13 +167,15 @@ function showBurn() {
 
 export function updateTorch(dt) {
   showBurn();
+  updateThrust(dt);
   if (!flame.out) return;
   if (!has('torch')) {
     flame.out = false;
     return;
   }
+  if (primary() === 'wateringCan') return toggleTorch();
   if (player.swimming) {
-    loseTorch();
+    flame.out = false;
     Sfx.sizzle();
     for (let i = 0; i < 8; i++)
       particles.push({
@@ -144,11 +187,7 @@ export function updateTorch(dt) {
         life: 0,
         max: 1.2,
       });
-    muse(
-      has('torch')
-        ? 'Pssst! My torch fizzled out in the water. Just as well I brought another.'
-        : "Pssst! My torch fizzled out in the water. That's that one gone.",
-    );
+    muse("Pssst! The water put my torch out. I'll light it again once I'm ashore.");
     return;
   }
   if (rand() < dt * 3 && !state.flight && !state.sail) {

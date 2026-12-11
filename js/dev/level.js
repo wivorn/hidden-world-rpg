@@ -4,6 +4,7 @@
 // added to the game turns up in the editor as well.
 
 import {
+  CAN_FULL,
   COL_CELL,
   COL_W,
   DRAGON_SPECIES,
@@ -46,6 +47,7 @@ import {
   burning,
   cam,
   canStand,
+  canWater,
   clearPirates,
   closeDyePick,
   closePile,
@@ -901,6 +903,7 @@ function giveKit() {
   state.outfit = null;
   dress();
   Object.assign(flame, { out: false, left: TORCH_BURN });
+  canWater.left = CAN_FULL;
   player.stamina = 1;
   syncPack();
   renderInventory();

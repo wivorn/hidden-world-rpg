@@ -29,6 +29,7 @@ import {
   bag,
   beginGame,
   canStand,
+  canWater,
   colliders,
   craterSpot,
   deckPos,
@@ -387,6 +388,7 @@ function savePlayer() {
     archery: { stage: archery.stage, active: archery.active, intro: archery.intro },
     tinker: saveTinker(),
     torch: { out: flame.out, left: Math.round(flame.left) },
+    can: { left: canWater.left },
     stamina: player.stamina,
     follower: state.follower ? dragons.indexOf(state.follower) : null,
     // the egg out of its place (in the world part) is in their arms
@@ -512,6 +514,7 @@ function loadPlayer(p) {
   restoreFlight(p.flight);
   restoreTrade(p);
   Object.assign(flame, p.torch);
+  Object.assign(canWater, p.can);
   player.stamina = p.stamina ?? 1;
   restoreOutfit(p);
 }

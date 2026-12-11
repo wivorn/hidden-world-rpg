@@ -41,6 +41,7 @@ import {
   pickTool,
   pileOpen,
   player,
+  putAwayItem,
   releaseBreath,
   releaseCast,
   resize,
@@ -73,7 +74,14 @@ import {
 } from '../game.js';
 
 // Held down, these keep stepping, a little slower than the keyboard repeats.
-const PICK_KEYS = { Tab: (e) => (trayOpen ? cycleCarried : cycleSelection)(e.shiftKey ? -1 : 1) };
+const PICK_KEYS = {
+  Tab(e) {
+    const step = e.shiftKey ? -1 : 1;
+    if (trayOpen) cycleCarried(step);
+    else if (carriedOut()) putAwayItem();
+    else cycleSelection(step);
+  },
+};
 const PICK_REPEAT_MS = 140;
 let pickRepeatAt = 0;
 const BLOCKED_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);

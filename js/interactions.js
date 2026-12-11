@@ -135,6 +135,7 @@ import {
   touchScreen,
   touchStone,
   touchTorEgg,
+  trayOpen,
   treasureFirst,
   treasurePrompt,
   useRodSocket,
@@ -394,7 +395,7 @@ const INTERACTIONS = [
     prompt: () => {
       const more = touchScreen.matches
         ? []
-        : [packSlots.filter(Boolean).length > 1 && 'TAB  Hold the next thing', 'B  Put it away'];
+        : [!trayOpen ? 'TAB  Put it away' : packSlots.filter(Boolean).length > 1 && 'TAB  Hold the next thing'];
       return withPat([toolHint(), ...more].filter(Boolean).join('   ·   '));
     },
   },

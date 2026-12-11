@@ -430,7 +430,11 @@ export const SHOPS = {
         price: 15,
         text: 'Three wheat seeds. Three sheaves a stalk, and the baker turns them into bread and cakes.',
       },
-      shopWare('wateringCan', 60, 'Hold it by planted soil and press F to water. Once a day grows it a step.'),
+      shopWare(
+        'wateringCan',
+        60,
+        'Hold it by planted soil and press F to water. Once a day grows it a step. Fill it at any water.',
+      ),
       shopWare('harvestBasket', 120, 'Wicker, strapped to your pack. Room for two more things.'),
     ],
     browse:

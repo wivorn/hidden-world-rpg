@@ -5,8 +5,8 @@
 //
 // The effects:
 //   thaw     melts the snow off trees, glacier ice, and ice on the ground, to puddles; snow has to melt before what's under it can catch
-//   heat     sets brambles and logs alight
-//   flame    sets trees and bushes alight too; chars grass, dries mud, melts through crusted lava
+//   heat     sets bushes, brambles and other small plants alight
+//   flame    sets trees alight too; chars grass, dries mud, melts through crusted lava
 //   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals, the ground and
 //            water, and crusts lava over
 //   wet      puts out fires (burning grass too), washes the snow off trees, turns dirt and ash to mud, leaves puddles
@@ -63,6 +63,7 @@ import {
   meltIce,
   objects,
   particles,
+  player,
   pourPuddle,
   prey,
   putOutGrass,
@@ -334,17 +335,19 @@ function meltAway(d) {
   if (holdsPuddle(i)) pourPuddle(i);
 }
 
+// How far the player is from thing `o`: from its edge, or the middle of one that can be walked through.
+const distTo = (o) => (o.col ? boxDist(o.col) : Math.hypot(o.x - player.x, o.y - player.y));
+
 // What a tool giving off `does` could be held to: the nearest thing within `reach` px of the player that it would do
 // something to, with the words for what (`say`), or null.
 export function toolTarget(does, reach) {
   let best = null;
   const offer = (o, say) => {
-    const d = boxDist(o.col);
+    const d = distTo(o);
     if (say && d < reach && !(best && d >= best.d)) best = { o, d, say };
   };
   for (const o of state.hittables) {
-    const k = kindOf(o);
-    if (!k || !o.col || boxDist(o.col) >= reach) continue;
+    if (!kindOf(o) || distTo(o) >= reach) continue;
     const row = THINGS.find((w) => does.includes(w.on) && (!w.if || w.if(o)));
     if (row?.say) offer(o, row.say(o));
   }

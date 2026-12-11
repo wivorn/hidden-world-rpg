@@ -134,6 +134,7 @@ import {
   stowPack,
   strikePrey,
   throwGrapple,
+  thrustTorch,
   tileAt,
   tillSoil,
   toast,
@@ -142,6 +143,7 @@ import {
   torchGround,
   torchHours,
   torchLit,
+  torchOut,
   torchTarget,
   tossLog,
   upgrades,
@@ -1769,8 +1771,11 @@ export function useTool(shift) {
   else if (id === 'torch') {
     const t = torchTarget();
     const ground = shift && torchGround();
-    if (ground) burnGround(ground);
+    if (player.thrust) return;
+    if (ground) thrustTorch(() => burnGround(ground));
     else if (t) holdTorchTo(t);
+    // with SHIFT it's only pointed ahead, whether or not there's anything there to burn
+    else if (shift && torchLit()) thrustTorch(null);
     else toggleTorch();
   } else if (id === 'grapple') throwGrapple();
   else if (id === 'tent') placeThing('tent');
@@ -3115,6 +3120,7 @@ function drawHeldShield(e, x, top) {
 // The lit torch, gripped low on its stick and leaning forward, so its flame stays clear of the face.
 const TORCH_TILT = 0.5;
 function drawHeldTorch(e, x, top) {
+  if (e.thrust) return drawThrustTorch(e, x, top);
   const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
   const out = e.dir === 'left' || e.dir === 'up' ? -1 : 1;
   const side = e.dir === 'right' || e.dir === 'left';
@@ -3123,6 +3129,32 @@ function drawHeldTorch(e, x, top) {
   ctx.rotate(out * TORCH_TILT);
   ctx.drawImage(img, -4, -10);
   ctx.restore();
+}
+
+// The torch pushed out ahead at arm's length: side on, its flame leading; from in front, tipped down and out towards
+// the viewer; from behind, up and away over the shoulder.
+function drawThrustTorch(e, x, top) {
+  const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
+  const u = torchOut(e);
+  const s = e.dir === 'left' || e.dir === 'up' ? -1 : 1;
+  const side = e.dir === 'right' || e.dir === 'left';
+  const [hx, hy] = side
+    ? [x + s * (5 + 5 * u), top + 15 - 3 * u]
+    : e.dir === 'down'
+      ? [x + 3 - u, top + 15 + 2 * u]
+      : [x - 3 - 2 * u, top + 15 - 10 * u];
+  if (side) drawArm(e, x, top + 11, hx, hy);
+  else if (e.dir === 'down') drawArm(e, x + 4, top + 11, hx, hy - 1);
+  else drawArm(e, x - 4, top + 12, hx, hy + 1);
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(s * (side ? TORCH_TILT + 0.95 * u : TORCH_TILT * (1 - u)));
+  // never so end-on that it can't be seen
+  if (e.dir === 'down') ctx.scale(1, u < 0.5 ? Math.max(0.4, 1 - 2 * u) : Math.min(-0.4, 1 - 2 * u));
+  ctx.drawImage(img, -4, -10);
+  ctx.restore();
+  // the hand, over the grip
+  rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, e.look?.skin || PAL.skin);
 }
 
 // Hand and rod tip, relative to the sprite's top centre.
@@ -3172,6 +3204,7 @@ const bowUp = (e) => !e.chop && !e.guard && (e.nock || e.bowT > 0) && has('bow')
 export const armDrawnApart = (e) =>
   (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) ||
   !!e.pour ||
+  !!e.thrust ||
   bowUp(e) ||
   (e.guard && (e.dir === 'left' || e.dir === 'right'));
 

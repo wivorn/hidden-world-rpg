@@ -101,8 +101,11 @@ function syncHotbar() {
 // The key that readies `id`.
 export const slotKey = (id) => keyOf(hotbar.indexOf(id));
 
+// A tool taken in hand takes the place of anything out of the backpack, which goes back in.
 export function selectHand(i) {
-  if (!hotbar[i] || hotbar[i] === state.hand || !has('backpack')) return;
+  if (!hotbar[i] || !has('backpack')) return;
+  putAwayItem();
+  if (hotbar[i] === state.hand) return;
   state.hand = hotbar[i];
   renderInventory();
   Sfx.drop();
@@ -169,7 +172,9 @@ export function renderInventory(changed) {
       btn.append(iconImg(id, hudScale(iconOf(id))));
       const n = countTag(id);
       if (n) btn.append(n);
-      if (id === 'torch') btn.append(Object.assign(document.createElement('em'), { className: 'burn' }));
+      // a bar for how much burn is left in a torch, or water in the can
+      if (id === 'torch' || id === 'wateringCan')
+        btn.append(Object.assign(document.createElement('em'), { className: id === 'torch' ? 'burn' : 'burn water' }));
       btn.title = ITEMS[id].name;
       btn.setAttribute(
         'aria-label',
@@ -218,7 +223,7 @@ function renderTray(changed) {
       btn.title = ITEMS[id].name;
       btn.setAttribute(
         'aria-label',
-        `${itemLabel(id)}${id === carriedItem ? `, carrying it. Press F to ${EDIBLE[id] ? 'eat' : 'throw'} one` : ', carry it'}`,
+        `${itemLabel(id)}${id === carriedItem ? `, carrying it. Press to put it back, or F to ${EDIBLE[id] ? 'eat' : 'throw'} one` : ', carry it'}`,
       );
       btn.setAttribute('aria-pressed', String(id === carriedItem));
       li.classList.toggle('carried', id === carriedItem);
@@ -229,10 +234,10 @@ function renderTray(changed) {
   );
 }
 
+// Opening or closing the backpack's slots changes nothing about what's carried.
 export function toggleTray(open = !trayOpen) {
   trayOpen = open;
   syncPack();
-  carriedItem = open ? packSlots.find(Boolean) || null : null;
   renderInventory();
   Sfx.drop();
 }
@@ -251,9 +256,10 @@ export function carryItem(id) {
   Sfx.drop();
 }
 
-// Folds the backpack's slots away, putting back what's carried: once the last of it's thrown, or on climbing onto a
+// Folds the backpack's slots away and puts back what's carried: once the last of it's thrown, or on climbing onto a
 // dragon or the ship.
 export function stowPack() {
+  putAwayItem();
   if (trayOpen) toggleTray(false);
 }
 
@@ -291,6 +297,7 @@ export function toggleToolsFold(folded = !toolsFolded) {
 export const picking = () => !toolsFolded && hotbar.length > 1;
 
 function pickSlot(btn) {
+  putAwayItem();
   state.hand = hotbar[+btn.dataset.slot] || state.hand;
   toggleToolsFold(true);
 }
@@ -351,8 +358,11 @@ equipBtn.addEventListener('click', () => {
 packSlotsEl.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
-  carryItem(btn.dataset.item);
   btn.blur();
+  // picking what's carried already puts it back; picking anything else takes it out and closes the backpack
+  if (btn.dataset.item === carriedItem) return putAwayItem();
+  carriedItem = btn.dataset.item;
+  toggleTray(false);
 });
 
 // ---------- the equipments ----------

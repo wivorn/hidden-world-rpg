@@ -1744,7 +1744,7 @@ body.title #toast {
   animation: bump 0.35s ease-out;
 }
 
-/* What's left of the torch, along the bottom of its slot. */
+/* What's left of the torch, or of the water in the can, along the bottom of its slot. */
 #hotbar .burn {
   position: absolute;
   left: 3px;
@@ -1765,6 +1765,14 @@ body.title #toast {
 
 #hotbar .burn.lit::after {
   background: #ffe27a;
+}
+
+#hotbar .burn.water {
+  background: #14283a;
+}
+
+#hotbar .burn.water::after {
+  background: #5ab4f0;
 }
 
 /* Beside the rod in hand: the lure on the hook, and folding out under it the lures carried to pick from. */

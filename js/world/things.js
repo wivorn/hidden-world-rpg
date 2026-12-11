@@ -54,11 +54,12 @@ export const THING_KINDS = {
   stump: { tool: 'axe', chore: true },
   deadwood: { name: 'dead tree', burns: 'easily', burnTime: 3 },
   reeds: { name: 'reeds', burns: 'easily', burnTime: 1.2 },
+  cactus: { name: 'cactus', burns: 'easily', burnTime: 2 },
   scarecrow: { name: 'scarecrow', burns: 'easily', burnTime: 2.2 },
   bush: {
     name: 'bush',
     tool: 'axe',
-    burns: 'hot',
+    burns: 'easily',
     burnTime: 2.6,
     burnt: 'bushCut',
     knocked: (o) => cutBush(o),
@@ -124,6 +125,9 @@ export const SPRITE_KINDS = {
   deadSnag: 'deadwood',
   splitTree: 'deadwood',
   reeds: 'reeds',
+  cactus: 'cactus',
+  cactusTall: 'cactus',
+  barrelCactus: 'cactus',
   scarecrow: 'scarecrow',
 };
 

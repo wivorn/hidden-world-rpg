@@ -659,7 +659,7 @@ export function drawRapids(cx, cy) {
 
 // ---------- brambles and fire ----------
 
-// `any` lets dragon fire catch what only burns `hot` too (trees and bushes), though they don't spread it.
+// `any` lets dragon fire catch what only burns `hot` too (trees), though they don't spread it.
 export function ignite(o, delay = 0, any = false) {
   const { burns } = likeOf(o);
   if (o.burnT !== undefined || !burns || (burns === 'hot' && !any)) return;
