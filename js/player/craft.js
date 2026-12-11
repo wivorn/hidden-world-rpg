@@ -49,6 +49,7 @@ import {
   digEnter,
   dog,
   dragons,
+  drawDropFire,
   drawPour,
   drawShadow,
   dust,
@@ -75,6 +76,7 @@ import {
   iconImg,
   inCave,
   isFishable,
+  isPushing,
   isWet,
   keepHoleOpen,
   keys,
@@ -95,6 +97,7 @@ import {
   nursery,
   objects,
   obstacleHint,
+  onFire,
   particles,
   pickFish,
   placeCollider,
@@ -116,6 +119,7 @@ import {
   seaLife,
   seaSplash,
   seasonalImg,
+  sendHome,
   shade,
   sheep,
   sheepLoose,
@@ -157,7 +161,7 @@ import {
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
 // Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), `burns` up
-// in a fire that reaches it lying on the ground, or `melts` there.
+// (in so many seconds) in a fire that reaches it lying on the ground, or `melts` there.
 export const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
@@ -182,7 +186,7 @@ export const ITEMS = {
     },
     tool: true,
   },
-  wood: { name: 'Wood', stack: true, burns: true },
+  wood: { name: 'Wood', stack: true, burns: 14 },
   apple: { name: 'Apple', stack: true, plural: 'apples' },
   pear: { name: 'Pear', stack: true, plural: 'pears' },
   banana: { name: 'Banana', stack: true, plural: 'bananas' },
@@ -268,7 +272,7 @@ export const ITEMS = {
   roast: { name: 'Roast meat', stack: true },
   stew: { name: "Mom's stew", stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
-  plank: { name: 'Plank', stack: true, plural: 'planks', burns: true },
+  plank: { name: 'Plank', stack: true, plural: 'planks', burns: 10 },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
   ladder: { name: 'Ladder', stack: true, plural: 'ladders' },
   bridge: { name: 'Bridge kit', stack: true, plural: 'bridge kits' },
@@ -896,7 +900,7 @@ export function nearDrop() {
   let bd = 18;
   for (const d of drops) {
     const dist = Math.hypot(d.x - player.x, d.y - 2 - player.y);
-    if (d.z <= 0 && dist < bd) {
+    if (d.z <= 0 && dist < bd && !onFire(d)) {
       bd = dist;
       best = d;
     }
@@ -910,7 +914,7 @@ export function dropAt(wx, wy) {
     const d = drops[i];
     const img = SPR.icon[d.item];
     const top = d.y - 2 - img.height - 3;
-    if (Math.abs(wx - d.x) <= img.width / 2 + 3 && wy >= top && wy <= d.y + 3 && canReach(d)) return d;
+    if (Math.abs(wx - d.x) <= img.width / 2 + 3 && wy >= top && wy <= d.y + 3 && canReach(d) && !onFire(d)) return d;
   }
   return null;
 }
@@ -1057,6 +1061,7 @@ function autoPickUp() {
     }
     if (
       d.z > 0 ||
+      onFire(d) ||
       !(state.sail ? byHull(d, HULL_REACH) : dist < AUTO_REACH) ||
       !sameSpace(d) ||
       bagFull(d.item) ||
@@ -1246,6 +1251,7 @@ export function drawDrop(d, cx, cy) {
   }
   drawShadow(Math.round(d.x) - cx, Math.round(d.y) - cy, img.width / 2 - 1, 1.5);
   ctx.drawImage(img, Math.round(d.x - img.width / 2) - cx, Math.round(d.y - 2 - img.height - d.z) - cy);
+  if (onFire(d)) drawDropFire(d, Math.round(d.x) - cx, Math.round(d.y) - 2 - cy);
 }
 
 // Floats an item icon up from a spot in the world.
@@ -2717,13 +2723,17 @@ function landTree(o) {
 function regrow(o) {
   if ((o.site === 'roost' && roost.asked) || (o.site === 'nursery' && nursery.asked)) return;
   const key = o.tree || o.base;
+  // where it first stood, if it's been pushed from there
+  const at = o.home || o;
   const f = SPR[key].foot || { w: 0, h: 0 };
-  const over = (e) => Math.abs(e.x - o.x) < f.w / 2 + 6 && e.y > o.y - f.h - 1 && e.y < o.y + 5;
-  const seen = !o.mendNow && Math.hypot(player.x - o.x, player.y - o.y) < 260;
+  const over = (e) => Math.abs(e.x - at.x) < f.w / 2 + 6 && e.y > at.y - f.h - 1 && e.y < at.y + 5;
+  const near = (p) => Math.hypot(player.x - p.x, player.y - p.y) < 260;
+  const seen = !o.mendNow && (near(at) || (o.afloat && near(o)));
   if (seen || entities.some(over) || sheep.some(over) || (o.pen && sheepLoose())) {
     o.regrowT = o.mendNow ? 0.3 : 5;
     return;
   }
+  sendHome(o);
   Object.assign(o, { key, hidden: false, broken: false, shaken: false, mendNow: false, charred: false });
   if (!o.col) return;
   placeCollider(o);
@@ -3205,6 +3215,7 @@ export const armDrawnApart = (e) =>
   (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) ||
   !!e.pour ||
   !!e.thrust ||
+  isPushing(e) ||
   bowUp(e) ||
   (e.guard && (e.dir === 'left' || e.dir === 'right'));
 
@@ -3224,7 +3235,9 @@ const OUTLINE = [0x22, 0x16, 0x0f];
 const armless = new WeakMap();
 const armlessBoth = new WeakMap();
 export function withoutArm(spr, e) {
-  const both = (e.dir === 'down' && e.chop?.tool === 'shovel') || ((e.dir === 'down' || e.dir === 'up') && bowUp(e));
+  const both =
+    (e.dir === 'down' && e.chop?.tool === 'shovel') ||
+    ((e.dir === 'down' || e.dir === 'up') && (bowUp(e) || isPushing(e)));
   const cache = both ? armlessBoth : armless;
   let c = cache.get(spr);
   if (c) return c;

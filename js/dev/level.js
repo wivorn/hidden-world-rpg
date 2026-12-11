@@ -161,7 +161,7 @@ const outdoors = (o) => o.y < MAP_H * TILE;
 const PIRATE_SEA = 4;
 
 // Ground that only belongs in rooms and caves, or that the game makes itself (ice-fishing holes, burnt grass).
-const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE, T.SCORCHED, T.CRUST]);
+const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE, T.SCORCHED, T.CRUST, T.STEP]);
 export const TERRAINS = Object.entries(T)
   .filter(([, t]) => !INDOOR_TILES.has(t))
   .map(([id, t]) => ({ id, t }));

@@ -113,7 +113,7 @@ test('a soaked thing will not catch fire till it has dried out', async ({ game }
   expect(await testThingLit(game)).toBe(true);
 });
 
-test('fire roasts food on the ground, burns wood and melts ice cubes to a puddle, and leaves the rest', async ({
+test('fire roasts food on the ground, sets wood alight and melts ice cubes to a puddle, and leaves the rest', async ({
   game,
 }) => {
   await game.at('leftHome');
@@ -133,5 +133,26 @@ test('fire roasts food on the ground, burns wood and melts ice cubes to a puddle
       flames: marks.filter((m) => m.kind === 'flames').length,
     };
   });
-  expect(left).toEqual({ items: ['roast', 'grilledFish', 'bakedApple', 'gold', 'bread'], wet: 1, flames: 1 });
+  expect(left).toEqual({ items: ['roast', 'grilledFish', 'bakedApple', 'wood', 'gold', 'bread'], wet: 1, flames: 1 });
+});
+
+test('wood burns a good while before it is gone, and water puts it out and saves it', async ({ game }) => {
+  await game.at('leftHome');
+  const lightWood = () =>
+    game.run(() => {
+      drops.length = 0;
+      spawnDrop('wood', player.x + 60, player.y, 0, 0, 0);
+      reactItems(['heat'], drops[0].x, drops[0].y, 4);
+      window.testLog = drops[0];
+    });
+  const state = () => game.run(() => [drops.includes(testLog), onFire(testLog)]);
+  await lightWood();
+  await game.play(10);
+  expect(await state()).toEqual([true, true]);
+  await game.play(6);
+  expect(await state()).toEqual([false, false]);
+  await lightWood();
+  await game.play(1);
+  await game.run(() => applyEffects(['wet'], testLog.x, testLog.y, 8, { scare: null }));
+  expect(await state()).toEqual([true, false]);
 });

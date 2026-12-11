@@ -408,6 +408,8 @@ function tileColor(t, i) {
       return '#a88a52';
     case T.JUNGLE:
       return '#6f9a4a';
+    case T.STEP:
+      return '#8f8f98';
     case T.SCORCHED:
     case T.CRUST:
       return '#4c4446';

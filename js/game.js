@@ -94,6 +94,7 @@ export * from './npcs/speech.js';
 export * from './npcs/mom-dialogue.js';
 export * from './player/speech.js';
 export * from './player/stamina.js';
+export * from './player/pushing.js';
 export * from './player/movement.js';
 export * from './dragons/riding.js';
 export * from './dragons/tricks.js';

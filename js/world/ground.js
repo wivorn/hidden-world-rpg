@@ -40,9 +40,9 @@ const unpainted = new Set();
 export const changedTo = (i, kind) => groundChanges.get(i)?.kind === kind;
 // What's under the frost on tile i; undefined if it isn't frozen over, or is ice all the time.
 export const underFrost = (i) => (changedTo(i, T.ICE) ? groundChanges.get(i).was : undefined);
-// Changes that only lie on the ground in patches: burnt, muddy, crusted over or thawed to slush, it's the same ground
-// underneath.
-const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST, T.SNOW]);
+// Changes that only lie on the ground in patches: burnt, muddy, crusted over, thawed to slush or with a boulder in it,
+// it's the same ground underneath.
+const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST, T.SNOW, T.STEP]);
 // What's under a patch on tile i; undefined if there isn't one.
 export function underPatch(i) {
   const c = groundChanges.get(i);

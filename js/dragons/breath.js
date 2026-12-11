@@ -1538,11 +1538,12 @@ export function kindle(x, y) {
   else affectGround(['thaw', 'flame'], x, y, 1);
 }
 
-// Pools of moonlight and rainbow shimmers light up the dark round them (see nightLights).
+// Pools of moonlight, rainbow shimmers and burning items light up the dark round them (see nightLights).
 export function breathLights() {
   return marks
-    .filter((m) => m.kind === 'moon' || m.kind === 'rainbow')
+    .filter((m) => m.kind === 'moon' || m.kind === 'rainbow' || m.drop)
     .map((m) => {
+      if (m.drop) return { x: m.x, y: m.y - 4, r: Math.round(44 * fireHeight(m)), k: 0.95, glow: 16 };
       const k = Math.min(1, (m.max - m.t) / 6);
       const color = m.kind === 'rainbow' ? RAINBOW[Math.floor(state.time * 2 + m.seed) % RAINBOW.length] : m.c;
       return { x: m.x, y: m.y - 2, r: Math.round(m.r * 3), k: 0.8 * k, glow: Math.round(m.r * 0.8), color };
@@ -1572,12 +1573,27 @@ function creepFire(m, lit) {
   }
 }
 
+function ember(m) {
+  particles.push({
+    type: rand() < 0.3 ? 'smoke' : 'ember',
+    x: m.x + (rand() - 0.5) * 8,
+    y: m.y - 6,
+    vx: (rand() - 0.5) * 12,
+    vy: -18 - rand() * 16,
+    life: 0,
+    max: 0.6 + rand() * 0.5,
+  });
+}
+
 function updateMarks(dt) {
   const lit = [];
   for (let i = marks.length - 1; i >= 0; i--) {
     const m = marks[i];
-    if ((m.t += dt) >= m.max) marks.splice(i, 1);
-    else if (m.kind === 'flames' && !m.crept && m.t > m.max * 0.4) creepFire(m, lit);
+    if ((m.t += dt) >= m.max) {
+      marks.splice(i, 1);
+      m.burntOut?.();
+    } else if (m.kind === 'flames' && !m.crept && m.t > Math.min(1, m.max * 0.4)) creepFire(m, lit);
+    if (m.drop && rand() < dt * 5) ember(m);
   }
   for (const { x, y, gen, small } of lit) {
     if (!lightGrass(x, y, gen, small)) continue;
@@ -1768,34 +1784,48 @@ export function drawMarks(cx, cy) {
         );
       }
     } else {
-      const k = Math.sin(Math.PI * Math.min(1, m.t / m.max));
-      ctx.globalAlpha = 0.5;
-      ellipse(ctx, x, y, r * 0.8, r * 0.35, '#2a1a10');
-      ctx.globalAlpha = 1;
-      for (const [c, s] of [
-        ['#c8401e', 1],
-        ['#ff8a2a', 0.7],
-        ['#ffd85a', 0.4],
-      ]) {
-        for (let i = 0; i < 2; i++) {
-          const u = i - 0.5;
-          const h = (3 + r * 0.6 * k) * s * (0.75 + 0.25 * Math.sin(state.time * 14 + i * 2.1 + m.seed));
-          const w = (1 + r * 0.15) * s + 1;
-          poly(
-            ctx,
-            [
-              [x + u * r * 0.7 - w, y],
-              [x + u * r * 0.7 + w, y],
-              [x + u * r * 0.7, y - h],
-            ],
-            c,
-          );
-        }
-      }
+      // an item's are drawn over it (see drawDrop)
+      if (!m.drop) drawFlames(x, y, r, Math.sin(Math.PI * Math.min(1, m.t / m.max)), m.seed);
     }
   }
   ctx.globalAlpha = 1;
 }
+
+// Flames licking up round (x, y) on the screen, `r` across; `k` is how high, from 0 to 1.
+function drawFlames(x, y, r, k, seed) {
+  ctx.globalAlpha = 0.5;
+  ellipse(ctx, x, y, r * 0.8, r * 0.35, '#2a1a10');
+  ctx.globalAlpha = 1;
+  for (const [c, s] of [
+    ['#c8401e', 1],
+    ['#ff8a2a', 0.7],
+    ['#ffd85a', 0.4],
+  ]) {
+    for (let i = 0; i < 2; i++) {
+      const u = i - 0.5;
+      const h = (3 + r * 0.6 * k) * s * (0.75 + 0.25 * Math.sin(state.time * 14 + i * 2.1 + seed));
+      const w = (1 + r * 0.15) * s + 1;
+      poly(
+        ctx,
+        [
+          [x + u * r * 0.7 - w, y],
+          [x + u * r * 0.7 + w, y],
+          [x + u * r * 0.7, y - h],
+        ],
+        c,
+      );
+    }
+  }
+}
+
+// The flames on an item lying burning.
+export function drawDropFire(d, x, y) {
+  const m = d.fire;
+  drawFlames(x, y, 11, fireHeight(m) * (0.9 + 0.1 * Math.sin(state.time * 9 + m.seed)), m.seed);
+}
+
+// How high a burning item's flames are: up quickly, and dying down at the end.
+const fireHeight = (m) => Math.max(0, Math.min(1, m.t / 0.6, (m.max - m.t) / 2.5));
 
 // A block of ice round a frozen animal, `w` by `h` with its feet at `x`, `y` in screen pixels.
 export function drawIceBlock(x, y, w, h, t) {

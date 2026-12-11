@@ -202,7 +202,7 @@ const SHORE_FILL = {
 
 function waterTile(g, x, y, X, Y) {
   if (isMurk(x, y)) return murkTile(g, x, y, X, Y);
-  const open = (t) => t === T.WATER || t === T.WOOD;
+  const open = (t) => t === T.WATER || t === T.WOOD || t === T.STEP;
   const d = seaDist[y * MAP_W + x];
   const near = d <= 1;
   const deep = d > 6;
@@ -570,6 +570,13 @@ function crustTile(g, x, y, X, Y) {
     px(g, nx, ny, PAL.lava);
     [cx, cy] = [nx, ny];
   }
+}
+
+// A boulder lying in the water: a dry flat top, dark and wet round the foot.
+function stepTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, PAL.rock, PAL.rockLight, PAL.rockDark, 16);
+  rect(g, X, Y + 11, 16, 5, PAL.rockDeep);
+  rect(g, X, Y + 10, 16, 1, PAL.rockDark);
 }
 
 export function lavaTile(g, x, y, X, Y) {
@@ -1048,6 +1055,9 @@ function paintGround(g, x, y, X, Y) {
       break;
     case T.CRUST:
       crustTile(g, x, y, X, Y);
+      break;
+    case T.STEP:
+      stepTile(g, x, y, X, Y);
       break;
     default:
       waterTile(g, x, y, X, Y);

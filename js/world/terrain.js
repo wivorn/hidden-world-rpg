@@ -51,6 +51,7 @@ export const T = {
   MUD: 25,
   SCORCHED: 26,
   CRUST: 27,
+  STEP: 28,
 };
 // Building interiors live in a strip of rows below the outdoor map; the ice cave is the tallest.
 export const ROOM_Y = MAP_H + 2;

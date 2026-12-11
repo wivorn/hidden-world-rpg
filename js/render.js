@@ -46,6 +46,7 @@ import {
   dpr,
   dragonView,
   dragons,
+  drawAfloat,
   drawArrows,
   drawBaby,
   drawBirds,
@@ -80,6 +81,7 @@ import {
   drawPirateArrows,
   drawPirateTalk,
   drawPlots,
+  drawPushArms,
   drawRainbowTrails,
   drawRapids,
   drawRushLines,
@@ -109,8 +111,10 @@ import {
   hexToRgb,
   inSkyPose,
   inWater,
+  isPushing,
   jumpLift,
   lampBoost,
+  likeOf,
   line,
   loopPose,
   lowSun,
@@ -269,6 +273,7 @@ export function drawObject(o, cx, cy) {
   const shake = o.shakeT > 0 ? Math.sin(o.shakeT * 70) * 1.5 : 0;
   const sx = Math.round(o.x - view.ox - cx + shake);
   const sy = Math.round(o.y - view.oy - cy + dy - (o.lift || 0));
+  if (o.afloat || (o.plunge && likeOf(o).floats)) return drawAfloat(o, img, sx, sy);
   // a canopy in front of the player thins out so they can see where they're going
   const thin = s.fade && o.y > player.y && o.y - player.y < view.oy + 4 && Math.abs(o.x - player.x) < 24;
   if (thin) ctx.globalAlpha = 0.45;
@@ -381,6 +386,7 @@ function drawBody(e, cx, cy, lift) {
   }
   ctx.globalAlpha = held;
   drawHeldTool(e, x, top, false);
+  if (isPushing(e) && !e.thrust) drawPushArms(e, x, top);
   ctx.globalAlpha = faded;
   drawSmithHammer(e, x, top);
   if (climb) drawClimbArms(e, x, top);
@@ -581,7 +587,7 @@ function drawWorld(cx, cy) {
   for (const o of visible) if (SPR[o.key].flat) drawObject(o, cx, cy);
   for (const o of visible) {
     const sh = SPR[o.key].shadow;
-    if (sh) drawShadow(o.x - cx, o.y - cy, sh.rx, sh.ry);
+    if (sh && !o.afloat) drawShadow(o.x - cx, o.y - cy, sh.rx, sh.ry);
   }
   for (const e of walkers) {
     if (e.swimming) continue;

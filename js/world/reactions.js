@@ -69,6 +69,7 @@ import {
   putOutGrass,
   rand,
   shipObj,
+  smoulder,
   snowOver,
   soak,
   solidAt,
@@ -296,7 +297,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
 // roasts raw food, burns wood and melts ice cubes to a puddle.
 const ITEM_ROWS = [
   { on: 'heat', if: (d) => COOKS[d.item], do: roast },
-  { on: 'heat', if: (d) => ITEMS[d.item].burns, do: burnUp },
+  { on: 'heat', if: (d) => ITEMS[d.item].burns && !onFire(d), do: burnUp },
   { on: 'thaw', if: (d) => ITEMS[d.item].melts, do: meltAway },
 ];
 
@@ -322,10 +323,22 @@ function roast(d) {
     });
 }
 
-// Up in flames, which may set whatever's beside it going too.
+// Whether an item's lying burning. Put out, it's still there.
+export const onFire = (d) => !!d.fire && marks.includes(d.fire);
+
+// It burns for as long as it takes, setting whatever's beside it going too (but not trees), and then it's gone.
 function burnUp(d) {
-  drops.splice(drops.indexOf(d), 1);
-  addMark('flames', d.x, d.y, 8);
+  d.fire = Object.assign(addMark('flames', d.x, d.y, 8), {
+    max: ITEMS[d.item].burns,
+    drop: d,
+    small: true,
+    burntOut() {
+      const i = drops.indexOf(d);
+      if (i < 0) return;
+      drops.splice(i, 1);
+      smoulder.push({ x: d.x, y: d.y, t: 0, max: 5, seed: rand() * 9 });
+    },
+  });
   Sfx.stoke(0.5 * earshot(d.x, d.y));
 }
 

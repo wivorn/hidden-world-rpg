@@ -41,6 +41,7 @@ const SURFACES = {
   HOLE: 8, // ice with a hole cut in it for fishing
   SCORCHED: 9, // burnt, till the grass grows back
   CRUST: 10, // black rock skinned over lava
+  STEP: 11, // a boulder in the water, to step on
 };
 const LIQUIDS = { DRY: 0, WATER: 1, SPRING: 2, LAVA: 3, FALL: 4 };
 
@@ -103,6 +104,7 @@ const TILE_KINDS = {
   [T.ICE]: { float: SURFACES.ICE, walk: true, step: 'stone' },
   [T.WOOD]: { float: SURFACES.DECK, slopes: true, step: 'wood' },
   [T.CRUST]: { float: SURFACES.CRUST, walk: true, step: 'stone' },
+  [T.STEP]: { float: SURFACES.STEP, walk: true, step: 'stone' },
   // takes a line, but is too small to swim or dive into, so it isn't wet
   [T.HOLE]: { float: SURFACES.HOLE, solid: true },
 };

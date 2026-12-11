@@ -29,6 +29,9 @@ import {
 //   name      what it's called in a prompt
 //   tool      the tool that works on it
 //   chore     hitting it wins over hitting an animal that's as close
+//   weight    'light' or 'heavy' to push along (js/player/pushing.js); without one it's fixed where it is
+//   floats    pushed into water, it bobs away
+//   fills     pushed into a river or a lake, it makes a stepping stone; the sea's too deep, and it's gone
 //   rings     a tool striking it rings off it, instead of biting in
 //   burns     'easily' for any fire, or 'hot' for a dragon's fire only
 //   burnTime  how long it takes to burn down, in seconds
@@ -36,7 +39,8 @@ import {
 //   snows     snow settles on it
 //   knocked   what a roar does to it
 //   blasted   what a blast does to it
-/** @typedef {{ name?: string, tool?: string, chore?: boolean, rings?: boolean, burns?: 'easily' | 'hot',
+/** @typedef {{ name?: string, tool?: string, chore?: boolean, rings?: boolean,
+ *   weight?: 'light' | 'heavy', floats?: boolean, fills?: boolean, burns?: 'easily' | 'hot',
  *   burnTime?: number, burnt?: string, snows?: boolean, knocked?: (o: any) => void, blasted?: (o: any) => void }} ThingKind */
 /** @type {Record<string, ThingKind>} */
 export const THING_KINDS = {
@@ -79,17 +83,26 @@ export const THING_KINDS = {
     tool: 'axe',
     chore: true,
     burns: 'easily',
-    burnTime: 1.8,
+    burnTime: 12,
     knocked: (o) => chopLog(o),
   },
   fence: { tool: 'axe', chore: true, knocked: (o) => breakFence(o) },
-  barrel: { tool: 'axe', chore: true, knocked: (o) => smash(o), blasted: (o) => smash(o) },
+  barrel: {
+    tool: 'axe',
+    chore: true,
+    weight: 'light',
+    floats: true,
+    knocked: (o) => smash(o),
+    blasted: (o) => smash(o),
+  },
   target: { tool: 'axe', knocked: (o) => hitTarget(o) },
   ore: { tool: 'pickaxe', chore: true, rings: true },
   gold: { tool: 'pickaxe', chore: true, rings: true },
   boulder: {
     tool: 'pickaxe',
     chore: true,
+    weight: 'heavy',
+    fills: true,
     rings: true,
     knocked: (o) => breakBoulder(o),
     blasted: (o) => breakBoulder(o),

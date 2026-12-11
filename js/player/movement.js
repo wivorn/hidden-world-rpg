@@ -31,6 +31,7 @@ import {
   pal,
   particles,
   player,
+  pushAfloat,
   rand,
   readInput,
   solidAt,
@@ -48,6 +49,7 @@ import {
   updateStamina,
   updateSurf,
   wadeIn,
+  walkAgainst,
 } from '../game.js';
 
 export function jump() {
@@ -302,7 +304,7 @@ function updateSwim(dt) {
     return;
   }
   const speed = (player.sprinting ? 62 : 42) * fedBoost() * (has('swimFins') ? 1.35 : 1) * dt;
-  move(player, ix * speed, iy * speed);
+  if (!pushAfloat(ix, iy, speed, dt)) move(player, ix * speed, iy * speed);
   faceToward(player, ix, iy);
   const prev = Math.floor(player.anim);
   player.anim += dt * 5;
@@ -383,7 +385,7 @@ export function updatePlayer(dt) {
   }
   const [dx, dy] = [ix * speed * dt, iy * speed * dt];
   if (!canStand(player, player.x + dx, player.y + dy) && wadeIn(ix, iy)) return;
-  if (!ice) move(player, dx, dy);
+  if (!ice && !walkAgainst()) move(player, dx, dy);
   updateDoors(iy);
 
   if (Math.abs(ix) > Math.abs(iy) + 0.01) player.dir = ix > 0 ? 'right' : 'left';
