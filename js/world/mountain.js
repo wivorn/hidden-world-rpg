@@ -41,13 +41,13 @@ import {
   setTile,
   setTileAt,
   shade,
+  slopesDown,
   speckle,
   splitAt,
   startHop,
   state,
   tileAt,
   tileHeight,
-  tileSlope,
   tileX,
   tileY,
   vnoise,
@@ -241,11 +241,6 @@ function reachable([sx, sy]) {
   return seen;
 }
 
-// Ground that goes gently down to lower ground beside it instead of breaking off: sand and mud down to the sea,
-// planks, and scree piled against a cliff (tileSlope).
-const SLOPING = new Set([T.SAND, T.MUD, T.WOOD]);
-const slopes = (x, y) => SLOPING.has(tileAt(x, y)) || tileSlope[y * MAP_W + x] === 1;
-
 // Whether a box stands across ground of two heights, half off the end of a ledge: nobody walks across there, but for
 // a slope one level up or down, or steps. Water doesn't count, so a swimmer can come ashore. A tile split between two
 // kinds counts as each where the box reaches into it.
@@ -264,7 +259,7 @@ export function acrossLevels(x0, y0, x1, y1) {
     if ((!isLand(t) && t !== T.WOOD) || t === T.STAIRS) return;
     lo = Math.min(lo, heightAt(x, y));
     hi = Math.max(hi, heightAt(x, y));
-    sloped ||= slopes(x, y);
+    sloped ||= slopesDown(y * MAP_W + x);
   };
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {

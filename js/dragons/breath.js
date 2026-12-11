@@ -20,6 +20,7 @@ import {
   breakCrystal,
   breakFence,
   breathMouth,
+  burnable,
   burning,
   burst,
   cam,
@@ -38,6 +39,7 @@ import {
   fell,
   fireballs,
   flightBob,
+  freezes,
   genesOf,
   glowSprite,
   groundAt,
@@ -1496,7 +1498,6 @@ export const marks = [];
 // to GRASS_FIRE_GENS patches out, setting light to anything that burns close by as it goes.
 const GRASS_FIRE_GENS = 3;
 const GRASS_FIRE_ODDS = 0.55;
-const GRASSY = new Set([T.GRASS, T.FIELD, T.HAY, T.JUNGLE]);
 
 export function addMark(kind, x, y, r, gen = 0) {
   if (marks.length > 160) marks.shift();
@@ -1549,7 +1550,7 @@ function creepFire(m, lit) {
   const d = 10 + rand() * 6;
   const x = m.x + Math.cos(a) * d;
   const y = m.y + Math.sin(a) * d * 0.7;
-  if (GRASSY.has(tileUnder(x, y))) lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
+  if (burnable(tileUnder(x, y))) lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
 }
 
 function updateMarks(dt) {
@@ -1581,20 +1582,6 @@ function updateMarks(dt) {
 
 // Frost turns the tiles it lands on to ice: water and open ground alike. Each thaws back after a while, though
 // frozen water waits until nobody is standing on it. Plasma and fire thaw it on the spot.
-const FREEZES = new Set([
-  T.WATER,
-  T.GRASS,
-  T.DIRT,
-  T.SAND,
-  T.PATH,
-  T.FIELD,
-  T.JUNGLE,
-  T.SNOW,
-  T.ASH,
-  T.ROCK,
-  T.HAY,
-  T.MUD,
-]);
 export const iced = new Map();
 export const snowyTrees = new Set();
 const retiles = [];
@@ -1621,7 +1608,7 @@ function freezeGround(x, y, r) {
       f.t = 0;
       return;
     }
-    if (!FREEZES.has(map[i])) return;
+    if (!freezes(map[i])) return;
     if (map[i] === T.WATER && shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40)
       return;
     iced.set(i, { tx, ty, was: map[i], t: 0, max: ICE_TIME + rand() * 8 });

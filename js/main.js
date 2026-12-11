@@ -8,7 +8,6 @@ import {
   NPCS,
   PLAYER_START,
   SPR,
-  T,
   TILE,
   buildColliders,
   buildSprites,
@@ -37,6 +36,7 @@ import {
   placeObjects,
   rand,
   state,
+  stepSound,
   tileAt,
   viewer,
 } from './game.js';
@@ -93,11 +93,7 @@ export const VOICES = {
 };
 
 export function surfaceUnder(x, y) {
-  const t = tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE));
-  if (t === T.WOOD) return 'wood';
-  if (t === T.PATH || t === T.STAIRS || t === T.ROCK || t === T.ICE) return 'stone';
-  if (t === T.SAND || t === T.SNOW || t === T.ASH) return 'sand';
-  return 'grass';
+  return stepSound(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)));
 }
 
 export const FLY_ALT = 46;

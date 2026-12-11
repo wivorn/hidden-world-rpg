@@ -5,9 +5,11 @@ import {
   TILE,
   buildRooms,
   hash,
+  isWet,
   lavaShore,
   setTile,
   setTileAt,
+  slopesDown,
   springTiles,
   terraceMountain,
   tier,
@@ -62,36 +64,6 @@ export const elev = new Uint8Array(MAP_W * MAP_H);
 
 export const inBounds = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < ROWS;
 export const tileAt = (x, y) => (inBounds(x, y) ? map[y * MAP_W + x] : T.WATER);
-const WALKABLE = new Set([
-  T.GRASS,
-  T.PATH,
-  T.DIRT,
-  T.HAY,
-  T.STAIRS,
-  T.SAND,
-  T.ROCK,
-  T.SNOW,
-  T.ASH,
-  T.ICE,
-  T.FIELD,
-  T.JUNGLE,
-  T.CAVE,
-  T.MUD,
-]);
-export const isLand = (t) => WALKABLE.has(t);
-export const isSolidTile = (t) =>
-  t === T.WATER ||
-  t === T.CLIFF ||
-  t === T.FALL ||
-  t === T.WALL ||
-  t === T.VOID ||
-  t === T.MOUNT ||
-  t === T.LAVA ||
-  t === T.SPRING ||
-  t === T.HOLE;
-export const isWet = (t) => t === T.WATER || t === T.SPRING;
-// An ice-fishing hole takes a line but is too small to swim or dive into, so it isn't wet.
-export const isFishable = (t) => isWet(t) || t === T.HOLE;
 
 // village-local tile access
 export const lt = (x, y) => tileAt(x + OX, y + OY);
@@ -538,13 +510,12 @@ export function generateMap() {
 // and planks go gently down instead, and a river meets the sea at the sea's own level. The mountain carves its own
 // faces (terraceMountain).
 const FACE_ROWS = 2;
-const SLOPING = new Set([T.SAND, T.MUD, T.LAVA, T.WOOD]);
 
 function castFaces() {
   for (let x = 0; x < MAP_W; x++) {
     for (let y = 0; y < MAP_H - 1; y++) {
       const i = y * MAP_W + x;
-      if (tier[i] || tileSlope[i] || SLOPING.has(map[i])) continue;
+      if (tier[i] || slopesDown(i)) continue;
       const pours = isWet(map[i]) || map[i] === T.FALL;
       for (let r = 1; y + r < MAP_H; r++) {
         const j = i + r * MAP_W;
