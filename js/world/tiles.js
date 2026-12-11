@@ -13,6 +13,7 @@ import {
   flowerColors,
   flowerOdds,
   hash,
+  inBounds,
   isLand,
   isMurk,
   isReef,
@@ -34,6 +35,7 @@ import {
   tierAt,
   tileAt,
   tileLayers,
+  tilePuddle,
   underPatch,
   usualGround,
   vnoise,
@@ -86,7 +88,8 @@ export function blendInto(g, x, y, X, Y, t, c) {
     [-1, 0],
     [1, 0],
   ]) {
-    if (tileAt(x + dx, y + dy) !== t) continue;
+    // a patch has ragged edges of its own (paintPatch)
+    if (tileAt(x + dx, y + dy) !== t || underPatch((y + dy) * MAP_W + x + dx) !== undefined) continue;
     for (let i = 0; i < 16; i++) {
       const d = hash(x * 16 + i, y * 16 + dx * 3 + dy * 5, 14) < 0.5 ? 1 : 2;
       if (dy) rect(g, X + i, dy < 0 ? Y : Y + 16 - d, 1, d, c);
@@ -884,9 +887,50 @@ export function groundTile(g, x, y) {
   else paintPatch(g, x, y, X, Y, under);
   if (s) paintSplit(g, x, y, X, Y, s);
   for (const f of giveBack.reverse()) f();
+  if (tilePuddle[i]) paintPuddle(g, x, y, X, Y);
 }
 
 let patchCanvas = null;
+
+// Which pixels of the tile at (X, Y) a patch covers, as a function of the pixel: all of them, but that it stops raggedly
+// `inset` px or more short of each `bare` side (north, south, west, east), and rounds off the corners there.
+function patchShape(X, Y, [n, s, w, e], inset) {
+  // how far a pixel lies in from the ragged line along each bare side
+  const ragged = (at, line, seed) => inset + vnoise(at, line, 3, seed) * PATCH_RAG;
+  return (px, py) => {
+    const fromN = n ? py + 0.5 - ragged(X + px, Y, 93) : PATCH_ROUND;
+    const fromS = s ? 15.5 - py - ragged(X + px, Y + 16, 93) : PATCH_ROUND;
+    const fromW = w ? px + 0.5 - ragged(Y + py, X, 94) : PATCH_ROUND;
+    const fromE = e ? 15.5 - px - ragged(Y + py, X + 16, 94) : PATCH_ROUND;
+    const across = Math.min(fromW, fromE, PATCH_ROUND);
+    const down = Math.min(fromN, fromS, PATCH_ROUND);
+    if (across < 0 || down < 0) return false;
+    return (PATCH_ROUND - across) ** 2 + (PATCH_ROUND - down) ** 2 < PATCH_ROUND ** 2;
+  };
+}
+
+// A puddle lying on tile (x, y): water the ground shows through, running on into any puddle beside it.
+const PUDDLE_INSET = 1.5;
+function paintPuddle(g, x, y, X, Y) {
+  const dry = (dx, dy) => !inBounds(x + dx, y + dy) || !tilePuddle[(y + dy) * MAP_W + x + dx];
+  const [n, s, w, e] = [dry(0, -1), dry(0, 1), dry(-1, 0), dry(1, 0)];
+  const inside = patchShape(X, Y, [n, s, w, e], PUDDLE_INSET);
+  for (let py = 0; py < TILE; py++) {
+    for (let px = 0; px < TILE; px++) {
+      if (!inside(px, py)) continue;
+      // the bank's shadow along the top, and the light catching the near edge
+      const top = py ? !inside(px, py - 1) : n;
+      const bottom = py < TILE - 1 ? !inside(px, py + 1) : s;
+      g.fillStyle = top ? 'rgba(24,54,96,0.75)' : bottom ? 'rgba(176,218,246,0.85)' : 'rgba(72,140,206,0.78)';
+      g.fillRect(X + px, Y + py, 1, 1);
+    }
+  }
+  for (let k = 0; k < 2; k++) {
+    const gx = 4 + Math.floor(hash(x, y, 905 + k) * 6);
+    const gy = 4 + Math.floor(hash(x, y, 907 + k) * 8);
+    if (hash(x, y, 909 + k) < 0.6 && inside(gx, gy) && inside(gx + 2, gy)) rect(g, X + gx, Y + gy, 3, 1, '#cfe8fb');
+  }
+}
 
 // A patch of burnt, muddy or crusted ground on tile (x, y), which is `under` the rest of the time: where the same
 // ground lies bare beside it, the patch stops raggedly short of that side, and rounds off its corners.
@@ -906,18 +950,7 @@ function paintPatch(g, x, y, X, Y, under) {
   const pg = patchCanvas.getContext('2d');
   pg.setTransform(1, 0, 0, 1, -X, -Y);
   paintGround(pg, x, y, X, Y);
-  // how far a pixel lies in from the ragged line along each bare side
-  const ragged = (at, line, seed) => PATCH_INSET + vnoise(at, line, 3, seed) * PATCH_RAG;
-  const inside = (px, py) => {
-    const fromN = n ? py + 0.5 - ragged(X + px, Y, 93) : PATCH_ROUND;
-    const fromS = s ? 15.5 - py - ragged(X + px, Y + 16, 93) : PATCH_ROUND;
-    const fromW = w ? px + 0.5 - ragged(Y + py, X, 94) : PATCH_ROUND;
-    const fromE = e ? 15.5 - px - ragged(Y + py, X + 16, 94) : PATCH_ROUND;
-    const across = Math.min(fromW, fromE, PATCH_ROUND);
-    const down = Math.min(fromN, fromS, PATCH_ROUND);
-    if (across < 0 || down < 0) return false;
-    return (PATCH_ROUND - across) ** 2 + (PATCH_ROUND - down) ** 2 < PATCH_ROUND ** 2;
-  };
+  const inside = patchShape(X, Y, [n, s, w, e], PATCH_INSET);
   for (let py = 0; py < TILE; py++) {
     for (let px = 0, run = 0; px <= TILE; px++) {
       if (px < TILE && inside(px, py)) run++;

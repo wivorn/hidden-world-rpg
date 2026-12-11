@@ -14,6 +14,7 @@ import {
   cam,
   generateMap,
   heroLook,
+  inPuddle,
   initBuild,
   initCave,
   initCrafting,
@@ -93,6 +94,7 @@ export const VOICES = {
 };
 
 export function surfaceUnder(x, y) {
+  if (inPuddle(x, y)) return 'puddle';
   return stepSound(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)));
 }
 

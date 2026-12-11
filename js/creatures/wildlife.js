@@ -27,6 +27,7 @@ import {
   faceToward,
   grounded,
   has,
+  iceUnder,
   inBounds,
   inland,
   isWet,
@@ -38,6 +39,7 @@ import {
   muse,
   nightness,
   objects,
+  onFooting,
   onScreen,
   particles,
   player,
@@ -54,6 +56,7 @@ import {
   thaw,
   tierOf,
   tileAt,
+  underFrost,
   unseen,
   usualGround,
 } from '../game.js';
@@ -402,8 +405,10 @@ export function nearWet(tx, ty, r) {
 function habitat(kind, x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
-  const t = inBounds(tx, ty) ? usualGround(ty * MAP_W + tx) : T.WATER;
-  return WILD[kind].tiles.includes(t) && (t !== T.WATER || !!WILD[kind].sea || inland[ty * MAP_W + tx] === 1);
+  const i = ty * MAP_W + tx;
+  // frost doesn't put an animal off ground it lives on
+  const t = inBounds(tx, ty) ? (underFrost(i) ?? usualGround(i)) : T.WATER;
+  return WILD[kind].tiles.includes(t) && (t !== T.WATER || !!WILD[kind].sea || inland[i] === 1);
 }
 
 function herdBox(h) {
@@ -821,7 +826,6 @@ function updatePounce(a, dt) {
 
 // Penguins waddle about the snow, and out on the ice flop onto their bellies for a long glide. One that's startled
 // belly-flops and slides off, though it soon grinds to a halt on snow.
-const iceUnder = (a) => tileAt(Math.floor(a.x / TILE), Math.floor((a.y - 1) / TILE)) === T.ICE;
 function updatePenguin(a, dt, dist, close) {
   const w = WILD.penguin;
   if (close && a.state !== 'slide') a.state = 'flee';
@@ -1310,7 +1314,7 @@ export function updateWildlife(dt) {
   }
   for (const a of animals) {
     if (a.state === 'gone' || a.state === 'down' || Math.hypot(player.x - a.x, player.y - a.y) < ACTIVE_RANGE)
-      updateAnimal(a, dt);
+      onFooting(a, dt, () => updateAnimal(a, dt));
   }
 }
 

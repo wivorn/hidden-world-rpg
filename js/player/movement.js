@@ -20,6 +20,7 @@ import {
   groundAt,
   has,
   heightAt,
+  inPuddle,
   inWater,
   isWet,
   move,
@@ -33,6 +34,7 @@ import {
   rand,
   readInput,
   solidAt,
+  splashStep,
   startHop,
   state,
   stats,
@@ -390,7 +392,8 @@ export function updatePlayer(dt) {
   player.frame = Math.floor(player.anim) % 4;
   if (Math.floor(player.anim) !== prev && player.frame % 2 === 1 && player.jumpT < 0) {
     Sfx.step(surfaceUnder(player.x, player.y));
-    if (running) {
+    if (inPuddle(player.x, player.y)) splashStep(player.x, player.y);
+    else if (running) {
       for (let i = 0; i < 3; i++) {
         particles.push({
           type: 'dust',

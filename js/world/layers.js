@@ -4,6 +4,8 @@
 // change to the ground goes through setTile or setTileAt, which keeps the layers and `map` (each tile's kind, kept
 // for drawing and for everything that asks what a tile is) in step.
 //
+// A puddle (`tilePuddle`, js/world/puddles.js) is one more layer, over all of those, which the tile's kind doesn't go by.
+//
 // Each tile has a height too (`tileHeight`), in whole levels: the open sea is 0, the land 1, the great hall's terrace
 // 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
 // castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
@@ -46,6 +48,8 @@ export const tileGround = new Uint8Array(MAP_W * ROWS);
 const tileSurface = new Uint8Array(MAP_W * ROWS);
 // The map starts as open sea.
 export const tileWater = new Uint8Array(MAP_W * ROWS).fill(LIQUIDS.WATER);
+// 1 where a puddle lies on the tile.
+export const tilePuddle = new Uint8Array(MAP_W * ROWS);
 export const tileHeight = new Uint8Array(MAP_W * ROWS);
 // 1 where the ground slopes gently down to lower ground beside it, as scree does, instead of breaking off in a face.
 export const tileSlope = new Uint8Array(MAP_W * ROWS);
@@ -108,6 +112,8 @@ export const isWet = (t) => !!TILE_KINDS[t].wet;
 export const isFishable = (t) => isWet(t) || t === T.HOLE;
 export const freezes = (t) => !!TILE_KINDS[t].freezes;
 export const burnable = (t) => !!TILE_KINDS[t].burns;
+// Whether tile i would catch fire now: nothing with a puddle on it does.
+export const catchesFire = (i) => burnable(map[i]) && !tilePuddle[i];
 export const chars = (t) => !!TILE_KINDS[t].chars;
 export const stepSound = (t) => TILE_KINDS[t].step || 'grass';
 // Whether tile i goes gently down to lower ground beside it.
@@ -144,7 +150,7 @@ export function kindFromLayers(i) {
   return kindOfGround[tileGround[i]];
 }
 
-// Sets tile i to kind `t`, in the layer that kind belongs to.
+// Sets tile i to kind `t`, in the layer that kind belongs to, with no puddle on it.
 export function setTileAt(i, t) {
   const [layer, v] = AS[t];
   const g = tileGround[i];
@@ -163,6 +169,7 @@ export function setTileAt(i, t) {
   } else {
     tileSurface[i] = v;
   }
+  tilePuddle[i] = 0;
   map[i] = t;
 }
 

@@ -328,6 +328,9 @@ export const Sfx = (() => {
         noise({ dur: 0.04, vol: v * 1.1, f0: 2200, type: 'bandpass', q: 2 });
       } else if (surface === 'sand') {
         noise({ dur: 0.08, vol: v * 0.8, f0: 700, f1: 300 });
+      } else if (surface === 'puddle') {
+        noise({ dur: 0.14, vol: v * 1.1, f0: 2600, f1: 500 });
+        tone({ f0: rand(700, 900), f1: rand(1100, 1300), dur: 0.07, vol: v * 0.5, delay: 0.03 });
       } else {
         noise({ dur: 0.05, vol: v * 0.7, f0: rand(900, 1200), f1: 400 });
       }

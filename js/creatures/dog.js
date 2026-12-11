@@ -27,6 +27,7 @@ import {
   npcSay,
   npcs,
   objects,
+  onFooting,
   onScreen,
   player,
   popIcon,
@@ -219,7 +220,7 @@ defineFeature({
   worldOver(cx, cy) {
     if (dog.emoteT > 0 && dog.state !== 'carried' && !state.indoors && !aloft()) drawEmote(dog, cx, cy, 20);
   },
-  update: updateDog,
+  update: (dt) => onFooting(dog, dt, () => updateDog(dt)),
   save: () => ({ state: dog.state, asked: dog.asked }),
   load(saved) {
     if (saved) restoreDog(saved);

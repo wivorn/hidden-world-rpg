@@ -22,6 +22,7 @@ import {
   move,
   npcSay,
   npcs,
+  onFooting,
   placeCollider,
   player,
   popIcon,
@@ -244,7 +245,7 @@ defineFeature({
     for (const s of sheepShown) if (s.emoteT > 0) drawEmote(s, cx, cy, 24);
   },
   update(dt) {
-    for (const s of sheep) updateSheep(s, dt);
+    for (const s of sheep) onFooting(s, dt, () => updateSheep(s, dt));
     updateFlock();
   },
   save: () => ({ asked: flockAsked, done: flockDone }),

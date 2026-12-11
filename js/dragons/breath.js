@@ -25,6 +25,7 @@ import {
   burning,
   burst,
   cam,
+  catchesFire,
   chars,
   chopLog,
   ctx,
@@ -62,7 +63,6 @@ import {
   line,
   loopPose,
   makeCanvas,
-  map,
   move,
   muse,
   npcs,
@@ -1538,11 +1538,17 @@ function lightGrass(x, y, gen = 0, small = false) {
   return true;
 }
 
+// Whether the ground at (x, y) would catch fire.
+function catchesFireAt(x, y) {
+  const [tx, ty] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
+  return inBounds(tx, ty) && catchesFire(ty * MAP_W + tx);
+}
+
 // A dragon's fire lands at (x, y): the grass within `r` px burns, or if there isn't any the flames just lick up.
 function setFire(x, y, r) {
   let grass = false;
   tilesNear(x, y, r, (i, tx, ty) => {
-    if (!burnable(map[i])) return;
+    if (!catchesFire(i)) return;
     grass = true;
     lightGrass((tx + 0.5) * TILE, (ty + 0.5) * TILE);
   });
@@ -1551,7 +1557,7 @@ function setFire(x, y, r) {
 
 // Fire set on foot, by a torch or a fire arrow: it burns grass, melts frozen ground and dries out mud.
 export function kindle(x, y) {
-  if (burnable(tileUnder(x, y))) lightGrass(x, y, 0, true);
+  if (catchesFireAt(x, y)) lightGrass(x, y, 0, true);
   else affectGround(['thaw', 'flame'], x, y, 1);
 }
 
@@ -1591,7 +1597,7 @@ function creepFire(m, lit) {
   if (m.gen >= GRASS_FIRE_GENS) return;
   for (const [dx, dy] of Object.values(DIR_VEC)) {
     const [x, y] = [m.x + dx * TILE, m.y + dy * TILE];
-    if (burnable(tileUnder(x, y)) && rand() < GRASS_FIRE_ODDS) lit.push({ x, y, gen: m.gen + 1, small: m.small });
+    if (catchesFireAt(x, y) && rand() < GRASS_FIRE_ODDS) lit.push({ x, y, gen: m.gen + 1, small: m.small });
   }
 }
 

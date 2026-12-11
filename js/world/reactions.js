@@ -4,7 +4,7 @@
 // tree, and a new kind of thing, or of breath, is a row or two rather than a branch in every breath.
 //
 // The effects:
-//   thaw     melts the snow off trees, glacier ice and frozen ground; snow has to melt before what's under it can catch
+//   thaw     melts the snow off trees, glacier ice, and ice on the ground, to puddles; snow has to melt before what's under it can catch
 //   heat     sets brambles and logs alight
 //   flame    sets trees and bushes alight too; chars grass, dries mud, melts through crusted lava
 //   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals, the ground and
@@ -32,6 +32,7 @@ import {
   blowBack,
   boxDist,
   burning,
+  catchesFire,
   changeGround,
   changedTo,
   charm,
@@ -51,6 +52,7 @@ import {
   map,
   marks,
   meltAt,
+  meltIce,
   objects,
   prey,
   putOutGrass,
@@ -163,12 +165,12 @@ const GROUND = [
   },
   // a good soaking brings burnt grass back
   { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i), say: 'Water the burnt grass' },
-  { on: 'thaw', if: (t, i) => changedTo(i, T.ICE), do: hurryBack, say: 'Melt the ice' },
+  { on: 'thaw', if: (t) => t === T.ICE, do: meltIce, say: 'Melt the ice' },
   // fire dries out mud, and melts through crust
   { on: 'flame', if: (t, i) => changedTo(i, T.MUD) || changedTo(i, T.CRUST), do: hurryBack },
   {
     on: 'flame',
-    if: (t) => chars(t),
+    if: (t, i) => chars(t) && catchesFire(i),
     do: (i) => changeGround(i, T.SCORCHED, SCORCH_TIME + rand() * 30),
     say: 'Burn the grass',
   },

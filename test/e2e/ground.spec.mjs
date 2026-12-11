@@ -304,3 +304,91 @@ test('a burnt patch moves no borders: no tile is split between burnt and green, 
   });
   expect(moved).toEqual({ burnt: true, moved: 0 });
 });
+
+// ---------- ice, puddles and slipping ----------
+
+const puddleThere = (game) => game.run(() => tilePuddle[testSpot.i] === 1);
+
+test('fire melts ice into a puddle, which is too wet to burn, freezes again and dries up', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await affect(game, 'cold');
+  await affect(game, 'thaw');
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['GRASS', true]);
+  // still grass, but it won't catch
+  await affect(game, 'flame');
+  await game.run(() => kindle(testSpot.x, testSpot.y));
+  expect(await kindThere(game)).toBe('GRASS');
+  expect(await game.run(() => marks.some((m) => m.kind === 'flames' && m.tile === testSpot.i))).toBe(false);
+  await affect(game, 'cold');
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['ICE', false]);
+  await affect(game, 'thaw');
+  await game.run(() => puddles.set(testSpot.i, 0.5));
+  await game.play(1);
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['GRASS', false]);
+  await affect(game, 'flame');
+  expect(await kindThere(game)).toBe('SCORCHED');
+});
+
+test('a pond that is always frozen melts to a puddle too, and freezes over again', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'ICE');
+  await affect(game, 'thaw');
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['SNOW', true]);
+  await nearlyOver(game);
+  await game.play(1);
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['ICE', false]);
+});
+
+test('ice on water melts back to water, with no puddle', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'WATER');
+  await affect(game, 'cold');
+  expect(await kindThere(game)).toBe('ICE');
+  await affect(game, 'thaw');
+  await game.play(0.5);
+  expect([await kindThere(game), await puddleThere(game)]).toEqual(['WATER', false]);
+});
+
+test('puddles are saved, and stay while it rains', async ({ game, page }) => {
+  await game.at('leftHome');
+  const i = await findSpot(game, 'GRASS');
+  await affect(game, 'cold');
+  await affect(game, 'thaw');
+  await game.run(() => saveGame());
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !state.fade);
+  expect(await game.run((k) => [tilePuddle[k], map[k] === T.GRASS], i)).toEqual([1, true]);
+  const rest = await game.run((k) => {
+    Object.assign(weather, { kind: 'rain', want: 'rain', level: 1, left: 999 });
+    puddles.set(k, 0.5);
+  }, i);
+  expect(rest).toBeUndefined();
+  await game.play(2);
+  expect(await game.run((k) => tilePuddle[k], i)).toBe(1);
+});
+
+test('animals slide on ice after they stop, but not on grass', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  const ran = await game.run(() => {
+    // an animal running for half a second and then stopping, on grass or on ice: how far it slid on
+    const run = (kind, frozen) => {
+      const beast = { kind, state: 'idle', x: testSpot.x, y: testSpot.y + 4, dir: 'right' };
+      if (frozen) affectGround(['cold'], testSpot.x, testSpot.y, 160);
+      let stopped = 0;
+      for (let beat = 0; beat < 120; beat++) {
+        const running = beat < 30;
+        onFooting(beast, 1 / 60, () => running && move(beast, 1.2, 0));
+        if (running) stopped = beast.x;
+      }
+      if (frozen) for (const k of groundChanges.keys()) hurryBack(k);
+      return beast.x - stopped;
+    };
+    return { grass: run('deer', false), deer: run('deer', true), sheep: run(undefined, true) };
+  });
+  expect(ran.grass).toBe(0);
+  expect(ran.deer).toBeGreaterThan(3);
+  expect(ran.sheep).toBeGreaterThan(3);
+});

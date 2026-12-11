@@ -9,6 +9,7 @@ import {
   MAP_W,
   T,
   TILE,
+  addPuddle,
   cam,
   defineFeature,
   dragons,
@@ -37,8 +38,9 @@ const unpainted = new Set();
 export const changedTo = (i, kind) => groundChanges.get(i)?.kind === kind;
 // What's under the frost on tile i; undefined if it isn't frozen over, or is ice all the time.
 export const underFrost = (i) => (changedTo(i, T.ICE) ? groundChanges.get(i).was : undefined);
-// Changes that only lie on the ground in patches: burnt, muddy or crusted over, it's the same ground underneath.
-const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST]);
+// Changes that only lie on the ground in patches: burnt, muddy, crusted over or thawed to slush, it's the same ground
+// underneath.
+const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST, T.SNOW]);
 // What's under a patch on tile i; undefined if there isn't one.
 export function underPatch(i) {
   const c = groundChanges.get(i);
@@ -63,6 +65,18 @@ export function changeGround(i, kind, secs) {
 export function hurryBack(i) {
   const c = groundChanges.get(i);
   if (c) c.left = 0;
+}
+
+// Fire melts the ice on tile i, leaving a puddle: on the ground that was frozen over, or, on a pond that's always frozen,
+// on the slush it turns to till it freezes again. Ice on water just goes back to water.
+const PUDDLE_TIME = 45;
+export function meltIce(i) {
+  const c = groundChanges.get(i);
+  const secs = PUDDLE_TIME + rand() * 15;
+  if (c?.kind !== T.ICE) changeGround(i, T.SNOW, secs);
+  else if (c.was === T.WATER) return hurryBack(i);
+  else changeBack(i, c);
+  addPuddle(i, secs);
 }
 
 // Whether the player, or a dragon of theirs sitting on the ground, is on or right next to the tile.
