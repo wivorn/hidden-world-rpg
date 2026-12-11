@@ -76,6 +76,7 @@ export * from './world/puddles.js';
 export * from './creatures/pirates.js';
 export * from './world/season.js';
 export * from './player/farm.js';
+export * from './creatures/appetite.js';
 export * from './story/journal.js';
 export * from './dragons/dragonlog.js';
 export * from './ui/title.js';

@@ -1,12 +1,14 @@
 // The archer's challenges, and the farmyard hens whose feathers fletch the arrows.
 
 import {
+  HEN_EATS,
   OX,
   OY,
   PAL,
   SPR,
   Sfx,
   TILE,
+  afterFood,
   arrows,
   blocked,
   burst,
@@ -99,6 +101,12 @@ export function updateHens(dt) {
       if (k > 0.2 && sameSpace(h)) Sfx.cluck(0.35 * k);
     }
     h.anim += dt * (h.state === 'flee' ? 14 : 6);
+    const doing = afterFood(h, dt, HEN_EATS, h.state === 'flee' || !sameSpace(h), (ux, uy) => {
+      stepHen(h, ux * 30 * dt, uy * 30 * dt, dt);
+      Object.assign(h, { state: 'walk', target: { x: h.x, y: h.y } });
+    });
+    if (doing === 'eating') Object.assign(h, { state: 'peck', timer: 1 });
+    if (doing) continue;
     if (h.state === 'flee') {
       stepHen(h, (dx / d) * 80 * dt, (dy / d) * 80 * dt, dt);
       if ((h.timer -= dt) <= 0) Object.assign(h, { state: 'peck', timer: 1 + rand() * 2 });

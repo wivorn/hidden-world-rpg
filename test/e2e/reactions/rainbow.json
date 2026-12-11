@@ -23,28 +23,28 @@
   "animals": [
    "rabbit 5686 3714 1 1 0 0 0 0 idle",
    "rabbit 5766 3714 1 1 0 0 0 0 idle",
-   "rabbit 5845.92 3714.46 1 1 0 0 0 0 walk",
-   "rabbit 5909.8 3714 1 1 0 0 0 0 walk",
+   "rabbit 5845.55 3714.12 1 1 0 0 0 0 walk",
+   "rabbit 5917.06 3728.22 1 1 0 0 0 0 walk",
    "rabbit 6006 3714 1 1 0 0 0 0 idle",
    "rabbit 6086 3714 1 1 0 0 0 0 idle",
-   "rabbit 5683.16 3792.69 1 1 0 0 0 0 graze",
+   "rabbit 5672.73 3799.77 1 1 0 0 0 0 idle",
    "rabbit 5766 3794 1 1 0 0 0 0 idle",
-   "rabbit 5847.48 3788.6 1 1 0 0 0 0 graze",
+   "rabbit 5867.91 3793.07 1 1 0 0 0 0 walk",
    "rabbit 5926 3794 1 1 0 0 0 0 idle",
    "rabbit 6006 3794 1 1 0 0 0 0 idle",
    "rabbit 6086 3794 1 1 0 0 0 0 idle",
-   "rabbit 5671.67 3876.02 1 1 0 0 0 0 graze",
+   "rabbit 5684.15 3858.11 1 1 0 0 0 0 walk",
    "rabbit 5766 3874 1 1 0 0 0 0 idle",
-   "rabbit 5822.73 3874 1 1 0 0 0 0 walk",
+   "rabbit 5846 3874 1 1 0 0 0 0 idle",
    "rabbit 5926 3874 1 1 0 0 0 0 idle",
    "rabbit 6006 3874 1 1 0 0 0 0 idle",
    "rabbit 6086 3874 1 1 0 0 0 0 idle",
-   "deer 5712.25 3961.85 1 2 0 0 0 0 idle",
-   "deer 5732.5 3992.79 1 2 0 0 0 0 idle",
-   "deer 5852.75 3961.49 1 2 0 0 0 0 idle",
-   "deer 5875.98 3973.68 1 2 0 0 0 0 graze",
-   "deer 5999.31 3991.9 1 2 0 0 0 0 idle",
-   "deer 6120.77 3974.02 1 2 0 0 0 0 idle"
+   "deer 5638.49 3969.43 1 2 0 0 0 0 idle",
+   "deer 5807.34 3987.86 1 2 0 0 0 0 graze",
+   "deer 5840.71 3920.58 1 2 0 0 0 0 watch",
+   "deer 5892.1 3965.87 1 2 0 0 0 0 graze",
+   "deer 5993.13 3993.37 1 2 0 0 0 0 graze",
+   "deer 6095.29 3958.18 1 2 0 0 0 0 idle"
   ],
   "drops": [
    "stone 5946.2 3724.26",
@@ -98,8 +98,8 @@
   ],
   "burning": 0,
   "smoulder": 0,
-  "particles": 95,
-  "next": 0.4783539935015142
+  "particles": 92,
+  "next": 0.19838882400654256
  },
  "full": {
   "things": [
@@ -125,19 +125,19 @@
   "animals": [
    "rabbit 5686 3714 1 1 0 0 0 0 idle",
    "rabbit 5766 3714 1 1 0 0 0 0 idle",
-   "rabbit 5846.11 3713.55 1 1 0 0 0 0 walk",
-   "rabbit 5915.12 3714 1 1 0 0 0 0 walk",
+   "rabbit 5846.41 3714.23 1 1 0 0 0 0 walk",
+   "rabbit 5923.54 3715.33 1 1 0 0 0 0 idle",
    "rabbit 6006 3714 1 1 0 0 0 0 idle",
    "rabbit 6086 3714 1 1 0 0 0 0 idle",
-   "rabbit 5709.3 3787.24 1 1 0 0 0 0 walk",
+   "rabbit 5676.51 3783.99 1 1 0 0 0 0 walk",
    "rabbit 5766 3794 1 1 0 0 0 0 idle",
-   "rabbit 5850.65 3784.85 1 1 0 0 0 0 graze",
+   "rabbit 5840.02 3775.42 1 1 0 0 0 0 walk",
    "rabbit 5926 3794 1 1 0 0 0 0 idle",
    "rabbit 6006 3794 1 1 0 0 0 0 idle",
    "rabbit 6086 3794 1 1 0 0 0 0 idle",
-   "rabbit 5683.19 3878.3 1 1 0 0 0 0 graze",
+   "rabbit 5699.66 3865.04 1 1 0 0 0 0 walk",
    "rabbit 5766 3874 1 1 0 0 0 0 idle",
-   "rabbit 5823.63 3874 1 1 0 0 0 0 walk",
+   "rabbit 5862.9 3862.23 1 1 0 0 0 0 walk",
    "rabbit 5926 3874 1 1 0 0 0 0 idle",
    "rabbit 6006 3874 1 1 0 0 0 0 idle",
    "rabbit 6086 3874 1 1 0 0 0 0 idle",
@@ -145,8 +145,8 @@
    "deer 5772 3960 1 2 0 0 0 0 idle",
    "deer 5852 3960 1 2 0 0 0 0 idle",
    "deer 5932 3960 1 2 0 0 0 0 idle",
-   "deer 6014.83 3953.6 1 2 0 0 0 0 walk",
-   "deer 6104.85 3958.03 1 2 0 0 0 0 graze"
+   "deer 6010.43 3953.18 1 2 0 0 0 0 walk",
+   "deer 6092 3960 1 2 0 0 0 0 graze"
   ],
   "drops": [
    "stone 5946.2 3724.26",
@@ -200,8 +200,8 @@
   ],
   "burning": 0,
   "smoulder": 0,
-  "particles": 91,
-  "next": 0.17864911584183574
+  "particles": 97,
+  "next": 0.9987966371700168
  },
  "beam": {
   "things": [
@@ -227,19 +227,19 @@
   "animals": [
    "rabbit 5686 3714 1 1 0 0 0 0 idle",
    "rabbit 5766 3714 1 1 0 0 0 0 idle",
-   "rabbit 5846.11 3713.55 1 1 0 0 0 0 walk",
-   "rabbit 5915.12 3714 1 1 0 0 0 0 walk",
+   "rabbit 5846.41 3714.23 1 1 0 0 0 0 walk",
+   "rabbit 5923.54 3715.33 1 1 0 0 0 0 idle",
    "rabbit 6006 3714 1 1 0 0 0 0 idle",
    "rabbit 6086 3714 1 1 0 0 0 0 idle",
-   "rabbit 5709.3 3787.24 1 1 0 0 0 0 walk",
+   "rabbit 5676.51 3783.99 1 1 0 0 0 0 walk",
    "rabbit 5766 3794 1 1 0 0 0 0 idle",
-   "rabbit 5850.65 3784.85 1 1 0 0 0 0 graze",
+   "rabbit 5840.02 3775.42 1 1 0 0 0 0 walk",
    "rabbit 5926 3794 1 1 0 0 0 0 idle",
    "rabbit 6006 3794 1 1 0 0 0 0 idle",
    "rabbit 6086 3794 1 1 0 0 0 0 idle",
-   "rabbit 5683.19 3878.3 1 1 0 0 0 0 graze",
+   "rabbit 5699.66 3865.04 1 1 0 0 0 0 walk",
    "rabbit 5766 3874 1 1 0 0 0 0 idle",
-   "rabbit 5823.63 3874 1 1 0 0 0 0 walk",
+   "rabbit 5862.9 3862.23 1 1 0 0 0 0 walk",
    "rabbit 5926 3874 1 1 0 0 0 0 idle",
    "rabbit 6006 3874 1 1 0 0 0 0 idle",
    "rabbit 6086 3874 1 1 0 0 0 0 idle",
@@ -247,8 +247,8 @@
    "deer 5772 3960 1 2 0 0 0 0 idle",
    "deer 5852 3960 1 2 0 0 0 0 idle",
    "deer 5932 3960 1 2 0 0 0 0 idle",
-   "deer 6014.83 3953.6 1 2 0 0 0 0 walk",
-   "deer 6104.85 3958.03 1 2 0 0 0 0 graze"
+   "deer 6010.43 3953.18 1 2 0 0 0 0 walk",
+   "deer 6092 3960 1 2 0 0 0 0 graze"
   ],
   "drops": [
    "stone 5946.2 3724.26",
@@ -302,7 +302,7 @@
   ],
   "burning": 0,
   "smoulder": 0,
-  "particles": 91,
-  "next": 0.17864911584183574
+  "particles": 97,
+  "next": 0.9987966371700168
  }
 }

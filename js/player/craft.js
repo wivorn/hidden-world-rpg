@@ -161,7 +161,8 @@ import {
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
 // Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), `burns` up
-// (in so many seconds) in a fire that reaches it lying on the ground, or `melts` there.
+// (in so many seconds) in a fire that reaches it lying on the ground, or `melts` there. Food has a `taste`, for the animals that like it
+// (js/creatures/appetite.js).
 export const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },

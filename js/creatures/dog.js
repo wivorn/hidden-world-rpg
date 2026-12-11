@@ -4,11 +4,13 @@
 import {
   CLEARING,
   DIR_VEC,
+  DOG_EATS,
   OX,
   OY,
   SPR,
   Sfx,
   TILE,
+  afterFood,
   aloft,
   blocked,
   carrying,
@@ -166,6 +168,15 @@ function updateDog(dt) {
       npcSay(n, ghostReply(n.look.id, 'dog'));
       Object.assign(n, { lookT: 1.2, emote: 'question', emoteT: 1.8 });
     }
+  }
+  const doing = afterFood(dog, dt, DOG_EATS, false, (ux, uy) => {
+    move(dog, ux * 60 * dt, uy * 60 * dt);
+    if (Math.abs(ux) > 0.2) dog.dir = ux > 0 ? 'right' : 'left';
+    dog.anim += dt * 10;
+  });
+  if (doing) {
+    dog.walking = doing === 'going';
+    return;
   }
   const tx = n.x + (n.dir === 'left' ? 14 : -14);
   const ty = n.y + 3;

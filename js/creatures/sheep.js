@@ -6,9 +6,11 @@ import {
   PEN,
   PEN_GAP,
   SHEEP,
+  SHEEP_EATS,
   SPR,
   Sfx,
   TILE,
+  afterFood,
   aloft,
   ctx,
   defineFeature,
@@ -142,6 +144,16 @@ function updateSheep(s, dt) {
     Sfx.baa(0.6 * earshot(s.x, s.y));
   }
   if (herd(s, dt)) return;
+  const doing = afterFood(s, dt, SHEEP_EATS, false, (ux, uy) => {
+    const x0 = s.x;
+    move(s, ux * 26 * dt, uy * 26 * dt);
+    faceMoving(s, s.x - x0, dt, 26);
+    s.anim += dt * 7;
+    s.state = 'walk';
+    s.target = { x: s.x, y: s.y };
+  });
+  if (doing === 'eating') Object.assign(s, { state: 'graze', timer: 1 });
+  if (doing) return;
   if (s.state !== 'walk') {
     s.timer -= dt;
     if (s.timer > 0) return;

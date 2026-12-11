@@ -13,6 +13,7 @@ import {
   Sfx,
   T,
   TILE,
+  afterFood,
   blocked,
   burst,
   cam,
@@ -62,12 +63,13 @@ import {
 } from '../game.js';
 
 // `hp`, `meat` and `hide` only for game animals; the bigger the beast, the more hides. Speeds in px/s; `shy` is how close the player can get before it bolts,
-// `range` how far from home it wanders, `box` the half-width an arrow or blade has to land within. A `pet` critter
+// `eats` what food it comes to (js/creatures/appetite.js), `range` how far from home it wanders, `box` the half-width an arrow or blade has to land within. A `pet` critter
 // lets the player walk right up and pet it (T); running at it still sends it off. A `croc` swims as well as it walks
 // (`swim` its speed in the water) and only lives in lake water, unless it's at home in the `sea` too.
 export const WILD = {
   deer: {
     name: 'deer',
+    eats: ['greens', 'fruit', 'mushroom'],
     hp: 2,
     meat: 2,
     hide: 2,
@@ -83,6 +85,7 @@ export const WILD = {
   },
   boar: {
     name: 'boar',
+    eats: ['greens', 'fruit', 'mushroom', 'baked'],
     hp: 4,
     meat: 3,
     hide: 2,
@@ -98,6 +101,7 @@ export const WILD = {
   },
   rabbit: {
     name: 'rabbit',
+    eats: ['greens'],
     hp: 1,
     meat: 1,
     hide: 1,
@@ -112,6 +116,7 @@ export const WILD = {
   },
   fox: {
     name: 'fox',
+    eats: ['meat', 'fish'],
     hp: 2,
     meat: 1,
     walk: 22,
@@ -127,6 +132,7 @@ export const WILD = {
   },
   goat: {
     name: 'goat',
+    eats: ['greens', 'fruit', 'baked', 'seeds'],
     walk: 12,
     run: 70,
     shy: 34,
@@ -163,6 +169,7 @@ export const WILD = {
   },
   javelina: {
     name: 'javelina',
+    eats: ['greens', 'fruit', 'mushroom'],
     hp: 3,
     meat: 2,
     hide: 1,
@@ -193,6 +200,7 @@ export const WILD = {
   },
   penguin: {
     name: 'penguin',
+    eats: ['fish'],
     walk: 9,
     slide: 80,
     shy: 38,
@@ -205,6 +213,7 @@ export const WILD = {
   },
   hedgehog: {
     name: 'hedgehog',
+    eats: ['fruit', 'mushroom'],
     walk: 9,
     shy: 30,
     range: 36,
@@ -217,6 +226,7 @@ export const WILD = {
   },
   badger: {
     name: 'badger',
+    eats: ['meat', 'fruit', 'mushroom'],
     hp: 3,
     meat: 2,
     hide: 1,
@@ -232,6 +242,7 @@ export const WILD = {
   },
   wolf: {
     name: 'wolf',
+    eats: ['meat'],
     hp: 4,
     meat: 3,
     hide: 3,
@@ -259,6 +270,7 @@ export const WILD = {
   },
   crocodile: {
     name: 'crocodile',
+    eats: ['meat', 'fish'],
     hp: 6,
     meat: 3,
     hide: 2,
@@ -277,6 +289,7 @@ export const WILD = {
   },
   saltie: {
     name: 'saltwater crocodile',
+    eats: ['meat', 'fish'],
     hp: 9,
     meat: 4,
     hide: 3,
@@ -296,6 +309,7 @@ export const WILD = {
   },
   dwarfCroc: {
     name: 'dwarf crocodile',
+    eats: ['meat', 'fish'],
     hp: 3,
     meat: 1,
     hide: 1,
@@ -312,6 +326,7 @@ export const WILD = {
   },
   gharial: {
     name: 'gharial',
+    eats: ['fish'],
     walk: 7,
     run: 40,
     swim: 34,
@@ -504,12 +519,12 @@ export const awayFrom = (a, x, y) => {
 // Turns aside when the way is blocked, and bends back toward home the further it has run past its range. The pull
 // grows smoothly so a fleeing animal doesn't dither at the edge; where it would cancel the heading outright, the
 // animal veers round to one side instead.
-function steer(a, ux, uy, sp, dt, rate) {
+function steer(a, ux, uy, sp, dt, rate, roaming = false) {
   const w = WILD[a.kind];
   const hx = a.home.x - a.x;
   const hy = a.home.y - a.y;
   const hd = Math.hypot(hx, hy) || 1;
-  const pull = Math.min(0.75, Math.max(0, (hd - w.range * 1.5) / (w.range * 1.5)));
+  const pull = roaming ? 0 : Math.min(0.75, Math.max(0, (hd - w.range * 1.5) / (w.range * 1.5)));
   if (pull > 0) {
     let vx = ux * (1 - pull) + (hx / hd) * pull;
     let vy = uy * (1 - pull) + (hy / hd) * pull;
@@ -659,6 +674,7 @@ function updateAnimal(a, dt) {
     if ((a.timer -= dt) <= 0) Object.assign(a, { state: 'idle', timer: 1 });
     return;
   }
+  if (w.eats && updateHungry(a, dt, near, dist, shy)) return;
   if (w.croc) return updateCroc(a, dt, dist);
   if (w.charge) return updateBoar(a, dt, dist, near);
   if (w.lunge) return updateSnake(a, dt, dist, near);
@@ -715,6 +731,25 @@ function updateAnimal(a, dt) {
   a.target = pickWander(a);
   if (a.target) Object.assign(a, { state: 'walk', stuck: 0 });
   else a.timer = 1;
+}
+
+// After food it has smelt (js/creatures/appetite.js), bolder than usual of the player, and as far from home as it takes.
+// Whether it's busy with that.
+const CALM = new Set(['idle', 'graze', 'walk', 'watch', 'sit']);
+const BOLD = 0.6;
+function updateHungry(a, dt, near, dist, shy) {
+  const w = WILD[a.kind];
+  const busy = !CALM.has(a.state) || (near && dist < Math.max(shy * BOLD, w.lunge ? w.lunge * 1.5 : 0));
+  const was = a.meal;
+  const doing = afterFood(a, dt, w.eats, busy, (ux, uy) => {
+    Object.assign(a, { state: 'walk', target: { x: a.meal.x, y: a.meal.y } });
+    steer(a, ux, uy, w.walk * 1.7, dt, w.hops ? 6 : 8, true);
+    a.lift = w.hops && !pinned(a) ? Math.abs(Math.sin(a.anim * Math.PI)) * 3 : 0;
+  });
+  if (doing === 'eating') Object.assign(a, { state: 'graze', timer: 1, lift: 0 });
+  // it's been eaten, or taken from under its nose
+  if (was && !a.meal && CALM.has(a.state)) Object.assign(a, { state: 'idle', timer: 1.5, lift: 0, stuck: 0 });
+  return !!doing;
 }
 
 // ---------- night animals ----------
