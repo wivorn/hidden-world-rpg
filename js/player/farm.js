@@ -7,6 +7,7 @@ import {
   EDIBLE,
   ITEMS,
   MAP_W,
+  PAL,
   RAINBOW,
   SPR,
   Sfx,
@@ -19,6 +20,7 @@ import {
   burst,
   canUseTool,
   ctx,
+  drawArm,
   drops,
   faceToward,
   give,
@@ -30,7 +32,9 @@ import {
   player,
   popIcon,
   primary,
+  px,
   rand,
+  rect,
   renderInventory,
   solidAt,
   spawnDrop,
@@ -251,7 +255,8 @@ function canTarget() {
   return best;
 }
 
-// Water on the plot in reach, or else on whatever water would change (a fire, a snowy tree), or else on the ground.
+// Water on the plot in reach, or else on whatever water would change (a fire, a snowy tree, dirt/fire ground), or
+// simply pour straight ahead anywhere with no restriction.
 export function pourCan() {
   if (player.pour) return;
   const p = canTarget();
@@ -269,26 +274,61 @@ export function pourCan() {
     Sfx.swish(0.4);
     return;
   }
-  if (!p) {
-    const bare = plots.find((q) => nearPlot(q, 30));
-    return muse(
-      bare && !bare.crop
-        ? 'Nothing planted there yet to water.'
-        : bare
-          ? "That one's ripe! Press SPACE to pick it."
-          : 'The can is for seeded soil. Nothing here needs watering.',
-    );
+  if (p) {
+    faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
+    player.pour = { t: 0, plot: p, x: plotX(p), y: plotY(p), done: false };
+    Sfx.swish(0.4);
+    return;
   }
-  faceToward(player, plotX(p) - player.x, plotY(p) - player.y);
-  player.pour = { t: 0, plot: p, x: plotX(p), y: plotY(p), done: false };
+  const [vx, vy] = DIR_VEC[player.dir];
+  const x = player.x + vx * 16;
+  const y = player.y + (vy < 0 ? -19 : vy > 0 ? 12 : -1);
+  const bare = openAir() ? plotAt(Math.floor(x / TILE), Math.floor(y / TILE)) : null;
+  player.pour = { t: 0, plot: bare || null, free: true, x, y, done: false };
   Sfx.swish(0.4);
 }
 
-const spoutAt = (e) => {
-  const side = e.dir === 'left' ? -1 : 1;
-  const front = e.dir === 'up' || e.dir === 'down';
-  return [e.x + (front ? 15 : side * 15), e.y - 4];
-};
+const POUR_TIME = 0.85;
+const DROP_G = 320;
+const DROP_FLIGHT = 0.22;
+
+// Smooth raise -> steady pouring tilt with a slight rhythmic bob -> settle back upright.
+function pourTilt(t) {
+  const ease = (u) => u * u * (3 - 2 * u);
+  const up = ease(Math.min(1, t / 0.2));
+  const down = ease(Math.min(1, Math.max(0, (POUR_TIME - t) / 0.16)));
+  const bob = t > 0.2 && t < POUR_TIME - 0.16 ? Math.sin((t - 0.2) * 14) * 0.06 : 0;
+  return up * down * (1 + bob);
+}
+
+// Where the watering can's rose sits in world space: [groundX, groundY, heightAboveGround], matching drawPour pixel
+// for pixel in all four facings so droplets always emerge right from the spout tip.
+function spoutAt(e) {
+  const tilt = pourTilt(e.pour.t);
+  if (e.dir === 'right' || e.dir === 'left') {
+    const side = e.dir === 'left' ? -1 : 1;
+    const hx = 5.5 + tilt * 2;
+    const hy = 10.5 - tilt * 1.5;
+    const a = tilt * 0.62;
+    const rx = 11 * Math.cos(a) + Math.sin(a);
+    const ry = 11 * Math.sin(a) - Math.cos(a);
+    const screenY = e.y - 20 + hy + ry;
+    return [e.x + side * (hx + rx), e.y, Math.max(2, e.y - screenY)];
+  }
+  if (e.dir === 'down') {
+    const screenY = e.y - 20 + 20.5 + tilt * 2.2;
+    const gy = e.y + 8;
+    return [e.x + 0.5, gy, Math.max(2, gy - screenY)];
+  }
+  // facing up: back-3/4 can held right-front with a foreshortened spout angling north-northwest over the shoulder
+  const bx = 5;
+  const by = 4.5 - tilt * 1.5;
+  const rx = bx - 1 - tilt;
+  const ry = by - 2 - tilt * 1.5;
+  const screenY = e.y - 20 + ry;
+  const gy = Math.min(e.y - 10, (e.pour?.y ?? e.y - 19) + 6);
+  return [e.x + rx + 1, gy, Math.max(2, gy - screenY)];
+}
 
 // The first watering each day grows it a stage; later ones just keep the soil dark.
 function waterPlot(p, quiet = false) {
@@ -414,7 +454,7 @@ export function farmHint(id) {
   const p = canTarget();
   const thing = !p && canThing();
   if (thing) return `F  ${thing.say}`;
-  if (!p) return canGround() ? `F  ${canGround().say}` : '';
+  if (!p) return canGround() ? `F  ${canGround().say}` : 'F  Water';
   return p.grew === state.dayCount
     ? `F  Water the ${cropName(p.crop)} (it's grown today)`
     : `F  Water the ${cropName(p.crop)}`;
@@ -424,34 +464,48 @@ export function updateFarm(dt) {
   const pour = player.pour;
   if (pour) {
     pour.t += dt;
-    if (pour.t > 0.2 && rand() < dt * 40) {
-      const [sx, sy] = spoutAt(player);
+    if (pour.free) {
+      const [vx, vy] = DIR_VEC[player.dir];
+      pour.x = player.x + vx * 16;
+      pour.y = player.y + (vy < 0 ? -19 : vy > 0 ? 12 : -1);
+    }
+    if (pour.t > 0.18 && pour.t < POUR_TIME - 0.14 && rand() < dt * 48) {
+      const [sx, sy, sz] = spoutAt(player);
+      const tx = pour.x + (rand() - 0.5) * 7;
+      const ty = pour.y + (rand() - 0.5) * 5;
+      const ft = DROP_FLIGHT * (0.85 + rand() * 0.3);
       pourDrops.push({
-        x: sx,
+        x: sx + (rand() - 0.5) * 2,
         y: sy,
-        vx: (pour.x - sx) * 1.6 + (rand() - 0.5) * 10,
-        vy: 10,
-        gy: pour.y,
+        z: sz,
+        vx: (tx - sx) / ft,
+        vy: (ty - sy) / ft,
+        vz: (0.5 * DROP_G * ft * ft - sz) / ft,
         life: 0,
       });
     }
-    if (!pour.done && pour.t > 0.45) {
+    if (!pour.done && pour.t > 0.42) {
       pour.done = true;
-      if (pour.plot) waterPlot(pour.plot);
-      else if (pour.ground) affectGround(CAN, pour.x, pour.y, 1);
-      else applyEffects(CAN, pour.thing.x, pour.thing.y - 4, CAN_WET, { scare: null });
+      if (pour.plot) waterPlot(pour.plot, !!pour.free);
+      if (pour.ground) affectGround(CAN, pour.x, pour.y, 1);
+      else if (pour.thing) applyEffects(CAN, pour.thing.x, pour.thing.y - 4, CAN_WET, { scare: null });
+      else if (openAir()) {
+        affectGround(CAN, pour.x, pour.y, 1);
+        applyEffects(CAN, pour.x, pour.y, CAN_WET, { scare: null });
+      }
       Sfx.splash(0.25);
     }
-    if (pour.t > 0.9) player.pour = null;
+    if (pour.t > POUR_TIME) player.pour = null;
   }
   for (let i = pourDrops.length - 1; i >= 0; i--) {
     const d = pourDrops[i];
     d.life += dt;
-    d.vy += 300 * dt;
+    d.vz -= DROP_G * dt;
     d.x += d.vx * dt;
     d.y += d.vy * dt;
-    if (d.y >= d.gy || d.life > 1) {
-      if (rand() < 0.4)
+    d.z += d.vz * dt;
+    if (d.z <= 0 || d.life > 1) {
+      if (rand() < 0.45)
         particles.push({
           type: 'ring',
           layer: 'water',
@@ -533,42 +587,128 @@ export function drawPlots(cx, cy) {
   }
 }
 
-// What's growing, depth-sorted with the rest of the scene.
+// What's growing, depth-sorted with the rest of the scene, along with any falling water droplets (also indoors).
 export function cropItems(cx, cy) {
-  if (!openAir()) return [];
   const out = [];
-  for (const p of plots) {
-    if (!p.crop || !p.stage) continue;
-    const img = SPR.crop[p.crop][p.stage];
-    const x = plotX(p) - cx;
-    const by = p.ty * TILE + TILE - 3;
-    if (x < -TILE || x > viewer.w + TILE || by - cy < -TILE || by - cy > viewer.h + TILE * 2) continue;
-    const sway = p.stage >= RIPE ? Math.round(Math.sin(performance.now() / 600 + p.tx) * 0.6) : 0;
-    out.push({ y: by, draw: () => ctx.drawImage(img, Math.round(x - img.width / 2) + sway, by - cy - img.height + 2) });
+  if (openAir()) {
+    for (const p of plots) {
+      if (!p.crop || !p.stage) continue;
+      const img = SPR.crop[p.crop][p.stage];
+      const x = plotX(p) - cx;
+      const by = p.ty * TILE + TILE - 3;
+      if (x < -TILE || x > viewer.w + TILE || by - cy < -TILE || by - cy > viewer.h + TILE * 2) continue;
+      const sway = p.stage >= RIPE ? Math.round(Math.sin(performance.now() / 600 + p.tx) * 0.6) : 0;
+      out.push({
+        y: by,
+        draw: () => ctx.drawImage(img, Math.round(x - img.width / 2) + sway, by - cy - img.height + 2),
+      });
+    }
   }
   if (pourDrops.length) {
-    out.push({
-      y: player.y + 1,
-      draw: () => {
+    const back = [];
+    const front = [];
+    for (const d of pourDrops) (d.y < player.y ? back : front).push(d);
+    const drawBatch = (list) => () => {
+      for (const d of list) {
+        const dx = Math.round(d.x - cx);
+        const dy = Math.round(d.y - d.z - cy);
         ctx.fillStyle = '#bfe4f4';
-        for (const d of pourDrops) ctx.fillRect(Math.round(d.x - cx), Math.round(d.y - cy), 1, 2);
-      },
-    });
+        ctx.fillRect(dx, dy, 1, 2);
+        ctx.fillStyle = '#e8f8ff';
+        ctx.fillRect(dx, dy, 1, 1);
+      }
+    };
+    if (back.length) out.push({ y: player.y - 2, draw: drawBatch(back) });
+    if (front.length) out.push({ y: player.y + 2, draw: drawBatch(front) });
   }
   return out;
 }
 
-// The can in the player's hand, tipped forward while it pours.
+// The watering can in the player's hand, drawn with its own arm and angled naturally in all four directions:
+// side-on held forward and tipped by its handle, front-3/4 pointing south toward the viewer, and back-3/4 peeking
+// over the right shoulder when pouring north.
 export function drawPour(e, x, top) {
-  const img = SPR.icon.wateringCan;
-  const side = e.dir === 'left' ? -1 : 1;
-  const front = e.dir === 'up' || e.dir === 'down';
-  const tilt = Math.min(1, e.pour.t / 0.2, (0.9 - e.pour.t) / 0.15) * 0.6;
+  const tilt = pourTilt(e.pour.t);
+  const skin = e.look?.skin || PAL.skin;
+
   ctx.save();
-  ctx.translate(x + (front ? 4 : side * 2), top + 13);
-  ctx.scale(side, 1);
-  ctx.rotate(tilt);
-  ctx.drawImage(img, -4, -3);
+  ctx.translate(x, top);
+
+  if (e.dir === 'right' || e.dir === 'left') {
+    const side = e.dir === 'left' ? -1 : 1;
+    const hx = 5.5 + tilt * 2;
+    const hy = 10.5 - tilt * 1.5;
+    ctx.scale(side, 1);
+    drawArm(e, 0, 11, hx, hy);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(tilt * 0.62);
+    ctx.drawImage(SPR.icon.wateringCan, -4, -3);
+    ctx.restore();
+    // hand wrapping over the can's handle
+    rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, skin);
+  } else if (e.dir === 'down') {
+    const by = Math.round(13.5 + tilt * 0.8);
+    const ry = Math.round(18.5 + tilt * 2.2);
+    // right arm reaching forward-inward to grip the top handle
+    drawArm(e, 4, 11, 2, by - 1);
+    // dark outline behind body, handle, spout and rose
+    rect(ctx, -4, by - 1, 9, 8, '#22160f');
+    rect(ctx, -2, by - 3, 5, 3, '#22160f');
+    rect(ctx, -1, by + 5, 3, ry - (by + 5) + 2, '#22160f');
+    rect(ctx, -2, ry - 1, 5, 4, '#22160f');
+    // arched top handle
+    rect(ctx, -1, by - 2, 3, 1, '#2f4656');
+    px(ctx, -1, by - 1, '#2f4656');
+    px(ctx, 1, by - 1, '#2f4656');
+    // barrel body (seen front-on, tilting forward so the rim opens toward us)
+    rect(ctx, -3, by, 7, 6, '#6a8ea4');
+    rect(ctx, -3, by, 7, 1, '#9ab8c8');
+    if (tilt > 0.25) rect(ctx, -2, by + 1, 5, 1, '#2f4656');
+    rect(ctx, -3, by + 3, 7, 1, '#5a7c90');
+    rect(ctx, -3, by + 5, 7, 1, '#4f6e82');
+    rect(ctx, -2, by + 2, 1, 2, '#b8d4e0');
+    // forward-pointing spout & flared watering rose pointing south
+    rect(ctx, 0, by + 5, 1, Math.max(1, ry - (by + 5)), '#4f6e82');
+    rect(ctx, -1, ry, 3, 2, '#4f6e82');
+    rect(ctx, -1, ry + 1, 3, 1, '#9ab8c8');
+    px(ctx, 0, ry + 1, '#b8d4e0');
+    // hand over the handle
+    rect(ctx, 1, by - 2, 2, 2, skin);
+  } else {
+    // facing up (drawn behind the hero): crisp back-3/4 watering can held out on the right side and tilted forward
+    // (north), matching the front-3/4 down view's palette and foreshortened spout.
+    const bx = 5;
+    const by = Math.round(4.5 - tilt * 1.5);
+    const rx = Math.round(bx - 1 - tilt);
+    const ry = Math.round(by - 2 - tilt * 1.5);
+    const nx = Math.round((rx + 1 + bx + 1) / 2);
+    // right arm reaching up-right from the shoulder to grip the back handle
+    drawArm(e, 4, 11, bx + 4, by + 3);
+    // dark outline behind barrel, back handle, narrow spout neck and flared rose
+    rect(ctx, bx - 1, by - 1, 8, 8, '#22160f');
+    rect(ctx, bx + 5, by + 1, 3, 5, '#22160f');
+    rect(ctx, rx, ry + 1, 3, Math.max(1, by - ry), '#22160f');
+    rect(ctx, nx - 1, ry + 2, 3, Math.max(1, by - ry - 1), '#22160f');
+    rect(ctx, rx - 1, ry - 1, 5, 4, '#22160f');
+    // back handle loop
+    rect(ctx, bx + 6, by + 2, 1, 3, '#2f4656');
+    // barrel body seen from behind-and-above, tipping away as tilt increases
+    rect(ctx, bx, by, 6, 6, '#5a7c90');
+    rect(ctx, bx, by, 6, 1, '#9ab8c8');
+    rect(ctx, bx + 4, by + 1, 1, 3, '#6a8ea4');
+    rect(ctx, bx, by + 4, 6, 2, '#4f6e82');
+    if (tilt > 0.25) rect(ctx, bx + 1, by + 5, 4, 1, '#2f4656');
+    // slim foreshortened spout neck stepping up-left into the flared watering rose
+    rect(ctx, rx + 1, ry + 2, 1, Math.max(1, by - ry - 1), '#4f6e82');
+    if (nx > rx + 1) rect(ctx, nx, Math.min(by - 1, ry + 3), 1, Math.max(1, by - ry - 2), '#6a8ea4');
+    rect(ctx, rx, ry, 3, 2, '#4f6e82');
+    rect(ctx, rx, ry, 3, 1, '#9ab8c8');
+    px(ctx, rx + 1, ry, '#b8d4e0');
+    // hand gripping the handle
+    rect(ctx, bx + 4, by + 2, 2, 2, skin);
+  }
+
   ctx.restore();
 }
 

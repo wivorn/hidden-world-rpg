@@ -205,6 +205,64 @@ test('the watering can turns the dirt ahead to mud', async ({ game, page }) => {
   expect(await kindThere(game)).toBe('MUD');
 });
 
+test('the watering can pours freely anywhere, indoors and in all four directions', async ({ game, page }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await faceSpot(game, 'wateringCan');
+  await game.play(0.1);
+  expect(await game.run(() => toolHint())).toBe('F  Water');
+
+  // Pouring in all four directions starts cleanly, keeps droplets visible in flight, and depth-sorts north drops behind
+  const results = {};
+  for (const dir of ['right', 'left', 'down', 'up']) {
+    await game.run((d) => {
+      player.dir = d;
+      player.pour = null;
+      for (let i = 0; i < 40; i++) updateFarm(0.05);
+      particles.length = 0;
+    }, dir);
+    await page.keyboard.press('f');
+    const started = await game.run(() => Boolean(player.pour && player.pour.free));
+    await game.play(0.45);
+    const mid = await game.run(() => {
+      const items = cropItems(cam.x, cam.y);
+      return {
+        drops: items.length,
+        ys: items.map((it) => it.y - player.y),
+        stillPouring: Boolean(player.pour),
+      };
+    });
+    await game.play(0.6);
+    const after = await game.run(() => ({
+      done: player.pour === null,
+      rings: particles.some((p) => p.type === 'ring'),
+    }));
+    results[dir] = { started, mid, after };
+  }
+  for (const dir of ['right', 'left', 'down', 'up']) {
+    expect(results[dir].started).toBe(true);
+    expect(results[dir].mid.drops).toBeGreaterThan(0);
+    expect(results[dir].after.done).toBe(true);
+    expect(results[dir].after.rings).toBe(true);
+  }
+  expect(results.up.mid.ys.every((dy) => dy < 0)).toBe(true);
+  expect(results.down.mid.ys.every((dy) => dy > 0)).toBe(true);
+
+  // Indoors too: no refusal, hint is 'F  Water', and droplets render indoors
+  await game.at('newGame');
+  await game.run(() => {
+    bag.backpack = 1;
+    bag.wateringCan = 1;
+    hotbar.splice(0, hotbar.length, 'wateringCan');
+    selectHand(0);
+  });
+  await game.play(0.1);
+  expect(await game.run(() => [state.indoors === ROOMS.home, toolHint()])).toEqual([true, 'F  Water']);
+  await page.keyboard.press('f');
+  await game.play(0.45);
+  expect(await game.run(() => Boolean(player.pour) && cropItems(cam.x, cam.y).length > 0)).toBe(true);
+});
+
 test('a fire arrow burns the grass where it comes down', async ({ game }) => {
   await game.at('leftHome');
   await findSpot(game, 'GRASS');

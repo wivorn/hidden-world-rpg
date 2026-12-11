@@ -2936,7 +2936,7 @@ export function drawHeldTool(e, x, top, behind) {
   const aiming = bowUp(e);
   if (aiming) drawHeldBow(e, x, top);
   if (e.guard) drawHeldShield(e, x, top);
-  else if (e === player && torchLit() && !e.chop && !e.fishing && !aiming) drawHeldTorch(e, x, top);
+  else if (e === player && torchLit() && !e.chop && !e.pour && !e.fishing && !aiming) drawHeldTorch(e, x, top);
 }
 
 // Each bow tier's look: starter shortbow, taller pale-tipped longbow, dark horn bow with gold grip and ivory tips.
@@ -3200,6 +3200,7 @@ const sleeveOf = (e) => (e.look?.coat ? e.look.coat.dark : shade(e.look?.tunic |
 const bowUp = (e) => !e.chop && !e.guard && (e.nock || e.bowT > 0) && has('bow');
 export const armDrawnApart = (e) =>
   (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) ||
+  !!e.pour ||
   bowUp(e) ||
   (e.guard && (e.dir === 'left' || e.dir === 'right'));
 
@@ -3286,7 +3287,7 @@ export function withoutArm(spr, e) {
 }
 
 // The arm swinging a tool, from the shoulder out to the hand gripping it.
-function drawArm(e, x0, y0, x1, y1, sleeve = sleeveOf(e)) {
+export function drawArm(e, x0, y0, x1, y1, sleeve = sleeveOf(e)) {
   line(ctx, x0, y0, x1, y1, '#22160f', 4);
   line(ctx, x0, y0, x1, y1, sleeve, 2);
   rect(ctx, Math.round(x1) - 1, Math.round(y1) - 1, 2, 2, e.look?.skin || PAL.skin);
