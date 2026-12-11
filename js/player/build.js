@@ -3,9 +3,6 @@
 // the brambles round Old Bjorn's cache, the fallen log in the spur and the boulder stopping the cache's mouth.
 
 import {
-  CH,
-  CHUNK,
-  CW,
   DIR_VEC,
   HAWK,
   MAP_H,
@@ -27,8 +24,6 @@ import {
   canUseTool,
   carriedOut,
   carryItem,
-  chunkSea,
-  chunks,
   colGrid,
   colliders,
   ctx,
@@ -68,6 +63,7 @@ import {
   rect,
   removeObject,
   renderInventory,
+  retile,
   seaSplash,
   setTile,
   smooth,
@@ -197,22 +193,6 @@ function tentSpot() {
       if (!solidGround(tx, ty) || tileAt(tx, ty) === T.STAIRS) return null;
   }
   return { x, y };
-}
-
-// Repaints the ground round tiles that changed, out to the tiles across their corners, which split by them.
-export function retile(tiles) {
-  for (const [x, y] of tiles) {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const ci = Math.floor((x + dx) / CHUNK);
-        const cj = Math.floor((y + dy) / CHUNK);
-        if (ci < 0 || ci >= CW || cj < 0 || cj >= CH) continue;
-        const k = cj * CW + ci;
-        chunks.delete(k);
-        chunkSea[k] = -1;
-      }
-    }
-  }
 }
 
 function addPlacedObject(key, x, y, solid) {

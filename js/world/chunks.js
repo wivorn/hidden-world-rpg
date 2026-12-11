@@ -107,6 +107,47 @@ function chunkCanvas(ci, cj) {
   return c;
 }
 
+// Repaints the ground round tiles that have changed, in place on the chunks already painted: out to REPAINT_REACH
+// tiles, since a tile's border goes by its neighbours' kinds, and theirs by theirs.
+const REPAINT_REACH = 2;
+
+export function retile(tiles) {
+  /** @type {Map<number, Set<number>>} */
+  const byChunk = new Map();
+  for (const [x, y] of tiles) {
+    for (let ty = y - REPAINT_REACH; ty <= y + REPAINT_REACH; ty++) {
+      for (let tx = x - REPAINT_REACH; tx <= x + REPAINT_REACH; tx++) {
+        if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= ROWS) continue;
+        const k = Math.floor(ty / CHUNK) * CW + Math.floor(tx / CHUNK);
+        if (!byChunk.has(k)) byChunk.set(k, new Set());
+        byChunk.get(k).add(ty * MAP_W + tx);
+      }
+    }
+  }
+  for (const [k, spots] of byChunk) {
+    // one of the shared pictures of open sea: this chunk needs one of its own now, painted when it's next in view
+    if (chunkSea[k] >= 0) chunkSea[k] = -1;
+    else if (chunks.has(k)) repaintTiles(k, [...spots]);
+  }
+}
+
+function repaintTiles(k, spots) {
+  // rooms are painted whole
+  if (spots.some((i) => i >= MAP_W * MAP_H)) {
+    chunks.delete(k);
+    return;
+  }
+  const g = chunks.get(k).getContext('2d');
+  g.setTransform(1, 0, 0, 1, -(k % CW) * CHUNK_PX, -Math.floor(k / CW) * CHUNK_PX);
+  const at = spots.map((i) => [i % MAP_W, Math.floor(i / MAP_W)]);
+  for (const [x, y] of at) {
+    g.clearRect(x * TILE, y * TILE, TILE, TILE);
+    groundTile(g, x, y);
+  }
+  for (const [x, y] of at) decorTile(g, x, y, x * TILE, y * TILE);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
 export function initGround() {
   markSeaChunks();
   const home = objects.find((o) => o.room === 'home');

@@ -108,3 +108,45 @@ test('changed ground comes back after saving and continuing, and then changes ba
   }, i);
   expect(back).toEqual(['ICE', 'SCORCHED', 'GRASS']);
 });
+
+test('repainting only the tiles that changed leaves the ground as painting it all afresh would', async ({ game }) => {
+  await game.at('leftHome');
+  const differ = await game.run(() => {
+    const hall = isle('hawk');
+    // shores, the trail past the steps, the stream, lava, the mountain's ledges, Hawk Rock's cliffs, the frozen isle
+    const spots = [
+      [player.x / TILE, player.y / TILE],
+      [208, 172],
+      [226, 172],
+      [250, 62],
+      [246, 145],
+      [hall.x - 12, hall.y + 7],
+      [70, 60],
+      [OX + 85, OY + 98],
+    ];
+    const out = [];
+    for (const [tx, ty] of spots) {
+      const [x, y] = [tx * TILE, ty * TILE];
+      for (const effects of [['flame'], ['wet'], ['cold']]) {
+        // the ground in view painted, then changed and painted again tile by tile
+        drawGround(document.createElement('canvas').getContext('2d'), x - 300, y - 200, 600, 400);
+        for (let k = 0; k < 5; k++) affectGround(effects, x + (k - 2) * 37, y + ((k * 53) % 90) - 45, 14);
+        updateFeatures(0);
+        for (const [k, c] of chunks) {
+          const ci = k % CW;
+          const cj = Math.floor(k / CW);
+          if (Math.abs((ci + 0.5) * CHUNK_PX - x) > 500 || Math.abs((cj + 0.5) * CHUNK_PX - y) > 400) continue;
+          const pixels = (canvas) => canvas.getContext('2d').getImageData(0, 0, CHUNK_PX, CHUNK_PX).data;
+          const now = pixels(c);
+          const whole = pixels(paintChunk(makeCanvas(CHUNK_PX, CHUNK_PX), ci, cj));
+          let wrong = 0;
+          for (let p = 0; p < whole.length; p++) if (now[p] !== whole[p]) wrong++;
+          if (wrong) out.push([Math.round(tx), Math.round(ty), effects[0], wrong]);
+        }
+      }
+    }
+    return { out, changed: groundChanges.size };
+  });
+  expect(differ.out).toEqual([]);
+  expect(differ.changed).toBeGreaterThan(40);
+});

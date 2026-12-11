@@ -67,6 +67,11 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
   (`js/world/objects.js`), never `objects.push`: that gives each one an id from its kind and place (`pine@4532,2896`),
   the same in every copy of the world, which co-op names changed objects by. Something that moves and is made again
   where it ended up brings its own `id`, as a grown dragon's does (`dragon#0`).
+- **The ground**: each kind of tile and its rules are a row of `TILE_KINDS` (`js/world/layers.js`). Change a tile with
+  `setTile` / `setTileAt`, never by writing to `map`; for a change that wears off (ice, burnt grass, crusted lava), use
+  `changeGround` (`js/world/ground.js`), which changes it back, repaints it and saves it. What an effect does to the
+  ground is a row of `GROUND` in `js/world/reactions.js`. Each tile also has a height (`heightAt`); cliff faces are cast
+  from heights (`castFaces` in `js/world/terrain.js`).
 - **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
   only for page timing, like toasts.
 
