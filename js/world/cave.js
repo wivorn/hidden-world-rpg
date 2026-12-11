@@ -12,12 +12,14 @@ import {
   faceToward,
   give,
   grottoLights,
+  groundTarget,
   has,
   hotbarEl,
   iceRing,
   inCave,
   isLand,
   kindOf,
+  kindle,
   muse,
   objects,
   particles,
@@ -46,13 +48,21 @@ export const torchLit = () => flame.out && has('torch');
 
 // What a lit torch does to what it's held to (js/world/reactions.js): it melts snow and ice, and sets brambles and
 // fallen logs alight. Trees and bushes it can't catch: that takes a dragon's fire. It reaches things within
-// TORCH_REACH px of the player, and its heat TORCH_HEAT px round the thing it's held to.
+// TORCH_REACH px of the player, and its heat TORCH_HEAT px round the thing it's held to. Grass it can burn.
 const TORCH = ['thaw', 'heat'];
 const TORCH_REACH = 12;
 const TORCH_HEAT = 18;
 const TORCH_LINES = { bramble: 'Burn, you thorny thing!', log: 'That should burn nicely.' };
 
 export const torchTarget = () => (torchLit() && canUseTool() ? toolTarget(TORCH, TORCH_REACH) : null);
+
+// SHIFT+F sets light to the grass ahead, or melts frozen ground.
+export const torchGround = () => (torchLit() && canUseTool() ? groundTarget(['thaw', 'flame']) : null);
+
+export function burnGround({ x, y }) {
+  kindle(x, y);
+  Sfx.stoke(0.9);
+}
 
 export function holdTorchTo({ o }) {
   faceToward(player, o.x - player.x, o.y - 4 - player.y);

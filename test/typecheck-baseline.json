@@ -104,7 +104,6 @@
  "js/world/skyisle.js  TS2345  Argument of type 'string[]' is not assignable to parameter of type '[any, any, any, any]'.": 4,
  "js/world/skyisle.js  TS2556  A spread argument must either have a tuple type or be passed to a rest parameter.": 2,
  "js/world/terrain.js  TS2345  Argument of type 'number[]' is not assignable to parameter of type '[any, any]'.": 4,
- "js/world/terrain.js  TS2769  No overload matches this call.": 1,
  "js/world/tor.js  TS2345  Argument of type 'string | number' is not assignable to parameter of type 'number'.": 1,
  "js/world/tor.js  TS2362  The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 1,
  "js/world/underwater.js  TS2362  The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.": 1,

@@ -1,5 +1,5 @@
-// What happens to the things and animals an effect reaches. A dragon's breath (and, in time, a torch, a watering can
-// or the rain) gives off effects rather than aiming at anything in particular, and each thing and animal it reaches
+// What happens to the things, animals and ground an effect reaches. A dragon's breath (or a torch, or a watering can)
+// gives off effects rather than aiming at anything in particular, and each thing and animal it reaches
 // reacts by the rows below, so one rule holds everywhere: whatever melts the snow off one tree melts it off every
 // tree, and a new kind of thing, or of breath, is a row or two rather than a branch in every breath.
 //
@@ -57,9 +57,11 @@ import {
   rand,
   shipObj,
   snowOver,
+  solidAt,
   standingIce,
   startle,
   state,
+  tileAhead,
   unsnow,
 } from '../game.js';
 
@@ -135,7 +137,8 @@ const ANIMALS = [
 ];
 
 // The ground: each tile in reach takes the first row whose effect is among those given and that fits it. Most of it
-// changes back after a while (js/world/ground.js).
+// changes back after a while (js/world/ground.js). `say` is what a tool giving off the effect would do, for the prompt
+// (see groundTarget).
 const ICE_TIME = 25;
 const CRUST_TIME = 12;
 const MUD_TIME = 40;
@@ -151,14 +154,24 @@ const GROUND = [
     if: (t, i, tx, ty) => freezes(t) && !(t === T.WATER && atShip(tx, ty)),
     do: (i) => changeGround(i, T.ICE, ICE_TIME + rand() * 8),
   },
-  { on: 'wet', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME) },
-  { on: 'wet', if: (t) => t === T.DIRT, do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20) },
+  { on: 'wet', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME), say: 'Cool the lava' },
+  {
+    on: 'wet',
+    if: (t) => t === T.DIRT,
+    do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20),
+    say: 'Wet the dirt',
+  },
   // a good soaking brings burnt grass back
-  { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i) },
-  { on: 'thaw', if: (t, i) => changedTo(i, T.ICE), do: hurryBack },
+  { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i), say: 'Water the burnt grass' },
+  { on: 'thaw', if: (t, i) => changedTo(i, T.ICE), do: hurryBack, say: 'Melt the ice' },
   // fire dries out mud, and melts through crust
   { on: 'flame', if: (t, i) => changedTo(i, T.MUD) || changedTo(i, T.CRUST), do: hurryBack },
-  { on: 'flame', if: (t) => chars(t), do: (i) => changeGround(i, T.SCORCHED, SCORCH_TIME + rand() * 30) },
+  {
+    on: 'flame',
+    if: (t) => chars(t),
+    do: (i) => changeGround(i, T.SCORCHED, SCORCH_TIME + rand() * 30),
+    say: 'Burn the grass',
+  },
 ];
 
 function regrowSoon(i) {
@@ -166,15 +179,33 @@ function regrowSoon(i) {
   if (c) c.left = Math.min(c.left, WASHED_TIME);
 }
 
+const groundRow = (does, i, tx, ty) => GROUND.find((row) => does.includes(row.on) && row.if(map[i], i, tx, ty));
+
+// What a tool giving off `does` would do to the ground just ahead of the player: where, and the words for what (`say`),
+// or null. Not under anything standing there.
+export function groundTarget(does) {
+  if (state.indoors) return null;
+  const [tx, ty] = tileAhead();
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return null;
+  const [x, y] = [tx * TILE, ty * TILE];
+  const say = groundRow(does, ty * MAP_W + tx, tx, ty)?.say;
+  if (!say || solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3)) return null;
+  return { x: x + TILE / 2, y: y + TILE / 2, say };
+}
+
 // The effects in `does` land on the ground at (x, y), on the tile there and any whose middle is within `r` px.
 export function affectGround(does, x, y, r) {
+  tilesNear(x, y, r, (i, tx, ty) => groundRow(does, i, tx, ty)?.do(i));
+}
+
+// Calls fn for the tile at (x, y), and any other whose middle is within `r` px.
+export function tilesNear(x, y, r, fn) {
   const [x0, y0] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
   for (let ty = Math.floor((y - r) / TILE); ty <= Math.floor((y + r) / TILE); ty++) {
     for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
       if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) continue;
       if (Math.hypot((tx + 0.5) * TILE - x, (ty + 0.5) * TILE - y) > r && !(tx === x0 && ty === y0)) continue;
-      const i = ty * MAP_W + tx;
-      GROUND.find((row) => does.includes(row.on) && row.if(map[i], i, tx, ty))?.do(i);
+      fn(ty * MAP_W + tx, tx, ty);
     }
   }
 }

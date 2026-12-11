@@ -140,7 +140,8 @@ test('repainting only the tiles that changed leaves the ground as painting it al
           const now = pixels(c);
           const whole = pixels(paintChunk(makeCanvas(CHUNK_PX, CHUNK_PX), ci, cj));
           let wrong = 0;
-          for (let p = 0; p < whole.length; p++) if (now[p] !== whole[p]) wrong++;
+          // but for a browser rounding a see-through colour a shade differently
+          for (let p = 0; p < whole.length; p++) if (Math.abs(now[p] - whole[p]) > 3) wrong++;
           if (wrong) out.push([Math.round(tx), Math.round(ty), effects[0], wrong]);
         }
       }
@@ -149,4 +150,99 @@ test('repainting only the tiles that changed leaves the ground as painting it al
   });
   expect(differ.out).toEqual([]);
   expect(differ.changed).toBeGreaterThan(40);
+});
+
+// The player stood just below testSpot, facing it, with `tool` in hand.
+const faceSpot = (game, tool) =>
+  game.run((id) => {
+    for (const each of ['torch', 'wateringCan', 'bow']) bag[each] = 1;
+    hotbar.splice(0, hotbar.length, 'torch', 'wateringCan', 'bow');
+    Object.assign(player, { x: testSpot.x, y: testSpot.y + 14, dir: 'up' });
+    updateCamera(0, true);
+    selectHand(hotbar.indexOf(id));
+  }, tool);
+
+test('SHIFT+F with a lit torch burns the grass ahead, which spreads but not to trees; F puts it out', async ({
+  game,
+  page,
+}) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await faceSpot(game, 'torch');
+  await game.run(() => Object.assign(flame, { out: true, left: TORCH_BURN }));
+  await game.play(0.1);
+  expect(await game.run(() => toolHint())).toContain('SHIFT+F  Burn the grass');
+  // a pine right by the fire
+  await game.run(() => {
+    window.testPine = state.hittables.find((t) => kindOf(t) === 'tree' && !t.hidden);
+    Object.assign(testPine, { x: testSpot.x + 8, y: testSpot.y + 4 });
+  });
+  await page.keyboard.press('Shift+F');
+  expect(await game.run(() => marks.some((m) => m.kind === 'flames' && m.tile === testSpot.i))).toBe(true);
+  await game.play(1.2);
+  expect(await kindThere(game)).toBe('SCORCHED');
+  expect(await game.run(() => [flame.out, testPine.burnT === undefined])).toEqual([true, true]);
+  // a dragon's fire does catch it
+  await game.run(() => {
+    hurryBack(testSpot.i);
+    for (let t = 0; t < 0.2; t += MAX_STEP) update(MAX_STEP);
+    breathHit(testSpot.x, testSpot.y, 'fire', state.PLASMA, false);
+  });
+  await game.play(1.2);
+  expect(await game.run(() => testPine.burnT !== undefined)).toBe(true);
+  await page.keyboard.press('f');
+  expect(await game.run(() => flame.out)).toBe(false);
+});
+
+test('the watering can turns the dirt ahead to mud', async ({ game, page }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'DIRT');
+  await faceSpot(game, 'wateringCan');
+  await game.play(0.1);
+  expect(await game.run(() => toolHint())).toBe('F  Wet the dirt');
+  await page.keyboard.press('f');
+  await game.play(1);
+  expect(await kindThere(game)).toBe('MUD');
+});
+
+test('a fire arrow burns the grass where it comes down', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  const landed = await game.run(() => {
+    arrows.push({ x: testSpot.x, y: testSpot.y, vx: 0, vy: 0, t: 0, life: 0.1, lob: 0, fire: true });
+    for (let t = 0; t < 0.3; t += MAX_STEP) update(MAX_STEP);
+    return marks.some((m) => m.kind === 'flames' && m.small);
+  });
+  expect(landed).toBe(true);
+  await game.play(1);
+  expect(await kindThere(game)).toBe('SCORCHED');
+});
+
+test('a burnt patch moves no borders: no tile is split between burnt and green, and shores and paths stay put', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const moved = await game.run(() => {
+    // the grass along every path and shore near the village, a third of it burnt here and there
+    const splits = () => {
+      const out = [];
+      for (let y = OY + 30; y < OY + 110; y++)
+        for (let x = OX; x < OX + 130; x++) {
+          const s = splitAt(x, y);
+          out.push(s ? `${s.sx},${s.sy}` : '');
+        }
+      return out;
+    };
+    const before = splits();
+    let burnt = 0;
+    for (let y = OY + 30; y < OY + 110; y++)
+      for (let x = OX; x < OX + 130; x++)
+        if (chars(tileAt(x, y)) && (x * 7 + y * 13) % 3 === 0) {
+          changeGround(y * MAP_W + x, T.SCORCHED, 60);
+          burnt++;
+        }
+    const after = splits();
+    return { burnt: burnt > 500, moved: after.filter((s, k) => s !== before[k]).length };
+  });
+  expect(moved).toEqual({ burnt: true, moved: 0 });
 });

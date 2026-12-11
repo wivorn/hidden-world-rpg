@@ -37,8 +37,15 @@ const unpainted = new Set();
 export const changedTo = (i, kind) => groundChanges.get(i)?.kind === kind;
 // What's under the frost on tile i; undefined if it isn't frozen over, or is ice all the time.
 export const underFrost = (i) => (changedTo(i, T.ICE) ? groundChanges.get(i).was : undefined);
-// The kind of ground tile i is to the animals that live there, whatever has burnt or been washed to mud for now.
-export const usualGround = (i) => (groundChanges.has(i) && !changedTo(i, T.ICE) ? groundChanges.get(i).was : map[i]);
+// Changes that only lie on the ground in patches: burnt, muddy or crusted over, it's the same ground underneath.
+const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST]);
+// What's under a patch on tile i; undefined if there isn't one.
+export function underPatch(i) {
+  const c = groundChanges.get(i);
+  return c && PATCHES.has(c.kind) ? c.was : undefined;
+}
+// The kind of ground tile i is, whatever patch is on it: to the animals that live there, and for where its borders run.
+export const usualGround = (i) => underPatch(i) ?? map[i];
 
 // Changes tile i to `kind` for `secs` seconds; if it's that already, for at least that much longer.
 export function changeGround(i, kind, secs) {

@@ -34,6 +34,7 @@ import {
   blocked,
   boxDist,
   buildHint,
+  burnGround,
   burst,
   carriedOut,
   carrying,
@@ -75,6 +76,7 @@ import {
   isWet,
   keepHoleOpen,
   keys,
+  kindle,
   leafColors,
   leaveSeeds,
   line,
@@ -134,6 +136,7 @@ import {
   toast,
   toggleNote,
   toggleTorch,
+  torchGround,
   torchHours,
   torchLit,
   torchTarget,
@@ -1779,8 +1782,8 @@ export function mendWithWood(o) {
 
 export const itemName = (id) => ITEMS[id].name.toLowerCase();
 
-// F: uses the selected tool. At sea only the rod works.
-export function useTool() {
+// F: uses the selected tool, or with `shift` its other use, if it has one. At sea only the rod works.
+export function useTool(shift) {
   if (state.hop || state.fade || viewer.naming || player.cook) return;
   const id = primary();
   if (state.sail) return id === 'rod' ? useRod() : id === 'bow' && canShoot() ? drawBow() : undefined;
@@ -1794,7 +1797,9 @@ export function useTool() {
   else if (id === 'shield') raiseShield();
   else if (id === 'torch') {
     const t = torchTarget();
-    if (t) holdTorchTo(t);
+    const ground = shift && torchGround();
+    if (ground) burnGround(ground);
+    else if (t) holdTorchTo(t);
     else toggleTorch();
   } else if (id === 'grapple') throwGrapple();
   else if (id === 'tent') placeThing('tent');
@@ -1876,7 +1881,7 @@ export function toolHint() {
   if (build) return build;
   if (id === 'torch')
     return flame.out
-      ? `F  Put the torch out   ·   ${torchHours()}h of burn left`
+      ? `F  Put the torch out   ·   ${torchGround() ? `SHIFT+F  ${torchGround().say}   ·   ` : ''}${torchHours()}h of burn left`
       : `F  Light the torch${flame.left > 0 ? ` (${torchHours()}h of burn left)` : ''}`;
   if (SWUNG.has(id)) {
     const { o, prey, hole } = swingAt(id);
@@ -2221,7 +2226,8 @@ export function drawDrawMeter(cx, cy) {
 }
 
 // An arrow that flies through fire catches alight and flies on through it, drawn burning, and gives off heat where it
-// comes down (js/world/reactions.js): it sets brambles and logs alight and melts snow and ice, within ARROW_HEAT px.
+// comes down (js/world/reactions.js): it sets brambles and logs alight and melts snow and ice, within ARROW_HEAT px,
+// and burns grass.
 // It burns away doing it, and roasts any animal it kills.
 const FIRE_ARROW = ['thaw', 'heat'];
 const ARROW_HEAT = 14;
@@ -2233,6 +2239,7 @@ function lightArrow(a) {
 
 function burnOutArrow(a) {
   applyEffects(FIRE_ARROW, a.x, a.y, ARROW_HEAT, { scare: null });
+  if (!state.indoors) kindle(a.x, a.y);
   a.keep = null;
 }
 

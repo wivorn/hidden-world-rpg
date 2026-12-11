@@ -136,7 +136,7 @@ export function pressKey(code, shift) {
     // food carried out of the pack is eaten, and SHIFT+F throws one instead (to a dragon, say); anything else is thrown
     else if (carriedOut() && EDIBLE[carriedOut()]) shift ? throwItem(carriedOut()) : eatCarried(carriedOut());
     else if (carriedOut()) throwItem(carriedOut(), shift);
-    else useTool();
+    else useTool(shift);
   }
   if (code === 'KeyT' && !state.hop && !state.fade && !(player.downT > 0)) patNear();
   if (code === 'KeyR') loopTrick();

@@ -12,6 +12,7 @@ import {
   Sfx,
   T,
   TILE,
+  affectGround,
   aloft,
   applyEffects,
   bag,
@@ -21,6 +22,7 @@ import {
   drops,
   faceToward,
   give,
+  groundTarget,
   has,
   itemName,
   muse,
@@ -92,7 +94,7 @@ const nearPlot = (p, r) => Math.hypot(plotX(p) - player.x, plotY(p) - player.y) 
 const openAir = () => !state.indoors && !aloft();
 
 // The tile the player stands on, or the one just ahead of them.
-function tileAhead() {
+export function tileAhead() {
   const [vx, vy] = DIR_VEC[player.dir];
   return [Math.floor((player.x + vx * 12) / TILE), Math.floor((player.y - 2 + vy * 12) / TILE)];
 }
@@ -228,6 +230,7 @@ const CAN = ['wet'];
 const CAN_REACH = 14;
 const CAN_WET = 14;
 const canThing = () => (openAir() ? toolTarget(CAN, CAN_REACH) : null);
+const canGround = () => (openAir() ? groundTarget(CAN) : null);
 
 // A planted plot in reach of the can's spout, not yet ripe; the one ahead first.
 function canTarget() {
@@ -248,7 +251,7 @@ function canTarget() {
   return best;
 }
 
-// Water on the plot in reach, or else on whatever water would change (a fire, a snowy tree).
+// Water on the plot in reach, or else on whatever water would change (a fire, a snowy tree), or else on the ground.
 export function pourCan() {
   if (player.pour) return;
   const p = canTarget();
@@ -257,6 +260,12 @@ export function pourCan() {
     const { o } = thing;
     faceToward(player, o.x - player.x, o.y - 4 - player.y);
     player.pour = { t: 0, thing: o, x: o.x, y: o.y - 2, done: false };
+    Sfx.swish(0.4);
+    return;
+  }
+  const ground = !p && canGround();
+  if (ground) {
+    player.pour = { t: 0, ground, x: ground.x, y: ground.y, done: false };
     Sfx.swish(0.4);
     return;
   }
@@ -405,7 +414,7 @@ export function farmHint(id) {
   const p = canTarget();
   const thing = !p && canThing();
   if (thing) return `F  ${thing.say}`;
-  if (!p) return '';
+  if (!p) return canGround() ? `F  ${canGround().say}` : '';
   return p.grew === state.dayCount
     ? `F  Water the ${cropName(p.crop)} (it's grown today)`
     : `F  Water the ${cropName(p.crop)}`;
@@ -429,6 +438,7 @@ export function updateFarm(dt) {
     if (!pour.done && pour.t > 0.45) {
       pour.done = true;
       if (pour.plot) waterPlot(pour.plot);
+      else if (pour.ground) affectGround(CAN, pour.x, pour.y, 1);
       else applyEffects(CAN, pour.thing.x, pour.thing.y - 4, CAN_WET, { scare: null });
       Sfx.splash(0.25);
     }

@@ -1,6 +1,7 @@
 // ---------- dragon breath ----------
 
 import {
+  DIR_VEC,
   FACE_VEC,
   GROWN,
   MAP_W,
@@ -61,6 +62,7 @@ import {
   line,
   loopPose,
   makeCanvas,
+  map,
   move,
   muse,
   npcs,
@@ -90,6 +92,7 @@ import {
   stunSchool,
   takeOff,
   tileAt,
+  tilesNear,
   traitsOf,
   underFrost,
   viewer,
@@ -1039,7 +1042,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
         life: 0,
         max: 1.6,
       });
-    if (!cold) addMark('flames', x, y, big ? 12 : 7);
+    if (!cold) setFire(x, y, big ? 14 : 8);
   } else if (el === 'frost') {
     for (let i = 0; i < (big ? 12 : 3); i++)
       particles.push({
@@ -1100,7 +1103,9 @@ function hitGround(x, y, el, pal, big, tile, beam) {
     addMark('melt', x, y, big ? 15 : 9);
     steam(big ? 6 : 1);
   } else {
-    scorch(x, y, big ? 14 : 8);
+    // burning grass isn't burnt black till the flames have had a while at it (creepFire)
+    if (el !== 'fire') scorch(x, y, big ? 14 : 8);
+    else if (!burnable(tileUnder(x, y))) scorch(x, y, big ? 14 : 8, 1);
   }
 }
 
@@ -1491,10 +1496,11 @@ export function lull(a) {
 const MARK_LIFE = { scorch: 30, melt: 20, flames: 1.6, moon: 40, rainbow: 25 };
 export const marks = [];
 
-// Flames landing on grass creep on across it: partway through burning each patch may light one more beside it, up
-// to GRASS_FIRE_GENS patches out, setting light to anything that burns close by as it goes.
+// Flames on grass burn a tile at a time: partway through, the tile is burnt black and each tile beside it may catch, up
+// to GRASS_FIRE_GENS tiles out, setting light to anything that burns close by as it goes. It can't go back over what's
+// burnt already, so a burnt strip stops it.
 const GRASS_FIRE_GENS = 3;
-const GRASS_FIRE_ODDS = 0.55;
+const GRASS_FIRE_ODDS = 0.22;
 
 export function addMark(kind, x, y, r, gen = 0) {
   if (marks.length > 160) marks.shift();
@@ -1512,12 +1518,41 @@ export function addMark(kind, x, y, r, gen = 0) {
   return m;
 }
 
-// Fire chars the ground where it lands: grass burns black, till it grows back (js/world/ground.js), and anything else
-// is left with a scorch mark that fades.
-function scorch(x, y, r) {
+// Something hot chars the ground where it lands, out to `reach`: grass is burnt black, till it grows back
+// (js/world/ground.js), and anything else is left with a scorch mark that fades.
+function scorch(x, y, r, reach = r) {
   const charred = chars(tileUnder(x, y));
-  affectGround(['flame'], x, y, r);
+  affectGround(['flame'], x, y, reach);
   if (!charred) addMark('scorch', x, y, r);
+}
+
+// Sets fire to the grass on the tile at (x, y), unless it's alight already. A fire lit on foot is `small`: too small to
+// set trees and bushes alight.
+function lightGrass(x, y, gen = 0, small = false) {
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor((y - 1) / TILE);
+  const tile = ty * MAP_W + tx;
+  if (marks.some((m) => m.kind === 'flames' && m.tile === tile)) return false;
+  const m = addMark('flames', (tx + 0.5) * TILE + (rand() - 0.5) * 4, (ty + 0.7) * TILE, 8, gen);
+  Object.assign(m, { tile, small });
+  return true;
+}
+
+// A dragon's fire lands at (x, y): the grass within `r` px burns, or if there isn't any the flames just lick up.
+function setFire(x, y, r) {
+  let grass = false;
+  tilesNear(x, y, r, (i, tx, ty) => {
+    if (!burnable(map[i])) return;
+    grass = true;
+    lightGrass((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+  });
+  if (!grass) addMark('flames', x, y, r * 0.85);
+}
+
+// Fire set on foot, by a torch or a fire arrow: it burns grass, melts frozen ground and dries out mud.
+export function kindle(x, y) {
+  if (burnable(tileUnder(x, y))) lightGrass(x, y, 0, true);
+  else affectGround(['thaw', 'flame'], x, y, 1);
 }
 
 // Pools of moonlight and rainbow shimmers light up the dark round them (see nightLights).
@@ -1548,18 +1583,15 @@ function creepFire(m, lit) {
       Math.hypot(o.x - m.x, o.y - m.y) > m.r + 10
     )
       continue;
-    ignite(o, rand() * 0.3, true);
+    ignite(o, rand() * 0.3, !m.small);
   }
-  if (m.gen >= GRASS_FIRE_GENS || rand() > GRASS_FIRE_ODDS) return;
-  // not back over what's burnt already: a burnt strip stops a fire
-  for (let k = 0; k < 4; k++) {
-    const a = rand() * Math.PI * 2;
-    const d = 12 + rand() * 8;
-    const x = m.x + Math.cos(a) * d;
-    const y = m.y + Math.sin(a) * d * 0.7;
-    if (!burnable(tileUnder(x, y))) continue;
-    lit.push({ x, y, r: Math.max(6, m.r * 0.85), gen: m.gen + 1 });
-    break;
+  if (m.tile === undefined) return;
+  // a garden patch burns, but isn't left black
+  if (chars(tileUnder(m.x, m.y))) affectGround(['flame'], m.x, m.y, 1);
+  if (m.gen >= GRASS_FIRE_GENS) return;
+  for (const [dx, dy] of Object.values(DIR_VEC)) {
+    const [x, y] = [m.x + dx * TILE, m.y + dy * TILE];
+    if (burnable(tileUnder(x, y)) && rand() < GRASS_FIRE_ODDS) lit.push({ x, y, gen: m.gen + 1, small: m.small });
   }
 }
 
@@ -1570,9 +1602,8 @@ function updateMarks(dt) {
     if ((m.t += dt) >= m.max) marks.splice(i, 1);
     else if (m.kind === 'flames' && !m.crept && m.t > m.max * 0.4) creepFire(m, lit);
   }
-  for (const { x, y, r, gen } of lit) {
-    scorch(x, y, r * 1.1);
-    addMark('flames', x, y, r, gen);
+  for (const { x, y, gen, small } of lit) {
+    if (!lightGrass(x, y, gen, small)) continue;
     for (let i = 0; i < 2; i++)
       particles.push({
         type: 'ember',

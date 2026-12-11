@@ -34,6 +34,9 @@ import {
   tierAt,
   tileAt,
   tileLayers,
+  underPatch,
+  usualGround,
+  vnoise,
   woodNS,
 } from '../game.js';
 
@@ -285,7 +288,9 @@ function mudTile(g, x, y, X, Y) {
     rect(g, sx + 1, sy, 2, 1, '#7d8a66');
   }
   // reeds grow in the swamp, not where dirt has been washed to mud
-  if (!changedTo(y * MAP_W + x, T.MUD) && hash(x, y, 2413) < 0.5) {
+  const i = y * MAP_W + x;
+  const washed = [i, i - 1, i + 1, i - MAP_W, i + MAP_W].some((j) => changedTo(j, T.MUD));
+  if (!washed && hash(x, y, 2413) < 0.5) {
     const sx = X + 2 + Math.floor(hash(x, y, 2414) * 11);
     const sy = Y + 4 + Math.floor(hash(x, y, 2415) * 10);
     line(g, sx, sy, sx - 1, sy - 3, '#6f8a3a');
@@ -536,7 +541,7 @@ function ashTile(g, x, y, X, Y) {
   rim(g, x, y, X, Y);
 }
 
-// Burnt grass: black earth, a few grey flecks of ash and charred stalks, the green creeping back in at the edges.
+// Burnt grass: black earth, a few grey flecks of ash and charred stalks.
 function scorchedTile(g, x, y, X, Y) {
   speckle(g, x, y, X, Y, '#3b312a', '#4c4037', '#271f1a', 18);
   for (let i = 0; i < 3; i++)
@@ -546,8 +551,6 @@ function scorchedTile(g, x, y, X, Y) {
     const sy = Y + 5 + Math.floor(hash(x, y, 890 + i) * 10);
     line(g, sx, sy, sx + (hash(x, y, 892 + i) < 0.5 ? -1 : 1), sy - 3, '#17110e');
   }
-  blendGrass(g, x, y, X, Y);
-  blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
   rim(g, x, y, X, Y);
 }
 
@@ -691,8 +694,6 @@ const SPLIT_RANK = {
   [T.JUNGLE]: 14,
   [T.GRASS]: 15,
   [T.MUD]: 16,
-  [T.SCORCHED]: 17,
-  [T.CRUST]: 18,
 };
 const SPLIT_CORNERS = [
   [-1, -1],
@@ -711,12 +712,14 @@ function waterBand(i) {
   return d <= 1 ? 4 : d < 6 ? 3 : d === 6 ? 2 : d === 7 ? 1 : 0;
 }
 
-// The kind of ground on tile (x, y), higher kinds winning; 0 for one that never splits.
+// The kind of ground on tile (x, y), higher kinds winning; 0 for one that never splits. A burnt or muddy patch on it
+// doesn't count: it has edges of its own (paintPatch), and the borders round it stay where they were.
 function kindAt(x, y) {
   if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return 0;
   const i = y * MAP_W + x;
-  const r = SPLIT_RANK[map[i]];
-  return r ? r * 64 + tier[i] * 8 + (map[i] === T.WATER ? waterBand(i) : 0) : 0;
+  const t = usualGround(i);
+  const r = SPLIT_RANK[t];
+  return r ? r * 64 + tier[i] * 8 + (t === T.WATER ? waterBand(i) : 0) : 0;
 }
 
 // The kind tile (x, y), of kind `a`, could take in its (sx, sy) corner: the kind along both sides of the corner, so
@@ -823,6 +826,11 @@ function borrow(i, j) {
     });
 }
 
+// A patch's edge: how far short of the side it stops at least, how much further it wanders, and how round its corners.
+const PATCH_INSET = 0.5;
+const PATCH_RAG = 4;
+const PATCH_ROUND = 6;
+
 let splitCanvas = null;
 
 // Paints the corner's ground over its half of a split tile, then the seam between the halves. Without a seam to
@@ -871,9 +879,54 @@ export function groundTile(g, x, y) {
     if (n && (dx ? n.sx === -dx : n.sy === -dy)) lent.push(i + dy * MAP_W + dx);
   }
   const giveBack = lent.map((j) => borrow(j, i));
-  paintGround(g, x, y, X, Y);
+  const under = underPatch(i);
+  if (under === undefined) paintGround(g, x, y, X, Y);
+  else paintPatch(g, x, y, X, Y, under);
   if (s) paintSplit(g, x, y, X, Y, s);
   for (const f of giveBack.reverse()) f();
+}
+
+let patchCanvas = null;
+
+// A patch of burnt, muddy or crusted ground on tile (x, y), which is `under` the rest of the time: where the same
+// ground lies bare beside it, the patch stops raggedly short of that side, and rounds off its corners.
+function paintPatch(g, x, y, X, Y, under) {
+  const i = y * MAP_W + x;
+  const bare = (dx, dy) => {
+    const j = i + dy * MAP_W + dx;
+    return tileAt(x + dx, y + dy) !== map[i] && usualGround(j) === under;
+  };
+  const [n, s, w, e] = [bare(0, -1), bare(0, 1), bare(-1, 0), bare(1, 0)];
+  if (!n && !s && !w && !e) return paintGround(g, x, y, X, Y);
+  const kind = map[i];
+  map[i] = under;
+  paintGround(g, x, y, X, Y);
+  map[i] = kind;
+  patchCanvas ||= makeCanvas(TILE, TILE);
+  const pg = patchCanvas.getContext('2d');
+  pg.setTransform(1, 0, 0, 1, -X, -Y);
+  paintGround(pg, x, y, X, Y);
+  // how far a pixel lies in from the ragged line along each bare side
+  const ragged = (at, line, seed) => PATCH_INSET + vnoise(at, line, 3, seed) * PATCH_RAG;
+  const inside = (px, py) => {
+    const fromN = n ? py + 0.5 - ragged(X + px, Y, 93) : PATCH_ROUND;
+    const fromS = s ? 15.5 - py - ragged(X + px, Y + 16, 93) : PATCH_ROUND;
+    const fromW = w ? px + 0.5 - ragged(Y + py, X, 94) : PATCH_ROUND;
+    const fromE = e ? 15.5 - px - ragged(Y + py, X + 16, 94) : PATCH_ROUND;
+    const across = Math.min(fromW, fromE, PATCH_ROUND);
+    const down = Math.min(fromN, fromS, PATCH_ROUND);
+    if (across < 0 || down < 0) return false;
+    return (PATCH_ROUND - across) ** 2 + (PATCH_ROUND - down) ** 2 < PATCH_ROUND ** 2;
+  };
+  for (let py = 0; py < TILE; py++) {
+    for (let px = 0, run = 0; px <= TILE; px++) {
+      if (px < TILE && inside(px, py)) run++;
+      else if (run) {
+        g.drawImage(patchCanvas, px - run, py, run, 1, X + px - run, Y + py, run, 1);
+        run = 0;
+      }
+    }
+  }
 }
 
 function paintGround(g, x, y, X, Y) {
