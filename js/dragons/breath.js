@@ -17,9 +17,6 @@ import {
   animals,
   applyEffects,
   awayFrom,
-  breakBoulder,
-  breakCrystal,
-  breakFence,
   breathMouth,
   burnable,
   burning,
@@ -27,10 +24,7 @@ import {
   cam,
   catchesFire,
   chars,
-  chopLog,
   ctx,
-  cutBramble,
-  cutBush,
   dog,
   dragonBody,
   dragons,
@@ -48,7 +42,6 @@ import {
   grounded,
   hash,
   headPos,
-  hitTarget,
   huntBlast,
   huntable,
   hurtAnimal,
@@ -60,6 +53,7 @@ import {
   keys,
   kindOf,
   lastRidden,
+  likeOf,
   line,
   loopPose,
   makeCanvas,
@@ -74,16 +68,15 @@ import {
   prey,
   px,
   rand,
+  reactItems,
   rect,
   rescuer,
   seaLife,
   seaSplash,
-  shakeFruit,
   shedLeaves,
   sheep,
   sky,
   skyHit,
-  smash,
   splash,
   startle,
   state,
@@ -1111,44 +1104,28 @@ function hitGround(x, y, el, pal, big, tile, beam) {
 
 // A plasma beam slices through what it crosses: a tree topples whole, away from where the beam came in, and the rest
 // breaks as if the Thunderdrum had roared at it. Something already alight is left to burn.
-export function cutThrough(o, k, x) {
+export function cutThrough(o, x) {
   if (o.burnT !== undefined) return;
-  if (k === 'tree') {
+  if (kindOf(o) === 'tree') {
     shedLeaves(o, 4);
     fell(o);
     o.fall.dir = x <= o.x ? 1 : -1;
     return;
   }
   o.shakeT = 0.3;
-  if (KNOCK[k]) KNOCK[k](o);
+  likeOf(o).knocked?.(o);
 }
 
-export function blastApart(o, k) {
+export function blastApart(o) {
   o.shakeT = 0.3;
-  if (k === 'boulder') breakBoulder(o);
-  else if (k === 'crystal') breakCrystal(o);
-  else if (k === 'barrel') smash(o);
-  else if (k === 'bush') cutBush(o);
-  else if (k === 'tree') shedLeaves(o, 4);
+  likeOf(o).blasted?.(o);
 }
 
-// What a sonic blast does to each kind of thing. Trees stand: it only rattles them and shakes their fruit down.
-const KNOCK = {
-  tree: shakeFruit,
-  boulder: breakBoulder,
-  crystal: breakCrystal,
-  barrel: smash,
-  fence: breakFence,
-  bush: cutBush,
-  bramble: cutBramble,
-  log: chopLog,
-  target: hitTarget,
-};
-
-export function knockOver(o, k) {
-  o.shakeT = k === 'tree' ? 0.7 : 0.35;
-  if (k === 'tree') shedLeaves(o, 6);
-  if (KNOCK[k]) KNOCK[k](o);
+export function knockOver(o) {
+  const tree = kindOf(o) === 'tree';
+  o.shakeT = tree ? 0.7 : 0.35;
+  if (tree) shedLeaves(o, 6);
+  likeOf(o).knocked?.(o);
 }
 
 export function douse(o) {
@@ -1581,16 +1558,10 @@ export function putOutGrass(x, y, r) {
 function creepFire(m, lit) {
   m.crept = true;
   for (const o of state.hittables) {
-    const k = kindOf(o);
-    if (
-      !k ||
-      o.snowy > 0 ||
-      !['tree', 'bush', 'bramble', 'log'].includes(k) ||
-      Math.hypot(o.x - m.x, o.y - m.y) > m.r + 10
-    )
-      continue;
+    if (!likeOf(o).burns || o.snowy > 0 || Math.hypot(o.x - m.x, o.y - m.y) > m.r + 10) continue;
     ignite(o, rand() * 0.3, !m.small);
   }
+  reactItems(['thaw', 'heat', 'flame'], m.x, m.y, m.r + 4);
   if (m.tile === undefined) return;
   // a garden patch burns, but isn't left black
   if (chars(tileUnder(m.x, m.y))) affectGround(['flame'], m.x, m.y, 1);
@@ -1658,7 +1629,7 @@ export function sinkThrough() {
 }
 
 function meltSnowyTrees(dt) {
-  for (const o of snowyTrees) if ((o.snowy -= dt) <= 0 || kindOf(o) !== 'tree') unsnow(o);
+  for (const o of snowyTrees) if ((o.snowy -= dt) <= 0 || !likeOf(o).snows) unsnow(o);
 }
 
 export function snowOver(o) {
@@ -1670,7 +1641,7 @@ export function snowOver(o) {
 export function unsnow(o) {
   o.snowy = 0;
   snowyTrees.delete(o);
-  if (kindOf(o) === 'tree') shedSnow(o, 10);
+  if (likeOf(o).snows) shedSnow(o, 10);
 }
 
 function shedSnow(o, n) {

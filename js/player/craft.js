@@ -16,9 +16,11 @@ import {
   PAL,
   SEED_CROP,
   SPR,
+  SPRITE_KINDS,
   STRINGS,
   Sfx,
   T,
+  THING_KINDS,
   TILE,
   WILD,
   addAbs,
@@ -79,6 +81,7 @@ import {
   kindle,
   leafColors,
   leaveSeeds,
+  likeOf,
   line,
   lureOn,
   makeCanvas,
@@ -151,6 +154,8 @@ import {
 // or lights; they live on the hotbar and take no backpack slot either.
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
+// Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), `burns` up
+// in a fire that reaches it lying on the ground, or `melts` there.
 export const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
@@ -175,7 +180,7 @@ export const ITEMS = {
     },
     tool: true,
   },
-  wood: { name: 'Wood', stack: true },
+  wood: { name: 'Wood', stack: true, burns: true },
   apple: { name: 'Apple', stack: true, plural: 'apples' },
   pear: { name: 'Pear', stack: true, plural: 'pears' },
   banana: { name: 'Banana', stack: true, plural: 'bananas' },
@@ -187,8 +192,8 @@ export const ITEMS = {
   lemon: { name: 'Lemon', stack: true, plural: 'lemons' },
   berries: { name: 'Berries', stack: true },
   coconut: { name: 'Coconut', stack: true, plural: 'coconuts' },
-  stone: { name: 'Stone', stack: true, plural: 'stones' },
-  iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes' },
+  stone: { name: 'Stone', stack: true, plural: 'stones', sinks: true, skips: true },
+  iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes', melts: true },
   wool: { name: 'Wool', stack: true },
   bow: {
     get name() {
@@ -226,13 +231,13 @@ export const ITEMS = {
     },
     tool: true,
   },
-  iron: { name: 'Iron', stack: true },
-  lightningRod: { name: 'Lightning rod', stack: true, plural: 'lightning rods' },
-  gold: { name: 'Gold nugget', stack: true, plural: 'gold nuggets' },
-  ruby: { name: 'Ruby', stack: true, plural: 'rubies' },
-  emerald: { name: 'Emerald', stack: true, plural: 'emeralds' },
-  goblet: { name: 'Golden goblet', stack: true, plural: 'golden goblets' },
-  crown: { name: 'Golden crown', stack: true, plural: 'golden crowns' },
+  iron: { name: 'Iron', stack: true, sinks: true },
+  lightningRod: { name: 'Lightning rod', stack: true, plural: 'lightning rods', sinks: true },
+  gold: { name: 'Gold nugget', stack: true, plural: 'gold nuggets', sinks: true },
+  ruby: { name: 'Ruby', stack: true, plural: 'rubies', sinks: true },
+  emerald: { name: 'Emerald', stack: true, plural: 'emeralds', sinks: true },
+  goblet: { name: 'Golden goblet', stack: true, plural: 'golden goblets', sinks: true },
+  crown: { name: 'Golden crown', stack: true, plural: 'golden crowns', sinks: true },
   divingMask: { name: 'Diving mask', worn: true },
   swimFins: { name: 'Swim fins', worn: true },
   divingHelmet: { name: 'Diving helmet', worn: true },
@@ -261,7 +266,7 @@ export const ITEMS = {
   roast: { name: 'Roast meat', stack: true },
   stew: { name: "Mom's stew", stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
-  plank: { name: 'Plank', stack: true, plural: 'planks' },
+  plank: { name: 'Plank', stack: true, plural: 'planks', burns: true },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
   ladder: { name: 'Ladder', stack: true, plural: 'ladders' },
   bridge: { name: 'Bridge kit', stack: true, plural: 'bridge kits' },
@@ -1092,7 +1097,7 @@ export function updateDrops(dt) {
       drops.splice(i, 1);
       skipRipple(d.x, d.y);
       Sfx.plip(earshot(d.x, d.y), 1);
-    } else if (d.item !== 'stone' && !SINKS.has(d.item) && wetAt(d.x, d.y)) {
+    } else if (!ITEMS[d.item].sinks && wetAt(d.x, d.y)) {
       // wood, fruit, meat and the rest are lighter than water, so they float where they land, thrown or dropped
       Object.assign(d, { thrown: false, floating: true, vx: d.vx * 0.2, vy: (d.vy || 0) * 0.2 });
       skipRipple(d.x, d.y);
@@ -1103,7 +1108,7 @@ export function updateDrops(dt) {
     } else if (d.thrown) {
       // a fast stone skips off the surface a few times, each hop lower and shorter, then sinks
       const sp = Math.hypot(d.vx, d.vy || 0);
-      if (d.item === 'stone' && sp > 40 && (d.skips = (d.skips || 0) + 1) <= 4) {
+      if (ITEMS[d.item].skips && sp > 40 && (d.skips = (d.skips || 0) + 1) <= 4) {
         const k = 0.72 ** d.skips;
         Object.assign(d, { vz: 75 * k, vx: d.vx * 0.75, vy: (d.vy || 0) * 0.75 });
         skipRipple(d.x, d.y);
@@ -1587,24 +1592,6 @@ const AXE = {
   bramble: { prompt: 'Hack through the brambles', hits: 2, chips: [PAL.leafDark, '#5a3a22'], done: cutBramble },
   log: { prompt: 'Chop up the fallen log', hits: 4, chips: [PAL.woodLight, '#d9b07a'], done: chopLog },
 };
-export const AXE_KINDS = {
-  barrel: 'barrel',
-  bushPink: 'bush',
-  bushYellow: 'bush',
-  fern: 'bush',
-  fenceH: 'fence',
-  fenceV: 'fence',
-  target: 'target',
-  ore: 'ore',
-  goldOre: 'gold',
-  boulder: 'boulder',
-  boulderSnow: 'boulder',
-  boulderDark: 'boulder',
-  bramble: 'bramble',
-  fallenLog: 'log',
-  looseRock: 'boulder',
-  iceCrystal: 'crystal',
-};
 const CHOP_TIME = 0.36;
 const CHOP_HIT = 0.55;
 const DIG_TIME = 0.54;
@@ -1620,7 +1607,7 @@ export function initCrafting() {
   state.hittables = objects.filter((o) => {
     if (o.roostFence) return false;
     if (TREES[o.key]) o.tree = o.key;
-    else if (AXE_KINDS[o.key]) Object.assign(o, { axe: AXE_KINDS[o.key], base: o.key });
+    else if (SPRITE_KINDS[o.key]) Object.assign(o, { axe: SPRITE_KINDS[o.key], base: o.key });
     return o.tree || o.axe;
   });
   scatterStones();
@@ -1686,24 +1673,8 @@ export function kindOf(o) {
   return o.axe || null;
 }
 
-// Which tools can hit each kind of thing.
-const TOOL_FOR = {
-  tree: ['axe'],
-  stump: ['axe'],
-  fence: ['axe'],
-  barrel: ['axe'],
-  bush: ['axe'],
-  target: ['axe'],
-  ore: ['pickaxe'],
-  gold: ['pickaxe'],
-  boulder: ['pickaxe'],
-  crystal: ['pickaxe'],
-  bramble: ['axe'],
-  log: ['axe'],
-};
-// Chores win over game, so a rabbit underfoot doesn't get in the way of the woodcutting.
-const CHORES = new Set(['tree', 'stump', 'fence', 'barrel', 'ore', 'gold', 'boulder', 'crystal', 'bramble', 'log']);
-const SWUNG = new Set(Object.values(TOOL_FOR).flat());
+// The tools that are swung at things.
+const SWUNG = new Set(Object.values(THING_KINDS).flatMap((k) => k.tool || []));
 export const EDIBLE = {
   apple: '#c8322a',
   pear: '#b5c94a',
@@ -1751,7 +1722,7 @@ export function nearTarget(tool) {
   let best = null;
   let bd = 9;
   for (const o of state.hittables) {
-    if (!(tool === 'wood' ? mendable(o) : TOOL_FOR[kindOf(o)]?.includes(tool))) continue;
+    if (!(tool === 'wood' ? mendable(o) : likeOf(o).tool === tool)) continue;
     const d = boxDist(o.col);
     if (d < bd) {
       bd = d;
@@ -1764,7 +1735,7 @@ export function nearTarget(tool) {
 // What a swing of `tool` would hit: the chore in reach, else lake ice for the pickaxe, else game, else a bush or target.
 function swingAt(tool) {
   const o = nearTarget(tool);
-  if (o && CHORES.has(kindOf(o))) return { o };
+  if (o && likeOf(o).chore) return { o };
   const ice = tool === 'pickaxe' && iceAhead();
   if (ice && !ice.near) return { hole: ice };
   const prey = nearPrey(tool);
@@ -1832,7 +1803,7 @@ function toolHit(c) {
   if (c.prey) return strikePrey(c.prey, c.tool);
   if (c.hole) return chipIce(c.hole, c.tool);
   const o = c.o;
-  if (o && boxDist(o.col) < 14 && TOOL_FOR[kindOf(o)]?.includes(c.tool)) axeHit(o, c.tool);
+  if (o && boxDist(o.col) < 14 && likeOf(o).tool === c.tool) axeHit(o, c.tool);
 }
 
 // The prompt for what F does with the selection, or a nudge to pick the thing that would help here.
@@ -2537,8 +2508,6 @@ export function drawCooking(cx, cy) {
   ctx.drawImage(img, x - Math.round(img.width / 2), y - Math.round(img.height / 2));
 }
 
-// Metal and gold sink for good, so they're never thrown where they'd come down in water.
-export const SINKS = new Set(['iron', 'gold', 'ruby', 'emerald', 'goblet', 'crown', 'lightningRod']);
 const THROW_SPEED = 140;
 const THROW_Z = 14;
 const THROW_VZ = 90;
@@ -2593,7 +2562,8 @@ export function throwItem(id, all = false) {
   let [x, y] = [player.x + dir[0] * 6, player.y + 2 + dir[1] * 4];
   // right up against a wall, it leaves from where they stand, so it bounces off the wall instead of starting inside it
   if (dropWall(x, y)) [x, y] = [player.x, player.y];
-  if (SINKS.has(id) && throwsWet(x, y, dir, all)) {
+  // metal and gold sink for good
+  if (ITEMS[id].sinks && !ITEMS[id].skips && throwsWet(x, y, dir, all)) {
     return muse(`My ${itemName(id)} would sink to the bottom. Better not throw it in the water.`);
   }
   const n = all ? bag[id] : 1;
@@ -2643,7 +2613,7 @@ function axeHit(o, tool = 'axe') {
   if (kind === 'tree') return hitTree(o);
   const k = AXE[kind];
   o.shakeT = 0.25;
-  if (kind === 'ore' || kind === 'gold' || kind === 'boulder' || kind === 'crystal') Sfx.clang(0.5 * earshot(o.x, o.y));
+  if (likeOf(o).rings) Sfx.clang(0.5 * earshot(o.x, o.y));
   else Sfx.chop(0.8);
   if (k.chips) chips(o, k.chips, 4, 6);
   if (k.leaves) shedLeaves(o, k.leaves);
@@ -2742,7 +2712,7 @@ function landTree(o) {
 function regrow(o) {
   if ((o.site === 'roost' && roost.asked) || (o.site === 'nursery' && nursery.asked)) return;
   const key = o.tree || o.base;
-  const f = SPR[key].foot;
+  const f = SPR[key].foot || { w: 0, h: 0 };
   const over = (e) => Math.abs(e.x - o.x) < f.w / 2 + 6 && e.y > o.y - f.h - 1 && e.y < o.y + 5;
   const seen = !o.mendNow && Math.hypot(player.x - o.x, player.y - o.y) < 260;
   if (seen || entities.some(over) || sheep.some(over) || (o.pen && sheepLoose())) {
@@ -2750,6 +2720,7 @@ function regrow(o) {
     return;
   }
   Object.assign(o, { key, hidden: false, broken: false, shaken: false, mendNow: false, charred: false });
+  if (!o.col) return;
   placeCollider(o);
   o.col.off = false;
 }

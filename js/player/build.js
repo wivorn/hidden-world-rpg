@@ -38,10 +38,12 @@ import {
   isLand,
   isRapids,
   isReef,
+  isSoaked,
   isWet,
   isle,
   itemName,
   kindOf,
+  likeOf,
   line,
   makeCanvas,
   map,
@@ -72,6 +74,7 @@ import {
   startHop,
   state,
   stats,
+  steamOff,
   tileAt,
   toast,
   trayOpen,
@@ -93,9 +96,6 @@ const HOOK_MIN = 8;
 const PULL_SPEED = 240;
 const SPAN = { ladder: 3, bridge: 6 };
 const CURRENT = 120;
-const BURN_TIME = 1.8;
-const BUSH_BURN_TIME = 2.6;
-const TREE_BURN_TIME = 4.5;
 const THROW_TIME = 0.4;
 export const burning = [];
 // Stumps and ashes still glowing after a fire: { x, y, t, max, seed }.
@@ -659,23 +659,21 @@ export function drawRapids(cx, cy) {
 
 // ---------- brambles and fire ----------
 
-const burns = (o) => o.axe === 'bramble' || o.axe === 'log';
-
-// `any` lets dragon fire catch trees and bushes too, though they don't spread it.
+// `any` lets dragon fire catch what only burns `hot` too (trees and bushes), though they don't spread it.
 export function ignite(o, delay = 0, any = false) {
-  if (o.burnT !== undefined || !(burns(o) || (any && (kindOf(o) === 'tree' || o.axe === 'bush'))) || !kindOf(o)) return;
+  const { burns } = likeOf(o);
+  if (o.burnT !== undefined || !burns || (burns === 'hot' && !any)) return;
+  if (isSoaked(o)) return steamOff(o);
   o.burnT = -delay;
   burning.push(o);
 }
 
-// A tree takes longer to burn down than a bramble, and a bush somewhere between.
-const burnTime = (o) => (o.tree ? TREE_BURN_TIME : o.axe === 'bush' ? BUSH_BURN_TIME : BURN_TIME);
 const spriteImg = (o) => SPR[o.key].img || SPR[o.key].frames[0];
 
 // How far up the fire has climbed (0 at the foot, 1 at the top), how hard it burns as it dies down, and how charred
 // the wood has got.
 function burnState(o) {
-  const t = Math.max(0, o.burnT) / burnTime(o);
+  const t = Math.max(0, o.burnT) / likeOf(o).burnTime;
   return {
     front: Math.min(1.2, t / 0.4),
     fade: 1 - smooth(Math.min(1, Math.max(0, (t - 0.7) / 0.3))),
@@ -710,7 +708,7 @@ function litPoints(o) {
     .filter((f) => f.k > 0.05);
 }
 
-// Each bramble burns for BURN_TIME and sets its neighbours going on the way; a dragon's fireball can start it too.
+// A thing that burns easily sets its neighbours going on the way; a dragon's fireball can start it too.
 // The fire climbs from the foot up through the crown, throwing off embers and smoke; when it's done the tree falls
 // in on itself in a shower of sparks, and the stump smoulders a while.
 function updateBurning(dt) {
@@ -755,9 +753,10 @@ function updateBurning(dt) {
     }
     if (was < 0.5 && o.burnT >= 0.5) {
       for (const n of state.hittables)
-        if (n !== o && burns(n) && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, rand() * 0.3);
+        if (n !== o && likeOf(n).burns === 'easily' && Math.hypot(n.x - o.x, n.y - o.y) < 20) ignite(n, rand() * 0.3);
     }
-    if (o.burnT < burnTime(o)) continue;
+    const { burnTime, burnt } = likeOf(o);
+    if (o.burnT < burnTime) continue;
     burning.splice(i, 1);
     delete o.burnT;
     burnOut(o, big);
@@ -766,10 +765,8 @@ function updateBurning(dt) {
       placeCollider(o);
       continue;
     }
-    if (o.axe === 'log') Object.assign(o, { hidden: true, regrowT: REGROW_TIME });
-    else if (o.axe === 'bush') Object.assign(o, { key: 'bushCut', broken: true, regrowT: REGROW_TIME });
-    else Object.assign(o, { key: 'brambleBurnt', broken: true, regrowT: REGROW_TIME });
-    o.col.off = true;
+    Object.assign(o, burnt ? { key: burnt, broken: true } : { hidden: true }, { regrowT: REGROW_TIME });
+    if (o.col) o.col.off = true;
   }
   for (let i = smoulder.length - 1; i >= 0; i--) {
     const s = smoulder[i];

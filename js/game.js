@@ -34,6 +34,7 @@ export * from './world/chunks.js';
 export * from './world/objects.js';
 export * from './core/collision.js';
 export * from './world/mountain.js';
+export * from './world/things.js';
 export * from './player/craft.js';
 export * from './player/dye.js';
 export * from './player/bag.js';

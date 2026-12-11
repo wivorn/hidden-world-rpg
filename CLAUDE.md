@@ -72,6 +72,10 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
   `changeGround` (`js/world/ground.js`), which changes it back, repaints it and saves it. A puddle lies over a tile
   without changing its kind (`addPuddle`, `js/world/puddles.js`). What an effect does to the ground is a row of `GROUND` in `js/world/reactions.js`. Each tile also has a height (`heightAt`); cliff faces are cast
   from heights (`castFaces` in `js/world/terrain.js`).
+- **Things** (trees, bushes, boulders, brambles): what each kind is like (what it burns in, which tool works it, what a
+  roar does to it) is a row of `THING_KINDS` in `js/world/things.js`. Ask `likeOf(o).burns` rather than naming kinds,
+  and give a new kind a row. An item's own ways (`sinks`, `burns`, `melts`) are on its row of `ITEMS`. What effects do
+  to either is a row in `js/world/reactions.js`.
 - **Game moments a little later** use `schedule(seconds, fn)` (`js/core/timers.js`), on game time. `setTimeout` is
   only for page timing, like toasts.
 

@@ -20,7 +20,6 @@ import {
   POIS,
   ROOMS,
   ROOST_SLOTS,
-  SINKS,
   STAGES,
   TILE,
   addObject,
@@ -475,7 +474,7 @@ export function loadWorld(w) {
     spawnDrop(item, x, y, 0, 0, 0);
     Object.assign(
       drops[drops.length - 1],
-      { left: true, floating: wetAt(x, y) && item !== 'stone' && !SINKS.has(item) },
+      { left: true, floating: wetAt(x, y) && !ITEMS[item].sinks },
       mark && { mark },
     );
   }

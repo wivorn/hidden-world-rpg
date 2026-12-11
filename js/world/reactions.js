@@ -22,11 +22,14 @@
 //   charm    holds animals spellbound
 
 import {
+  COOKS,
+  ITEMS,
   MAP_H,
   MAP_W,
   Sfx,
   T,
   TILE,
+  addMark,
   alive,
   animals,
   blastApart,
@@ -40,6 +43,7 @@ import {
   chars,
   cutThrough,
   douse,
+  drops,
   earshot,
   freeze,
   freezes,
@@ -51,6 +55,7 @@ import {
   ignite,
   kindOf,
   knockOver,
+  likeOf,
   lull,
   map,
   marks,
@@ -64,6 +69,7 @@ import {
   rand,
   shipObj,
   snowOver,
+  soak,
   solidAt,
   standingIce,
   startle,
@@ -74,33 +80,31 @@ import {
 
 const snowCovered = (o) => o.snowy > 0;
 const alight = (o) => o.burnT !== undefined;
-const ofKind =
-  (...kinds) =>
-  (o, k) =>
-    kinds.includes(k);
-// what a thing is called in a prompt, by its kind
-const NAMES = { tree: 'tree', bush: 'bush', bramble: 'brambles', log: 'log' };
 
+// What a thing's like (whether it burns, or snow settles on it) is in js/world/things.js.
+//
 // Each thing in reach takes the first row it matches whose effect is among those given; a row with `and` lets it go
 // on down the list after. `say` is what a tool held to the thing would do, for the prompt (see toolTarget).
 const THINGS = [
   { on: 'cold', if: alight, do: douse, say: () => 'Put out the fire' },
-  { on: 'cold', if: ofKind('tree'), do: snowOver },
+  { on: 'cold', if: (o) => likeOf(o).snows, do: snowOver },
   { on: 'wet', if: alight, do: douse, say: () => 'Put out the fire' },
-  { on: 'wet', if: snowCovered, do: unsnow, say: (o, k) => `Wash the snow off the ${NAMES[k]}` },
+  { on: 'wet', if: snowCovered, do: unsnow, say: (o) => `Wash the snow off the ${likeOf(o).name}` },
+  // a soaking, and it's too wet to burn
+  { on: 'wet', if: (o) => likeOf(o).burns, do: soak },
   { on: 'knock', if: snowCovered, do: unsnow, and: true },
   { on: 'knock', do: knockOver },
   { on: 'cut', if: snowCovered, do: unsnow, and: true },
-  { on: 'cut', do: (o, k, x) => cutThrough(o, k, x) },
-  { on: 'thaw', if: snowCovered, do: unsnow, say: (o, k) => `Melt the snow off the ${NAMES[k]}` },
+  { on: 'cut', do: cutThrough },
+  { on: 'thaw', if: snowCovered, do: unsnow, say: (o) => `Melt the snow off the ${likeOf(o).name}` },
   {
     on: 'heat',
-    if: ofKind('bramble', 'log'),
+    if: (o) => likeOf(o).burns === 'easily',
     do: (o) => ignite(o, rand() * 0.2),
-    say: (o, k) => (alight(o) ? null : `Set the ${NAMES[k]} alight`),
+    say: (o) => (alight(o) ? null : `Set the ${likeOf(o).name} alight`),
   },
-  { on: 'flame', if: ofKind('tree', 'bush'), do: (o) => ignite(o, rand() * 0.3, true) },
-  { on: 'blast', do: blastApart },
+  { on: 'flame', if: (o) => likeOf(o).burns === 'hot', do: (o) => ignite(o, rand() * 0.3, true) },
+  { on: 'blast', do: (o) => blastApart(o) },
 ];
 
 // Frost reaches trees from further off than anything else, to snow over them.
@@ -265,8 +269,8 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     const reach = r * Math.max(1, ...does.map((on) => FARTHER[on]?.[k] || 1));
     if (!k || Math.hypot(o.x - x, o.y - 4 - y) > reach) continue;
     for (const row of THINGS) {
-      if (!has(row.on) || (row.if && !row.if(o, k))) continue;
-      row.do(o, k, x);
+      if (!has(row.on) || (row.if && !row.if(o))) continue;
+      row.do(o, x);
       reacted++;
       if (!row.and) break;
     }
@@ -283,7 +287,51 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
     }
     if (scare !== null && wild && d < r + scare && !(a.frozenT > 0)) startle(a);
   }
+  reactItems(does, x, y, r);
   return reacted;
+}
+
+// Things lying on the ground to be picked up, by what the item's like (ITEMS and COOKS in js/player/craft.js): fire
+// roasts raw food, burns wood and melts ice cubes to a puddle.
+const ITEM_ROWS = [
+  { on: 'heat', if: (d) => COOKS[d.item], do: roast },
+  { on: 'heat', if: (d) => ITEMS[d.item].burns, do: burnUp },
+  { on: 'thaw', if: (d) => ITEMS[d.item].melts, do: meltAway },
+];
+
+export function reactItems(does, x, y, r) {
+  for (const d of [...drops]) {
+    if (d.z > 0 || d.floating || Math.hypot(d.x - x, d.y - y) > r) continue;
+    ITEM_ROWS.find((row) => does.includes(row.on) && row.if(d))?.do(d);
+  }
+}
+
+function roast(d) {
+  d.item = COOKS[d.item];
+  Sfx.sizzle();
+  for (let i = 0; i < 4; i++)
+    particles.push({
+      type: 'steam',
+      x: d.x + (rand() - 0.5) * 6,
+      y: d.y - 6,
+      vx: (rand() - 0.5) * 4,
+      vy: -14 - rand() * 6,
+      life: 0,
+      max: 1.1,
+    });
+}
+
+// Up in flames, which may set whatever's beside it going too.
+function burnUp(d) {
+  drops.splice(drops.indexOf(d), 1);
+  addMark('flames', d.x, d.y, 8);
+  Sfx.stoke(0.5 * earshot(d.x, d.y));
+}
+
+function meltAway(d) {
+  drops.splice(drops.indexOf(d), 1);
+  const i = Math.floor((d.y - 1) / TILE) * MAP_W + Math.floor(d.x / TILE);
+  if (holdsPuddle(i)) pourPuddle(i);
 }
 
 // What a tool giving off `does` could be held to: the nearest thing within `reach` px of the player that it would do
@@ -297,8 +345,8 @@ export function toolTarget(does, reach) {
   for (const o of state.hittables) {
     const k = kindOf(o);
     if (!k || !o.col || boxDist(o.col) >= reach) continue;
-    const row = THINGS.find((w) => does.includes(w.on) && (!w.if || w.if(o, k)));
-    if (row?.say) offer(o, row.say(o, k));
+    const row = THINGS.find((w) => does.includes(w.on) && (!w.if || w.if(o)));
+    if (row?.say) offer(o, row.say(o));
   }
   for (const row of AREA)
     if (row.targets && row.on.some((on) => does.includes(on))) for (const o of row.targets()) offer(o, row.say);

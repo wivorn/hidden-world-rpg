@@ -5,7 +5,6 @@
 // animal, tree or kind of ground shows up here without the editor being touched.
 
 import {
-  AXE_KINDS,
   BREATH_NAMES,
   CH,
   CHAR_LIFT,
@@ -23,6 +22,7 @@ import {
   SHIP_FACINGS,
   SOIL,
   SPR,
+  SPRITE_KINDS,
   Sfx,
   T,
   TILE,
@@ -1135,7 +1135,7 @@ const isNature = (key) =>
   TREES[key] ||
   SOIL[key] ||
   LEVEL_SOIL[key] ||
-  NATURE_AXE.has(AXE_KINDS[key]) ||
+  NATURE_AXE.has(SPRITE_KINDS[key]) ||
   /^(stump|stalagmite|rock$|glowcaps$|caveCrystal$)/.test(key);
 const objectTabs = { nature: [], props: [], buildings: [] };
 for (const key of Object.keys(SPR)) {

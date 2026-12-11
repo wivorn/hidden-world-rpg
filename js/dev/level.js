@@ -4,7 +4,6 @@
 // added to the game turns up in the editor as well.
 
 import {
-  AXE_KINDS,
   COL_CELL,
   COL_W,
   DRAGON_SPECIES,
@@ -24,6 +23,7 @@ import {
   SHIP_FACINGS,
   SOIL,
   SPR,
+  SPRITE_KINDS,
   T,
   TILE,
   TOOLS,
@@ -736,7 +736,7 @@ const SPAWN = {
       colliders.push(o.col);
     }
     if (TREES[o.key]) o.tree = o.key;
-    else if (AXE_KINDS[o.key]) Object.assign(o, { axe: AXE_KINDS[o.key], base: o.key });
+    else if (SPRITE_KINDS[o.key]) Object.assign(o, { axe: SPRITE_KINDS[o.key], base: o.key });
     if (o.tree || o.axe) state.hittables.push(o);
     if (t.key === 'tent') placed.push({ kind: 'tent', o, fixed: true });
     return o;
