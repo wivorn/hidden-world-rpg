@@ -60,6 +60,7 @@ export function loadFeatures(saved = {}) {
 //   newGame   a new game has started, at home in the morning                     the start screen, dev.start
 //   morning   { atHome }: woken after a night's sleep, at home or the hermit's     sleep(), dev.nextDay
 //   storyFlag the flag's name: a story flag was just set                         setStoryFlag (js/story/flags.js)
+//   spilled   { x, y }: water has been tipped out on a floor indoors              js/world/puddles.js
 //   groundChanged  [[x, y], ...]: tiles that have just changed kind              js/world/ground.js
 const EVENT_LISTENERS = new Map();
 

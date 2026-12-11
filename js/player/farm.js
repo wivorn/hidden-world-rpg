@@ -38,6 +38,7 @@ import {
   renderInventory,
   solidAt,
   spawnDrop,
+  spill,
   state,
   stats,
   swing,
@@ -492,7 +493,7 @@ export function updateFarm(dt) {
       else if (openAir()) {
         affectGround(CAN, pour.x, pour.y, 1);
         applyEffects(CAN, pour.x, pour.y, CAN_WET, { scare: null });
-      }
+      } else if (state.indoors) spill(pour.x, pour.y);
       Sfx.splash(0.25);
     }
     if (pour.t > POUR_TIME) player.pour = null;

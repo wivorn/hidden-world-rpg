@@ -13,11 +13,14 @@ import {
   npcSay,
   npcs,
   objects,
+  onEvent,
   player,
   renderInventory,
+  sameSpace,
   state,
   toast,
   touchScreen,
+  unseen,
 } from '../game.js';
 
 export const backpack = objects.find((o) => o.key === 'backpack');
@@ -145,3 +148,23 @@ export function momStopsLeaving() {
   }
   return true;
 }
+
+// What Mom says about water on her floor, the first time, the next, and from then on.
+const SPILL_LINES = [
+  '{name}! Not on my clean floor!',
+  "Again? The garden's outside, {name}.",
+  "Watering the floorboards won't make them grow, love. Your father tried it once.",
+  'Right. Next time, you get the mop.',
+];
+let spills = 0;
+let scoldedAt = -9;
+
+onEvent('spilled', () => {
+  if (state.indoors !== ROOMS.home || !sameSpace(mom) || Math.abs(state.time - scoldedAt) < 4) return;
+  scoldedAt = state.time;
+  Object.assign(mom, { emote: 'exclaim', emoteT: 1.2 });
+  // under the veil cloak, there's nobody there to tell off
+  if (unseen()) return npcSay(mom, 'Where is all this water coming from? Not the roof again!');
+  faceToward(mom, player.x - mom.x, player.y - mom.y);
+  npcSay(mom, SPILL_LINES[Math.min(spills++, SPILL_LINES.length - 1)]);
+});

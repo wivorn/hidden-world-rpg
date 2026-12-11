@@ -9,8 +9,8 @@
 //   flame    sets trees and bushes alight too; chars grass, dries mud, melts through crusted lava
 //   cold     snows over trees (from further off), puts out fires (burning grass too), freezes animals, the ground and
 //            water, and crusts lava over
-//   wet      puts out fires (burning grass too), washes the snow off trees, turns dirt to mud, crusts lava over and
-//            brings burnt grass back
+//   wet      puts out fires (burning grass too), washes the snow off trees, turns dirt and ash to mud, leaves puddles
+//            on other ground, ices snow over, crusts lava over and brings burnt grass back
 //   douse    puts out fires (burning grass too)
 //   knock    knocks things over and shakes them, as a roar does
 //   shatter  breaks glacier ice
@@ -24,6 +24,7 @@
 import {
   MAP_H,
   MAP_W,
+  Sfx,
   T,
   TILE,
   alive,
@@ -39,9 +40,11 @@ import {
   chars,
   cutThrough,
   douse,
+  earshot,
   freeze,
   freezes,
   groundChanges,
+  holdsPuddle,
   huntable,
   hurryBack,
   hurtAnimal,
@@ -54,6 +57,8 @@ import {
   meltAt,
   meltIce,
   objects,
+  particles,
+  pourPuddle,
   prey,
   putOutGrass,
   rand,
@@ -163,6 +168,24 @@ const GROUND = [
     do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20),
     say: 'Wet the dirt',
   },
+  {
+    on: 'wet',
+    if: (t) => t === T.ASH,
+    do(i) {
+      hissAt(i);
+      changeGround(i, T.MUD, MUD_TIME + rand() * 20);
+    },
+    say: 'Cool the ash',
+  },
+  // more water keeps mud from drying out
+  { on: 'wet', if: (t, i) => changedTo(i, T.MUD), do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20) },
+  {
+    on: 'wet',
+    if: (t) => t === T.SNOW,
+    do: (i) => changeGround(i, T.ICE, ICE_TIME + rand() * 8),
+    say: 'Ice over the snow',
+  },
+  { on: 'wet', if: (t, i) => holdsPuddle(i), do: pourPuddle },
   // a good soaking brings burnt grass back
   { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i), say: 'Water the burnt grass' },
   { on: 'thaw', if: (t) => t === T.ICE, do: meltIce, say: 'Melt the ice' },
@@ -175,6 +198,26 @@ const GROUND = [
     say: 'Burn the grass',
   },
 ];
+
+// Steam off hot ash, and one hiss for all of it wetted at once.
+let hissedAt = -1;
+function hissAt(i) {
+  const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
+  if (Math.abs(state.time - hissedAt) > 0.3) {
+    hissedAt = state.time;
+    Sfx.hiss(0.6 * earshot(x, y));
+  }
+  for (let k = 0; k < 3; k++)
+    particles.push({
+      type: 'steam',
+      x: x + (rand() - 0.5) * 12,
+      y: y - 2,
+      vx: (rand() - 0.5) * 8,
+      vy: -14 - rand() * 10,
+      life: 0,
+      max: 0.9 + rand() * 0.5,
+    });
+}
 
 function regrowSoon(i) {
   const c = groundChanges.get(i);

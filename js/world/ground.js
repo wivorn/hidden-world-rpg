@@ -7,6 +7,8 @@
 
 import {
   MAP_W,
+  PUDDLE_EXTRA,
+  PUDDLE_TIME,
   T,
   TILE,
   addPuddle,
@@ -69,10 +71,9 @@ export function hurryBack(i) {
 
 // Fire melts the ice on tile i, leaving a puddle: on the ground that was frozen over, or, on a pond that's always frozen,
 // on the slush it turns to till it freezes again. Ice on water just goes back to water.
-const PUDDLE_TIME = 45;
 export function meltIce(i) {
   const c = groundChanges.get(i);
-  const secs = PUDDLE_TIME + rand() * 15;
+  const secs = PUDDLE_TIME + rand() * PUDDLE_EXTRA;
   if (c?.kind !== T.ICE) changeGround(i, T.SNOW, secs);
   else if (c.was === T.WATER) return hurryBack(i);
   else changeBack(i, c);

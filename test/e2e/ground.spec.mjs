@@ -212,6 +212,10 @@ test('the watering can pours freely anywhere, indoors and in all four directions
   await game.play(0.1);
   expect(await game.run(() => toolHint())).toBe('F  Water');
 
+  // the frames are held, and the game played on by hand: a splash's ring is gone in a moment
+  await game.run(() => {
+    loop.update = () => {};
+  });
   // Pouring in all four directions starts cleanly, keeps droplets visible in flight, and depth-sorts north drops behind
   const results = {};
   for (const dir of ['right', 'left', 'down', 'up']) {
@@ -232,7 +236,7 @@ test('the watering can pours freely anywhere, indoors and in all four directions
         stillPouring: Boolean(player.pour),
       };
     });
-    await game.play(0.6);
+    await game.play(0.45);
     const after = await game.run(() => ({
       done: player.pour === null,
       rings: particles.some((p) => p.type === 'ring'),
@@ -328,6 +332,98 @@ test('fire melts ice into a puddle, which is too wet to burn, freezes again and 
   expect([await kindThere(game), await puddleThere(game)]).toEqual(['GRASS', false]);
   await affect(game, 'flame');
   expect(await kindThere(game)).toBe('SCORCHED');
+});
+
+test('the watering can leaves a puddle on grass, which stays grass', async ({ game, page }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await faceSpot(game, 'wateringCan');
+  await page.keyboard.press('f');
+  await game.play(1);
+  // just the one tile, near where the water came down
+  expect(await game.run(() => puddles.size)).toBe(1);
+  expect(await game.run(() => [...puddles.keys()].every((i) => map[i] === T.GRASS))).toBe(true);
+});
+
+test('pouring on a puddle again spreads it a tile at a time, up to a limit', async ({ game, page }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'GRASS');
+  await faceSpot(game, 'wateringCan');
+  const sizes = [];
+  for (let pours = 0; pours < 3; pours++) {
+    await page.keyboard.press('f');
+    await game.play(1);
+    sizes.push(await game.run(() => puddles.size));
+  }
+  expect(sizes).toEqual([1, 2, 3]);
+  const big = await game.run(() => {
+    const first = [...puddles.keys()][0];
+    for (let pours = 0; pours < 20; pours++) pourPuddle(first);
+    const tiles = [...puddles.keys()];
+    const level = tiles.every((i) => holdsPuddle(i) && tileHeight[i] === tileHeight[first]);
+    return { most: PUDDLE_MOST, size: tiles.length, level };
+  });
+  expect(big).toEqual({ most: big.most, size: big.most, level: true });
+});
+
+test('water lies in puddles, ices snow, muddies ash and dirt, and keeps mud wet', async ({ game }) => {
+  await game.at('leftHome');
+  const got = {};
+  for (const kind of ['JUNGLE', 'HAY', 'PATH', 'ROCK', 'SAND', 'SNOW', 'ASH']) {
+    await findSpot(game, kind);
+    await affect(game, 'wet');
+    got[kind] = [await kindThere(game), await puddleThere(game)];
+  }
+  expect(got).toEqual({
+    JUNGLE: ['JUNGLE', true],
+    HAY: ['HAY', true],
+    PATH: ['PATH', true],
+    ROCK: ['ROCK', true],
+    SAND: ['SAND', true],
+    SNOW: ['ICE', false],
+    ASH: ['MUD', false],
+  });
+  await findSpot(game, 'DIRT');
+  await affect(game, 'wet');
+  await nearlyOver(game);
+  await affect(game, 'wet');
+  await game.play(1);
+  expect(await kindThere(game)).toBe('MUD');
+});
+
+test('sand soaks water up, so there is nothing to splash in, and it pales as it dries', async ({ game }) => {
+  await game.at('leftHome');
+  await findSpot(game, 'SAND');
+  await affect(game, 'wet');
+  const splashy = () => game.run(() => inPuddle(testSpot.x, testSpot.y));
+  expect(await splashy()).toBe(false);
+  expect(await game.run(() => nearlyDry(testSpot.i))).toBe(false);
+  await game.run(() => puddles.set(testSpot.i, 10));
+  expect(await game.run(() => nearlyDry(testSpot.i))).toBe(true);
+});
+
+test('water poured on the floor at home makes a puddle there, and Mom tells you off', async ({ game, page }) => {
+  await game.at('newGame');
+  await game.run(() => {
+    bag.backpack = 1;
+    bag.wateringCan = 1;
+    hotbar.splice(0, hotbar.length, 'wateringCan');
+    selectHand(0);
+    // rain outside doesn't keep it wet
+    Object.assign(weather, { kind: 'rain', want: 'rain', level: 1, left: 999 });
+    Object.assign(player, { x: (ROOMS.home.rx + 4) * TILE, y: (ROOMS.home.ry + 6) * TILE, dir: 'down' });
+  });
+  await page.keyboard.press('f');
+  await game.play(1);
+  expect(await game.run(() => [...puddles.keys()].map((i) => map[i] === T.FLOOR))).toEqual([true]);
+  expect(await game.run(() => mom.bubble?.textContent)).toContain('Not on my clean floor');
+  // more spreads it over the boards
+  await page.keyboard.press('f');
+  await game.play(1);
+  expect(await game.run(() => [...puddles.keys()].map((i) => map[i] === T.FLOOR))).toEqual([true, true]);
+  await game.run(() => [...puddles.keys()].forEach((i) => puddles.set(i, 0.5)));
+  await game.play(1);
+  expect(await game.run(() => puddles.size)).toBe(0);
 });
 
 test('a pond that is always frozen melts to a puddle too, and freezes over again', async ({ game }) => {

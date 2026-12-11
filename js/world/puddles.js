@@ -1,21 +1,53 @@
-// Puddles, which fire leaves when it melts ice (meltIce in ground.js). A puddle is a layer of its own (`tilePuddle` in
-// layers.js), over whatever the tile is: grass with a puddle on it is still grass, only too wet to burn. It dries up
+// Puddles, which fire leaves when it melts ice (meltIce in ground.js), and water leaves on
+// most ground and on the floors of houses. A puddle is a layer of its own (`tilePuddle` in
+// layers.js), over whatever the tile is: grass with a puddle on it is still grass, only too wet to burn. On sand it soaks in
+// instead, leaving the sand dark, and paler as it dries. It dries up
 // after a while, though not in the rain, and anything new laid on the tile, like ice, takes its place.
 
-import { MAP_W, TILE, defineFeature, inBounds, particles, rand, retile, tilePuddle, weatherNow } from '../game.js';
+import {
+  DIR_VEC,
+  MAP_H,
+  MAP_W,
+  T,
+  TILE,
+  defineFeature,
+  emitEvent,
+  inBounds,
+  map,
+  particles,
+  rand,
+  retile,
+  solidAt,
+  tileHeight,
+  tilePuddle,
+  weatherNow,
+} from '../game.js';
 
+// How long a puddle lasts, in seconds; some up to PUDDLE_EXTRA longer.
+export const PUDDLE_TIME = 45;
+export const PUDDLE_EXTRA = 15;
+// How many tiles a puddle grows to, poured on again and again.
+export const PUDDLE_MOST = 9;
+// Ground that water lies on in puddles, or, on sand, soaks into.
+const PUDDLED = new Set([T.GRASS, T.JUNGLE, T.HAY, T.PATH, T.ROCK, T.SAND, T.FLOOR]);
+export const holdsPuddle = (i) => PUDDLED.has(map[i]);
 // How long each puddle has left, in seconds, by its place in `map`.
 /** @type {Map<number, number>} */
 export const puddles = new Map();
 // Puddles come or gone since they were last painted.
 const unpainted = new Set();
 
-// Whether there's a puddle underfoot at (x, y).
+// Whether there's a puddle underfoot at (x, y): not where it has soaked into sand.
 export function inPuddle(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
-  return inBounds(tx, ty) && tilePuddle[ty * MAP_W + tx] === 1;
+  const i = ty * MAP_W + tx;
+  return inBounds(tx, ty) && tilePuddle[i] === 1 && map[i] !== T.SAND;
 }
+
+// Wet sand with this long left is nearly dry.
+const PALE_TIME = 18;
+export const nearlyDry = (i) => puddles.get(i) < PALE_TIME;
 
 // Puts a puddle on tile i for `secs` seconds; if there's one already, for at least that much longer.
 export function addPuddle(i, secs) {
@@ -24,10 +56,53 @@ export function addPuddle(i, secs) {
   unpainted.add(i);
 }
 
+// Water comes down on tile i: it makes a puddle, or if there's one there already, tops it up and spreads it to one more
+// tile beside it, till it's PUDDLE_MOST tiles big.
+export function pourPuddle(i) {
+  const secs = PUDDLE_TIME + rand() * PUDDLE_EXTRA;
+  const dry = !tilePuddle[i];
+  addPuddle(i, secs);
+  if (dry) return;
+  const pool = [i];
+  const edge = new Set();
+  for (let n = 0; n < pool.length; n++) {
+    for (const [dx, dy] of Object.values(DIR_VEC)) {
+      const j = pool[n] + dy * MAP_W + dx;
+      if (!inBounds((pool[n] % MAP_W) + dx, Math.floor(pool[n] / MAP_W) + dy) || pool.includes(j)) continue;
+      if (tilePuddle[j]) pool.push(j);
+      else if (takesSpread(j, i)) edge.add(j);
+    }
+    if (pool.length > PUDDLE_MOST) return;
+  }
+  for (const j of pool) addPuddle(j, secs);
+  if (pool.length === PUDDLE_MOST || !edge.size) return;
+  // the nearest tile, roughly, so it spreads all round but not in a neat square
+  let best = null;
+  for (const j of edge) {
+    const far = ((j % MAP_W) - (i % MAP_W)) ** 2 + (Math.floor(j / MAP_W) - Math.floor(i / MAP_W)) ** 2 + rand() * 3;
+    if (!best || far < best.far) best = { j, far };
+  }
+  addPuddle(best.j, secs);
+}
+
+// Whether a puddle could spread to tile j from tile i: on the level, with nothing standing there.
+function takesSpread(j, i) {
+  const [x, y] = [(j % MAP_W) * TILE, Math.floor(j / MAP_W) * TILE];
+  return holdsPuddle(j) && tileHeight[j] === tileHeight[i] && !solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3);
+}
+
 function dryUp(i) {
   puddles.delete(i);
   tilePuddle[i] = 0;
   unpainted.add(i);
+}
+
+// Water tipped out indoors at (x, y): it lies on the floorboards.
+export function spill(x, y) {
+  const i = Math.floor(y / TILE) * MAP_W + Math.floor(x / TILE);
+  if (map[i] !== T.FLOOR) return;
+  pourPuddle(i);
+  emitEvent('spilled', { x, y });
 }
 
 // A foot put down in a puddle at (x, y).
@@ -49,9 +124,12 @@ function updatePuddles(dt) {
   for (const [i, left] of puddles) {
     // something else has been laid over it since
     if (!tilePuddle[i]) dryUp(i);
-    else if (raining) continue;
+    else if (raining && i < MAP_W * MAP_H) continue;
     else if (left <= dt) dryUp(i);
-    else puddles.set(i, left - dt);
+    else {
+      puddles.set(i, left - dt);
+      if (map[i] === T.SAND && left >= PALE_TIME && nearlyDry(i)) unpainted.add(i);
+    }
   }
   paintPuddles();
 }

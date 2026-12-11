@@ -24,6 +24,7 @@ import {
   makeCanvas,
   map,
   murk,
+  nearlyDry,
   px,
   rect,
   reef,
@@ -909,15 +910,21 @@ function patchShape(X, Y, [n, s, w, e], inset) {
   };
 }
 
-// A puddle lying on tile (x, y): water the ground shows through, running on into any puddle beside it.
-const PUDDLE_INSET = 1.5;
-function paintPuddle(g, x, y, X, Y) {
+// A puddle lying on tile (x, y): water the ground shows through, running on into any puddle beside it. Sand soaks it
+// up, and is only dark.
+const PUDDLE_INSET = -0.5;
+export function paintPuddle(g, x, y, X, Y) {
   const dry = (dx, dy) => !inBounds(x + dx, y + dy) || !tilePuddle[(y + dy) * MAP_W + x + dx];
   const [n, s, w, e] = [dry(0, -1), dry(0, 1), dry(-1, 0), dry(1, 0)];
   const inside = patchShape(X, Y, [n, s, w, e], PUDDLE_INSET);
+  const soaked = tileAt(x, y) === T.SAND && (nearlyDry(y * MAP_W + x) ? 'rgba(92,58,24,0.2)' : 'rgba(92,58,24,0.4)');
   for (let py = 0; py < TILE; py++) {
     for (let px = 0; px < TILE; px++) {
       if (!inside(px, py)) continue;
+      if (soaked) {
+        rect(g, X + px, Y + py, 1, 1, soaked);
+        continue;
+      }
       // the bank's shadow along the top, and the light catching the near edge
       const top = py ? !inside(px, py - 1) : n;
       const bottom = py < TILE - 1 ? !inside(px, py + 1) : s;
@@ -925,6 +932,7 @@ function paintPuddle(g, x, y, X, Y) {
       g.fillRect(X + px, Y + py, 1, 1);
     }
   }
+  if (soaked) return;
   for (let k = 0; k < 2; k++) {
     const gx = 4 + Math.floor(hash(x, y, 905 + k) * 6);
     const gy = 4 + Math.floor(hash(x, y, 907 + k) * 8);

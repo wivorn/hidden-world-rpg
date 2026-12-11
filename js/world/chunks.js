@@ -28,6 +28,7 @@ import {
   makeCanvas,
   map,
   objects,
+  paintPuddle,
   particles,
   player,
   rand,
@@ -36,6 +37,7 @@ import {
   seaDist,
   splash,
   state,
+  tilePuddle,
   viewer,
 } from '../game.js';
 
@@ -82,6 +84,8 @@ export function paintChunk(c, ci, cj) {
         drawRoom(g, r);
       }
     }
+    for (let y = top; y < Math.min(ROWS, y0 + CHUNK); y++)
+      for (let x = x0; x < x1; x++) if (tilePuddle[y * MAP_W + x]) paintPuddle(g, x, y, x * TILE, y * TILE);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   return c;

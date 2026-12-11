@@ -81,7 +81,7 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
 problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a false alarm add a JSDoc type
 (`/** @type {HTMLInputElement} */`); never add to the baseline by hand. After fixing known ones, run
 `npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
-Chromium and iPhone WebKit) against the real game; run them after changing the game, and add one when fixing a bug.
+Chromium and iPhone WebKit) against the real game; after changing the game, run only the ones that cover the change, on desktop (`npx playwright test ground --project desktop-chrome`), and leave the full run to CI; add one when fixing a bug.
 `test/e2e/game.mjs` has the helpers. To wait for something timed in the game (a line Mom says a few seconds on, a
 landing), play game time forward with `game.play(seconds)` or `game.playUntil(() => ...)` rather than waiting real
 seconds: on a slow machine (the CI runner's WebKit) the game falls behind the clock. The first time, install the browsers with `npx playwright install chromium webkit`.
