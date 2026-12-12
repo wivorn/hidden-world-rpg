@@ -304,7 +304,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
 // roasts raw food, burns wood and melts ice cubes to a puddle.
 const ITEM_ROWS = [
   { on: 'heat', if: (d) => COOKS[d.item], do: roast },
-  { on: 'heat', if: (d) => ITEMS[d.item].burns && !onFire(d), do: burnUp },
+  { on: 'heat', if: (d) => ITEMS[d.item].burnTime && !onFire(d), do: burnUp },
   { on: 'heat', if: (d) => isMetalItem(d.item), do: heatMetal },
   { on: 'thaw', if: (d) => ITEMS[d.item].melts, do: meltAway },
 ];
@@ -342,7 +342,7 @@ export const onFire = (d) => !!d.fire && marks.includes(d.fire);
 // It burns for as long as it takes, setting whatever's beside it going too (but not trees), and then it's gone.
 function burnUp(d) {
   d.fire = Object.assign(addMark('flames', d.x, d.y, 8), {
-    max: ITEMS[d.item].burns,
+    max: ITEMS[d.item].burnTime,
     drop: d,
     small: true,
     burntOut() {

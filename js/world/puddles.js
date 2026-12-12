@@ -12,6 +12,7 @@ import {
   TILE,
   defineFeature,
   emitEvent,
+  holdsPuddle,
   inBounds,
   map,
   particles,
@@ -28,9 +29,6 @@ export const PUDDLE_TIME = 45;
 export const PUDDLE_EXTRA = 15;
 // How many tiles a puddle grows to, poured on again and again.
 export const PUDDLE_MOST = 9;
-// Ground that water lies on in puddles, or, on sand, soaks into.
-const PUDDLED = new Set([T.GRASS, T.JUNGLE, T.HAY, T.PATH, T.ROCK, T.SAND, T.FLOOR]);
-export const holdsPuddle = (i) => PUDDLED.has(map[i]);
 // How long each puddle has left, in seconds, by its place in `map`.
 /** @type {Map<number, number>} */
 export const puddles = new Map();

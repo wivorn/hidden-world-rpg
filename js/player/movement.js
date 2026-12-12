@@ -34,6 +34,7 @@ import {
   pushAfloat,
   rand,
   readInput,
+  slippery,
   solidAt,
   splashStep,
   startHop,
@@ -424,7 +425,7 @@ export function updatePlayer(dt) {
 const ICE_GRIP = 4;
 const ICE_GLIDE = 2.2;
 const RUN_SLIDE = 3;
-const onIce = () => !state.indoors && tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)) === T.ICE;
+const onIce = () => !state.indoors && slippery(tileAt(Math.floor(player.x / TILE), Math.floor((player.y - 1) / TILE)));
 
 // A jump on the ice lands in a long skid, the way the player was sliding or else facing, that no steering checks:
 // it carries on to the far edge of the ice or the first thing in the way.

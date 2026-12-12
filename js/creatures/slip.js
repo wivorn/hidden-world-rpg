@@ -1,6 +1,6 @@
 // Animals on ice: whichever way one means to go, its feet only slowly take it there, and it slides on after it stops.
 
-import { T, TILE, alive, move, particles, rand, tileAt } from '../game.js';
+import { TILE, alive, move, particles, rand, slippery, tileAt } from '../game.js';
 
 // How quickly, per second, feet get a hold on ice, and a slide wears off there.
 const GRIP = 1.8;
@@ -10,7 +10,7 @@ const TOP_SPEED = 300;
 // This close to where it was headed will do, since it can't stop on the spot.
 const NEAR_ENOUGH = 10;
 
-export const iceUnder = (a) => tileAt(Math.floor(a.x / TILE), Math.floor((a.y - 1) / TILE)) === T.ICE;
+export const iceUnder = (a) => slippery(tileAt(Math.floor(a.x / TILE), Math.floor((a.y - 1) / TILE)));
 
 // Runs an animal's own moving about for the frame, `act`, then has it slide if it's on ice. Penguins are at home there,
 // and anything off the ground doesn't slide.

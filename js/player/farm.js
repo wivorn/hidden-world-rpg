@@ -11,7 +11,6 @@ import {
   RAINBOW,
   SPR,
   Sfx,
-  T,
   TILE,
   affectGround,
   aloft,
@@ -20,6 +19,7 @@ import {
   burst,
   canUseTool,
   ctx,
+  digs,
   drawArm,
   drops,
   faceToward,
@@ -94,8 +94,6 @@ Object.assign(ITEMS, {
 const cropName = (id) => itemName(seedOf(id)).replace(/ seed$/, '');
 
 const RIPE = 3;
-// Only the garden patches (by the scarecrows on the farm and on the hermit's isle) take the shovel.
-const TILLABLE = new Set([T.FIELD]);
 // { tx, ty, crop, stage, wet: the day it was last watered, grew: the day it last grew }
 export const plots = [];
 const pourDrops = [];
@@ -115,7 +113,7 @@ export function tileAhead() {
 function tillSpot() {
   if (!openAir()) return null;
   const [tx, ty] = tileAhead();
-  if (!TILLABLE.has(tileAt(tx, ty)) || plotAt(tx, ty)) return null;
+  if (!digs(tileAt(tx, ty)) || plotAt(tx, ty)) return null;
   const x = tx * TILE;
   const y = ty * TILE;
   if (solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3)) return null;
@@ -126,7 +124,7 @@ function tillSpot() {
 function tillMiss() {
   if (!openAir()) return 'Not in here. The shovel wants open ground.';
   const [tx, ty] = tileAhead();
-  if (!TILLABLE.has(tileAt(tx, ty)))
+  if (!digs(tileAt(tx, ty)))
     return "I shouldn't dig up just anywhere. The garden patches are by the scarecrows, on the farm east of the village or out on the hermit's isle.";
   if (plotAt(tx, ty)) return "That bit's dug already.";
   return "Something's in the way there.";
@@ -141,7 +139,7 @@ export function useShovel() {
 
 // When the shovel blade drives into the ground: an earthy crunch and a few turf flecks.
 export function digEnter(spot) {
-  const ok = !spot.miss && !plotAt(spot.tx, spot.ty) && TILLABLE.has(tileAt(spot.tx, spot.ty));
+  const ok = !spot.miss && !plotAt(spot.tx, spot.ty) && digs(tileAt(spot.tx, spot.ty));
   Sfx.digIn(ok ? 0.85 : 0.4);
   if (!ok) return;
   const [vx, vy] = DIR_VEC[player.dir];
@@ -162,7 +160,7 @@ export function digEnter(spot) {
 }
 
 export function tillSoil(spot) {
-  if (spot.miss || plotAt(spot.tx, spot.ty) || !TILLABLE.has(tileAt(spot.tx, spot.ty))) {
+  if (spot.miss || plotAt(spot.tx, spot.ty) || !digs(tileAt(spot.tx, spot.ty))) {
     if (spot.miss) muse(tillMiss());
     return;
   }

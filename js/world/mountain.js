@@ -44,6 +44,7 @@ import {
   slopesDown,
   speckle,
   splitAt,
+  standsOn,
   startHop,
   state,
   tileAt,
@@ -256,7 +257,7 @@ export function acrossLevels(x0, y0, x1, y1) {
   let sloped = false;
   const reach = (x, y) => {
     const t = tileAt(x, y);
-    if ((!isLand(t) && t !== T.WOOD) || t === T.STAIRS) return;
+    if (!standsOn(t) || t === T.STAIRS) return;
     lo = Math.min(lo, heightAt(x, y));
     hi = Math.max(hi, heightAt(x, y));
     sloped ||= slopesDown(y * MAP_W + x);

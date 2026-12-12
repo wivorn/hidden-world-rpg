@@ -75,6 +75,7 @@ import {
   groundChanges,
   hash,
   hens,
+  inEditor,
   initIce,
   inland,
   isLand,
@@ -161,9 +162,8 @@ const outdoors = (o) => o.y < MAP_H * TILE;
 const PIRATE_SEA = 4;
 
 // Ground that only belongs in rooms and caves, or that the game makes itself (ice-fishing holes, burnt grass).
-const INDOOR_TILES = new Set([T.FLOOR, T.WALL, T.VOID, T.DOOR, T.CAVE, T.HOLE, T.SCORCHED, T.CRUST, T.STEP]);
 export const TERRAINS = Object.entries(T)
-  .filter(([, t]) => !INDOOR_TILES.has(t))
+  .filter(([, t]) => inEditor(t))
   .map(([id, t]) => ({ id, t }));
 const TERRAIN_NAMES = {
   WATER: 'Water',
@@ -319,7 +319,7 @@ export function decodeLevel(s) {
   }
   const tiles = new Uint8Array(LEVEL_TILES);
   for (let y = 0; y < Math.min(h, MAP_H); y++) tiles.set(flat.subarray(y * w, y * w + Math.min(w, MAP_W)), y * MAP_W);
-  for (let j = 0; j < LEVEL_TILES; j++) if (INDOOR_TILES.has(tiles[j])) tiles[j] = T.WATER;
+  for (let j = 0; j < LEVEL_TILES; j++) if (!inEditor(tiles[j])) tiles[j] = T.WATER;
   return {
     v: LEVEL_VERSION,
     name: s.name || 'Untitled',

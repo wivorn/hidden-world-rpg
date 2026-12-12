@@ -16,6 +16,7 @@ import {
   defineFeature,
   dragons,
   emitEvent,
+  isPatch,
   isWet,
   map,
   onScreen,
@@ -40,13 +41,12 @@ const unpainted = new Set();
 export const changedTo = (i, kind) => groundChanges.get(i)?.kind === kind;
 // What's under the frost on tile i; undefined if it isn't frozen over, or is ice all the time.
 export const underFrost = (i) => (changedTo(i, T.ICE) ? groundChanges.get(i).was : undefined);
-// Changes that only lie on the ground in patches: burnt, muddy, crusted over, thawed to slush or with a boulder in it,
-// it's the same ground underneath.
-const PATCHES = new Set([T.SCORCHED, T.MUD, T.CRUST, T.SNOW, T.STEP]);
+// Changes to a kind that's a `patch` (burnt, muddy, crusted over, thawed to slush or a boulder in it) only lie on the
+// ground: it's the same ground underneath.
 // What's under a patch on tile i; undefined if there isn't one.
 export function underPatch(i) {
   const c = groundChanges.get(i);
-  return c && PATCHES.has(c.kind) ? c.was : undefined;
+  return c && isPatch(c.kind) ? c.was : undefined;
 }
 // The kind of ground tile i is, whatever patch is on it: to the animals that live there, and for where its borders run.
 export const usualGround = (i) => underPatch(i) ?? map[i];

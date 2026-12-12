@@ -162,9 +162,9 @@ import {
 // or lights; they live on the hotbar and take no backpack slot either.
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
-// Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), `burns` up
-// (in so many seconds) in a fire that reaches it lying on the ground, or `melts` there. Food has a `taste`, for the animals that like it
-// (js/creatures/appetite.js).
+// Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), burns up in
+// `burnTime` seconds in a fire that reaches it lying on the ground, or `melts` there. Food has a `taste`, for the
+// animals that like it (js/creatures/appetite.js).
 export const ITEMS = {
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
@@ -189,7 +189,7 @@ export const ITEMS = {
     },
     tool: true,
   },
-  wood: { name: 'Wood', stack: true, burns: 14 },
+  wood: { name: 'Wood', stack: true, burnTime: 14 },
   apple: { name: 'Apple', stack: true, plural: 'apples' },
   pear: { name: 'Pear', stack: true, plural: 'pears' },
   banana: { name: 'Banana', stack: true, plural: 'bananas' },
@@ -275,7 +275,7 @@ export const ITEMS = {
   roast: { name: 'Roast meat', stack: true },
   stew: { name: "Mom's stew", stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
-  plank: { name: 'Plank', stack: true, plural: 'planks', burns: 10 },
+  plank: { name: 'Plank', stack: true, plural: 'planks', burnTime: 10 },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
   ladder: { name: 'Ladder', stack: true, plural: 'ladders' },
   bridge: { name: 'Bridge kit', stack: true, plural: 'bridge kits' },
