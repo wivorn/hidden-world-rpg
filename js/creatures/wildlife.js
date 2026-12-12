@@ -35,6 +35,7 @@ import {
   isle,
   kindOf,
   lionAlive,
+  moment,
   move,
   mulberry32,
   muse,
@@ -1330,6 +1331,7 @@ export function nearCritter() {
 
 // It holds still for a moment, turned to the player, and makes its noise; a rabbit, with none, purrs.
 export function petCritter(a) {
+  moment('pet', a.x, a.y, { animal: a });
   faceToward(player, a.x - player.x, a.y - player.y);
   player.patAt = state.time;
   Object.assign(a, {
@@ -1427,6 +1429,7 @@ export function hurtAnimal(a, dmg) {
 }
 
 function bringDown(a) {
+  moment('hunted', a.x, a.y, { animal: a });
   Object.assign(a, { state: 'down', t: 0, lift: 0 });
   stats.hunted++;
   stats[a.kind] = (stats[a.kind] || 0) + 1;

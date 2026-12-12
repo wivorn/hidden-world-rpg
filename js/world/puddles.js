@@ -15,6 +15,7 @@ import {
   holdsPuddle,
   inBounds,
   map,
+  moment,
   nightness,
   particles,
   rand,
@@ -63,7 +64,7 @@ export function pourPuddle(i) {
   const secs = PUDDLE_TIME + rand() * PUDDLE_EXTRA;
   const dry = !tilePuddle[i];
   addPuddle(i, secs);
-  if (dry) return;
+  if (dry) return moment('puddle', ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
   const pool = [i];
   const edge = new Set();
   for (let n = 0; n < pool.length; n++) {

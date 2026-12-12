@@ -36,6 +36,7 @@ import {
   likeOf,
   makeCanvas,
   map,
+  moment,
   move,
   muse,
   objectById,
@@ -159,7 +160,9 @@ function updatePushing(dt) {
   }
   const { o, vx, vy } = at;
   const { lean, speed } = PUSHES[likeOf(o).weight];
+  const was = leanT;
   if ((leanT += dt) < lean) return;
+  if (was < lean) moment('push', o.x, o.y, { thing: o });
   player.pushedAt = state.time;
   const step = speed * (player.running ? RUN_PUSH : 1) * dt;
   if (!shift(o, vx * step, vy * step)) return tipIn(o, vx, vy);
@@ -256,13 +259,20 @@ function goIn(o, vx = 0, vy = 0) {
   Sfx.splash((heavy ? 0.8 : 0.5) * earshot(o.x, o.y));
   o.regrowT = REGROW_TIME;
   o.col.off = true;
-  if (likeOf(o).floats) return floatOff(o, vx, vy);
+  if (likeOf(o).floats) {
+    moment('floatOff', o.x, o.y, { thing: o });
+    return floatOff(o, vx, vy);
+  }
   const i = Math.floor((o.y - 1) / TILE) * MAP_W + Math.floor(o.x / TILE);
   o.hidden = true;
   if (inland[i] || map[i] === T.SPRING) {
     changeGround(i, T.STEP, FOR_GOOD);
     Sfx.thunk(0.8 * earshot(o.x, o.y));
-  } else muse('Glug, glug... all the way to the bottom.');
+    moment('steppingStone', o.x, o.y, { thing: o });
+  } else {
+    muse('Glug, glug... all the way to the bottom.');
+    moment('sank', o.x, o.y, { thing: o });
+  }
 }
 
 function floatOff(o, vx, vy) {

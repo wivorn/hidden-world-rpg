@@ -49,6 +49,7 @@ import {
   line,
   makeCanvas,
   map,
+  moment,
   move,
   muse,
   objects,
@@ -668,6 +669,7 @@ export function ignite(o, delay = 0, any = false) {
   if (isSoaked(o)) return steamOff(o);
   o.burnT = -delay;
   burning.push(o);
+  moment('burn', o.x, o.y, { thing: o });
 }
 
 const spriteImg = (o) => SPR[o.key].img || SPR[o.key].frames[0];

@@ -24,6 +24,7 @@ import {
   inBounds,
   kindOf,
   madeOf,
+  moment,
   onScreen,
   particles,
   rand,
@@ -182,6 +183,7 @@ export function soak(o) {
 export function steamOff(o) {
   if (Math.abs(state.time - (o.steamedAt ?? -9)) < 0.5) return;
   o.steamedAt = state.time;
+  moment('wetWontBurn', o.x, o.y, { thing: o });
   Sfx.hiss(0.4 * earshot(o.x, o.y));
   for (let i = 0; i < 5; i++)
     particles.push({

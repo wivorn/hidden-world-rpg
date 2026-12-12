@@ -19,6 +19,7 @@ import {
   isPatch,
   isWet,
   map,
+  moment,
   onScreen,
   particles,
   player,
@@ -63,6 +64,7 @@ export function changeGround(i, kind, secs) {
   }
   // water lying on the tile freezes into this ice, and is there again when it thaws
   const puddle = kind === T.ICE && tilePuddle[i] ? puddles.get(i) : 0;
+  if (puddle) moment('puddleFrozen', ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
   groundChanges.set(i, { kind, was: map[i], left: secs, under: c, puddle });
   setTileAt(i, kind);
   unpainted.add(i);
@@ -77,6 +79,7 @@ export function hurryBack(i) {
 // Fire melts the ice on tile i, leaving a puddle: on the ground that was frozen over, or, on a pond that's always frozen,
 // on the slush it turns to till it freezes again. Ice on water just goes back to water.
 export function meltIce(i) {
+  moment('melt', ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
   const c = groundChanges.get(i);
   const secs = PUDDLE_TIME + rand() * PUDDLE_EXTRA;
   if (c?.kind !== T.ICE) changeGround(i, T.SNOW, secs);
