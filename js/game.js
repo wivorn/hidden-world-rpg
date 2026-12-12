@@ -77,6 +77,7 @@ export * from './world/ground.js';
 export * from './world/puddles.js';
 export * from './world/conditions.js';
 export * from './world/footprints.js';
+export * from './world/groundweather.js';
 export * from './creatures/pirates.js';
 export * from './world/season.js';
 export * from './player/farm.js';

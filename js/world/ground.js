@@ -33,7 +33,8 @@ import {
   weatherNow,
 } from '../game.js';
 
-/** @typedef {{ kind: number, was: number, left: number, under?: GroundChange, puddle?: number }} GroundChange */
+/** @typedef {{ kind: number, was: number, left: number, under?: GroundChange, puddle?: number,
+ *   dusting?: boolean }} GroundChange */
 // Every changed tile, by its place in `map`.
 /** @type {Map<number, GroundChange>} */
 export const groundChanges = new Map();

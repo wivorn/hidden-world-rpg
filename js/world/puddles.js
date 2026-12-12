@@ -15,6 +15,7 @@ import {
   holdsPuddle,
   inBounds,
   map,
+  nightness,
   particles,
   rand,
   retile,
@@ -22,6 +23,7 @@ import {
   temperatureAt,
   tileHeight,
   tilePuddle,
+  weather,
   weatherNow,
 } from '../game.js';
 
@@ -118,7 +120,8 @@ export function splashStep(x, y) {
     });
 }
 
-// On warm ground a puddle dries twice as fast.
+// On warm ground a puddle dries twice as fast, and in the sunshine of a clear day half as fast again.
+const sunny = () => weather.kind === 'clear' && nightness() < 0.3;
 function updatePuddles(dt) {
   const raining = weatherNow('rain') > 0.3;
   for (const [i, left] of puddles) {
@@ -128,7 +131,7 @@ function updatePuddles(dt) {
     else if (raining && i < MAP_W * MAP_H) continue;
     else if (left <= dt) dryUp(i);
     else {
-      puddles.set(i, left - dt * (t === 'warm' ? 2 : 1));
+      puddles.set(i, left - dt * (t === 'warm' ? 2 : 1) * (sunny() && i < MAP_W * MAP_H ? 1.5 : 1));
       if (map[i] === T.SAND && left >= PALE_TIME && nearlyDry(i)) unpainted.add(i);
     }
   }
