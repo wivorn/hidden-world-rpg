@@ -12,13 +12,16 @@ import {
   ITEMS,
   MAP_W,
   POIS,
+  QUESTS,
   ROOMS,
   STEW_REACH,
   STOOL_REACH,
   STORY_FLAGS,
   T,
   TILE,
+  TOOL_TIERS,
   advanceClock,
+  applySail,
   applyView,
   backpack,
   bag,
@@ -39,10 +42,14 @@ import {
   friendPoints,
   give,
   has,
+  hasMap,
   hatch,
   hearts,
   inRoom,
+  journal,
+  learnPlace,
   map,
+  maxTier,
   namingForm,
   npcs,
   objects,
@@ -52,9 +59,12 @@ import {
   player,
   randomSeed,
   renderClock,
+  renderInventory,
   roomId,
   ruin,
   seedRandom,
+  seen,
+  setFollower,
   setStage,
   setStoryFlag,
   setWeather,
@@ -69,10 +79,12 @@ import {
   stewWaiting,
   story,
   syncRuin,
+  takeMap,
   tileHeight,
   tileKind,
   timeOfDay,
   updateCamera,
+  upgrades,
   viewer,
   worldScale,
   zoomTarget,
@@ -112,6 +124,83 @@ const DEV_SCENARIOS = {
     d.saddled = true;
     setStage('grown');
   },
+  // everything, for trying out what the world does: every tool and outfit, every bag and a pack of useful things,
+  // tools at their best, every egg hatched and grown and saddled round the player (the Night Fury following), the
+  // whole map known, every story flag set and every quest done. Discoveries are left to find.
+  everything() {
+    DEV_SCENARIOS.grownDragon();
+    // the bags and the belt first, so there's room in the pack for the rest
+    for (const id of Object.keys(ITEMS)) if ((ITEMS[id].worn || ITEMS[id].tool) && !SKIP_ITEMS.has(id)) give(id);
+    for (const [id, n] of Object.entries(PLAY_ITEMS)) give(id, n);
+    for (const id of Object.keys(TOOL_TIERS)) upgrades.tools[id] = maxTier(id);
+    upgrades.bow = maxTier('bow');
+    Object.assign(upgrades, { sail: true, bell: true });
+    applySail();
+    state.coins = 9999;
+    renderInventory();
+    // the map, all of it
+    if (!hasMap()) takeMap();
+    seen.fill(1);
+    for (const p of POIS) {
+      p.seen = true;
+      learnPlace(p);
+    }
+    for (const flag of Object.keys(STORY_FLAGS)) if (!story[flag]) setStoryFlag(flag);
+    for (const q of QUESTS) {
+      journal.started[q.id] = true;
+      for (const step of q.steps) journal.done[step.id] = true;
+    }
+    // every egg left in the world, hatched and grown, standing round the player
+    const first = dragons.at(-1);
+    for (const egg of eggs.filter((e) => e.state === 'wild' || e.state === 'carried')) {
+      if (egg.state === 'carried') state.carried = null;
+      hatch(egg);
+      if (viewer.naming) namingForm.requestSubmit();
+      const d = dragons.at(-1);
+      while (d.stage < GROWN) feedBaby(d);
+      d.saddled = true;
+    }
+    setFollower(first);
+    dragons.forEach((d, k) => {
+      const a = (k / dragons.length) * Math.PI * 2;
+      Object.assign(d, standSpotNear(d, player.x + Math.cos(a) * 48, player.y + Math.sin(a) * 36), {
+        flying: false,
+        alt: 0,
+      });
+      d.home = { x: d.x, y: d.y };
+    });
+    setStage('grown');
+  },
+};
+
+// Not handed out by dev.at('everything'): what only a puzzle or a quest should give.
+const SKIP_ITEMS = new Set(['mapPiece', 'runeNote']);
+// What dev.at('everything') puts in the pack: things to build with, burn, freeze, feed and throw.
+const PLAY_ITEMS = {
+  wood: 30,
+  plank: 10,
+  stone: 10,
+  iceCube: 10,
+  iron: 5,
+  gold: 3,
+  apple: 10,
+  berries: 10,
+  fish: 10,
+  meat: 5,
+  bread: 5,
+  wool: 5,
+  string: 5,
+  arrow: 30,
+  ladder: 3,
+  rope: 3,
+  bridge: 2,
+  campfire: 2,
+  tent: 1,
+  grapple: 1,
+  saddle: 1,
+  shovel: 1,
+  wateringCan: 1,
+  mushroom: 5,
 };
 
 // A building's front door by its room's name (dev.tp('home')), inside it with room: (dev.tp('room:home')), the map's

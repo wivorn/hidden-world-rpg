@@ -79,7 +79,7 @@ export const npcBy = (id) => npcs.find((n) => n.look.id === id);
 export const eggPast = (stage) => STAGES.indexOf(state.eggStage) >= STAGES.indexOf(stage);
 
 // `text` may be a function, for steps that count something.
-const QUESTS = [
+export const QUESTS = [
   {
     id: 'backpack',
     title: 'Off You Go',
