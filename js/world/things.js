@@ -23,6 +23,7 @@ import {
   hitTarget,
   inBounds,
   kindOf,
+  madeOf,
   onScreen,
   particles,
   rand,
@@ -39,7 +40,8 @@ import {
 //   tool      the tool that works on it
 //   chore     hitting it wins over hitting an animal that's as close
 //   weight    'light' or 'heavy' to push along (js/player/pushing.js); without one it's fixed where it is
-//   floats    pushed into water, it bobs away
+//   material  what it's made of (js/world/materials.js): wood `floats`, pushed into water, and bobs away; metal
+//             `conducts` lightning
 //   fills     pushed into a river or a lake, it makes a stepping stone; the sea's too deep, and it's gone
 //   rings     a tool striking it rings off it, instead of biting in
 //   burns     'easily' for any fire, or 'hot' for a dragon's fire only
@@ -49,11 +51,12 @@ import {
 //   knocked   what a roar does to it
 //   blasted   what a blast does to it
 /** @typedef {{ name?: string, tool?: string, chore?: boolean, rings?: boolean,
- *   weight?: 'light' | 'heavy', floats?: boolean, fills?: boolean, burns?: 'easily' | 'hot',
+ *   weight?: 'light' | 'heavy', material?: string, floats?: boolean, conducts?: boolean, fills?: boolean, burns?: 'easily' | 'hot',
  *   burnTime?: number, burnt?: string, snows?: boolean, knocked?: (o: any) => void, blasted?: (o: any) => void }} ThingKind */
 /** @type {Record<string, ThingKind>} */
-export const THING_KINDS = {
+export const THING_KINDS = madeOf({
   tree: {
+    material: 'wood',
     name: 'tree',
     tool: 'axe',
     chore: true,
@@ -64,12 +67,13 @@ export const THING_KINDS = {
     knocked: (o) => shakeFruit(o),
     blasted: (o) => shedLeaves(o, 4),
   },
-  stump: { tool: 'axe', chore: true },
-  deadwood: { name: 'dead tree', burns: 'easily', burnTime: 3 },
-  reeds: { name: 'reeds', burns: 'easily', burnTime: 1.2 },
-  cactus: { name: 'cactus', burns: 'easily', burnTime: 2 },
-  scarecrow: { name: 'scarecrow', burns: 'easily', burnTime: 2.2 },
+  stump: { material: 'wood', tool: 'axe', chore: true },
+  deadwood: { material: 'wood', name: 'dead tree', burns: 'easily', burnTime: 3 },
+  reeds: { material: 'plant', name: 'reeds', burns: 'easily', burnTime: 1.2 },
+  cactus: { material: 'plant', name: 'cactus', burns: 'easily', burnTime: 2 },
+  scarecrow: { material: 'wood', name: 'scarecrow', burns: 'easily', burnTime: 2.2 },
   bush: {
+    material: 'plant',
     name: 'bush',
     tool: 'axe',
     burns: 'easily',
@@ -79,6 +83,7 @@ export const THING_KINDS = {
     blasted: (o) => cutBush(o),
   },
   bramble: {
+    material: 'plant',
     name: 'brambles',
     tool: 'axe',
     chore: true,
@@ -88,6 +93,7 @@ export const THING_KINDS = {
     knocked: (o) => cutBramble(o),
   },
   log: {
+    material: 'wood',
     name: 'log',
     tool: 'axe',
     chore: true,
@@ -95,8 +101,9 @@ export const THING_KINDS = {
     burnTime: 12,
     knocked: (o) => chopLog(o),
   },
-  fence: { tool: 'axe', chore: true, knocked: (o) => breakFence(o) },
+  fence: { material: 'wood', tool: 'axe', chore: true, knocked: (o) => breakFence(o) },
   barrel: {
+    material: 'wood',
     tool: 'axe',
     chore: true,
     weight: 'light',
@@ -104,10 +111,11 @@ export const THING_KINDS = {
     knocked: (o) => smash(o),
     blasted: (o) => smash(o),
   },
-  target: { tool: 'axe', knocked: (o) => hitTarget(o) },
-  ore: { tool: 'pickaxe', chore: true, rings: true },
-  gold: { tool: 'pickaxe', chore: true, rings: true },
+  target: { material: 'wood', tool: 'axe', knocked: (o) => hitTarget(o) },
+  ore: { material: 'metal', tool: 'pickaxe', chore: true, rings: true },
+  gold: { material: 'metal', tool: 'pickaxe', chore: true, rings: true },
   boulder: {
+    material: 'stone',
     tool: 'pickaxe',
     chore: true,
     weight: 'heavy',
@@ -117,13 +125,14 @@ export const THING_KINDS = {
     blasted: (o) => breakBoulder(o),
   },
   crystal: {
+    material: 'ice',
     tool: 'pickaxe',
     chore: true,
     rings: true,
     knocked: (o) => breakCrystal(o),
     blasted: (o) => breakCrystal(o),
   },
-};
+});
 
 // Which kind each sprite is, but for trees (TREES in craft.js).
 export const SPRITE_KINDS = {

@@ -88,6 +88,7 @@ import {
   likeOf,
   line,
   lureOn,
+  madeOf,
   makeCanvas,
   markEgg,
   move,
@@ -162,10 +163,10 @@ import {
 // or lights; they live on the hotbar and take no backpack slot either.
 // `slots` are the extra backpack room a worn upgrade adds. An `outfit` is worn instead of the tunic, one at a time;
 // one that `keeps` out the cold or the heat lets the player stay on the frozen isle or the volcano.
-// Besides its name: `sinks` in water (and so is never thrown in, unless it `skips` first, like a stone), burns up in
-// `burnTime` seconds in a fire that reaches it lying on the ground, or `melts` there. Food has a `taste`, for the
-// animals that like it (js/creatures/appetite.js).
-export const ITEMS = {
+// Besides its name, what it's made of (`material`, js/world/materials.js): what `sinks` in water is never thrown in,
+// unless it `skips` first, like a stone; what `melts` melts. It burns up in `burnTime` seconds in a fire that reaches
+// it lying on the ground. Food has a `taste`, for the animals that like it (js/creatures/appetite.js).
+export const ITEMS = madeOf({
   furCoat: { name: 'Thick fur coat', worn: true, outfit: true, keeps: 'cold' },
   fireJacket: { name: 'Fireproof jacket', worn: true, outfit: true, keeps: 'heat' },
   woolCloak: { name: "Traveller's cloak", worn: true, outfit: true },
@@ -189,7 +190,7 @@ export const ITEMS = {
     },
     tool: true,
   },
-  wood: { name: 'Wood', stack: true, burnTime: 14 },
+  wood: { name: 'Wood', stack: true, material: 'wood', burnTime: 14 },
   apple: { name: 'Apple', stack: true, plural: 'apples' },
   pear: { name: 'Pear', stack: true, plural: 'pears' },
   banana: { name: 'Banana', stack: true, plural: 'bananas' },
@@ -201,8 +202,8 @@ export const ITEMS = {
   lemon: { name: 'Lemon', stack: true, plural: 'lemons' },
   berries: { name: 'Berries', stack: true },
   coconut: { name: 'Coconut', stack: true, plural: 'coconuts' },
-  stone: { name: 'Stone', stack: true, plural: 'stones', sinks: true, skips: true },
-  iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes', melts: true },
+  stone: { name: 'Stone', stack: true, plural: 'stones', material: 'stone', skips: true },
+  iceCube: { name: 'Ice Cube', stack: true, plural: 'ice cubes', material: 'ice' },
   wool: { name: 'Wool', stack: true },
   bow: {
     get name() {
@@ -240,13 +241,13 @@ export const ITEMS = {
     },
     tool: true,
   },
-  iron: { name: 'Iron', stack: true, sinks: true },
-  lightningRod: { name: 'Lightning rod', stack: true, plural: 'lightning rods', sinks: true },
-  gold: { name: 'Gold nugget', stack: true, plural: 'gold nuggets', sinks: true },
-  ruby: { name: 'Ruby', stack: true, plural: 'rubies', sinks: true },
-  emerald: { name: 'Emerald', stack: true, plural: 'emeralds', sinks: true },
-  goblet: { name: 'Golden goblet', stack: true, plural: 'golden goblets', sinks: true },
-  crown: { name: 'Golden crown', stack: true, plural: 'golden crowns', sinks: true },
+  iron: { name: 'Iron', stack: true, material: 'metal' },
+  lightningRod: { name: 'Lightning rod', stack: true, plural: 'lightning rods', material: 'metal' },
+  gold: { name: 'Gold nugget', stack: true, plural: 'gold nuggets', material: 'metal' },
+  ruby: { name: 'Ruby', stack: true, plural: 'rubies', material: 'stone' },
+  emerald: { name: 'Emerald', stack: true, plural: 'emeralds', material: 'stone' },
+  goblet: { name: 'Golden goblet', stack: true, plural: 'golden goblets', material: 'metal' },
+  crown: { name: 'Golden crown', stack: true, plural: 'golden crowns', material: 'metal' },
   divingMask: { name: 'Diving mask', worn: true },
   swimFins: { name: 'Swim fins', worn: true },
   divingHelmet: { name: 'Diving helmet', worn: true },
@@ -275,7 +276,7 @@ export const ITEMS = {
   roast: { name: 'Roast meat', stack: true },
   stew: { name: "Mom's stew", stack: true, plural: 'bowls of stew' },
   hide: { name: 'Hide', stack: true, plural: 'hides' },
-  plank: { name: 'Plank', stack: true, plural: 'planks', burnTime: 10 },
+  plank: { name: 'Plank', stack: true, plural: 'planks', material: 'wood', burnTime: 10 },
   rope: { name: 'Rope', stack: true, plural: 'ropes' },
   ladder: { name: 'Ladder', stack: true, plural: 'ladders' },
   bridge: { name: 'Bridge kit', stack: true, plural: 'bridge kits' },
@@ -284,7 +285,7 @@ export const ITEMS = {
   grapple: { name: 'Grappling hook', tool: true },
   shovel: { name: 'Shovel', tool: true },
   wateringCan: { name: 'Watering can', tool: true },
-};
+});
 // Furred beasts leave a pelt besides their meat and hides, by their look, and the seamstress sews `n` of them into a
 // cloak in the fur's colours: `body`, `dark` and the `trim` at collar, toggles and hem, with `mark` the pelt's own
 // markings. A `warm` cloak keeps out the frozen isle's cold. `where` is her hint for finding the beast. White fox

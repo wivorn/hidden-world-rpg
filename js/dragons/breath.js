@@ -5,6 +5,7 @@ import {
   FACE_VEC,
   FIRE_STYLES,
   GROWN,
+  ITEMS,
   MAP_H,
   MAP_W,
   PAL,
@@ -32,6 +33,7 @@ import {
   dragonBody,
   dragons,
   drawCellularFlame,
+  drops,
   earshot,
   ellipse,
   entities,
@@ -441,6 +443,58 @@ function zap(who) {
   }
   Object.assign(who, { emote: 'exclaim', emoteT: 1.2 });
   if (animals.includes(who)) who.stunT = STUN_TIME;
+}
+
+// Lightning finds metal (whatever `conducts`, js/world/materials.js): from a piece within METAL_REACH of where it lands
+// it jumps on to every other within METAL_JUMP of one already lit, METAL_MOST at most, zapping whoever's standing by
+// each, and running on into the water or mud under any lying in it.
+const METAL_REACH = 40;
+const METAL_JUMP = 44;
+const METAL_MOST = 10;
+const METAL_ZAP = 14;
+export function arcThroughMetal(x, y) {
+  const left = [
+    ...state.hittables.filter((o) => kindOf(o) && likeOf(o).conducts).map((o) => ({ x: o.x, y: o.y - 2 })),
+    ...drops.filter((d) => d.z <= 0 && !d.floating && ITEMS[d.item].conducts).map((d) => ({ x: d.x, y: d.y })),
+  ];
+  const lit = [{ x, y }];
+  while (lit.length <= METAL_MOST) {
+    let best = null;
+    for (const m of left)
+      for (const [n, l] of lit.entries()) {
+        const far = Math.hypot(m.x - l.x, m.y - l.y);
+        if (far < (n ? METAL_JUMP : METAL_REACH) && !(best && far >= best.far)) best = { m, l, far };
+      }
+    if (!best) break;
+    left.splice(left.indexOf(best.m), 1);
+    lit.push(best.m);
+    arcAlong(best.l, best.m);
+  }
+  if (lit.length === 1) return;
+  Sfx.zap(0.8 * earshot(x, y));
+  for (const m of lit.slice(1)) {
+    const near = (e) => Math.hypot(e.x - m.x, e.y - m.y) < METAL_ZAP;
+    for (const who of [player, ...animals.filter((a) => alive(a) && !a.tree)]) if (!who.flying && near(who)) zap(who);
+    if (conductsAt(Math.floor(m.x / TILE), Math.floor((m.y - 1) / TILE))) shockWater(m.x, m.y, SHOCK_REACH / 2);
+  }
+}
+
+// Sparks crackling along the line from one piece of metal to the next.
+function arcAlong(a, b) {
+  const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+  for (let k = 0; k <= n; k++)
+    particles.push({
+      type: 'spark',
+      layer: 'sky',
+      x: a.x + ((b.x - a.x) * k) / n + (rand() - 0.5) * 3,
+      y: a.y + ((b.y - a.y) * k) / n - 4 + (rand() - 0.5) * 3,
+      vx: (rand() - 0.5) * 10,
+      vy: -6 - rand() * 10,
+      c: '#ffffff',
+      c2: '#7fd8ff',
+      life: 0,
+      max: 0.3,
+    });
 }
 
 function shockWater(x, y, reach, area = 0) {
@@ -1044,6 +1098,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
     sparksAt(x, y, big ? 22 : 8);
     if (conductsAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
       shockWater(x, y, big ? SHOCK_REACH : SHOCK_REACH / 2);
+    arcThroughMetal(x, y);
     if (big) {
       particles.push({ type: 'shock', layer: 'water', x, y: y - 1, vx: 0, vy: 0, pal, life: 0, max: 0.35 });
       for (let i = 0; i < 3; i++)
@@ -1284,6 +1339,7 @@ const FUSED_HITS = {
       return;
     }
     // the strike, then the wall of sound rolling out from it, bowling animals over, then sending the rest running
+    arcThroughMetal(x, y);
     applyEffects(['knock', 'shatter', 'strike'], x, y, r, { scare: null });
     applyEffects(['push'], x, y, r, { push: 16, scare: null });
     applyEffects([], x, y, r, { scare: 70 });

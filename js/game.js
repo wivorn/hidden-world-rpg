@@ -27,6 +27,7 @@ export * from './art/farming.js';
 export * from './art/characters.js';
 export * from './art/hero.js';
 export * from './art/registry.js';
+export * from './world/materials.js';
 export * from './world/terrain.js';
 export * from './world/layers.js';
 export * from './world/rooms.js';

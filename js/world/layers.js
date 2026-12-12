@@ -10,7 +10,7 @@
 // 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
 // castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
 
-import { MAP_W, ROWS, T, inBounds, map, wetness } from '../game.js';
+import { MAP_W, ROWS, T, inBounds, madeOf, map, wetness } from '../game.js';
 
 const GROUNDS = {
   BED: 0, // under the sea and lakes
@@ -86,6 +86,7 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //            (temperatureAt in js/world/conditions.js). Ice melts fast on warm ground and at once on scorching, which cooks
 //            and burns what's dropped on it, and lasts on cold ground (js/world/reactions.js, js/world/things.js)
 //   name     what it's called, in a prompt or the level editor
+//   material what it's made of (js/world/materials.js), giving it whatever it doesn't say for itself
 // and what effects do to it (GROUND in js/world/reactions.js):
 //   wetTo    water turns it to this kind for a while: dirt to mud, snow to ice
 //   cools    water or frost crusts it over as this: lava
@@ -96,11 +97,12 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
  *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number, prints?: boolean, conducts?: boolean,
  *   puddles?: boolean, patch?: boolean, digs?: boolean, slippery?: boolean, indoor?: boolean, made?: boolean,
+ *   material?: string, floats?: boolean, sinks?: boolean, melts?: boolean,
  *   temperature?: 'scorching' | 'warm' | 'chilly' | 'freezing', name?: string, wetTo?: number, cools?: number,
  *   regrows?: boolean, thaws?: boolean, dries?: boolean, remelts?: boolean }} TileKind */
 /** @type {Record<number, TileKind>} */
-const TILE_KINDS = {
-  [T.DIRT]: { ground: GROUNDS.SOIL, walk: true, freezes: true, name: 'dirt', wetTo: T.MUD },
+const TILE_KINDS = madeOf({
+  [T.DIRT]: { ground: GROUNDS.SOIL, walk: true, freezes: true, name: 'dirt', wetTo: T.MUD, material: 'earth' },
   [T.SAND]: {
     ground: GROUNDS.SAND,
     walk: true,
@@ -111,8 +113,17 @@ const TILE_KINDS = {
     puddles: true,
     prints: true,
     name: 'sand',
+    material: 'earth',
   },
-  [T.ROCK]: { ground: GROUNDS.ROCK, walk: true, freezes: true, step: 'stone', puddles: true, name: 'rock' },
+  [T.ROCK]: {
+    ground: GROUNDS.ROCK,
+    walk: true,
+    freezes: true,
+    step: 'stone',
+    puddles: true,
+    name: 'rock',
+    material: 'stone',
+  },
   [T.ASH]: {
     ground: GROUNDS.ASH,
     walk: true,
@@ -122,6 +133,7 @@ const TILE_KINDS = {
     name: 'ash',
     wetTo: T.MUD,
     prints: true,
+    material: 'earth',
   },
   [T.MUD]: {
     ground: GROUNDS.MUD,
@@ -135,20 +147,44 @@ const TILE_KINDS = {
     conducts: true,
     prints: true,
     name: 'mud',
+    material: 'earth',
   },
-  [T.PATH]: { ground: GROUNDS.PAVING, walk: true, freezes: true, step: 'stone', puddles: true, name: 'cobbles' },
-  [T.CLIFF]: { ground: GROUNDS.CLIFF, solid: true, name: 'cliff' },
-  [T.MOUNT]: { ground: GROUNDS.MOUNT, solid: true, name: 'mountain' },
-  [T.STAIRS]: { ground: GROUNDS.STAIRS, walk: true, step: 'stone', name: 'stairs' },
-  [T.FLOOR]: { ground: GROUNDS.FLOOR, puddles: true, indoor: true, name: 'floor' },
-  [T.WALL]: { ground: GROUNDS.WALL, solid: true, indoor: true, name: 'wall' },
+  [T.PATH]: {
+    ground: GROUNDS.PAVING,
+    walk: true,
+    freezes: true,
+    step: 'stone',
+    puddles: true,
+    name: 'cobbles',
+    material: 'stone',
+  },
+  [T.CLIFF]: { ground: GROUNDS.CLIFF, solid: true, name: 'cliff', material: 'stone' },
+  [T.MOUNT]: { ground: GROUNDS.MOUNT, solid: true, name: 'mountain', material: 'stone' },
+  [T.STAIRS]: { ground: GROUNDS.STAIRS, walk: true, step: 'stone', name: 'stairs', material: 'stone' },
+  [T.FLOOR]: { ground: GROUNDS.FLOOR, puddles: true, indoor: true, name: 'floor', material: 'wood' },
+  [T.WALL]: { ground: GROUNDS.WALL, solid: true, indoor: true, name: 'wall', material: 'wood' },
   [T.VOID]: { ground: GROUNDS.VOID, solid: true, indoor: true, name: 'darkness' },
-  [T.DOOR]: { ground: GROUNDS.DOOR, indoor: true, name: 'doorway' },
-  [T.CAVE]: { ground: GROUNDS.CAVE, walk: true, indoor: true, name: 'cave floor' },
-  [T.WATER]: { water: LIQUIDS.WATER, solid: true, wet: true, freezes: true, name: 'water' },
-  [T.SPRING]: { water: LIQUIDS.SPRING, solid: true, wet: true, temperature: 'warm', name: 'hot spring' },
-  [T.LAVA]: { water: LIQUIDS.LAVA, solid: true, slopes: true, temperature: 'scorching', name: 'lava', cools: T.CRUST },
-  [T.FALL]: { water: LIQUIDS.FALL, solid: true, name: 'waterfall' },
+  [T.DOOR]: { ground: GROUNDS.DOOR, indoor: true, name: 'doorway', material: 'wood' },
+  [T.CAVE]: { ground: GROUNDS.CAVE, walk: true, indoor: true, name: 'cave floor', material: 'stone' },
+  [T.WATER]: { water: LIQUIDS.WATER, solid: true, wet: true, freezes: true, name: 'water', material: 'water' },
+  [T.SPRING]: {
+    water: LIQUIDS.SPRING,
+    solid: true,
+    wet: true,
+    temperature: 'warm',
+    name: 'hot spring',
+    material: 'water',
+  },
+  [T.LAVA]: {
+    water: LIQUIDS.LAVA,
+    solid: true,
+    slopes: true,
+    temperature: 'scorching',
+    name: 'lava',
+    cools: T.CRUST,
+    material: 'lava',
+  },
+  [T.FALL]: { water: LIQUIDS.FALL, solid: true, name: 'waterfall', material: 'water' },
   [T.GRASS]: {
     land: SURFACES.GRASS,
     walk: true,
@@ -157,6 +193,7 @@ const TILE_KINDS = {
     chars: true,
     puddles: true,
     name: 'grass',
+    material: 'plant',
   },
   [T.JUNGLE]: {
     land: SURFACES.JUNGLE,
@@ -166,6 +203,7 @@ const TILE_KINDS = {
     chars: true,
     puddles: true,
     name: 'jungle',
+    material: 'plant',
   },
   [T.SNOW]: {
     land: SURFACES.SNOW,
@@ -178,9 +216,30 @@ const TILE_KINDS = {
     temperature: 'chilly',
     slows: 0.85,
     prints: true,
+    material: 'ice',
+    slippery: false,
+    melts: false,
+    floats: false,
   },
-  [T.FIELD]: { land: SURFACES.FIELD, walk: true, freezes: true, burns: true, digs: true, name: 'field' },
-  [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true, puddles: true, name: 'hay' },
+  [T.FIELD]: {
+    land: SURFACES.FIELD,
+    walk: true,
+    freezes: true,
+    burns: true,
+    digs: true,
+    name: 'field',
+    material: 'plant',
+  },
+  [T.HAY]: {
+    land: SURFACES.HAY,
+    walk: true,
+    freezes: true,
+    burns: true,
+    chars: true,
+    puddles: true,
+    name: 'hay',
+    material: 'plant',
+  },
   [T.SCORCHED]: {
     land: SURFACES.SCORCHED,
     walk: true,
@@ -190,17 +249,18 @@ const TILE_KINDS = {
     made: true,
     name: 'burnt grass',
     regrows: true,
+    material: 'earth',
   },
   [T.ICE]: {
     float: SURFACES.ICE,
     walk: true,
     step: 'ice',
-    slippery: true,
     name: 'ice',
     thaws: true,
     temperature: 'freezing',
+    material: 'ice',
   },
-  [T.WOOD]: { float: SURFACES.DECK, slopes: true, step: 'wood', name: 'boardwalk' },
+  [T.WOOD]: { float: SURFACES.DECK, slopes: true, step: 'wood', name: 'boardwalk', material: 'wood' },
   [T.CRUST]: {
     float: SURFACES.CRUST,
     walk: true,
@@ -210,11 +270,20 @@ const TILE_KINDS = {
     made: true,
     remelts: true,
     name: 'lava crust',
+    material: 'stone',
   },
-  [T.STEP]: { float: SURFACES.STEP, walk: true, step: 'stone', patch: true, made: true, name: 'stepping stone' },
+  [T.STEP]: {
+    float: SURFACES.STEP,
+    walk: true,
+    step: 'stone',
+    patch: true,
+    made: true,
+    name: 'stepping stone',
+    material: 'stone',
+  },
   // takes a line, but is too small to swim or dive into, so it isn't wet
-  [T.HOLE]: { float: SURFACES.HOLE, solid: true, made: true, name: 'fishing hole' },
-};
+  [T.HOLE]: { float: SURFACES.HOLE, solid: true, made: true, name: 'fishing hole', material: 'ice' },
+});
 // A kind's whole row, the layer value aside, for looking at (dev.ground()).
 export const tileKind = (t) => TILE_KINDS[t];
 export const isLand = (t) => !!TILE_KINDS[t].walk;

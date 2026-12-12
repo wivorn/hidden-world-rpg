@@ -85,3 +85,22 @@ test('walking leaves footprints in snow, and none on grass', async ({ game }) =>
   expect(left.GRASS).toBe(0);
   expect(left.SNOW).toBeGreaterThan(3);
 });
+
+test('lightning jumps along a ironTrail of iron, stunning an animal at the far end of it', async ({ game }) => {
+  await game.at('leftHome');
+  const stunned = await game.run(() => {
+    loop.update = () => {};
+    const ironTrail = (n) => {
+      animals.length = 0;
+      drops.length = 0;
+      const { x, y } = player;
+      for (let k = 1; k <= n; k++) spawnDrop('iron', x + 40 + k * 30, y, 0, 0, 0);
+      const rabbit = makeAnimal({ kind: 'rabbit', n: 1 }, { x: x + 40 + 3 * 30 + 6, y }, 'rabbit', Math.random);
+      animals.push(Object.assign(rabbit, { state: 'idle', timer: 99 }));
+      arcThroughMetal(x + 40, y);
+      return rabbit.stunT > 0;
+    };
+    return { iron: ironTrail(3), none: ironTrail(0) };
+  });
+  expect(stunned).toEqual({ iron: true, none: false });
+});
