@@ -5,6 +5,7 @@ import {
   MAP_W,
   PAL,
   T,
+  TIERS,
   TILE,
   changedTo,
   elev,
@@ -191,15 +192,6 @@ function cobbleTile(g, x, y, X, Y) {
   blendGrass(g, x, y, X, Y);
 }
 
-const SHORE_FILL = {
-  [T.GRASS]: () => PAL.grass,
-  [T.SAND]: () => PAL.sand,
-  [T.JUNGLE]: () => PAL.jungle,
-  [T.SNOW]: () => PAL.snow,
-  [T.ASH]: () => PAL.ash,
-  [T.ROCK]: () => SCREE[0],
-};
-
 function waterTile(g, x, y, X, Y) {
   if (isMurk(x, y)) return murkTile(g, x, y, X, Y);
   const open = (t) => t === T.WATER || t === T.WOOD || t === T.STEP;
@@ -245,8 +237,8 @@ function waterTile(g, x, y, X, Y) {
     [-1, 1],
     [1, 1],
   ]) {
-    const a = SHORE_FILL[tileAt(x + sx, y)];
-    if (!a || a !== SHORE_FILL[tileAt(x, y + sy)]) continue;
+    const a = TILE_LOOKS[tileAt(x + sx, y)]?.shore;
+    if (!a || a !== TILE_LOOKS[tileAt(x, y + sy)]?.shore) continue;
     const c = a();
     [5, 3, 2, 1, 1].forEach((w, k) => {
       const yy = sy < 0 ? Y + k : Y + 15 - k;
@@ -304,13 +296,6 @@ function mudTile(g, x, y, X, Y) {
   blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
 }
 
-const LIPS = {
-  [T.SNOW]: () => [PAL.snow, PAL.snowLight, PAL.snowDark],
-  [T.ICE]: () => [PAL.snow, PAL.snowLight, PAL.snowDark],
-  [T.ASH]: () => [PAL.ash, PAL.ashLight, PAL.ashDark],
-  [T.ROCK]: () => SCREE,
-};
-
 function cliffTile(g, x, y, X, Y) {
   const up = tileAt(x, y - 1);
   const dark = up === T.ASH || tileAt(x, y - 2) === T.ASH;
@@ -335,7 +320,7 @@ function cliffTile(g, x, y, X, Y) {
     }
   }
   if (isLand(up)) {
-    const [base, hi, lo] = LIPS[up] ? LIPS[up]() : [PAL.grass, PAL.grassLight, PAL.grassDark];
+    const [base, hi, lo] = (TILE_LOOKS[up]?.lip || grassLip)();
     rect(g, X, Y, 16, 3, base);
     rect(g, X, Y, 16, 1, hi);
     for (let i = 0; i < 16; i++) {
@@ -689,32 +674,12 @@ export function decorTile(g, x, y, X, Y) {
 // ledge is another kind, and so is water of another depth. Along a run of steps the tiles on both sides could each
 // take the other's corner; the higher kind wins there, so the run makes one straight slant. Planks, stairs,
 // waterfalls and garden patches keep their square edges.
-const SPLIT_RANK = {
-  [T.WATER]: 1,
-  [T.SPRING]: 2,
-  [T.LAVA]: 3,
-  [T.CLIFF]: 4,
-  [T.MOUNT]: 5,
-  [T.ICE]: 6,
-  [T.SNOW]: 7,
-  [T.ASH]: 8,
-  [T.ROCK]: 9,
-  [T.SAND]: 10,
-  [T.HAY]: 11,
-  [T.PATH]: 12,
-  [T.DIRT]: 13,
-  [T.JUNGLE]: 14,
-  [T.GRASS]: 15,
-  [T.MUD]: 16,
-};
 const SPLIT_CORNERS = [
   [-1, -1],
   [1, -1],
   [-1, 1],
   [1, 1],
 ];
-// ground that draws a rocky lip where it meets water
-const RIMMED = new Set([T.GRASS, T.ROCK, T.SNOW, T.ASH, T.JUNGLE, T.SCORCHED]);
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
 
 // How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
@@ -730,7 +695,7 @@ function kindAt(x, y) {
   if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return 0;
   const i = y * MAP_W + x;
   const t = usualGround(i);
-  const r = SPLIT_RANK[t];
+  const r = TILE_LOOKS[t]?.rank;
   return r ? r * 64 + tier[i] * 8 + (t === T.WATER ? waterBand(i) : 0) : 0;
 }
 
@@ -817,11 +782,11 @@ function seamOf(t, x, y, o, ox, oy, north) {
   }
   if (t === T.CLIFF) {
     if (north || !isLand(o)) return [k ? rockOf(k).deep : o === T.ASH ? PAL.basalt : PAL.rockDeep];
-    const [base, hi, lo] = k ? lipColors(o, ok) : LIPS[o] ? LIPS[o]() : [PAL.grass, PAL.grassLight, PAL.grassDark];
+    const [base, hi, lo] = k ? lipColors(o, ok) : (TILE_LOOKS[o]?.lip || grassLip)();
     return [hi, base, base, lo];
   }
   if (!isLand(t) || !(isLand(o) || o === T.WATER)) return null;
-  if (o === T.WATER) return RIMMED.has(t) ? (north ? [PAL.rockDark] : [PAL.rockDark, PAL.rock]) : null;
+  if (o === T.WATER) return TILE_LOOKS[t]?.rim ? (north ? [PAL.rockDark] : [PAL.rockDark, PAL.rock]) : null;
   if (ok > k) return LEDGE_SHADE;
   if (ok < k) return [rockOf(k).deep, shade(rockOf(k).lit, 0.1)];
   return null;
@@ -979,89 +944,114 @@ function paintPatch(g, x, y, X, Y, under) {
 }
 
 function paintGround(g, x, y, X, Y) {
-  switch (tileAt(x, y)) {
-    case T.GRASS:
-      grassTile(g, x, y, X, Y);
-      break;
-    case T.PATH:
-      cobbleTile(g, x, y, X, Y);
-      break;
-    case T.DIRT:
-      speckle(g, x, y, X, Y, PAL.dirt, PAL.dirtLight, PAL.dirtDark);
-      blendGrass(g, x, y, X, Y);
-      break;
-    case T.HAY:
-      speckle(g, x, y, X, Y, PAL.hay, PAL.hayLight, PAL.hayDark, 10);
-      for (let i = 0; i < 6; i++) {
-        const sx = X + Math.floor(hash(x, y, 800 + i) * 13);
-        const sy = Y + Math.floor(hash(x, y, 810 + i) * 14);
-        line(g, sx, sy, sx + 2, sy + 1, i % 2 ? PAL.hayLight : PAL.hayDark);
-      }
-      break;
-    case T.SAND:
-      if (onDunes(x, y)) duneTile(g, x, y, X, Y);
-      else speckle(g, x, y, X, Y, PAL.sand, PAL.sandLight, PAL.sandDark, 12);
-      if (hash(x, y, 820) < 0.12)
-        px(g, X + 3 + Math.floor(hash(x, y, 821) * 10), Y + 3 + Math.floor(hash(x, y, 822) * 10), '#f7e3e0');
-      blendGrass(g, x, y, X, Y);
-      blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
-      break;
-    case T.WOOD:
-      woodTile(g, x, y, X, Y);
-      break;
-    case T.CLIFF:
-      (tierAt(x, y) ? faceTile : cliffTile)(g, x, y, X, Y);
-      break;
-    case T.STAIRS:
-      stairsTile(g, x, y, X, Y);
-      break;
-    case T.FALL:
-      rect(g, X, Y, 16, 16, '#5aa6ec');
-      break;
-    case T.ROCK:
-      (tierAt(x, y) ? ledgeTile : screeTile)(g, x, y, X, Y);
-      break;
-    case T.SNOW:
-      (tierAt(x, y) ? ledgeTile : snowTile)(g, x, y, X, Y);
-      break;
-    case T.MOUNT:
-      mountTile(g, x, y, X, Y);
-      break;
-    case T.SPRING:
-      springTile(g, x, y, X, Y);
-      break;
-    case T.ASH:
-      ashTile(g, x, y, X, Y);
-      break;
-    case T.LAVA:
-      lavaTile(g, x, y, X, Y);
-      break;
-    case T.ICE:
-      iceTile(g, x, y, X, Y);
-      break;
-    case T.HOLE:
-      holeTile(g, x, y, X, Y);
-      break;
-    case T.FIELD:
-      fieldTile(g, x, y, X, Y);
-      break;
-    case T.JUNGLE:
-      jungleTile(g, x, y, X, Y);
-      break;
-    case T.MUD:
-      mudTile(g, x, y, X, Y);
-      break;
-    case T.SCORCHED:
-      scorchedTile(g, x, y, X, Y);
-      break;
-    case T.CRUST:
-      crustTile(g, x, y, X, Y);
-      break;
-    case T.STEP:
-      stepTile(g, x, y, X, Y);
-      break;
-    default:
-      waterTile(g, x, y, X, Y);
-  }
-  if (isLand(tileAt(x, y))) sideStep(g, x, y, X, Y);
+  const t = tileAt(x, y);
+  (TILE_LOOKS[t]?.paint || waterTile)(g, x, y, X, Y);
+  if (isLand(t)) sideStep(g, x, y, X, Y);
 }
+
+function dirtTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, PAL.dirt, PAL.dirtLight, PAL.dirtDark);
+  blendGrass(g, x, y, X, Y);
+}
+
+function hayTile(g, x, y, X, Y) {
+  speckle(g, x, y, X, Y, PAL.hay, PAL.hayLight, PAL.hayDark, 10);
+  for (let i = 0; i < 6; i++) {
+    const sx = X + Math.floor(hash(x, y, 800 + i) * 13);
+    const sy = Y + Math.floor(hash(x, y, 810 + i) * 14);
+    line(g, sx, sy, sx + 2, sy + 1, i % 2 ? PAL.hayLight : PAL.hayDark);
+  }
+}
+
+function sandTile(g, x, y, X, Y) {
+  if (onDunes(x, y)) duneTile(g, x, y, X, Y);
+  else speckle(g, x, y, X, Y, PAL.sand, PAL.sandLight, PAL.sandDark, 12);
+  if (hash(x, y, 820) < 0.12)
+    px(g, X + 3 + Math.floor(hash(x, y, 821) * 10), Y + 3 + Math.floor(hash(x, y, 822) * 10), '#f7e3e0');
+  blendGrass(g, x, y, X, Y);
+  blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
+}
+
+const fallTile = (g, x, y, X, Y) => rect(g, X, Y, 16, 16, '#5aa6ec');
+const onTier = (ledge, flat) => (g, x, y, X, Y) => (tierAt(x, y) ? ledge : flat)(g, x, y, X, Y);
+const grassLip = () => [PAL.grass, PAL.grassLight, PAL.grassDark];
+const snowLip = () => [PAL.snow, PAL.snowLight, PAL.snowDark];
+
+// How each kind of ground looks, all in one place:
+//   paint  draws a tile of it
+//   map    its colour on the map, or a function of where it is giving it
+//   rank   where two kinds meet in a step, the corner tile is split between them (splitAt), the higher rank winning;
+//          kinds without one keep square edges
+//   rim    draws a rocky lip where it meets water
+//   shore  the colour it fills a corner of water with, between two tiles of it
+//   lip    its [base, light, dark] along the top of a cliff face under it, if not grass's
+// The rooms' floors, walls and doors are drawn whole with their room (js/world/rooms.js).
+const TILE_LOOKS = {
+  [T.WATER]: { paint: waterTile, rank: 1, map: (i) => waterColor(i) },
+  [T.SPRING]: { paint: springTile, rank: 2, map: '#7cc6bc' },
+  [T.LAVA]: { paint: lavaTile, rank: 3, map: '#e0622a' },
+  [T.CLIFF]: { paint: onTier(faceTile, cliffTile), rank: 4, map: (i) => cliffColor(i) },
+  [T.MOUNT]: {
+    paint: mountTile,
+    rank: 5,
+    map: (i) => (elev[i] === 255 ? '#4c4446' : elev[i] >= 3 ? '#d8dbd8' : '#8a8278'),
+  },
+  [T.ICE]: { paint: iceTile, rank: 6, lip: snowLip, map: '#eef0ee' },
+  [T.SNOW]: {
+    paint: onTier(ledgeTile, snowTile),
+    rank: 7,
+    rim: true,
+    shore: () => PAL.snow,
+    lip: snowLip,
+    map: '#eef0ee',
+  },
+  [T.ASH]: {
+    paint: ashTile,
+    rank: 8,
+    rim: true,
+    shore: () => PAL.ash,
+    lip: () => [PAL.ash, PAL.ashLight, PAL.ashDark],
+    map: '#7a7072',
+  },
+  [T.ROCK]: {
+    paint: onTier(ledgeTile, screeTile),
+    rank: 9,
+    rim: true,
+    shore: () => SCREE[0],
+    lip: () => SCREE,
+    map: (i) => (tier[i] >= 2 ? '#a3a5ab' : '#a49c8c'),
+  },
+  [T.SAND]: { paint: sandTile, rank: 10, shore: () => PAL.sand, map: '#e8d49a' },
+  [T.HAY]: { paint: hayTile, rank: 11, map: '#d8b852' },
+  [T.PATH]: { paint: cobbleTile, rank: 12, map: '#bba987' },
+  [T.DIRT]: { paint: dirtTile, rank: 13, map: '#b89464' },
+  [T.JUNGLE]: { paint: jungleTile, rank: 14, rim: true, shore: () => PAL.jungle, map: '#6f9a4a' },
+  [T.GRASS]: { paint: grassTile, rank: 15, rim: true, shore: () => PAL.grass, map: '#93ad62' },
+  [T.MUD]: { paint: mudTile, rank: 16, map: '#7a6a48' },
+  [T.WOOD]: { paint: woodTile, map: '#9a6a3c' },
+  [T.STAIRS]: { paint: stairsTile, map: '#bba987' },
+  [T.FALL]: { paint: fallTile, map: '#a9d2e6' },
+  [T.HOLE]: { paint: holeTile, map: '#5a8aa8' },
+  [T.FIELD]: { paint: fieldTile, map: '#a88a52' },
+  [T.SCORCHED]: { paint: scorchedTile, rim: true, map: '#4c4446' },
+  [T.CRUST]: { paint: crustTile, map: '#4c4446' },
+  [T.STEP]: { paint: stepTile, map: '#8f8f98' },
+};
+
+// Whether kind `t` has a look of its own here; the rooms' kinds are drawn with their rooms.
+export const hasLook = (t) => !!TILE_LOOKS[t];
+
+// The colour of tile i, of kind `t`, on the map.
+export function mapColor(t, i) {
+  const m = TILE_LOOKS[t]?.map ?? '#93ad62';
+  return typeof m === 'function' ? m(i) : m;
+}
+
+function waterColor(i) {
+  if (murk[i]) return '#5a6e44';
+  const d = Math.min(seaDist[i], 12);
+  return `rgb(${Math.round(118 - d * 5)}, ${Math.round(160 - d * 5)}, ${Math.round(178 - d * 3)})`;
+}
+
+const cliffColor = (i) =>
+  tier[i] ? ['#8f7a5c', '#7d7468', '#6f6e74', '#68707e', '#6c7788', '#76839a'][Math.min(tier[i], TIERS)] : '#8f7a5c';

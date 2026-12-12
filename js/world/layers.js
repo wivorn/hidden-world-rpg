@@ -163,7 +163,7 @@ const TILE_KINDS = madeOf({
   [T.STAIRS]: { ground: GROUNDS.STAIRS, walk: true, step: 'stone', name: 'stairs', material: 'stone' },
   [T.FLOOR]: { ground: GROUNDS.FLOOR, puddles: true, indoor: true, name: 'floor', material: 'wood' },
   [T.WALL]: { ground: GROUNDS.WALL, solid: true, indoor: true, name: 'wall', material: 'wood' },
-  [T.VOID]: { ground: GROUNDS.VOID, solid: true, indoor: true, name: 'darkness' },
+  [T.VOID]: { ground: GROUNDS.VOID, solid: true, indoor: true, name: 'darkness', material: 'stone' },
   [T.DOOR]: { ground: GROUNDS.DOOR, indoor: true, name: 'doorway', material: 'wood' },
   [T.CAVE]: { ground: GROUNDS.CAVE, walk: true, indoor: true, name: 'cave floor', material: 'stone' },
   [T.WATER]: { water: LIQUIDS.WATER, solid: true, wet: true, freezes: true, name: 'water', material: 'water' },

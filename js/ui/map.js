@@ -16,14 +16,12 @@ import {
   SPR,
   Sfx,
   T,
-  TIERS,
   TILE,
   TOR_AT,
   babyLeader,
   bag,
   cam,
   dragons,
-  elev,
   ellipse,
   faceToward,
   flashMenu,
@@ -36,7 +34,7 @@ import {
   line,
   makeCanvas,
   map,
-  murk,
+  mapColor,
   muse,
   objects,
   octantFace,
@@ -49,14 +47,12 @@ import {
   rect,
   reef,
   sameSpace,
-  seaDist,
   shade,
   shipObj,
   sky,
   sprite,
   started,
   state,
-  tier,
   toast,
   touchScreen,
   viewer,
@@ -365,61 +361,6 @@ function flashMapButton() {
 export const MAP_INK = '#3a2414';
 const PARCHMENT = '#d9c493';
 
-function tileColor(t, i) {
-  switch (t) {
-    case T.WATER: {
-      if (murk[i]) return '#5a6e44';
-      const d = Math.min(seaDist[i], 12);
-      return `rgb(${Math.round(118 - d * 5)}, ${Math.round(160 - d * 5)}, ${Math.round(178 - d * 3)})`;
-    }
-    case T.FALL:
-      return '#a9d2e6';
-    case T.SAND:
-      return '#e8d49a';
-    case T.CLIFF:
-      return tier[i]
-        ? ['#8f7a5c', '#7d7468', '#6f6e74', '#68707e', '#6c7788', '#76839a'][Math.min(tier[i], TIERS)]
-        : '#8f7a5c';
-    case T.PATH:
-    case T.STAIRS:
-      return '#bba987';
-    case T.WOOD:
-      return '#9a6a3c';
-    case T.DIRT:
-      return '#b89464';
-    case T.HAY:
-      return '#d8b852';
-    case T.ROCK:
-      return tier[i] >= 2 ? '#a3a5ab' : '#a49c8c';
-    case T.SNOW:
-    case T.ICE:
-      return '#eef0ee';
-    case T.HOLE:
-      return '#5a8aa8';
-    case T.MOUNT:
-      return elev[i] === 255 ? '#4c4446' : elev[i] >= 3 ? '#d8dbd8' : '#8a8278';
-    case T.SPRING:
-      return '#7cc6bc';
-    case T.ASH:
-      return '#7a7072';
-    case T.LAVA:
-      return '#e0622a';
-    case T.FIELD:
-      return '#a88a52';
-    case T.JUNGLE:
-      return '#6f9a4a';
-    case T.STEP:
-      return '#8f8f98';
-    case T.SCORCHED:
-    case T.CRUST:
-      return '#4c4446';
-    case T.MUD:
-      return '#7a6a48';
-    default:
-      return '#93ad62';
-  }
-}
-
 viewer.mapBase = null;
 
 const MAP_TREES = {
@@ -454,7 +395,7 @@ export function buildMapBase() {
     for (let k = 0; k < 3; k++) img.data[i * 4 + k] = v[k];
     img.data[i * 4 + 3] = 255;
   };
-  for (let i = 0; i < MAP_W * MAP_H; i++) put(i, reef[i] ? (i % 3 ? '#5c6670' : '#8fb4c4') : tileColor(map[i], i));
+  for (let i = 0; i < MAP_W * MAP_H; i++) put(i, reef[i] ? (i % 3 ? '#5c6670' : '#8fb4c4') : mapColor(map[i], i));
   for (const o of objects) {
     const c = MAP_TREES[o.key];
     const x = Math.floor(o.x / TILE);

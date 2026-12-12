@@ -213,7 +213,7 @@ const GROUND = [
 ];
 
 // How long each kind something's changed to lasts: so long, and up to so much longer.
-const LASTS = {
+export const LASTS = {
   [T.ICE]: [ICE_TIME, 8],
   [T.MUD]: [MUD_TIME, 20],
   [T.CRUST]: [CRUST_TIME, 0],

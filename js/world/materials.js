@@ -13,7 +13,7 @@
 // Fire is left to each table: ground burns across, things catch, and items burn away, each its own way, and planks
 // laid as a boardwalk or a floor mustn't burn as a dropped plank does.
 
-const MATERIALS = {
+export const MATERIALS = {
   plant: {},
   wood: { floats: true },
   earth: {},
