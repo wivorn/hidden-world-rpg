@@ -2,7 +2,6 @@
 // lava steaming, mist and wading.
 
 import {
-  DIVE_DROP,
   MAP_H,
   MAP_W,
   OX,
@@ -19,7 +18,6 @@ import {
   caveTile,
   ctx,
   decorTile,
-  diveSpot,
   drawRoom,
   ellipse,
   fireCaveTile,
@@ -27,11 +25,6 @@ import {
   groundAt,
   groundTile,
   hash,
-  heightAt,
-  hopIntoWater,
-  isRapids,
-  isSolidTile,
-  isWet,
   makeCanvas,
   map,
   objects,
@@ -42,12 +35,9 @@ import {
   rect,
   sandCaveTile,
   seaDist,
-  solidAt,
+  splash,
   state,
-  tileAt,
   tilePuddle,
-  tileX,
-  tileY,
   viewer,
 } from '../game.js';
 
@@ -326,26 +316,14 @@ export function emitWorld(dt) {
   }
 }
 
-// Walking into water, the player hops in and swims: off a beach or a bank, off the edge of the ice, into a warm pool.
-// It takes a jump to go in off planks or a cliff, or into rapids.
-const WADE_FROM = 6;
-const WADE_TO = 12;
+// Walking into a warm pool lowers the player into it, swimming. Anywhere else it takes a jump (SPACE) to go in.
 export function wadeIn(ix, iy) {
-  const [px, py] = [tileX(player.x), tileY(player.y)];
-  if (player.jumpT >= 0 || tileAt(px, py) === T.WOOD) return false;
-  for (let d = 2; d <= WADE_TO; d += 2) {
-    const x = player.x + ix * d;
-    const y = player.y + iy * d;
-    const t = groundAt(x, y - 1);
-    if (solidAt(x - 5, y - 4, x + 5, y) || (isSolidTile(t) && !isWet(t))) return false;
-    if (d < WADE_FROM || !isWet(t)) continue;
-    const [wx, wy] = [tileX(x), tileY(y)];
-    if (isRapids(wx, wy) || heightAt(px, py) - heightAt(wx, wy) > DIVE_DROP) return false;
-    if (blocked(x - 5, y - 4, x + 5, y, player, true)) continue;
-    Sfx.jump();
-    // well in, clear of the shore, if there's room
-    hopIntoWater(diveSpot() || { x, y });
-    return true;
-  }
-  return false;
+  if ((!ix && !iy) || player.jumpT >= 0) return false;
+  const x = player.x + ix * 7;
+  const y = player.y + iy * 7;
+  if (groundAt(x, y - 1) !== T.SPRING || blocked(x - 5, y - 4, x + 5, y, player, true)) return false;
+  Object.assign(player, { x, y, swimming: true });
+  splash(x, y);
+  Sfx.splash();
+  return true;
 }

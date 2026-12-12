@@ -85,7 +85,7 @@ export function jump() {
 }
 
 // A hop into the water at `spot`, to swim there.
-export function hopIntoWater(spot) {
+function hopIntoWater(spot) {
   startHop(spot.x, spot.y, 0, 0, () => {
     player.flying = false;
     player.swimming = true;
@@ -117,9 +117,9 @@ export function fenceHopSpot() {
 }
 
 // It's a dive from a level above the water at most; from any higher it's a fall onto the rocks.
-export const DIVE_DROP = 1;
+const DIVE_DROP = 1;
 
-export function diveSpot() {
+function diveSpot() {
   const from = heightAt(tileX(player.x), tileY(player.y));
   let [vx, vy] = readInput();
   if (!vx && !vy) [vx, vy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[player.dir];
