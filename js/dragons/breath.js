@@ -5,6 +5,7 @@ import {
   FACE_VEC,
   FIRE_STYLES,
   GROWN,
+  MAP_H,
   MAP_W,
   PAL,
   SPR,
@@ -96,6 +97,7 @@ import {
   underFrost,
   viewer,
   weather,
+  wetness,
 } from '../game.js';
 
 // Every kind of dragon breathes its own element. Plasma blasts things apart and its beam cuts clean through
@@ -405,6 +407,42 @@ const SHOCK_STEP = 0.06;
 const SHOCK_SHOW = 0.3;
 export const shocks = [];
 
+// Lightning runs through water, and through anything wet or that `conducts` (mud): a puddle, damp sand.
+function conductsAt(tx, ty) {
+  if (!inBounds(tx, ty)) return false;
+  const t = tileAt(tx, ty);
+  return isWet(t) || !!tileKind(t).conducts || (ty < MAP_H && wetness(ty * MAP_W + tx) > 0);
+}
+
+// Who's standing (or swimming) on the tiles of a shock, and how far along it each is.
+function standersOn(seen) {
+  const on = (e) => seen.get(Math.floor((e.y - 1) / TILE) * MAP_W + Math.floor(e.x / TILE));
+  const zaps = [];
+  for (const who of [player, ...animals.filter((a) => alive(a) && !a.tree), ...sheep, dog]) {
+    const at = !who.flying && who.state !== 'carried' && on(who);
+    if (at) zaps.push({ who, at });
+  }
+  return zaps;
+}
+
+// A shock through whoever it reaches: an animal stands stunned a moment and then bolts; the player gets a tingle and
+// a jump.
+const STUN_TIME = 1.4;
+let tingledAt = -9;
+function zap(who) {
+  sparksAt(who.x, who.y - 6, 6);
+  Sfx.zap(0.5 * earshot(who.x, who.y));
+  if (who === player) {
+    if (!player.swimming && player.jumpT < 0) player.jumpT = 0;
+    if (Math.abs(state.time - tingledAt) > 3)
+      muse(['Bzzzt! That tingles!', 'Yow! My hair is standing on end!'][rand() < 0.5 ? 0 : 1]);
+    tingledAt = state.time;
+    return;
+  }
+  Object.assign(who, { emote: 'exclaim', emoteT: 1.2 });
+  if (animals.includes(who)) who.stunT = STUN_TIME;
+}
+
 function shockWater(x, y, reach, area = 0) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
@@ -414,7 +452,7 @@ function shockWater(x, y, reach, area = 0) {
   const a = Math.ceil(area / TILE);
   for (let j = -a; j <= a; j++) {
     for (let i = -a; i <= a; i++) {
-      if (Math.hypot(i, j) * TILE > area || !inBounds(tx + i, ty + j) || !isWet(tileAt(tx + i, ty + j))) continue;
+      if (Math.hypot(i, j) * TILE > area || !conductsAt(tx + i, ty + j)) continue;
       seen.set(key(tx + i, ty + j), { tx: tx + i, ty: ty + j, d: 0, from: null });
     }
   }
@@ -431,8 +469,7 @@ function shockWater(x, y, reach, area = 0) {
     ]) {
       const nx = t.tx + dx;
       const ny = t.ty + dy;
-      if (seen.has(key(nx, ny)) || Math.hypot(nx - tx, ny - ty) > max || !inBounds(nx, ny) || !isWet(tileAt(nx, ny)))
-        continue;
+      if (seen.has(key(nx, ny)) || Math.hypot(nx - tx, ny - ty) > max || !conductsAt(nx, ny)) continue;
       const n = { tx: nx, ty: ny, d: t.d + 1, from: t };
       seen.set(key(nx, ny), n);
       queue.push(n);
@@ -442,7 +479,8 @@ function shockWater(x, y, reach, area = 0) {
   const schools = seaLife.schools
     .map((s) => ({ s, at: seen.get(key(Math.floor(s.x / TILE), Math.floor(s.y / TILE))) }))
     .filter((o) => o.at && o.s.fish.length);
-  shocks.push({ tiles, seen, schools, t: 0, end: Math.max(...tiles.map((t) => t.d)) * SHOCK_STEP + SHOCK_SHOW });
+  const zaps = standersOn(seen);
+  shocks.push({ tiles, seen, schools, zaps, t: 0, end: Math.max(...tiles.map((t) => t.d)) * SHOCK_STEP + SHOCK_SHOW });
   Sfx.sizzle((area ? 2.5 : 1.5) * earshot(x, y));
 }
 
@@ -462,6 +500,11 @@ function updateShocks(dt) {
       if (o.done || s.t < o.at.d * SHOCK_STEP) continue;
       o.done = true;
       stunSchool(o.s);
+    }
+    for (const z of s.zaps) {
+      if (z.done || s.t < z.at.d * SHOCK_STEP) continue;
+      z.done = true;
+      zap(z.who);
     }
     const live = s.tiles.filter((t) => s.t >= t.d * SHOCK_STEP && s.t < t.d * SHOCK_STEP + SHOCK_SHOW);
     if (live.length && rand() < dt * 30) {
@@ -999,6 +1042,8 @@ function hitGround(x, y, el, pal, big, tile, beam) {
   if (el !== 'frost' && el !== 'sonic') affectGround(['thaw'], x, y, BREATHS[el].radius * (big ? 1 : 0.7));
   if (el === 'lightning') {
     sparksAt(x, y, big ? 22 : 8);
+    if (conductsAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)))
+      shockWater(x, y, big ? SHOCK_REACH : SHOCK_REACH / 2);
     if (big) {
       particles.push({ type: 'shock', layer: 'water', x, y: y - 1, vx: 0, vy: 0, pal, life: 0, max: 0.35 });
       for (let i = 0; i < 3; i++)

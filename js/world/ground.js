@@ -22,16 +22,18 @@ import {
   onScreen,
   particles,
   player,
+  puddles,
   rand,
   retile,
   setTileAt,
   sinkThrough,
   standingOn,
   state,
+  tilePuddle,
   weatherNow,
 } from '../game.js';
 
-/** @typedef {{ kind: number, was: number, left: number, under?: GroundChange }} GroundChange */
+/** @typedef {{ kind: number, was: number, left: number, under?: GroundChange, puddle?: number }} GroundChange */
 // Every changed tile, by its place in `map`.
 /** @type {Map<number, GroundChange>} */
 export const groundChanges = new Map();
@@ -58,7 +60,9 @@ export function changeGround(i, kind, secs) {
     c.left = Math.max(c.left, secs);
     return;
   }
-  groundChanges.set(i, { kind, was: map[i], left: secs, under: c });
+  // water lying on the tile freezes into this ice, and is there again when it thaws
+  const puddle = kind === T.ICE && tilePuddle[i] ? puddles.get(i) : 0;
+  groundChanges.set(i, { kind, was: map[i], left: secs, under: c, puddle });
   setTileAt(i, kind);
   unpainted.add(i);
 }
@@ -102,6 +106,7 @@ function changeBack(i, c) {
   }
   setTileAt(i, c.was);
   unpainted.add(i);
+  if (c.puddle) addPuddle(i, c.puddle);
   if (c.kind === T.ICE) drips(i);
 }
 

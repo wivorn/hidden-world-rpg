@@ -657,6 +657,11 @@ function updateAnimal(a, dt) {
     if ((a.frozenT -= dt) <= 0) thaw(a);
     return;
   }
+  // stunned by lightning a moment, then off
+  if (a.stunT > 0) {
+    if ((a.stunT -= dt) <= 0) startle(a);
+    return;
+  }
   if (a.sleepT > 0) {
     if ((a.sleepT -= dt) <= 0) startle(a);
     return;
@@ -1500,7 +1505,7 @@ function drawAnimal(a, cx, cy) {
   if (sink) drawCrocRipple(x, y - sink, img.width, a);
   else if (!a.tree || a.state === 'flyoff') drawShadow(x, y, Math.max(3, w.box * 0.7 - a.lift * 0.2), 1.5);
   if (!(a.hurtT > 0 && Math.floor(a.hurtT * 20) % 2)) {
-    const shake = a.state === 'stun' ? Math.round(Math.sin(state.time * 40)) : 0;
+    const shake = a.state === 'stun' || a.stunT > 0 ? Math.round(Math.sin(state.time * 40)) : 0;
     ctx.drawImage(img, x - Math.floor(img.width / 2) + shake, y - img.height + 1 - Math.round(a.lift));
   }
   if (a.frozenT > 0) drawIceBlock(x, y, img.width, img.height, a.frozenT);

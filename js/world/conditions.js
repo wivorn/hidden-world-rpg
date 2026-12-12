@@ -29,20 +29,22 @@ export function wetness(i) {
 export const frozenOver = (i) => changedTo(i, T.ICE);
 export const burningAt = (i) => marks.some((m) => m.kind === 'flames' && m.tile === i);
 const burntAt = (i) => map[i] === T.SCORCHED;
-const chargedAt = (i) => shockedAt(i);
+export const chargedAt = (i) => shockedAt(i);
 
-// How hot or cold ground of `kind` is at tile i: the kind's own `temperature`, else the island's (the Frozen Isle's
-// chilly, the fire mountain's warm), else mild.
+// How hot or cold ground of `kind` is at tile i. The island's climate wins (the Frozen Isle's chilly, the fire
+// mountain's warm), but for ground that's scorching or freezing whatever the weather; else the kind's own
+// `temperature`; else mild.
 const ISLE_TEMPERATURES = { frozen: 'chilly', volcano: 'warm' };
+const EXTREMES = new Set(['scorching', 'freezing']);
 export function temperatureAt(i, kind = map[i]) {
   const own = tileKind(kind).temperature;
-  if (own || state.level) return own || 'mild';
+  if (EXTREMES.has(own) || state.level) return own || 'mild';
   const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
   for (const [id, t] of Object.entries(ISLE_TEMPERATURES)) {
     const it = isle(id);
     if (Math.hypot((x - it.x) / (it.rx + 4), (y - it.y) / (it.ry + 4)) < 1) return t;
   }
-  return 'mild';
+  return own || 'mild';
 }
 
 // What the ground under (x, y) is like underfoot, for anyone or anything on it: whether it's `slippery`, how much it

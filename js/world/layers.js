@@ -74,6 +74,8 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   slopes   goes gently down to lower ground beside it, instead of breaking off in a face or a ledge
 //   step     what a footstep on it sounds like, if not grass
 //   slows    walking on it goes at this much of the usual pace
+//   prints   whoever walks on it leaves footprints (js/world/footprints.js)
+//   conducts lightning runs through it, as through water and anything wet (shockWater in js/dragons/breath.js)
 //   puddles  water poured on it lies in puddles (or, on sand, soaks in: js/world/puddles.js)
 //   patch    laid on other ground for a while (js/world/ground.js), it's drawn in a ragged patch over it
 //   digs     the shovel digs it, for planting
@@ -92,7 +94,7 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   dries    fire dries it back to what it was: mud that was dirt
 //   remelts  fire melts it back to what it was: crusted lava
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
- *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number,
+ *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number, prints?: boolean, conducts?: boolean,
  *   puddles?: boolean, patch?: boolean, digs?: boolean, slippery?: boolean, indoor?: boolean, made?: boolean,
  *   temperature?: 'scorching' | 'warm' | 'chilly' | 'freezing', name?: string, wetTo?: number, cools?: number,
  *   regrows?: boolean, thaws?: boolean, dries?: boolean, remelts?: boolean }} TileKind */
@@ -107,6 +109,7 @@ const TILE_KINDS = {
     step: 'sand',
     temperature: 'warm',
     puddles: true,
+    prints: true,
   },
   [T.ROCK]: { ground: GROUNDS.ROCK, walk: true, freezes: true, step: 'stone', puddles: true },
   [T.ASH]: {
@@ -117,6 +120,7 @@ const TILE_KINDS = {
     temperature: 'warm',
     name: 'ash',
     wetTo: T.MUD,
+    prints: true,
   },
   [T.MUD]: {
     ground: GROUNDS.MUD,
@@ -127,6 +131,8 @@ const TILE_KINDS = {
     dries: true,
     step: 'mud',
     slows: 0.6,
+    conducts: true,
+    prints: true,
   },
   [T.PATH]: { ground: GROUNDS.PAVING, walk: true, freezes: true, step: 'stone', puddles: true },
   [T.CLIFF]: { ground: GROUNDS.CLIFF, solid: true },
@@ -169,6 +175,7 @@ const TILE_KINDS = {
     wetTo: T.ICE,
     temperature: 'chilly',
     slows: 0.85,
+    prints: true,
   },
   [T.FIELD]: { land: SURFACES.FIELD, walk: true, freezes: true, burns: true, digs: true },
   [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true, puddles: true, name: 'hay' },

@@ -19,6 +19,7 @@ import {
   rand,
   retile,
   solidAt,
+  temperatureAt,
   tileHeight,
   tilePuddle,
   weatherNow,
@@ -117,15 +118,17 @@ export function splashStep(x, y) {
     });
 }
 
+// On warm ground a puddle dries twice as fast.
 function updatePuddles(dt) {
   const raining = weatherNow('rain') > 0.3;
   for (const [i, left] of puddles) {
+    const t = i < MAP_W * MAP_H ? temperatureAt(i) : 'mild';
     // something else has been laid over it since
     if (!tilePuddle[i]) dryUp(i);
     else if (raining && i < MAP_W * MAP_H) continue;
     else if (left <= dt) dryUp(i);
     else {
-      puddles.set(i, left - dt);
+      puddles.set(i, left - dt * (t === 'warm' ? 2 : 1));
       if (map[i] === T.SAND && left >= PALE_TIME && nearlyDry(i)) unpainted.add(i);
     }
   }
