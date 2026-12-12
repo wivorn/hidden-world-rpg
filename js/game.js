@@ -97,6 +97,7 @@ export * from './world/buildings.js';
 export * from './story/home.js';
 export * from './npcs/routines.js';
 export * from './npcs/speech.js';
+export * from './npcs/witness-lines.js';
 export * from './npcs/witness.js';
 export * from './npcs/mom-dialogue.js';
 export * from './player/speech.js';

@@ -11,6 +11,7 @@ import {
   player,
   sameSpace,
   saveGame,
+  seenLately,
   state,
   stewLine,
   stewStatus,
@@ -184,6 +185,7 @@ export async function replyAsMom(message, topic, startedStew = false) {
       toolBelt: has('toolBelt'),
       eggStage: state.eggStage,
       stew: startedStew ? 'started' : stewStatus(),
+      saw: seenLately(mom),
     };
     const response = await fetch('/api/npcs/mom/chat', {
       method: 'POST',

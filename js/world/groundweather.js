@@ -15,6 +15,7 @@ import {
   defineFeature,
   groundChanges,
   holdsPuddle,
+  hushMoments,
   map,
   particles,
   puddles,
@@ -53,7 +54,7 @@ function rainOn(i) {
   const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
   // a puddle only now and then, and not too many
   if (holdsPuddle(i) && (rand() > 0.3 || puddles.size >= RAIN_PUDDLES)) return;
-  affectGround(['wet'], x, y, 1);
+  hushMoments(() => affectGround(['wet'], x, y, 1));
 }
 
 function snowOn(i) {
