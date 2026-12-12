@@ -2,7 +2,7 @@ import { test, expect } from './game.mjs';
 
 // The weather on the ground (js/world/groundweather.js): rain wetting it, snow dusting it.
 
-test('rain wets the ground round the player: puddles on grass, mud on dirt', async ({ game }) => {
+test('rain wets the ground round the player: mud on dirt, but no puddles', async ({ game }) => {
   await game.at('leftHome');
   const wet = await game.run(() => {
     loop.update = () => {};
@@ -18,9 +18,34 @@ test('rain wets the ground round the player: puddles on grass, mud on dirt', asy
     for (const [i, c] of groundChanges) if (c.kind === T.MUD && map[i] === T.MUD) mud++;
     return { puddles: puddles.size, mud };
   });
-  expect(wet.puddles).toBeGreaterThan(0);
-  expect(wet.puddles).toBeLessThan(40);
+  expect(wet.puddles).toBe(0);
   expect(wet.mud).toBeGreaterThan(0);
+});
+
+test('walking in the rain leaves wet footprints on the grass all the way, and none in the dry', async ({ game }) => {
+  await game.at('leftHome');
+  const steps = await game.run(() => {
+    loop.update = () => {};
+    state.indoors = null;
+    // a long run of grass to walk along
+    const i = Array.from(map).findIndex(
+      (t, j) => j < MAP_W * (MAP_H - 1) && Array.from({ length: 14 }, (_, k) => map[j + k]).every((g) => g === T.GRASS),
+    );
+    const walk = (rain) => {
+      Object.assign(weather, { kind: rain ? 'rain' : 'clear', want: rain ? 'rain' : 'clear', level: 1, left: 9999 });
+      Object.assign(player, { x: ((i % MAP_W) + 1) * TILE, y: (Math.floor(i / MAP_W) + 0.6) * TILE, dir: 'right' });
+      updateCamera(0, true);
+      const before = footprintCount();
+      keys.add('ArrowRight');
+      for (let t = 0; t < 2; t += MAX_STEP) update(MAX_STEP);
+      keys.delete('ArrowRight');
+      return footprintCount() - before;
+    };
+    return { dry: walk(false), rain: walk(true) };
+  });
+  expect(steps.dry).toBe(0);
+  // more than the few a puddle leaves (js/world/footprints.js)
+  expect(steps.rain).toBeGreaterThan(8);
 });
 
 test('snow falling in winter dusts the ground white for a while, and clear skies leave it be', async ({ game }) => {

@@ -33,6 +33,7 @@ import {
   stats,
   tileAt,
   toolTarget,
+  torchTipWorld,
   viewer,
 } from '../game.js';
 
@@ -191,10 +192,11 @@ export function updateTorch(dt) {
     return;
   }
   if (rand() < dt * 3 && !state.flight && !state.sail) {
+    const [tx, ty] = torchTipWorld(player);
     particles.push({
       type: 'ember',
-      x: player.x + (player.dir === 'left' ? -5 : 5),
-      y: player.y - 24,
+      x: tx + (rand() - 0.5) * 2,
+      y: ty - 3,
       vx: (rand() - 0.5) * 8,
       vy: -18 - rand() * 12,
       life: 0,

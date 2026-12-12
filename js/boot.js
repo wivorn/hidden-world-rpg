@@ -33,4 +33,5 @@ const ask = new URLSearchParams(location.search);
   }
   if (ask.has('dev')) expose(await import('./dev/dev.js'));
   if (ask.has('gallery')) expose(await import('./dev/gallery.js'));
+  if (ask.has('tools')) expose(await import('./dev/tools.js'));
 })().catch((e) => crashGame(e, 'load'));

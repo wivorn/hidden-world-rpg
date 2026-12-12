@@ -480,15 +480,22 @@ export function buildTorchIcon() {
   });
 }
 
-// The lit torch in hand, smaller than its icon: a short stick, its wrap, and a flame that flickers between two frames.
+// The lit torch's stick and oil-soaked wrap held in hand (slim, full-length shaft with glowing embers at the crown;
+// the live upright flame is drawn over the tip in craft.js so it always rises even when the torch points downward).
 export function buildHeldTorch(f) {
-  return sprite(7, 12, (g) => {
-    rect(g, 3, 6, 2, 5, PAL.woodDark);
-    rect(g, 3, 6, 1, 5, PAL.wood);
-    rect(g, 2, 5, 4, 2, '#d8d0bc');
-    ellipse(g, f ? 4.2 : 3.8, f ? 2.8 : 3.2, 1.8, f ? 2.6 : 2.2, '#e5481c');
-    ellipse(g, 4, 3.6, 1, 1.4, '#ff9a26');
-    px(g, f ? 4 : 3, 3, '#ffe066');
+  return sprite(5, 11, (g) => {
+    // slim wooden shaft (7px long) with highlight, shadow, and tapered butt
+    rect(g, 1, 3, 1, 7, PAL.wood);
+    rect(g, 2, 3, 1, 7, PAL.woodDark);
+    px(g, 2, 10, '#3a2212');
+    // iron band + oil-soaked cloth wrap (3px wide, 3px tall)
+    rect(g, 1, 3, 3, 1, '#443c36');
+    rect(g, 0, 1, 4, 2, '#cfc2aa');
+    rect(g, 2, 1, 2, 2, '#9e8f76');
+    // charred crown + pulsing ember coals right under the flame
+    rect(g, 0, 0, 4, 1, '#3b1f12');
+    px(g, f ? 1 : 2, 0, '#ff7820');
+    px(g, f ? 2 : 1, 0, '#ffd048');
   });
 }
 

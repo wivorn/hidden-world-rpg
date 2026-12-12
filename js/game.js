@@ -24,6 +24,7 @@ export * from './art/tinkering.js';
 export * from './art/animals.js';
 export * from './art/night-animals.js';
 export * from './art/farming.js';
+export * from './art/arms.js';
 export * from './art/characters.js';
 export * from './art/hero.js';
 export * from './art/registry.js';

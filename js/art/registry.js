@@ -106,6 +106,7 @@ import {
   buildHearthFrames,
   buildHedgehog,
   buildHeldTorch,
+  buildHeldWateringCan,
   buildHen,
   buildHide,
   buildHideFrame,
@@ -639,6 +640,7 @@ export function buildSprites() {
   SPR.held = {
     axe: SPR.axe,
     torch: [buildHeldTorch(0), buildHeldTorch(1)],
+    wateringCan: [buildHeldWateringCan(0), buildHeldWateringCan(1), buildHeldWateringCan(2)],
   };
   def('ore', { img: buildOre(false), foot: { w: 18, h: 6 }, shadow: { rx: 11, ry: 3 } });
   def('oreSpent', { img: buildOre(true) });

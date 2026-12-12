@@ -345,33 +345,64 @@ function pourTilt(t) {
   return up * down * (1 + bob);
 }
 
-// Where the watering can's rose sits in world space: [groundX, groundY, heightAboveGround], matching drawPour pixel
-// for pixel in all four facings so droplets always emerge right from the spout tip.
-function spoutAt(e) {
+// Rigid-arm hand position and watering-can rose tip in `(x, top)` coordinates: the arm rotates cleanly around the
+// shoulder with constant length (no stretching) while the wrist tilts the can forward.
+const POUR_ARM_SIDE = 5.5;
+const POUR_ARM_DOWN = 3.8;
+const POUR_ARM_UP = 5.0;
+const CAN_GRIP_X = 3;
+const CAN_GRIP_Y = 5;
+// Sprinkler rose face offset from the upper-back handle grip (3, 5) for each rigid side pose (0°, +22°, +45°).
+const CAN_ROSE_OFFSETS = [
+  [10.5, 1.5],
+  [9.0, 4.5],
+  [7.0, 6.5],
+];
+
+function pourGeom(e) {
   const tilt = pourTilt(e.pour.t);
   if (e.dir === 'right' || e.dir === 'left') {
     const side = e.dir === 'left' ? -1 : 1;
-    const hx = 5.5 + tilt * 2;
-    const hy = 10.5 - tilt * 1.5;
-    const a = tilt * 0.62;
-    const rx = 11 * Math.cos(a) + Math.sin(a);
-    const ry = 11 * Math.sin(a) - Math.cos(a);
-    const screenY = e.y - 20 + hy + ry;
-    return [e.x + side * (hx + rx), e.y, Math.max(2, e.y - screenY)];
+    // arm rotates clockwise downward from shoulder (0, 11) right along with the rigid watering can
+    const armA = -0.26 + tilt * 0.5;
+    const hx = Math.round(Math.cos(armA) * POUR_ARM_SIDE);
+    const hy = Math.round(11 + Math.sin(armA) * POUR_ARM_SIDE);
+    const pose = tilt < 0.32 ? 0 : tilt < 0.78 ? 1 : 2;
+    const [rx, ry] = CAN_ROSE_OFFSETS[pose];
+    return { kind: 'side', side, tilt, pose, hx, hy, tipX: side * (hx + rx), tipY: hy + ry };
   }
   if (e.dir === 'down') {
-    const screenY = e.y - 20 + 20.5 + tilt * 2.2;
-    const gy = e.y + 8;
-    return [e.x + 0.5, gy, Math.max(2, gy - screenY)];
+    // rigid arm rotating smoothly downward around right shoulder (4, 11) as the can tips south
+    const armA = 2.42 - tilt * 0.3;
+    const hx = 4 + Math.cos(armA) * POUR_ARM_DOWN;
+    const hy = 11 + Math.sin(armA) * POUR_ARM_DOWN;
+    const by = Math.round(hy + 1);
+    const ry = Math.round(by + 5 + tilt * 2);
+    return { kind: 'down', tilt, hx, hy, by, ry, tipX: 0, tipY: ry + 2 };
   }
-  // facing up: back-3/4 can held right-front with a foreshortened spout angling north-northwest over the shoulder
-  const bx = 5;
-  const by = 4.5 - tilt * 1.5;
-  const rx = bx - 1 - tilt;
-  const ry = by - 2 - tilt * 1.5;
-  const screenY = e.y - 20 + ry;
+  // facing up: rigid arm rotating cleanly upward from right shoulder (4, 11), keeping the barrel & rose clear of the head
+  const armA = -0.08 - tilt * 0.44;
+  const hx = 4 + Math.cos(armA) * POUR_ARM_UP;
+  const hy = 11 + Math.sin(armA) * POUR_ARM_UP;
+  const bx = Math.round(hx - 3);
+  const by = Math.round(hy - 2.5);
+  const rx = Math.round(bx - tilt * 0.6);
+  const ry = Math.round(by - 2 - tilt * 1.4);
+  return { kind: 'up', tilt, hx, hy, bx, by, rx, ry, tipX: rx + 1.5, tipY: ry };
+}
+
+// Where the watering can's rose sits in world space: [groundX, groundY, heightAboveGround], matching drawPour pixel
+// for pixel in all four facings so droplets always emerge right from the spout tip.
+function spoutAt(e) {
+  const g = pourGeom(e);
+  const screenY = e.y - 20 + g.tipY;
+  if (g.kind === 'side') return [e.x + g.tipX, e.y, Math.max(2, e.y - screenY)];
+  if (g.kind === 'down') {
+    const gy = e.y + 8;
+    return [e.x + g.tipX, gy, Math.max(2, gy - screenY)];
+  }
   const gy = Math.min(e.y - 10, (e.pour?.y ?? e.y - 19) + 6);
-  return [e.x + rx + 1, gy, Math.max(2, gy - screenY)];
+  return [e.x + g.tipX, gy, Math.max(2, gy - screenY)];
 }
 
 // The first watering each day grows it a stage; later ones just keep the soil dark.
@@ -675,89 +706,79 @@ export function cropItems(cx, cy) {
   return out;
 }
 
-// The watering can in the player's hand, drawn with its own arm and angled naturally in all four directions:
-// side-on held forward and tipped by its handle, front-3/4 pointing south toward the viewer, and back-3/4 peeking
-// over the right shoulder when pouring north.
+// The watering can in the player's hand, drawn with a rigid rotating arm (no stretching) and compact body + clearly
+// flared sprinkler rose head across all four directions.
 export function drawPour(e, x, top) {
-  const tilt = pourTilt(e.pour.t);
+  const g = pourGeom(e);
   const skin = e.look?.skin || PAL.skin;
 
   ctx.save();
   ctx.translate(x, top);
 
-  if (e.dir === 'right' || e.dir === 'left') {
-    const side = e.dir === 'left' ? -1 : 1;
-    const hx = 5.5 + tilt * 2;
-    const hy = 10.5 - tilt * 1.5;
-    ctx.scale(side, 1);
-    drawArm(e, 0, 11, hx, hy);
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(tilt * 0.62);
-    ctx.drawImage(SPR.icon.wateringCan, -4, -3);
-    ctx.restore();
+  if (g.kind === 'side') {
+    ctx.scale(g.side, 1);
+    drawArm(e, 0, 11, g.hx, g.hy);
+    ctx.drawImage(SPR.held.wateringCan[g.pose], g.hx - CAN_GRIP_X, g.hy - CAN_GRIP_Y);
     // hand wrapping over the can's handle
-    rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, skin);
-  } else if (e.dir === 'down') {
-    const by = Math.round(13.5 + tilt * 0.8);
-    const ry = Math.round(18.5 + tilt * 2.2);
-    // right arm reaching forward-inward to grip the top handle
-    drawArm(e, 4, 11, 2, by - 1);
-    // dark outline behind body, handle, spout and rose
-    rect(ctx, -4, by - 1, 9, 8, '#22160f');
+    rect(ctx, g.hx - 1, g.hy - 1, 2, 2, skin);
+  } else if (g.kind === 'down') {
+    const { hx, hy, by, ry, tilt } = g;
+    // right arm rotating rigidly around shoulder (4, 11) to grip the top handle
+    drawArm(e, 4, 11, hx, hy);
+    // dark outline behind compact barrel (5x5), handle, slim spout neck, and clear flared rose head
+    rect(ctx, -3, by - 1, 7, 7, '#22160f');
     rect(ctx, -2, by - 3, 5, 3, '#22160f');
-    rect(ctx, -1, by + 5, 3, ry - (by + 5) + 2, '#22160f');
-    rect(ctx, -2, ry - 1, 5, 4, '#22160f');
+    rect(ctx, -1, by + 4, 3, Math.max(1, ry - (by + 4)) + 1, '#22160f');
+    rect(ctx, -3, ry - 1, 7, 4, '#22160f');
     // arched top handle
     rect(ctx, -1, by - 2, 3, 1, '#2f4656');
     px(ctx, -1, by - 1, '#2f4656');
     px(ctx, 1, by - 1, '#2f4656');
-    // barrel body (seen front-on, tilting forward so the rim opens toward us)
-    rect(ctx, -3, by, 7, 6, '#6a8ea4');
-    rect(ctx, -3, by, 7, 1, '#9ab8c8');
-    if (tilt > 0.25) rect(ctx, -2, by + 1, 5, 1, '#2f4656');
-    rect(ctx, -3, by + 3, 7, 1, '#5a7c90');
-    rect(ctx, -3, by + 5, 7, 1, '#4f6e82');
-    rect(ctx, -2, by + 2, 1, 2, '#b8d4e0');
-    // forward-pointing spout & flared watering rose pointing south
-    rect(ctx, 0, by + 5, 1, Math.max(1, ry - (by + 5)), '#4f6e82');
-    rect(ctx, -1, ry, 3, 2, '#4f6e82');
-    rect(ctx, -1, ry + 1, 3, 1, '#9ab8c8');
-    px(ctx, 0, ry + 1, '#b8d4e0');
+    // compact barrel body (5x5), opening its top rim as it tilts forward
+    rect(ctx, -2, by, 5, 5, '#6a8ea4');
+    rect(ctx, -2, by, 5, 1, '#9ab8c8');
+    if (tilt > 0.25) rect(ctx, -1, by + 1, 3, 1, '#2f4656');
+    rect(ctx, -2, by + 2, 5, 1, '#5a7c90');
+    rect(ctx, -2, by + 4, 5, 1, '#4f6e82');
+    px(ctx, -1, by + 2, '#b8d4e0');
+    // slim 1px spout neck + clearly flared 5px-wide sprinkler rose face pointing south
+    rect(ctx, 0, by + 4, 1, Math.max(1, ry - (by + 4)), '#4f6e82');
+    rect(ctx, -2, ry, 5, 2, '#4f6e82');
+    rect(ctx, -2, ry + 1, 5, 1, '#d8eef8');
+    px(ctx, -1, ry + 1, '#2f4656');
+    px(ctx, 1, ry + 1, '#2f4656');
+    px(ctx, 0, ry, '#9ab8c8');
     // hand over the handle
-    rect(ctx, 1, by - 2, 2, 2, skin);
+    rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, skin);
   } else {
-    // facing up (drawn behind the hero): crisp back-3/4 watering can held out on the right side and tilted forward
-    // (north), matching the front-3/4 down view's palette and foreshortened spout.
-    const bx = 5;
-    const by = Math.round(4.5 - tilt * 1.5);
-    const rx = Math.round(bx - 1 - tilt);
-    const ry = Math.round(by - 2 - tilt * 1.5);
+    const { hx, hy, bx, by, rx, ry, tilt } = g;
     const nx = Math.round((rx + 1 + bx + 1) / 2);
-    // right arm reaching up-right from the shoulder to grip the back handle
-    drawArm(e, 4, 11, bx + 4, by + 3);
-    // dark outline behind barrel, back handle, narrow spout neck and flared rose
-    rect(ctx, bx - 1, by - 1, 8, 8, '#22160f');
-    rect(ctx, bx + 5, by + 1, 3, 5, '#22160f');
+    // right arm rotating rigidly upward from shoulder (4, 11) to grip the rear handle
+    drawArm(e, 4, 11, hx, hy);
+    // dark outline behind compact barrel (5x5), back handle, slim spout neck, and clear flared rose head
+    rect(ctx, bx - 1, by - 1, 7, 7, '#22160f');
+    rect(ctx, bx + 4, by + 1, 3, 4, '#22160f');
     rect(ctx, rx, ry + 1, 3, Math.max(1, by - ry), '#22160f');
     rect(ctx, nx - 1, ry + 2, 3, Math.max(1, by - ry - 1), '#22160f');
-    rect(ctx, rx - 1, ry - 1, 5, 4, '#22160f');
+    rect(ctx, rx - 2, ry - 1, 7, 4, '#22160f');
     // back handle loop
-    rect(ctx, bx + 6, by + 2, 1, 3, '#2f4656');
-    // barrel body seen from behind-and-above, tipping away as tilt increases
-    rect(ctx, bx, by, 6, 6, '#5a7c90');
-    rect(ctx, bx, by, 6, 1, '#9ab8c8');
-    rect(ctx, bx + 4, by + 1, 1, 3, '#6a8ea4');
-    rect(ctx, bx, by + 4, 6, 2, '#4f6e82');
-    if (tilt > 0.25) rect(ctx, bx + 1, by + 5, 4, 1, '#2f4656');
-    // slim foreshortened spout neck stepping up-left into the flared watering rose
+    rect(ctx, bx + 5, by + 2, 1, 2, '#2f4656');
+    // compact barrel body (5x5) seen from behind-and-above
+    rect(ctx, bx, by, 5, 5, '#5a7c90');
+    rect(ctx, bx, by, 5, 1, '#9ab8c8');
+    rect(ctx, bx + 3, by + 1, 1, 2, '#6a8ea4');
+    rect(ctx, bx, by + 3, 5, 2, '#4f6e82');
+    if (tilt > 0.25) rect(ctx, bx + 1, by + 4, 3, 1, '#2f4656');
+    // slim 1px spout neck + clearly flared 5px-wide sprinkler rose head pointing north
     rect(ctx, rx + 1, ry + 2, 1, Math.max(1, by - ry - 1), '#4f6e82');
     if (nx > rx + 1) rect(ctx, nx, Math.min(by - 1, ry + 3), 1, Math.max(1, by - ry - 2), '#6a8ea4');
-    rect(ctx, rx, ry, 3, 2, '#4f6e82');
-    rect(ctx, rx, ry, 3, 1, '#9ab8c8');
-    px(ctx, rx + 1, ry, '#b8d4e0');
-    // hand gripping the handle
-    rect(ctx, bx + 4, by + 2, 2, 2, skin);
+    rect(ctx, rx - 1, ry, 5, 2, '#4f6e82');
+    rect(ctx, rx - 1, ry, 5, 1, '#d8eef8');
+    px(ctx, rx, ry, '#2f4656');
+    px(ctx, rx + 2, ry, '#2f4656');
+    px(ctx, rx + 1, ry + 1, '#9ab8c8');
+    // hand gripping the rear handle
+    rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, skin);
   }
 
   ctx.restore();

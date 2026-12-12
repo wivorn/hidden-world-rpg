@@ -83,6 +83,7 @@ import {
   keepHoleOpen,
   keys,
   kindle,
+  layArmPath,
   leafColors,
   leaveSeeds,
   likeOf,
@@ -2972,11 +2973,15 @@ function drawBowCurve(x0, y0, cx, cy, x1, y1, color, w = 1) {
 
 // A two-segment arm (shoulder -> elbow -> hand), outlined dark, for pulling the bowstring back.
 function drawBentArm(e, sx, sy, ex, ey, hx, hy, sleeve = sleeveOf(e)) {
-  line(ctx, sx, sy, ex, ey, '#22160f', 4);
-  line(ctx, ex, ey, hx, hy, '#22160f', 4);
-  line(ctx, sx, sy, ex, ey, sleeve, 2);
-  line(ctx, ex, ey, hx, hy, sleeve, 2);
-  rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, e.look?.skin || PAL.skin);
+  layArmPath(
+    e,
+    [
+      [sx, sy],
+      [ex, ey],
+      [hx, hy],
+    ],
+    sleeve,
+  );
 }
 
 // A sleek nocked arrow with red fletching at the nock and a bright glint at the steel tip at full draw.
@@ -3138,9 +3143,7 @@ function drawHeldShield(e, x, top) {
     ctx.translate(x, top);
     ctx.scale(e.dir === 'left' ? -1 : 1, 1);
     // the arm, from the shoulder out to the hand on the shield's grip, at the shoulder's height wherever the shield is
-    rect(ctx, 0, ARM_Y, sx + 1, 4, '#22160f');
-    rect(ctx, 0, ARM_Y + 1, sx - 2, 2, sleeveOf(e));
-    rect(ctx, sx - 2, ARM_Y + 1, 2, 2, e.look?.skin || PAL.skin);
+    drawArm(e, 1, ARM_Y + 2, sx - 1, ARM_Y + 2);
     ctx.drawImage(side, sx, sy);
     ctx.restore();
   } else {
@@ -3149,48 +3152,188 @@ function drawHeldShield(e, x, top) {
   }
 }
 
-// The lit torch, gripped low on its stick and leaning forward, so its flame stays clear of the face.
-const TORCH_TILT = 0.5;
-function drawHeldTorch(e, x, top) {
-  if (e.thrust) return drawThrustTorch(e, x, top);
-  const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
-  const out = e.dir === 'left' || e.dir === 'up' ? -1 : 1;
-  const side = e.dir === 'right' || e.dir === 'left';
-  ctx.save();
-  ctx.translate(x + out * (side ? 5 : 3), top + 15);
-  ctx.rotate(out * TORCH_TILT);
-  ctx.drawImage(img, -4, -10);
-  ctx.restore();
-}
+// Tiny cellular pixel-fire buffer for the held torch: tapered flame that always rises upright regardless of how far
+// the stick tilts downward, stepped with its own PRNG so it never affects gameplay randomness.
+const TORCH_FIRE_W = 8;
+const TORCH_FIRE_H = 14;
+const TORCH_RAMP = [
+  [184, 44, 18],
+  [248, 106, 24],
+  [255, 206, 70],
+  [255, 248, 204],
+];
+const torchFire = (() => {
+  const heat = new Float32Array(TORCH_FIRE_W * TORCH_FIRE_H);
+  const canvas = makeCanvas(TORCH_FIRE_W, TORCH_FIRE_H);
+  const g = canvas.getContext('2d');
+  const img = g.createImageData(TORCH_FIRE_W, TORCH_FIRE_H);
+  const glowC = makeCanvas(16, 16);
+  const gg = glowC.getContext('2d');
+  const grd = gg.createRadialGradient(8, 8, 0, 8, 8, 8);
+  grd.addColorStop(0, 'rgba(255,165,55,0.42)');
+  grd.addColorStop(0.5, 'rgba(255,110,28,0.16)');
+  grd.addColorStop(1, 'rgba(255,90,20,0)');
+  gg.fillStyle = grd;
+  gg.fillRect(0, 0, 16, 16);
 
-// The torch pushed out ahead at arm's length: side on, its flame leading; from in front, tipped down and out towards
-// the viewer; from behind, up and away over the shoulder.
-function drawThrustTorch(e, x, top) {
-  const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
+  let rng = 0x51a7c3d1;
+  let lastT = -1;
+  const next = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+    return rng / 4294967296;
+  };
+  const step = (lean) => {
+    // narrow hot core at bottom so the rising column naturally tapers into a licking torch tip
+    for (let x = 2; x <= 5; x++) {
+      const edge = 1 - Math.abs((x - 3.5) / 2.2);
+      const v = (0.62 + 0.48 * edge) * (0.72 + 0.38 * next());
+      heat[(TORCH_FIRE_H - 1) * TORCH_FIRE_W + x] = v > 1.18 ? 1.18 : v;
+    }
+    for (let y = 0; y < TORCH_FIRE_H - 1; y++) {
+      for (let x = 0; x < TORCH_FIRE_W; x++) {
+        const centerDist = Math.abs(x - 3.5) / 3.5;
+        const drift = Math.round(-lean * 0.7 + (next() - 0.5) * 1.15);
+        const sx = x + drift < 0 ? 0 : x + drift >= TORCH_FIRE_W ? TORCH_FIRE_W - 1 : x + drift;
+        const below = heat[(y + 1) * TORCH_FIRE_W + sx];
+        // edges cool faster than the center so the silhouette tapers cleanly into a dancing point
+        const cool = (0.062 + centerDist * 0.085) * (0.65 + next() * 0.8);
+        const nv = below - cool;
+        heat[y * TORCH_FIRE_W + x] = nv > 0 ? nv : 0;
+      }
+    }
+    for (let x = 0; x < TORCH_FIRE_W; x++) heat[(TORCH_FIRE_H - 1) * TORCH_FIRE_W + x] *= 0.72;
+    const d = img.data;
+    for (let i = 0; i < TORCH_FIRE_W * TORCH_FIRE_H; i++) {
+      const v = heat[i];
+      const o = i * 4;
+      if (v < 0.16) {
+        d[o + 3] = 0;
+        continue;
+      }
+      const idx = Math.min(TORCH_RAMP.length - 1, Math.floor(((v - 0.16) / 0.8) * TORCH_RAMP.length));
+      const [r, gr, b] = TORCH_RAMP[idx];
+      d[o] = r;
+      d[o + 1] = gr;
+      d[o + 2] = b;
+      d[o + 3] = v < 0.25 ? 190 : 255;
+    }
+    g.putImageData(img, 0, 0);
+  };
+  for (let i = 0; i < 18; i++) step(0);
+  return {
+    draw(fx, fy, lean = 0, flare = 1) {
+      if (state.time - lastT >= 1 / 24 || state.time < lastT) {
+        lastT = state.time;
+        step(lean);
+      }
+      const rx = Math.round(fx);
+      const ry = Math.round(fy);
+      // soft radial warmth around the flame (no hard edge)
+      const prevComp = ctx.globalCompositeOperation;
+      const prevAlpha = ctx.globalAlpha;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.75 * flare;
+      ctx.drawImage(glowC, rx - 8, ry - 11);
+      ctx.globalCompositeOperation = prevComp;
+      ctx.globalAlpha = prevAlpha;
+      // crisp upright tapered cellular flame seated on the torch crown
+      const cw = Math.round(TORCH_FIRE_W * (0.85 + 0.12 * flare));
+      const ch = Math.round(TORCH_FIRE_H * (0.76 + 0.16 * flare));
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(canvas, rx - (cw >> 1), ry - ch + 3, cw, ch);
+      ctx.imageSmoothingEnabled = prevSmooth;
+    },
+  };
+})();
+
+// Grip and torch-crown offsets relative to `(x, top)` for both idle carrying and arm-extended thrusting.
+const TORCH_TILT = 0.38;
+const TORCH_LEN = 8;
+function torchPose(e) {
   const u = torchOut(e);
   const s = e.dir === 'left' || e.dir === 'up' ? -1 : 1;
   const side = e.dir === 'right' || e.dir === 'left';
-  const [hx, hy] = side
-    ? [x + s * (5 + 5 * u), top + 15 - 3 * u]
-    : e.dir === 'down'
-      ? [x + 3 - u, top + 15 + 2 * u]
-      : [x - 3 - 2 * u, top + 15 - 10 * u];
-  if (side) drawArm(e, x, top + 11, hx, hy);
-  else if (e.dir === 'down') drawArm(e, x + 4, top + 11, hx, hy - 1);
-  else drawArm(e, x - 4, top + 12, hx, hy + 1);
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(s * (side ? TORCH_TILT + 0.95 * u : TORCH_TILT * (1 - u)));
-  // never so end-on that it can't be seen
-  if (e.dir === 'down') ctx.scale(1, u < 0.5 ? Math.max(0.4, 1 - 2 * u) : Math.min(-0.4, 1 - 2 * u));
-  ctx.drawImage(img, -4, -10);
-  ctx.restore();
-  // the hand, over the grip
+  if (side) {
+    // short natural arm extension (~5 px from shoulder) and torch angling past horizontal to point slightly downward
+    const hx = s * (4 + 1.2 * u);
+    const hy = 13.8 - 0.5 * u;
+    const a = s * (TORCH_TILT + 1.46 * u);
+    return { hx, hy, a, fx: hx + Math.sin(a) * TORCH_LEN, fy: hy - Math.cos(a) * TORCH_LEN, u, s, side: true };
+  }
+  if (e.dir === 'down') {
+    // arm stays straight down from the right shoulder (x + 4), extending forward slightly while torch pitches straight down
+    const hx = 4;
+    const hy = 14.5 + 0.8 * u;
+    const pitch = -1.2 + 2.05 * u;
+    const dx = (1 - u) * 2.2;
+    const dy = Math.sin(pitch) * TORCH_LEN * (0.95 - 0.18 * Math.sin(u * Math.PI));
+    return { hx, hy, a: Math.atan2(dx, -dy), fx: hx + dx, fy: hy + dy, u, s, side: false, down: true };
+  }
+  // facing up (drawn behind the hero): short straight reach at the right shoulder (matches withoutArm), torch pointing
+  // straight forward (north) and foreshortening slightly as it pitches downward away from the hero
+  const hx = 4.5;
+  const hy = 13.5 - 2 * u;
+  const a = 0.24 * (1 - u) + 0.08 * u;
+  const len = TORCH_LEN * (1 - 0.22 * u);
+  return { hx, hy, a, fx: hx + Math.sin(a) * len, fy: hy - Math.cos(a) * len, u, s: 1, side: false, up: true };
+}
+
+// World-space tip of the player's lit torch, for ember particles.
+export function torchTipWorld(e) {
+  const p = torchPose(e);
+  return [e.x + p.fx, e.y - 20 + p.fy];
+}
+
+// The lit torch in hand: slim shaft gripped low so its upright flame stays clear of the face; always drawn with the
+// gripping arm and hand (both idle and thrusting), bobbing gently with footsteps when walking.
+function drawHeldTorch(e, x, top) {
+  const img = SPR.held.torch[Math.floor(state.time * 7) % 2];
+  const p = torchPose(e);
+  const bob = !e.thrust && (e.frame === 1 || e.frame === 3) ? 1 : 0;
+  const hx = x + p.hx;
+  const hy = top + p.hy + bob;
+  const fx = x + p.fx;
+  const fy = top + p.fy + bob;
+
+  if (p.side) drawArm(e, x, top + 11 + bob, hx, hy);
+  else if (p.down) drawArm(e, x + 4, top + 11 + bob, hx, hy - 1);
+  else drawArm(e, x + 4, top + 11 + bob, hx, hy);
+
+  if (p.down && p.u > 0.05) {
+    // foreshortened forward-down pitch facing south: crisp wooden shaft + wrap head
+    const mx = (hx + fx) * 0.5;
+    const my = (hy + fy) * 0.5;
+    line(ctx, Math.round(hx), Math.round(hy), Math.round(fx), Math.round(fy), PAL.woodDark, 2);
+    line(ctx, Math.round(hx), Math.round(hy), Math.round(mx), Math.round(my), PAL.wood, 1);
+    rect(ctx, Math.round(fx) - 2, Math.round(fy) - 1, 4, 2, '#cfc2aa');
+    rect(ctx, Math.round(fx) - 1, Math.round(fy) - 2, 2, 1, '#ff7820');
+  } else if (p.up && p.u > 0.05) {
+    // foreshortened forward-north pitch facing up: straight ahead away from the hero, tipping slightly downward
+    const mx = (hx + fx) * 0.5;
+    const my = (hy + fy) * 0.5;
+    line(ctx, Math.round(hx), Math.round(hy), Math.round(fx), Math.round(fy), PAL.woodDark, 2);
+    line(ctx, Math.round(hx), Math.round(hy), Math.round(mx), Math.round(my), PAL.wood, 1);
+    rect(ctx, Math.round(fx) - 2, Math.round(fy) - 1, 4, 2, '#cfc2aa');
+    rect(ctx, Math.round(fx) - 1, Math.round(fy) - 2, 2, 1, '#ff7820');
+  } else {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(p.a);
+    ctx.drawImage(img, -2, -9);
+    ctx.restore();
+  }
+
+  // hand wrapping over the torch grip (both idle held and extending)
   rect(ctx, Math.round(hx) - 1, Math.round(hy) - 1, 2, 2, e.look?.skin || PAL.skin);
+
+  // flame rises upright from the crown, leaning gently opposite the thrust
+  const lean = p.side ? -p.s * p.u * 0.55 : p.u * 0.15;
+  torchFire.draw(fx, fy, lean, 1 + p.u * 0.22);
 }
 
 // Hand and rod tip, relative to the sprite's top centre.
-const ROD = { right: [5, 13, 16, 1], left: [-5, 13, -16, 1], down: [4, 14, 8, 25], up: [4, 12, 7, -3] };
+const ROD = { right: [5, 13, 16, 1], left: [-5, 13, -16, 1], down: [4, 14, 8, 25], up: [4, 14, 7, -3] };
 
 // (rx, ry) is where the bobber floats on screen; by default measured from the angler's feet.
 export function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top + 20 + e.fishing.y - e.y) {
@@ -3198,6 +3341,7 @@ export function drawFishingLine(e, x, top, rx = x + e.fishing.x - e.x, ry = top 
   const [hx, hy, tx, ty] = ROD[e.dir];
   line(ctx, x + hx, top + hy, x + tx, top + ty, PAL.woodDark, 2);
   line(ctx, x + hx, top + hy, x + tx, top + ty, PAL.woodLight);
+  rodArm(e, x, top);
   const u = Math.min(1, f.t / 0.3);
   const bx = Math.round(x + tx + (rx - x - tx) * u);
   const dip = f.fight
@@ -3225,6 +3369,15 @@ function drawWindup(e, x, top) {
   const by = Math.round(ty + (hy - 16 - ty) * p);
   line(ctx, x + hx, top + hy, x + bx, top + by, PAL.woodDark, 2);
   line(ctx, x + hx, top + hy, x + bx, top + by, PAL.woodLight);
+  rodArm(e, x, top);
+}
+
+// The arm holding the rod, from the shoulder to the grip, the hand over the rod: side on the near arm, from in front
+// or behind the right.
+function rodArm(e, x, top) {
+  const [hx, hy] = ROD[e.dir];
+  const side = e.dir === 'left' || e.dir === 'right';
+  drawArm(e, x + (side ? 0 : 4), top + 11, x + hx, top + hy);
 }
 
 // The sleeve, as the hero's own arms are drawn (a coat's, else the tunic's shadow), and the skin of the hand.
@@ -3233,12 +3386,16 @@ const sleeveOf = (e) => (e.look?.coat ? e.look.coat.dark : shade(e.look?.tunic |
 // While a tool is swung (including facing north when digging), drawing/loosing the bow, or holding the shield up
 // side-on, the arm(s) are drawn on their own (drawArm), so the hanging one(s) in the hero's picture are left out.
 const bowUp = (e) => !e.chop && !e.guard && (e.nock || e.bowT > 0) && has('bow');
+const fishingArm = (e) => !!e.fishing || !!e.windup;
+const holdingTorch = (e) => e === player && torchLit() && !e.chop && !e.pour && !e.fishing && !bowUp(e) && !e.guard;
 export const armDrawnApart = (e) =>
   (e.chop && (e.dir !== 'up' || e.chop.tool === 'shovel')) ||
   !!e.pour ||
   !!e.thrust ||
+  holdingTorch(e) ||
   isPushing(e) ||
   bowUp(e) ||
+  fishingArm(e) ||
   (e.guard && (e.dir === 'left' || e.dir === 'right'));
 
 // A 1px crouch into the shovel thrust as the blade drives into the earth and levers the soil loose.
@@ -3248,98 +3405,23 @@ export function digBodyDip(e) {
   return u >= 0.16 && u <= 0.46 ? 1 : 0;
 }
 
-// The hero's picture without the arm(s) drawn apart, by colour, below the chin (ARMLESS_FROM rows down): facing east
-// or west the sleeve takes the tunic's colour and the hand the colour beside it, so the arm hanging down the side of
-// the body melts into it; facing south or north the hanging arm comes off (both arms when digging facing south), and
-// the outline closes up after it. Kept for each picture.
-const ARMLESS_FROM = 12;
-const OUTLINE = [0x22, 0x16, 0x0f];
-const armless = new WeakMap();
-const armlessBoth = new WeakMap();
-export function withoutArm(spr, e) {
-  const both =
-    (e.dir === 'down' && e.chop?.tool === 'shovel') ||
-    ((e.dir === 'down' || e.dir === 'up') && (bowUp(e) || isPushing(e)));
-  const cache = both ? armlessBoth : armless;
-  let c = cache.get(spr);
-  if (c) return c;
-  const { width: w, height: h } = spr;
-  c = makeCanvas(w, h);
-  const g = c.getContext('2d');
-  g.drawImage(spr, 0, 0);
-  const img = g.getImageData(0, 0, w, h);
-  const d = img.data;
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [sleeve, skin, body] = [sleeveOf(e), e.look?.skin || PAL.skin, e.look?.coat?.body || e.look?.tunic].map(
-    (c) => c && rgb(c),
-  );
-  const at = (x, y) => (y * w + x) * 4;
-  const is = (i, c) => c && d[i + 3] > 128 && d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2];
-  // the belt runs across the hanging arm, and the arm's outline closes under the hand: whatever was right under the
-  // arm in the first picture is the arm too
-  const was = d.slice();
-  const wasArm = (x, y) => {
-    if (y <= ARMLESS_FROM) return false;
-    const i = at(x, y - 1);
-    return [sleeve, skin].some(
-      (c) => c && was[i + 3] > 128 && was[i] === c[0] && was[i + 1] === c[1] && was[i + 2] === c[2],
-    );
-  };
-  const paint = (i, c, a = 255) => {
-    [d[i], d[i + 1], d[i + 2], d[i + 3]] = [...c, a];
-  };
-  for (let y = ARMLESS_FROM; y < h; y++) {
-    if (e.dir === 'down' || e.dir === 'up') {
-      // strip the right arm and its outer outline, then close the body's outline beside it
-      let cut = -1;
-      for (let x = w / 2; x < w; x++) {
-        const i = at(x, y);
-        if (is(i, sleeve) || is(i, skin) || wasArm(x, y)) {
-          paint(i, [0, 0, 0], 0);
-          cut = x;
-        } else if (cut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
-      }
-      if (cut >= 0) {
-        let x = cut;
-        while (x > 0 && d[at(x, y) + 3] <= 128) x--;
-        if (!is(at(x, y), OUTLINE)) paint(at(x + 1, y), OUTLINE);
-      }
-      if (both) {
-        let lcut = -1;
-        for (let x = w / 2 - 1; x >= 0; x--) {
-          const i = at(x, y);
-          if (is(i, sleeve) || is(i, skin) || wasArm(x, y)) {
-            paint(i, [0, 0, 0], 0);
-            lcut = x;
-          } else if (lcut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
-        }
-        if (lcut >= 0) {
-          let x = lcut;
-          while (x < w - 1 && d[at(x, y) + 3] <= 128) x++;
-          if (!is(at(x, y), OUTLINE)) paint(at(x - 1, y), OUTLINE);
-        }
-      }
-      continue;
-    }
-    for (let x = 0; x < w; x++) {
-      const i = at(x, y);
-      if (is(i, sleeve) && body) paint(i, body);
-      else if (is(i, skin)) {
-        const j = [at(x - 1, y), at(x + 1, y)].find((k) => !is(k, skin) && !is(k, OUTLINE) && d[k + 3] > 128);
-        if (j !== undefined) paint(i, [d[j], d[j + 1], d[j + 2]]);
-      }
-    }
-  }
-  g.putImageData(img, 0, 0);
-  cache.set(spr, c);
-  return c;
-}
+// Whether what the hero is doing takes both arms, from in front or behind: digging facing south, and a drawn bow or a
+// push facing either way (js/art/arms.js leaves the other arms swinging).
+export const twoHanded = (e) =>
+  (e.dir === 'down' && e.chop?.tool === 'shovel') ||
+  ((e.dir === 'down' || e.dir === 'up') && (bowUp(e) || isPushing(e)));
 
 // The arm swinging a tool, from the shoulder out to the hand gripping it.
+// An arm from the shoulder (x0, y0) to the hand (x1, y1), bending at the elbow if the hand is near (js/art/arms.js).
 export function drawArm(e, x0, y0, x1, y1, sleeve = sleeveOf(e)) {
-  line(ctx, x0, y0, x1, y1, '#22160f', 4);
-  line(ctx, x0, y0, x1, y1, sleeve, 2);
-  rect(ctx, Math.round(x1) - 1, Math.round(y1) - 1, 2, 2, e.look?.skin || PAL.skin);
+  layArmPath(
+    e,
+    [
+      [x0, y0],
+      [x1, y1],
+    ],
+    sleeve,
+  );
 }
 
 // The pickaxe side-on, drawn a pixel at a time along the angle `a` it's swung to rather than turning a picture, so it

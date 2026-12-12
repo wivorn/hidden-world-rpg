@@ -89,19 +89,95 @@ export function buildShovel() {
   );
 }
 
-export function buildWateringCan() {
-  return sprite(16, 12, (g) => {
-    line(g, 10, 7, 14, 3, '#4f6e82', 2);
-    rect(g, 13, 1, 3, 3, '#4f6e82');
-    px(g, 15, 2, '#9ab8c8');
-    ellipse(g, 4, 3, 3, 2.5, '#2f4656');
-    g.clearRect(3, 2, 3, 2);
-    rect(g, 1, 4, 10, 7, '#6a8ea4');
-    rect(g, 1, 4, 10, 1, '#9ab8c8');
-    rect(g, 1, 10, 10, 1, '#4f6e82');
-    rect(g, 2, 6, 1, 3, '#b8d4e0');
-    rect(g, 1, 7, 10, 1, '#5a7c90');
+const CAN_PAL = {
+  h: '#2f4656',
+  d: '#4f6e82',
+  m: '#5a7c90',
+  b: '#6a8ea4',
+  l: '#9ab8c8',
+  s: '#b8d4e0',
+  r: '#d8eef8',
+  w: '#e8f6ff',
+};
+
+// Three crisp, hand-pixelled side watering-can poses (0 upright 0°, 1 tilted +22°, 2 pouring +45°) on an exact integer
+// grid around the shared upper-back handle grip (3, 5). The entire can (handle, barrel, spout, and sprinkler rose)
+// rotates together as one rigid piece so `drawPour` never rotates a bitmap and every edge stays razor-sharp.
+const WATERING_CAN_POSES = [
+  [
+    '................',
+    '................',
+    '................',
+    '...hhhh.........',
+    '..hh..h.........',
+    '..h.lllll...sw..',
+    '..h.bsbbm...drh.',
+    '..h.bsmmm.bbdrw.',
+    '..hhbbbbmbd.sr..',
+    '....dddddd......',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  [
+    '................',
+    '................',
+    '................',
+    '...hh...........',
+    '..hh.hh.........',
+    '..h.lllh........',
+    '.hh.bsbll.......',
+    '.h.bsmmb........',
+    '.hhbbmmb...sw...',
+    '..dddmmbbbdrh...',
+    '.....dddd.drw...',
+    '...........sr...',
+    '................',
+    '................',
+    '................',
+    '................',
+  ],
+  [
+    '................',
+    '................',
+    '................',
+    '...hhh..........',
+    '..hh.hh.........',
+    '.hh.l.hh........',
+    '.h.bsl.h........',
+    '.hbsbmlh........',
+    '.dbbmmbl........',
+    '..ddmmb.........',
+    '...ddmbb..sw....',
+    '....dddbbdrh....',
+    '.........rw.....',
+    '........sr......',
+    '................',
+    '................',
+  ],
+];
+
+function drawCanRows(rows) {
+  return sprite(rows[0].length, rows.length, (g) => {
+    for (let y = 0; y < rows.length; y++) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x++) {
+        const c = CAN_PAL[row[x]];
+        if (c) px(g, x, y, c);
+      }
+    }
   });
+}
+
+export function buildHeldWateringCan(pose = 0) {
+  return drawCanRows(WATERING_CAN_POSES[pose] || WATERING_CAN_POSES[0]);
+}
+
+export function buildWateringCan() {
+  return drawCanRows(WATERING_CAN_POSES[0].slice(2, 11));
 }
 
 export function buildCarrot() {

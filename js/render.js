@@ -27,6 +27,7 @@ import {
   animTile,
   animals,
   armDrawnApart,
+  armsTaken,
   babyLift,
   babyShown,
   beginWorldView,
@@ -115,6 +116,7 @@ import {
   isPushing,
   jumpLift,
   lampBoost,
+  layArmPath,
   likeOf,
   line,
   loopPose,
@@ -125,7 +127,11 @@ import {
   mixedAt,
   npcs,
   objects,
+  offBody,
+  onBody,
   onScreen,
+  outlineArm,
+  paintArm,
   pal,
   passengerHead,
   patting,
@@ -147,6 +153,7 @@ import {
   skyFade,
   skyPose,
   skyRain,
+  sleeveColour,
   snowyImg,
   started,
   state,
@@ -154,10 +161,11 @@ import {
   sunSide,
   tileAt,
   tiltNose,
+  twoHanded,
   unseen,
   viewer,
+  walkArms,
   wildItems,
-  withoutArm,
   worldScale,
 } from './game.js';
 
@@ -341,7 +349,7 @@ function drawStrokeArm(e, x, y, side, u) {
 // How much of the player still shows through the veil cloak.
 const shimmer = () => 0.3 + 0.12 * Math.sin(state.time * 3);
 
-function drawEntity(e, cx, cy, lift = 0) {
+export function drawEntity(e, cx, cy, lift = 0) {
   if (e !== player || !unseen()) return drawBody(e, cx, cy, lift);
   ctx.globalAlpha = shimmer();
   drawBody(e, cx, cy, lift);
@@ -364,20 +372,27 @@ function drawBody(e, cx, cy, lift) {
   // what's in hand still shows under the veil cloak
   const faded = ctx.globalAlpha;
   const held = e === player && unseen() ? 1 : faded;
+  const frame = e.jumpT >= 0 ? 1 : e.frame;
+  // the arms swing as they walk, drawn apart from the body; a tool in hand draws its own arm (or both) where it needs
+  // it, and the others go on swinging (js/art/arms.js)
+  const taken = armDrawnApart(e) ? armsTaken(e, twoHanded(e)) : [];
+  const arms = !carry && !climb && !pat && !e.craft?.atAnvil && swingingArms(e, frame, run, taken);
+  const spr = charSprite(e.look, e.dir, frame, carry, run, climb, pat, !!arms);
+  const dip = digBodyDip(e);
+  onBody(spr, x - 8, top - CHAR_LIFT + dip);
   ctx.globalAlpha = held;
   if (item) drawCarriedItem(item, x, top);
   else if (carry) drawHeldEgg(x, top);
   drawHeldTool(e, x, top, true);
   ctx.globalAlpha = faded;
-  const spr = charSprite(e.look, e.dir, e.jumpT >= 0 ? 1 : e.frame, carry, run, climb, pat);
+  if (arms) layArms(e, arms, x, top, 'under');
   if (e.craft && e.craft.atAnvil) {
     // leave out the hanging right arm; drawSmithHammer draws it swinging
     ctx.drawImage(spr, 0, 0, 12, 24, x - 8, top - CHAR_LIFT, 12, 24);
     ctx.drawImage(spr, 12, 0, 4, 11 + CHAR_LIFT, x + 4, top - CHAR_LIFT, 4, 11 + CHAR_LIFT);
     ctx.drawImage(spr, 12, 16 + CHAR_LIFT, 4, 8 - CHAR_LIFT, x + 4, top + 16, 4, 8 - CHAR_LIFT);
   } else {
-    const img = armDrawnApart(e) ? withoutArm(spr, e) : spr;
-    const dip = digBodyDip(e);
+    const img = spr;
     if (dip) {
       // boots stay planted while the upper body dips into the shovel thrust
       ctx.drawImage(img, 0, 17 + CHAR_LIFT, 16, 7 - CHAR_LIFT, x - 8, top + 17, 16, 7 - CHAR_LIFT);
@@ -386,6 +401,7 @@ function drawBody(e, cx, cy, lift) {
       ctx.drawImage(img, x - 8, top - CHAR_LIFT);
     }
   }
+  if (arms) layArms(e, arms, x, top, 'over');
   ctx.globalAlpha = held;
   drawHeldTool(e, x, top, false);
   if (isPushing(e) && !e.thrust) drawPushArms(e, x, top);
@@ -393,6 +409,35 @@ function drawBody(e, cx, cy, lift) {
   drawSmithHammer(e, x, top);
   if (climb) drawClimbArms(e, x, top);
   if (pat) drawPatArm(e, x, top);
+  offBody();
+}
+
+// The arms swinging with the steps: from a phase that runs on between the leg frames while the character is moving,
+// and hanging still while they stand.
+function swingingArms(e, frame, run, taken = []) {
+  if (e.anim !== e.armsAnim) {
+    e.armsAnim = e.anim;
+    e.armsMovedAt = state.time;
+  }
+  const stepping = state.time - (e.armsMovedAt ?? -1) < 0.15;
+  // moving on its own frames (a stride with nothing counting the steps), the swing follows the frame
+  const striding = frame === 1 || frame === 3;
+  const moving = stepping || striding;
+  const phase = stepping ? (((((e.anim || 0) - 0.5) % 4) + 4) % 4) / 4 : striding ? frame / 4 : 0;
+  const bw = e.look.build === 'slim' ? -1 : e.look.build === 'broad' ? 1 : 0;
+  return walkArms(e.dir, phase, { run, moving, bw, frame }).filter((arm) => !taken.includes(arm.side));
+}
+
+// Lays `arms` on the character drawn at (x, top): 'under' before the body (the arms behind it, and the outline of
+// those in front), 'over' after it (those in front).
+function layArms(e, arms, x, top, when) {
+  const mirrored = e.dir === 'left';
+  const [sleeve, skin] = [sleeveColour(e.look), e.look.skin || PAL.skin];
+  for (const arm of arms) {
+    const behind = !!arm.back;
+    if (when === 'under') outlineArm(ctx, arm, x - 8, top, mirrored);
+    if (behind === (when === 'under')) paintArm(ctx, arm, sleeve, skin, x - 8, top, mirrored);
+  }
 }
 
 // The near arm reaches out toward the dragon being patted, and the hand rises and comes down on it PAT_BOBS times.
@@ -403,21 +448,21 @@ function drawPatArm(e, x, top) {
   const lift = Math.round(Math.abs(Math.sin((u / PAT_ANIM) * Math.PI * PAT_BOBS)) * 2 * out);
   const f = e.jumpT >= 0 ? 1 : e.frame;
   const b = f === 1 || f === 3 ? 1 : 0;
-  const sleeve = e.look.coat ? e.look.coat.dark : shade(e.look.tunic, -0.25);
-  const skin = e.look.skin || PAL.skin;
   if (e.dir === 'left' || e.dir === 'right') {
     const s = e.dir === 'right' ? 1 : -1;
-    const hx = x + s * Math.round(1 + 4 * out);
-    const hy = top + 12 + b - lift;
-    line(ctx, x, top + 12 + b, hx, hy, sleeve, 2);
-    rect(ctx, s > 0 ? hx + 1 : hx - 2, hy - 1, 2, 2, skin);
+    layArmPath(e, [
+      [x, top + 11 + b],
+      [x + s * Math.round(2 + 4 * out), top + 12 + b - lift],
+    ]);
     return;
   }
   const up = e.dir === 'up';
   const hx = x + 4 + Math.round(2 * out);
   const hy = up ? top + 10 + b - Math.round(2 * out) - lift : top + 13 + b + Math.round(2 * out) - lift;
-  line(ctx, x + 4, top + 11 + b, hx, up ? hy + 1 : hy - 1, sleeve);
-  rect(ctx, hx, hy, 2, 1, skin);
+  layArmPath(e, [
+    [x + 4, top + 11 + b],
+    [hx, hy],
+  ]);
 }
 
 // The foot opposite the reaching hand steps up onto a hold, and pushes until the body has pulled up over it.
@@ -429,7 +474,6 @@ const climbFeet = ({ m, pull }) => (pull < 0.7 ? (m % 2 ? 1 : 3) : 0);
 function drawClimbArms(e, x, top) {
   const { m, reach, pull } = climbPhase(state.hop.t, state.hop.moves);
   const b = e.frame === 1 || e.frame === 3 ? 1 : 0;
-  const sleeve = e.look.coat ? e.look.coat.dark : shade(e.look.tunic, -0.25);
   for (const side of [-1, 1]) {
     const mover = side === (m % 2 ? 1 : -1);
     // 0 at the highest hold, 1 down by the shoulder
@@ -440,15 +484,11 @@ function drawClimbArms(e, x, top) {
     const hy = top + 4 + Math.round(h * 6);
     const ex = sx + side * (1 + Math.round(h * 2));
     const ey = Math.round((sy + hy) / 2 + h);
-    for (const [w, c] of [
-      [3, '#22160f'],
-      [1, sleeve],
-    ]) {
-      line(ctx, sx, sy, ex, ey, c, w);
-      line(ctx, ex, ey, hx, hy, c, w);
-    }
-    rect(ctx, hx - 1, hy - 1, 3, 3, '#22160f');
-    px(ctx, hx, hy, e.look.skin || PAL.skin);
+    layArmPath(e, [
+      [sx, sy],
+      [ex, ey],
+      [hx, hy],
+    ]);
   }
 }
 

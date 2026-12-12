@@ -1,5 +1,5 @@
-// Footprints, in snow, sand, ash, mud, burnt grass and ice (`prints` in js/world/layers.js), and wet ones for a few
-// steps after a puddle, on any ground: the player's, the villagers' and every
+// Footprints, in snow, sand, ash, mud, burnt grass and ice (`prints` in js/world/layers.js), and wet ones on any ground
+// for a few steps after a puddle, or for as long as it's raining out of doors: the player's, the villagers' and every
 // animal's, a print every PRINT_STEP px, left foot then right, fading over PRINT_LIFE seconds. Not saved.
 
 import {
@@ -18,8 +18,10 @@ import {
   onScreen,
   rect,
   sheep,
+  snowy,
   state,
   tileKind,
+  weatherNow,
   wetness,
 } from '../game.js';
 
@@ -45,16 +47,21 @@ const lastPrint = new WeakMap();
 const WET_STEPS = 8;
 const WET_PRINT = '#4a5a6a';
 
+// In rain this heavy, out of doors, every step leaves a wet print on any ground.
+const RAIN_PRINTS = 0.2;
+const rainyUnderfoot = () => !state.indoors && !snowy && weatherNow('rain') >= RAIN_PRINTS;
+
 function stepFor(e) {
   const [tx, ty] = [Math.floor(e.x / TILE), Math.floor((e.y - 1) / TILE)];
   const t = groundAt(e.x, e.y - 1);
   const k = tileKind(t);
   const last = lastPrint.get(e);
+  const rainy = k.walk && rainyUnderfoot();
   if (wetness(ty * MAP_W + tx) === 2) {
     lastPrint.set(e, { x: e.x, y: e.y, foot: last?.foot || 1, wet: WET_STEPS });
     return;
   }
-  if (!k.prints && !(last?.wet > 0 && k.walk)) return;
+  if (!k.prints && !(last?.wet > 0 && k.walk) && !rainy) return;
   if (!last) return lastPrint.set(e, { x: e.x, y: e.y, foot: 1, wet: 0 });
   const [dx, dy] = [e.x - last.x, e.y - last.y];
   const far = Math.hypot(dx, dy);
@@ -73,7 +80,9 @@ function stepFor(e) {
       c: wet ? WET_PRINT : PRINT_COLOURS[t] || PRINT_COLOURS[T.SAND],
     });
   }
-  lastPrint.set(e, { x: e.x, y: e.y, foot: -last.foot, wet: Math.max(0, (last.wet || 0) - (wet ? 1 : 0)) });
+  // the rain keeps the feet wet; after a puddle they dry a step at a time
+  const dried = wet && !rainy ? 1 : 0;
+  lastPrint.set(e, { x: e.x, y: e.y, foot: -last.foot, wet: Math.max(0, (last.wet || 0) - dried) });
 }
 
 // How many footprints there are about, for the tests.

@@ -1,5 +1,5 @@
-// The weather on the ground round the player: rain wets a few tiles at a time (turning dirt to mud, darkening sand,
-// filling low spots with puddles, crusting lava over, sending steam up off warm ash), snow falling dusts ordinary
+// The weather on the ground round the player: rain wets a few tiles at a time (turning dirt to mud, crusting lava over,
+// sending steam up off warm ash; it leaves no puddles, only wet footprints, js/world/footprints.js), snow falling dusts ordinary
 // ground white for a while, and sunshine dries puddles out faster (js/world/puddles.js). What the rain does is the
 // ground's own rules for anything wet (GROUND in js/world/reactions.js).
 
@@ -17,7 +17,6 @@ import {
   holdsPuddle,
   map,
   particles,
-  puddles,
   rand,
   snowy,
   state,
@@ -28,9 +27,8 @@ import {
 } from '../game.js';
 
 const TICK = 0.6;
-// at full rain, this many tiles in view are rained on each tick, and no more than so many puddles are left
+// at full rain, this many tiles in view are rained on each tick
 const DROPS = 4;
-const RAIN_PUDDLES = 30;
 // snow dusting a tile lies for so long, and up to so much longer; no more than so many at once
 const DUSTING = [60, 60];
 const MOST_DUSTED = 120;
@@ -49,11 +47,10 @@ const takesSnow = (i) => {
   return !!k.walk && k.material !== 'ice' && temperatureAt(i) === 'mild' && !groundChanges.has(i);
 };
 
+// Rain on tile i: what water does to it, but no puddle; ground that would only hold one is left as it is.
 function rainOn(i) {
-  const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
-  // a puddle only now and then, and not too many
-  if (holdsPuddle(i) && (rand() > 0.3 || puddles.size >= RAIN_PUDDLES)) return;
-  affectGround(['wet'], x, y, 1);
+  if (holdsPuddle(i)) return;
+  affectGround(['wet'], ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE, 1);
 }
 
 function snowOn(i) {

@@ -1,6 +1,6 @@
 // Characters: the player and every villager, in every direction and pose. The player's look is made in js/art/hero.js.
 
-import { PAL, hexToRgb, mirror, px, rect, shade, sprite } from '../game.js';
+import { PAL, hexToRgb, mirror, paintArm, px, rect, shade, sleeveColour, sprite, spriteArms } from '../game.js';
 
 export const LOOKS = {
   chief: { id: 'chief', hair: '#e9e5dc', hairStyle: 'short', beard: '#e9e5dc', tunic: '#7a4f2e', collar: '#d0b48a' },
@@ -749,9 +749,11 @@ const HAIR_SIDE = {
     capSide(g, hair, b, lx);
     rect(g, 3 + lx, 4 + b, 4, 6, hair);
   },
-  sidebraid(g, hair, sk, b, lx) {
+  // the braid hangs on the left of the head, so it shows facing left; facing right it's out of sight behind the head
+  sidebraid(g, hair, sk, b, lx, facingLeft) {
     capSide(g, hair, b, lx);
-    drawBraid(g, 8 + lx, 8 + b, 6, hair);
+    // out from under the hair at the back of the head, down behind the neck to the shoulder
+    if (facingLeft) drawBraid(g, 5 + lx, 8 + b, 5, hair, 2);
   },
   crown(g, hair, sk, b, lx) {
     capSide(g, hair, b, lx);
@@ -1067,7 +1069,21 @@ function drawHeadband(g, c, dir, b, lx) {
 // A `coat` (see OUTFITS) goes on over the tunic: its colours, a trim at the collar and hem, and maybe scales.
 // `climb` leaves the arms off the back view: drawClimbArms puts them in, reaching overhead.
 // With `pat` the near arm (the right one from in front or behind) is left off, for drawPatArm to reach out.
-function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = false, pat = false) {
+// `armless` leaves the arms off altogether, for drawBody (js/render.js) to draw them moving (js/art/arms.js).
+// Side on it's drawn facing right and mirrored for left; `facingLeft` says which, for what's only on one side of the
+// head (a side braid).
+function drawCharacter(
+  g,
+  look,
+  dir,
+  frame,
+  carry = false,
+  run = false,
+  climb = false,
+  pat = false,
+  armless = false,
+  facingLeft = false,
+) {
   const sk = look.skin || PAL.skin;
   const hair = look.hair;
   const coat = look.coat;
@@ -1084,6 +1100,11 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   // a slim build is a pixel narrower each side, a broad one a pixel wider (the player's choice; villagers are regular)
   const bw = look.build === 'slim' ? -1 : look.build === 'broad' ? 1 : 0;
   const helmet = look.helmet || (style === 'helmet' ? 'horned' : null);
+  const sleeve = sleeveColour(look);
+  const arms = armless ? [] : spriteArms(dir, frame, { run, carry, climb, pat, bw });
+  const paintArms = (back) => {
+    for (const arm of arms) if (!!arm.back === back) paintArm(g, arm, sleeve, sk);
+  };
 
   if (dir === 'down' || dir === 'up') {
     if (run && stride) {
@@ -1135,42 +1156,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
       rect(g, 5, 11 + b, 6, 6, look.apron);
       rect(g, 5, 16 + b, 6, 1, shade(look.apron, -0.2));
     }
-    if (carry) {
-      // up past the head, so a slim build's arms stay out beside it
-      const cw = Math.max(0, bw);
-      rect(g, 3 - cw, 2 + b, 1, 10, tunD);
-      rect(g, 12 + cw, 2 + b, 1, 10, tunD);
-      rect(g, 3 - cw, 1 + b, 2, 1, sk);
-      rect(g, 11 + cw, 1 + b, 2, 1, sk);
-    } else if (run) {
-      // Each arm pumps opposite its leg: forward puts the fist up in front of the chest.
-      for (const [x, inward, swing] of [
-        [3 - bw, 1, frame === 3 ? 1 : frame === 1 ? -1 : 0],
-        [12 + bw, -1, frame === 1 ? 1 : frame === 3 ? -1 : 0],
-      ]) {
-        if (swing > 0) {
-          rect(g, x, 10 + b, 1, 2, tunD);
-          rect(g, x + inward, 11 + b, 1, 1, tunD);
-          px(g, x + inward * 2, 11 + b, sk);
-        } else if (swing < 0) {
-          rect(g, x, 11 + b, 1, 4, tunD);
-          px(g, x - inward, 15 + b, tunD);
-          px(g, x - inward, 16 + b, sk);
-        } else {
-          rect(g, x, 11 + b, 1, 2, tunD);
-          px(g, x, 13 + b, sk);
-        }
-      }
-    } else if (!climb) {
-      const la = frame === 1 ? 1 : 0;
-      const ra = frame === 3 ? 1 : 0;
-      rect(g, 3 - bw, 11 + b, 1, 3 + la, tunD);
-      px(g, 3 - bw, 14 + b + la, sk);
-      if (!pat) {
-        rect(g, 12 + bw, 11 + b, 1, 3 + ra, tunD);
-        px(g, 12 + bw, 14 + b + ra, sk);
-      }
-    }
+    paintArms(false);
 
     rect(g, 5, 3 + b, 6, 7, sk);
     rect(g, 4, 4 + b, 8, 5, sk);
@@ -1270,6 +1256,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   // the build widens or narrows the back; the chest stays where it is
   const bx = 5 - bw + lx;
   const bwid = 6 + bw;
+  paintArms(true);
   rect(g, bx, 10 + b, bwid, 6, tun);
   rect(g, bx, 10 + b, 1, 6, tunD);
   if (coat) {
@@ -1290,23 +1277,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     rect(g, 8 + lx, 11 + b, 3, 6, look.apron);
     rect(g, 8 + lx, 16 + b, 3, 1, shade(look.apron, -0.2));
   }
-  if (run && !carry) {
-    if (frame === 1) {
-      rect(g, 8 + lx, 11 + b, 2, 2, tunD);
-      rect(g, 10 + lx, 11 + b, 2, 1, sk);
-    } else if (frame === 3) {
-      rect(g, 5 + lx, 11 + b, 2, 2, tunD);
-      rect(g, 3 + lx, 13 + b, 2, 1, sk);
-      px(g, 4 + lx, 12 + b, tunD);
-    } else {
-      rect(g, 7 + lx, 11 + b, 2, 2, tunD);
-      rect(g, 8 + lx, 13 + b, 2, 1, sk);
-    }
-  } else if (!carry && !pat) {
-    const s = walking ? (frame === 1 ? 1 : -1) : 0;
-    rect(g, 7 + s, 11 + b, 2, 3, tunD);
-    rect(g, 7 + s, 14 + b, 2, 1, sk);
-  }
+  if (!carry) paintArms(false);
 
   rect(g, 5 + lx, 3 + b, 6, 7, sk);
   rect(g, 4 + lx, 4 + b, 8, 5, sk);
@@ -1320,7 +1291,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
   if (style === 'long') rect(g, 3 + lx, 4 + b, 3, 8, hair);
   if (style === 'braids') drawBraid(g, 4 + lx, 8 + b, 4, hair, 2);
   if (style === 'bald' || style === 'helmet') rect(g, 4 + lx, 6 + b, 2, 2, hair);
-  HAIR_SIDE[style]?.(g, hair, sk, b, lx);
+  HAIR_SIDE[style]?.(g, hair, sk, b, lx, facingLeft);
   if (look.beard) {
     rect(g, 8 + lx, 7 + b, 4, 3, look.beard);
     rect(g, 8 + lx, 10 + b, 3, 2, look.beard);
@@ -1341,11 +1312,7 @@ function drawCharacter(g, look, dir, frame, carry = false, run = false, climb = 
     px(g, 2 + lx, 13 + b, PAL.gold);
     rect(g, 6 + lx, 10 + b, 2, 1, PACK_D);
   }
-  if (carry) {
-    rect(g, 7 + lx, 10 + b, 4, 1, tunD);
-    rect(g, 10 + lx, 2 + b, 2, 9, tunD);
-    rect(g, 10 + lx, 1 + b, 2, 1, sk);
-  }
+  if (carry) paintArms(false);
 }
 
 // Every character is drawn this many rows down its 16x24 sprite, so tall hair and helmets have room above the head
@@ -1355,8 +1322,8 @@ export const CHAR_LIFT = 2;
 
 const charCache = new Map();
 
-export function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false) {
-  const key = `${look.key || look.id}|${look.coat?.id || ''}|${!!look.pack}|${dir}|${frame}|${carry}|${run}|${climb}|${pat}`;
+export function charSprite(look, dir, frame, carry = false, run = false, climb = false, pat = false, armless = false) {
+  const key = `${look.key || look.id}|${look.coat?.id || ''}|${!!look.pack}|${dir}|${frame}|${carry}|${run}|${climb}|${pat}|${armless}`;
   let c = charCache.get(key);
   if (!c) {
     const d = dir === 'left' ? 'right' : dir;
@@ -1365,7 +1332,7 @@ export function charSprite(look, dir, frame, carry = false, run = false, climb =
       24,
       (g) => {
         g.translate(0, CHAR_LIFT);
-        drawCharacter(g, look, d, frame, carry, run, climb, pat);
+        drawCharacter(g, look, d, frame, carry, run, climb, pat, armless, dir === 'left');
       },
       true,
     );
