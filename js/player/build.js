@@ -4,6 +4,7 @@
 
 import {
   DIR_VEC,
+  FIRE_STYLES,
   HAWK,
   MAP_H,
   MAP_W,
@@ -27,6 +28,7 @@ import {
   colGrid,
   colliders,
   ctx,
+  drawCellularFlame,
   dust,
   earshot,
   give,
@@ -56,7 +58,6 @@ import {
   pixelsOf,
   placeCollider,
   player,
-  poly,
   popIcon,
   px,
   rand,
@@ -75,6 +76,7 @@ import {
   state,
   stats,
   steamOff,
+  thingFireStyle,
   tileAt,
   toast,
   trayOpen,
@@ -681,30 +683,57 @@ function burnState(o) {
   };
 }
 
-// Spots on a sprite's solid pixels for flames to lick at, each with how high up it is: cached per image.
+// Spots on a sprite's solid pixels for flames to lick at (biased 2:1 toward silhouette edges so flames hug the contour),
+// each with how high up and across it sits: cached per image.
 const firePoints = new WeakMap();
+const solidMasks = new WeakMap();
+function solidMask(img) {
+  let m = solidMasks.get(img);
+  if (m) return m;
+  const { width: w, height: h } = img;
+  const data = pixelsOf(img);
+  m = { w, h, has: (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 128 };
+  solidMasks.set(img, m);
+  return m;
+}
 function flamePoints(img) {
   let pts = firePoints.get(img);
   if (pts) return pts;
-  const { width: w, height: h } = img;
-  const data = pixelsOf(img);
-  const solid = [];
-  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) solid.push([x, y]);
-  const n = Math.min(30, Math.max(5, Math.round(solid.length / 16)));
+  const { w, h, has } = solidMask(img);
+  const edges = [];
+  const inner = [];
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      if (!has(x, y)) continue;
+      const edge = !has(x - 2, y) || !has(x + 2, y) || !has(x, y - 2) || !has(x, y + 2);
+      (edge ? edges : inner).push([x, y, edge]);
+    }
+  }
+  const pool = [...edges, ...edges, ...inner];
+  const n = Math.min(26, Math.max(5, Math.round((edges.length + inner.length) / 14)));
   pts = [];
-  for (let i = 0; i < n && solid.length; i++) {
-    const [x, y] = solid[Math.floor(hash(i, w * 31 + h, 610) * solid.length)];
-    pts.push({ x, y, up: 1 - y / h, seed: hash(i, w + h, 611) * 9, size: 0.6 + hash(i, w, 612) * 0.6 });
+  for (let i = 0; i < n && pool.length; i++) {
+    const [x, y, edge] = pool[Math.floor(hash(i, w * 31 + h, 610) * pool.length)];
+    pts.push({
+      x,
+      y,
+      up: 1 - y / h,
+      across: x / w,
+      seed: hash(i, w + h, 611) * 19,
+      size: (edge ? 0.8 : 0.6) + hash(i, w, 612) * 0.45,
+    });
   }
   firePoints.set(img, pts);
   return pts;
 }
 
-// The flame points the fire has reached, with how hard each is burning.
+// The flame points the fire has reached, with how hard each is burning. Wide horizontal logs burn along their grain.
 function litPoints(o) {
   const { front, fade } = burnState(o);
-  return flamePoints(spriteImg(o))
-    .map((p) => ({ p, k: Math.min(1, Math.max(0, (front - p.up) * 3)) * fade }))
+  const img = spriteImg(o);
+  const horiz = kindOf(o) === 'log' && img.width > img.height * 1.3;
+  return flamePoints(img)
+    .map((p) => ({ p, k: Math.min(1, Math.max(0, (front - (horiz ? p.across : p.up)) * 3)) * fade }))
     .filter((f) => f.k > 0.05);
 }
 
@@ -815,32 +844,34 @@ function burnOut(o, big) {
   smoulder.push({ x: o.x, y: o.y, t: 0, max: big ? 9 : 3, seed: rand() * 9 });
 }
 
-export const FLAME_LAYERS = [
-  ['#b8361a', 1],
-  ['#ff7a24', 0.68],
-  ['#ffd85a', 0.36],
-];
-
-// A flickering tongue of flame standing on (x, y), `k` how hard it burns.
-export function tongue(x, y, k, seed, color, s) {
-  const flick = 0.8 + 0.2 * Math.sin(state.time * 13 + seed * 2.3) + 0.12 * Math.sin(state.time * 31 + seed * 5);
-  const w = (1.5 + 2.5 * k) * s;
-  const h = (4 + 10 * k) * s * flick;
-  const sway = Math.sin(state.time * 7 + seed) * 1.5 * k;
-  const r = Math.round;
-  poly(
-    ctx,
-    [
-      [r(x - w), r(y)],
-      [r(x - w * 0.5), r(y + w * 0.6)],
-      [r(x + w * 0.5), r(y + w * 0.6)],
-      [r(x + w), r(y)],
-      [r(x + sway), r(y - h)],
-    ],
-    color,
-  );
+// Cellular pixel flames and warm bounce light for one burning object, drawn inside drawObject so it depth-sorts cleanly
+// behind or in front of walkers.
+export function drawObjectFire(o, cx, cy) {
+  if (o.burnT < 0) return;
+  const img = spriteImg(o);
+  const x0 = Math.round(o.x - SPR[o.key].ox - cx);
+  const y0 = Math.round(o.y - SPR[o.key].oy - cy);
+  const lit = litPoints(o);
+  if (!lit.length) return;
+  const styleKey = thingFireStyle(o);
+  const st = FIRE_STYLES[styleKey] || FIRE_STYLES.foliage;
+  const heat = lit.reduce((a, f) => a + f.k, 0) / flamePoints(img).length;
+  // warm flickering bounce light on the object and ground around it
+  const gx = x0 + img.width / 2;
+  const gy = y0 + img.height * 0.6;
+  const gr = Math.max(img.width, img.height) * (0.7 + 0.08 * Math.sin(state.time * 11 + (o.phase || 0)));
+  const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+  glow.addColorStop(0, `rgba(${st.glow},${(0.42 * heat).toFixed(3)})`);
+  glow.addColorStop(1, `rgba(${st.glow},0)`);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = glow;
+  ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+  ctx.globalCompositeOperation = 'source-over';
+  const big = img.height > 30 ? 0.95 : 0.72;
+  for (const f of lit) drawCellularFlame(ctx, x0 + f.p.x, y0 + f.p.y, f.k * f.p.size, f.p.seed, styleKey, big);
 }
 
+// Smouldering embers left behind where things burnt out.
 export function drawBurning(cx, cy) {
   for (const s of smoulder) {
     const k = 1 - s.t / s.max;
@@ -852,32 +883,10 @@ export function drawBurning(cx, cy) {
     }
   }
   ctx.globalAlpha = 1;
-  for (const o of burning) {
-    if (o.burnT < 0) continue;
-    const img = spriteImg(o);
-    const x0 = o.x - SPR[o.key].ox - cx;
-    const y0 = o.y - SPR[o.key].oy - cy;
-    const lit = litPoints(o);
-    if (!lit.length) continue;
-    const heat = lit.reduce((a, f) => a + f.k, 0) / flamePoints(img).length;
-    // the fire's own warm light on everything round it
-    const gx = x0 + img.width / 2;
-    const gy = y0 + img.height * 0.6;
-    const gr = Math.max(img.width, img.height) * (0.7 + 0.08 * Math.sin(state.time * 11 + (o.phase || 0)));
-    const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-    glow.addColorStop(0, `rgba(255,130,40,${(0.45 * heat).toFixed(3)})`);
-    glow.addColorStop(1, 'rgba(255,130,40,0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = glow;
-    ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
-    ctx.globalCompositeOperation = 'source-over';
-    const big = img.height > 30 ? 1.3 : 1;
-    for (const [c, s] of FLAME_LAYERS)
-      for (const f of lit) tongue(x0 + f.p.x, y0 + f.p.y, f.k * f.p.size, f.p.seed, c, s * big);
-  }
 }
 
-// Charred black from the foot up, as far as the fire has climbed; a burnt-out stump stays scorched till it regrows.
+// Charred black from the foot up (or horizontally along a fallen log), with a jagged glowing-ember edge along the
+// advancing burn line; a burnt-out stump stays scorched till it regrows.
 const charImgs = new WeakMap();
 export function charImg(img) {
   let c = charImgs.get(img);
@@ -900,13 +909,46 @@ export function charImg(img) {
 }
 
 export function drawCharred(o, img, sx, sy) {
-  const { front, char } = o.burnT >= 0 ? burnState(o) : { front: 1, char: 0.8 };
+  const active = o.burnT >= 0;
+  const { front, char, fade } = active ? burnState(o) : { front: 1, char: 0.8, fade: 0 };
   const c = charImg(img);
-  const cut = Math.round(c.height * (1 - Math.min(1, front)));
-  if (cut >= c.height) return;
   const a = ctx.globalAlpha;
-  ctx.globalAlpha = a * char * 0.9;
-  ctx.drawImage(c, 0, cut, c.width, c.height - cut, sx, sy + cut, c.width, c.height - cut);
+  if (!active) {
+    ctx.globalAlpha = a * char * 0.9;
+    ctx.drawImage(c, sx, sy);
+    ctx.globalAlpha = a;
+    return;
+  }
+  const { w, h, has } = solidMask(img);
+  const horiz = kindOf(o) === 'log' && w > h * 1.3;
+  const seed = o.phase || 0;
+  if (horiz) {
+    const reach = Math.round(w * Math.min(1.05, front));
+    for (let x = 0; x < Math.min(w, reach); x++) {
+      const jag = Math.round((hash(x, 1, 777) - 0.5) * 3);
+      const edge = reach + jag;
+      if (x >= edge) continue;
+      ctx.globalAlpha = a * char * 0.9;
+      ctx.drawImage(c, x, 0, 1, h, sx + x, sy, 1, h);
+      if (fade > 0.1 && edge - x <= 2) {
+        ctx.globalAlpha = a;
+        for (let y = 0; y < h; y++) if (has(x, y)) px(ctx, sx + x, sy + y, y % 2 ? '#ff7a20' : '#ffe066');
+      }
+    }
+  } else {
+    for (let x = 0; x < w; x++) {
+      const jag = Math.round(Math.sin(x * 0.55 + seed) * 2 + (hash(x, 2, 778) - 0.5) * 2.2);
+      const cut = Math.max(0, Math.min(h, Math.round(h * (1 - Math.min(1, front))) + jag));
+      if (cut >= h) continue;
+      ctx.globalAlpha = a * char * 0.9;
+      ctx.drawImage(c, x, cut, 1, h - cut, sx + x, sy + cut, 1, h - cut);
+      if (fade > 0.1 && cut > 0 && has(x, cut)) {
+        ctx.globalAlpha = a;
+        px(ctx, sx + x, sy + cut, '#ff6a18');
+        if (has(x, cut + 1) && hash(x, cut, 779) < 0.65) px(ctx, sx + x, sy + cut + 1, '#ffd85a');
+      }
+    }
+  }
   ctx.globalAlpha = a;
 }
 

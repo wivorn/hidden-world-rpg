@@ -4,7 +4,6 @@ import {
   ARROW_MIN,
   CHAR_LIFT,
   FACING_DIR,
-  FLAME_LAYERS,
   HARBOUR_BOX,
   MAP_H,
   MAP_W,
@@ -25,6 +24,7 @@ import {
   ctx,
   deckPos,
   deep,
+  drawCellularFlame,
   drawEmote,
   drawIceBlock,
   drawObject,
@@ -70,7 +70,6 @@ import {
   stats,
   steerShip,
   toast,
-  tongue,
   viewer,
   wetAt,
   worldScale,
@@ -1689,9 +1688,7 @@ function drawShipFlames(f, sx, sy, fade) {
   ctx.fillStyle = g;
   ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
   ctx.restore();
-  for (const [color, s] of FLAME_LAYERS) {
-    for (const q of lit) tongue(sx + q.x, sy + q.y + 1, flare(q), q.seed, color, s);
-  }
+  for (const q of lit) drawCellularFlame(ctx, sx + q.x, sy + q.y + 1, flare(q), q.seed, 'wood', 0.85);
   // the fresh edge of the fire, still catching, crackles with sparks
   for (const q of lit) {
     if (f.t - q.at > 0.4 || rand() > 0.5) continue;

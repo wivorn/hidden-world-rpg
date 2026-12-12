@@ -3,6 +3,7 @@
 import {
   DIR_VEC,
   FACE_VEC,
+  FIRE_STYLES,
   GROWN,
   MAP_W,
   PAL,
@@ -28,6 +29,7 @@ import {
   dog,
   dragonBody,
   dragons,
+  drawCellularFlame,
   earshot,
   ellipse,
   entities,
@@ -49,6 +51,7 @@ import {
   inBounds,
   isHorizontal,
   isWet,
+  itemFireStyle,
   jag,
   keys,
   kindOf,
@@ -84,6 +87,7 @@ import {
   strokeJag,
   stunSchool,
   takeOff,
+  terrainFireStyle,
   tileAt,
   tilesNear,
   traitsOf,
@@ -1785,43 +1789,50 @@ export function drawMarks(cx, cy) {
       }
     } else {
       // an item's are drawn over it (see drawDrop)
-      if (!m.drop) drawFlames(x, y, r, Math.sin(Math.PI * Math.min(1, m.t / m.max)), m.seed);
+      if (!m.drop) drawFlames(x, y, r, Math.sin(Math.PI * Math.min(1, m.t / m.max)), m.seed, m.tile);
     }
   }
   ctx.globalAlpha = 1;
 }
 
-// Flames licking up round (x, y) on the screen, `r` across; `k` is how high, from 0 to 1.
-function drawFlames(x, y, r, k, seed) {
-  ctx.globalAlpha = 0.5;
+// Cellular pixel flames licking up round (x, y) on the screen, styled for the burning ground (grass, hay, jungle,
+// field, wood) and boosted along the advancing edge of a spreading fire.
+function drawFlames(x, y, r, k, seed, tileIdx) {
+  const styleKey = terrainFireStyle(tileIdx);
+  const st = FIRE_STYLES[styleKey] || FIRE_STYLES.grass;
+  let boost = 1;
+  if (tileIdx !== undefined && tileIdx >= 0) {
+    const tx = tileIdx % MAP_W;
+    const ty = Math.floor(tileIdx / MAP_W);
+    for (const [dx, dy] of Object.values(DIR_VEC)) {
+      const ni = (ty + dy) * MAP_W + tx + dx;
+      if (inBounds(tx + dx, ty + dy) && catchesFire(ni) && !marks.some((m) => m.kind === 'flames' && m.tile === ni)) {
+        boost = 1.18;
+        break;
+      }
+    }
+  }
+  ctx.globalAlpha = 0.42;
   ellipse(ctx, x, y, r * 0.8, r * 0.35, '#2a1a10');
   ctx.globalAlpha = 1;
-  for (const [c, s] of [
-    ['#c8401e', 1],
-    ['#ff8a2a', 0.7],
-    ['#ffd85a', 0.4],
-  ]) {
-    for (let i = 0; i < 2; i++) {
-      const u = i - 0.5;
-      const h = (3 + r * 0.6 * k) * s * (0.75 + 0.25 * Math.sin(state.time * 14 + i * 2.1 + seed));
-      const w = (1 + r * 0.15) * s + 1;
-      poly(
-        ctx,
-        [
-          [x + u * r * 0.7 - w, y],
-          [x + u * r * 0.7 + w, y],
-          [x + u * r * 0.7, y - h],
-        ],
-        c,
-      );
-    }
-  }
+  const scale = Math.max(0.65, (r / 8) * 0.88);
+  const spread = r * 0.42;
+  drawCellularFlame(ctx, x - spread, y, k * boost * 0.9, seed, styleKey, scale);
+  drawCellularFlame(ctx, x + spread, y + 1, k * boost * 0.85, seed + 4.3, styleKey, scale * 0.94);
+  if (styleKey === 'hay' || styleKey === 'field')
+    drawCellularFlame(ctx, x, y - 2, k * boost * 1.08, seed + 8.1, styleKey, scale * 1.05);
+  // tiny pulsing coal pixels right on the scorched turf
+  if (Math.sin(state.time * 9 + seed) > 0.25) px(ctx, x + Math.round(Math.sin(seed) * 3), y, st.sparkCol);
 }
 
-// The flames on an item lying burning.
+// The cellular pixel flames on an item lying burning, styled for wood, planks, wool, or rope while keeping the sprite
+// readable beneath.
 export function drawDropFire(d, x, y) {
   const m = d.fire;
-  drawFlames(x, y, 11, fireHeight(m) * (0.9 + 0.1 * Math.sin(state.time * 9 + m.seed)), m.seed);
+  const styleKey = itemFireStyle(d.item);
+  const k = fireHeight(m) * (0.88 + 0.12 * Math.sin(state.time * 9 + m.seed));
+  drawCellularFlame(ctx, x - 2, y + 1, k * 0.85, m.seed, styleKey, 0.72);
+  drawCellularFlame(ctx, x + 2, y, k * 0.9, m.seed + 3.7, styleKey, 0.76);
 }
 
 // How high a burning item's flames are: up quickly, and dying down at the end.

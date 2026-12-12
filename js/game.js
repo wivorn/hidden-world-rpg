@@ -12,6 +12,7 @@ export * from './story/flags.js';
 export * from './core/pixel.js';
 export * from './core/random.js';
 export * from './art/palette.js';
+export * from './art/fire.js';
 export * from './art/buildings.js';
 export * from './art/food.js';
 export * from './art/furniture.js';
