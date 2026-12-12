@@ -4,8 +4,11 @@
 
 import {
   ITEMS,
+  MAP_H,
+  MAP_W,
   SPR,
   Sfx,
+  TILE,
   breakBoulder,
   breakCrystal,
   breakFence,
@@ -17,8 +20,8 @@ import {
   drops,
   earshot,
   groundAt,
-  heatOf,
   hitTarget,
+  inBounds,
   kindOf,
   onScreen,
   particles,
@@ -28,6 +31,7 @@ import {
   shedLeaves,
   smash,
   state,
+  temperatureAt,
 } from '../game.js';
 
 // Each kind's row:
@@ -196,12 +200,12 @@ function drip(o) {
   });
 }
 
-// ---------- hot ground ----------
+// ---------- warm and cold ground ----------
 
-// Things lying on hot ground (see `hot` in js/world/layers.js): on warm ground ice melts after WARM_MELT seconds; on
-// scorching ground it's gone at once, food cooks and wood burns.
+// Things lying on the ground, by how warm it is (temperatureAt in js/world/conditions.js): ice melts after so many
+// seconds, never on cold ground; on scorching ground it's gone at once, food cooks and wood burns.
 const HEAT_EVERY = 0.5;
-const WARM_MELT = 4;
+const ICE_MELTS = { warm: 4, mild: 60, chilly: Infinity, freezing: Infinity };
 let heatT = 0;
 
 function heatItems(dt) {
@@ -209,9 +213,11 @@ function heatItems(dt) {
   heatT = HEAT_EVERY;
   for (const d of [...drops]) {
     if (d.z > 0 || !drops.includes(d)) continue;
-    const heat = heatOf(groundAt(d.x, d.y - 1));
-    if (heat === 'scorching') reactItems(['heat', 'thaw'], d.x, d.y, 1);
-    else if (heat && ITEMS[d.item].melts && (d.warmT = (d.warmT || 0) + HEAT_EVERY) >= WARM_MELT)
+    const [tx, ty] = [Math.floor(d.x / TILE), Math.floor((d.y - 1) / TILE)];
+    if (!inBounds(tx, ty) || ty >= MAP_H) continue;
+    const t = temperatureAt(ty * MAP_W + tx, groundAt(d.x, d.y - 1));
+    if (t === 'scorching') reactItems(['heat', 'thaw'], d.x, d.y, 1);
+    else if (ITEMS[d.item].melts && (d.warmT = (d.warmT || 0) + HEAT_EVERY) >= ICE_MELTS[t])
       reactItems(['thaw'], d.x, d.y, 1);
   }
 }

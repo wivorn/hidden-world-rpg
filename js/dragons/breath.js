@@ -90,6 +90,7 @@ import {
   takeOff,
   terrainFireStyle,
   tileAt,
+  tileKind,
   tilesNear,
   traitsOf,
   underFrost,
@@ -962,7 +963,7 @@ function hitGround(x, y, el, pal, big, tile, beam) {
     }
     return;
   }
-  const cold = tile === T.SNOW || tile === T.ICE;
+  const cold = ['chilly', 'freezing'].includes(tileKind(tile).temperature);
   if (el === 'water') {
     for (let i = 0; i < (big ? 14 : 4); i++) {
       const a = rand() * Math.PI * 2;

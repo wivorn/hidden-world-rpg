@@ -38,7 +38,6 @@ import {
   burning,
   catchesFire,
   changeGround,
-  changedTo,
   charm,
   chars,
   cutThrough,
@@ -47,8 +46,8 @@ import {
   earshot,
   freeze,
   freezes,
+  frozenOver,
   groundChanges,
-  heatOf,
   holdsPuddle,
   huntable,
   hurryBack,
@@ -78,7 +77,9 @@ import {
   standingIce,
   startle,
   state,
+  temperatureAt,
   tileAhead,
+  tileKind,
   underFrost,
   unsnow,
 } from '../game.js';
@@ -163,50 +164,69 @@ const WASHED_TIME = 5;
 // frost near the ship doesn't freeze her in
 const atShip = (tx, ty) => shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40;
 const GROUND = [
-  { on: 'cold', if: (t, i) => changedTo(i, T.ICE), do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME)) },
-  { on: 'cold', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME) },
+  { on: 'cold', if: (t, i) => frozenOver(i), do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME)) },
+  { on: 'cold', if: (t) => tileKind(t).cools, do: (i) => becomes(i, tileKind(map[i]).cools) },
   {
     on: 'cold',
     if: (t, i, tx, ty) => freezes(t) && !(t === T.WATER && atShip(tx, ty)),
-    do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME + rand() * 8)),
-  },
-  { on: 'wet', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME), say: 'Cool the lava' },
-  {
-    on: 'wet',
-    if: (t) => t === T.DIRT,
-    do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20),
-    say: 'Wet the dirt',
+    do: (i) => becomes(i, T.ICE),
   },
   {
     on: 'wet',
-    if: (t) => t === T.ASH,
+    if: (t) => tileKind(t).cools,
+    do: (i) => becomes(i, tileKind(map[i]).cools),
+    say: (t) => `Cool the ${tileKind(t).name}`,
+  },
+  {
+    on: 'wet',
+    if: (t) => tileKind(t).wetTo,
     do(i) {
-      hissAt(i);
-      changeGround(i, T.MUD, MUD_TIME + rand() * 20);
+      const { wetTo, temperature } = tileKind(map[i]);
+      if (temperature === 'warm' || temperature === 'scorching') hissAt(i);
+      becomes(i, wetTo);
     },
-    say: 'Cool the ash',
+    say(t) {
+      const { wetTo, name, temperature } = tileKind(t);
+      return `${temperature === 'warm' ? 'Cool' : wetTo === T.ICE ? 'Ice over' : 'Wet'} the ${name}`;
+    },
   },
-  // more water keeps mud from drying out
-  { on: 'wet', if: (t, i) => changedTo(i, T.MUD), do: (i) => changeGround(i, T.MUD, MUD_TIME + rand() * 20) },
-  {
-    on: 'wet',
-    if: (t) => t === T.SNOW,
-    do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME + rand() * 8)),
-    say: 'Ice over the snow',
-  },
+  // more water keeps what it made wet from drying out
+  { on: 'wet', if: (t, i) => wetMade(i), do: (i) => becomes(i, map[i]) },
   { on: 'wet', if: (t, i) => holdsPuddle(i), do: pourPuddle },
   // a good soaking brings burnt grass back
-  { on: 'wet', if: (t) => t === T.SCORCHED, do: (i) => regrowSoon(i), say: 'Water the burnt grass' },
-  { on: 'thaw', if: (t) => t === T.ICE, do: meltIce, say: 'Melt the ice' },
+  { on: 'wet', if: (t) => tileKind(t).regrows, do: (i) => regrowSoon(i), say: (t) => `Water the ${tileKind(t).name}` },
+  { on: 'thaw', if: (t) => tileKind(t).thaws, do: meltIce, say: (t) => `Melt the ${tileKind(t).name}` },
   // fire dries out mud, and melts through crust
-  { on: 'flame', if: (t, i) => changedTo(i, T.MUD) || changedTo(i, T.CRUST), do: hurryBack },
+  {
+    on: 'flame',
+    if: (t, i) => (tileKind(t).dries || tileKind(t).remelts) && groundChanges.has(i),
+    do: hurryBack,
+  },
   {
     on: 'flame',
     if: (t, i) => chars(t) && catchesFire(i),
-    do: (i) => changeGround(i, T.SCORCHED, SCORCH_TIME + rand() * 30),
-    say: 'Burn the grass',
+    do: (i) => becomes(i, T.SCORCHED),
+    say: (t) => `Burn the ${tileKind(t).name}`,
   },
 ];
+
+// How long each kind something's changed to lasts: so long, and up to so much longer.
+const LASTS = {
+  [T.ICE]: [ICE_TIME, 8],
+  [T.MUD]: [MUD_TIME, 20],
+  [T.CRUST]: [CRUST_TIME, 0],
+  [T.SCORCHED]: [SCORCH_TIME, 30],
+};
+function becomes(i, kind) {
+  const [base, more] = LASTS[kind];
+  const secs = more ? base + rand() * more : base;
+  changeGround(i, kind, kind === T.ICE ? iceTime(i, secs) : secs);
+}
+// Tile i is something water made it, for a while.
+const wetMade = (i) => {
+  const c = groundChanges.get(i);
+  return !!c && c.kind === map[i] && tileKind(c.was).wetTo === c.kind;
+};
 
 // Steam off hot ash, and one hiss for all of it wetted at once.
 let hissedAt = -1;
@@ -228,9 +248,9 @@ function hissAt(i) {
     });
 }
 
-// How long ice lasts on tile i: on warm ground, only a fraction of `secs`.
-const WARM_ICE = 0.3;
-const iceTime = (i, secs) => (heatOf(underFrost(i) ?? map[i]) ? secs * WARM_ICE : secs);
+// How long ice lasts on tile i, for so many `secs` on mild ground: by how warm or cold what's under it is.
+const ICE_LASTS = { scorching: 0.3, warm: 0.3, mild: 1, chilly: 2, freezing: 2 };
+const iceTime = (i, secs) => secs * ICE_LASTS[temperatureAt(i, underFrost(i) ?? map[i])];
 
 function regrowSoon(i) {
   const c = groundChanges.get(i);
@@ -246,7 +266,9 @@ export function groundTarget(does) {
   const [tx, ty] = tileAhead();
   if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return null;
   const [x, y] = [tx * TILE, ty * TILE];
-  const say = groundRow(does, ty * MAP_W + tx, tx, ty)?.say;
+  const i = ty * MAP_W + tx;
+  const row = groundRow(does, i, tx, ty);
+  const say = row?.say?.(map[i]);
   if (!say || solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3)) return null;
   return { x: x + TILE / 2, y: y + TILE / 2, say };
 }

@@ -79,18 +79,45 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   slippery the player and animals slide on it
 //   indoor   only inside a building or a cave
 //   made     only ever made by something happening (a fire, a boulder rolled in), never laid in a level
-//   hot      'warm' melts ice on it quickly; 'scorching' melts it at once, and cooks and burns what's dropped on it
+//   temperature  'scorching', 'warm', 'chilly' or 'freezing'; without one it's mild, or as the island it's on is
+//            (temperatureAt in js/world/conditions.js). Ice melts fast on warm ground and at once on scorching, which cooks
+//            and burns what's dropped on it, and lasts on cold ground (js/world/reactions.js, js/world/things.js)
+//   name     what it's called in a prompt
+// and what effects do to it (GROUND in js/world/reactions.js):
+//   wetTo    water turns it to this kind for a while: dirt to mud, snow to ice
+//   cools    water or frost crusts it over as this: lava
+//   regrows  water brings it back sooner: burnt grass
+//   thaws    something hot melts it: ice
+//   dries    fire dries it back to what it was: mud that was dirt
+//   remelts  fire melts it back to what it was: crusted lava
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
  *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string,
  *   puddles?: boolean, patch?: boolean, digs?: boolean, slippery?: boolean, indoor?: boolean, made?: boolean,
- *   hot?: 'warm' | 'scorching' }} TileKind */
+ *   temperature?: 'scorching' | 'warm' | 'chilly' | 'freezing', name?: string, wetTo?: number, cools?: number,
+ *   regrows?: boolean, thaws?: boolean, dries?: boolean, remelts?: boolean }} TileKind */
 /** @type {Record<number, TileKind>} */
 const TILE_KINDS = {
-  [T.DIRT]: { ground: GROUNDS.SOIL, walk: true, freezes: true },
-  [T.SAND]: { ground: GROUNDS.SAND, walk: true, freezes: true, slopes: true, step: 'sand', hot: 'warm', puddles: true },
+  [T.DIRT]: { ground: GROUNDS.SOIL, walk: true, freezes: true, name: 'dirt', wetTo: T.MUD },
+  [T.SAND]: {
+    ground: GROUNDS.SAND,
+    walk: true,
+    freezes: true,
+    slopes: true,
+    step: 'sand',
+    temperature: 'warm',
+    puddles: true,
+  },
   [T.ROCK]: { ground: GROUNDS.ROCK, walk: true, freezes: true, step: 'stone', puddles: true },
-  [T.ASH]: { ground: GROUNDS.ASH, walk: true, freezes: true, step: 'sand', hot: 'warm' },
-  [T.MUD]: { ground: GROUNDS.MUD, walk: true, freezes: true, slopes: true, patch: true },
+  [T.ASH]: {
+    ground: GROUNDS.ASH,
+    walk: true,
+    freezes: true,
+    step: 'sand',
+    temperature: 'warm',
+    name: 'ash',
+    wetTo: T.MUD,
+  },
+  [T.MUD]: { ground: GROUNDS.MUD, walk: true, freezes: true, slopes: true, patch: true, dries: true },
   [T.PATH]: { ground: GROUNDS.PAVING, walk: true, freezes: true, step: 'stone', puddles: true },
   [T.CLIFF]: { ground: GROUNDS.CLIFF, solid: true },
   [T.MOUNT]: { ground: GROUNDS.MOUNT, solid: true },
@@ -101,18 +128,68 @@ const TILE_KINDS = {
   [T.DOOR]: { ground: GROUNDS.DOOR, indoor: true },
   [T.CAVE]: { ground: GROUNDS.CAVE, walk: true, indoor: true },
   [T.WATER]: { water: LIQUIDS.WATER, solid: true, wet: true, freezes: true },
-  [T.SPRING]: { water: LIQUIDS.SPRING, solid: true, wet: true, hot: 'warm' },
-  [T.LAVA]: { water: LIQUIDS.LAVA, solid: true, slopes: true, hot: 'scorching' },
+  [T.SPRING]: { water: LIQUIDS.SPRING, solid: true, wet: true, temperature: 'warm' },
+  [T.LAVA]: { water: LIQUIDS.LAVA, solid: true, slopes: true, temperature: 'scorching', name: 'lava', cools: T.CRUST },
   [T.FALL]: { water: LIQUIDS.FALL, solid: true },
-  [T.GRASS]: { land: SURFACES.GRASS, walk: true, freezes: true, burns: true, chars: true, puddles: true },
-  [T.JUNGLE]: { land: SURFACES.JUNGLE, walk: true, freezes: true, burns: true, chars: true, puddles: true },
-  [T.SNOW]: { land: SURFACES.SNOW, walk: true, freezes: true, step: 'sand', patch: true },
+  [T.GRASS]: {
+    land: SURFACES.GRASS,
+    walk: true,
+    freezes: true,
+    burns: true,
+    chars: true,
+    puddles: true,
+    name: 'grass',
+  },
+  [T.JUNGLE]: {
+    land: SURFACES.JUNGLE,
+    walk: true,
+    freezes: true,
+    burns: true,
+    chars: true,
+    puddles: true,
+    name: 'undergrowth',
+  },
+  [T.SNOW]: {
+    land: SURFACES.SNOW,
+    walk: true,
+    freezes: true,
+    step: 'sand',
+    patch: true,
+    name: 'snow',
+    wetTo: T.ICE,
+    temperature: 'chilly',
+  },
   [T.FIELD]: { land: SURFACES.FIELD, walk: true, freezes: true, burns: true, digs: true },
-  [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true, puddles: true },
-  [T.SCORCHED]: { land: SURFACES.SCORCHED, walk: true, freezes: true, step: 'sand', patch: true, made: true },
-  [T.ICE]: { float: SURFACES.ICE, walk: true, step: 'stone', slippery: true },
+  [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true, puddles: true, name: 'hay' },
+  [T.SCORCHED]: {
+    land: SURFACES.SCORCHED,
+    walk: true,
+    freezes: true,
+    step: 'sand',
+    patch: true,
+    made: true,
+    name: 'burnt grass',
+    regrows: true,
+  },
+  [T.ICE]: {
+    float: SURFACES.ICE,
+    walk: true,
+    step: 'stone',
+    slippery: true,
+    name: 'ice',
+    thaws: true,
+    temperature: 'freezing',
+  },
   [T.WOOD]: { float: SURFACES.DECK, slopes: true, step: 'wood' },
-  [T.CRUST]: { float: SURFACES.CRUST, walk: true, step: 'stone', hot: 'scorching', patch: true, made: true },
+  [T.CRUST]: {
+    float: SURFACES.CRUST,
+    walk: true,
+    step: 'stone',
+    temperature: 'scorching',
+    patch: true,
+    made: true,
+    remelts: true,
+  },
   [T.STEP]: { float: SURFACES.STEP, walk: true, step: 'stone', patch: true, made: true },
   // takes a line, but is too small to swim or dive into, so it isn't wet
   [T.HOLE]: { float: SURFACES.HOLE, solid: true, made: true },
@@ -128,7 +205,6 @@ export const burnable = (t) => !!TILE_KINDS[t].burns;
 // Whether tile i would catch fire now: nothing with a puddle on it does.
 export const catchesFire = (i) => burnable(map[i]) && !wetness(i);
 export const chars = (t) => !!TILE_KINDS[t].chars;
-export const heatOf = (t) => TILE_KINDS[t].hot;
 export const isPatch = (t) => !!TILE_KINDS[t].patch;
 export const holdsPuddle = (i) => !!TILE_KINDS[map[i]].puddles;
 export const digs = (t) => !!TILE_KINDS[t].digs;

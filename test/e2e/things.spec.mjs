@@ -157,7 +157,7 @@ test('wood burns a good while before it is gone, and water puts it out and saves
   expect(await state()).toEqual([true, false]);
 });
 
-test('hot ground: ice melts quickly on warm ground, and at once on lava, which cooks and burns what lands on it', async ({
+test('warm ground: ice melts quickly on it, and at once on lava, which cooks and burns what lands on it; it lasts on snow', async ({
   game,
 }) => {
   await game.at('leftHome');
@@ -189,8 +189,35 @@ test('hot ground: ice melts quickly on warm ground, and at once on lava, which c
   const sand = await onGround('SAND', ['iceCube']);
   expect(sand.ice).toBeLessThan(12);
   expect([sand.soon, sand.later]).toEqual([['iceCube'], []]);
-  expect((await onGround('GRASS', ['iceCube'])).ice).toBeGreaterThan(20);
-  expect((await onGround('GRASS', ['iceCube'])).later).toEqual(['iceCube']);
+  const grass = await onGround('GRASS', ['iceCube']);
+  expect(grass.ice).toBeGreaterThan(20);
+  expect(grass.later).toEqual(['iceCube']);
+  expect((await onGround('SNOW', ['iceCube'])).ice).toBeGreaterThan(45);
   const lava = await onGround('LAVA', ['iceCube', 'meat', 'wood', 'gold']);
   expect(lava.soon).toEqual(['roast', 'wood alight', 'gold']);
+});
+
+test('an ice cube lasts about a minute on mild ground, and for good on snow', async ({ game }) => {
+  await game.at('leftHome');
+  const left = await game.run(() => {
+    loop.update = () => {};
+    animals.length = 0;
+    const out = {};
+    for (const kind of ['GRASS', 'SNOW']) {
+      const i = Array.from(map).findIndex(
+        (t, j) => t === T[kind] && j < MAP_W * MAP_H && [1, -1, MAP_W, -MAP_W].every((n) => map[j + n] === t),
+      );
+      const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
+      Object.assign(player, { x: x + 200, y });
+      drops.length = 0;
+      spawnDrop('iceCube', x, y, 0, 0, 0);
+      const there = (s) => {
+        for (let t = 0; t < s; t += MAX_STEP) update(MAX_STEP);
+        return drops.length;
+      };
+      out[kind] = [there(50), there(15)];
+    }
+    return out;
+  });
+  expect(left).toEqual({ GRASS: [1, 0], SNOW: [1, 1] });
 });

@@ -4,7 +4,7 @@
 // by themselves (js/world/ground.js); flames and lightning in js/dragons/breath.js. This is the one place to ask
 // after any of them.
 
-import { T, changedTo, map, marks, shockedAt, tilePuddle } from '../game.js';
+import { MAP_W, T, changedTo, isle, map, marks, shockedAt, state, tileKind, tilePuddle } from '../game.js';
 
 // How wet tile i is: 2 with water lying on it, 1 damp (dirt washed to mud, or sand that's soaked water up), else 0.
 export function wetness(i) {
@@ -12,10 +12,24 @@ export function wetness(i) {
   return changedTo(i, T.MUD) ? 1 : 0;
 }
 
-const frozenOver = (i) => changedTo(i, T.ICE);
+export const frozenOver = (i) => changedTo(i, T.ICE);
 export const burningAt = (i) => marks.some((m) => m.kind === 'flames' && m.tile === i);
 const burntAt = (i) => map[i] === T.SCORCHED;
 const chargedAt = (i) => shockedAt(i);
+
+// How hot or cold ground of `kind` is at tile i: the kind's own `temperature`, else the island's (the Frozen Isle's
+// chilly, the fire mountain's warm), else mild.
+const ISLE_TEMPERATURES = { frozen: 'chilly', volcano: 'warm' };
+export function temperatureAt(i, kind = map[i]) {
+  const own = tileKind(kind).temperature;
+  if (own || state.level) return own || 'mild';
+  const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
+  for (const [id, t] of Object.entries(ISLE_TEMPERATURES)) {
+    const it = isle(id);
+    if (Math.hypot((x - it.x) / (it.rx + 4), (y - it.y) / (it.ry + 4)) < 1) return t;
+  }
+  return 'mild';
+}
 
 // Everything that's happening on tile i.
 export function conditionsAt(i) {
