@@ -67,11 +67,14 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
   (`js/world/objects.js`), never `objects.push`: that gives each one an id from its kind and place (`pine@4532,2896`),
   the same in every copy of the world, which co-op names changed objects by. Something that moves and is made again
   where it ended up brings its own `id`, as a grown dragon's does (`dragon#0`).
-- **The ground**: each kind of tile and its rules are a row of `TILE_KINDS` (`js/world/layers.js`). Change a tile with
-  `setTile` / `setTileAt`, never by writing to `map`; for a change that wears off (ice, burnt grass, crusted lava), use
-  `changeGround` (`js/world/ground.js`), which changes it back, repaints it and saves it. A puddle lies over a tile
-  without changing its kind (`addPuddle`, `js/world/puddles.js`). What an effect does to the ground is a row of `GROUND` in `js/world/reactions.js`. Each tile also has a height (`heightAt`); cliff faces are cast
-  from heights (`castFaces` in `js/world/terrain.js`).
+- **The ground**: what each kind of tile is like is its row of `TILE_KINDS` (`js/world/layers.js`): whether it's land,
+  what it does when wet, frozen or burnt, its temperature, how it slows you and sounds underfoot. Ask a property, never
+  name a kind. Change a tile with `setTile` / `setTileAt`, never by writing to `map`; for a change that wears off (ice,
+  burnt grass, crusted lava), use `changeGround` (`js/world/ground.js`), which changes it back, repaints it and saves
+  it. A puddle lies over a tile without changing its kind (`addPuddle`, `js/world/puddles.js`). What's happening on a
+  tile (wet, frozen over, burning, burnt, charged) and what it's like underfoot (`footing`) are answered in
+  `js/world/conditions.js`. What an effect does to the ground is a row of `GROUND` in `js/world/reactions.js`. Each
+  tile also has a height (`heightAt`); cliff faces are cast from heights (`castFaces` in `js/world/terrain.js`).
 - **Things** (trees, bushes, boulders, brambles): what each kind is like (what it burns in, which tool works it, what a
   roar does to it) is a row of `THING_KINDS` in `js/world/things.js`. Ask `likeOf(o).burns` rather than naming kinds,
   and give a new kind a row. An item's own ways (`sinks`, `burns`, `melts`) are on its row of `ITEMS`. What effects do
