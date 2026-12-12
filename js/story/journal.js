@@ -22,6 +22,7 @@ import {
   dragonLogOpen,
   dragons,
   eggs,
+  emitEvent,
   fishLog,
   flashMenu,
   flockAsked,
@@ -542,7 +543,11 @@ export function updateJournal(dt) {
       toast('NEW QUEST', q.title);
     }
     const was = questDone(q);
-    for (const s of q.steps) if (!journal.done[s.id] && s.done()) journal.done[s.id] = true;
+    for (const s of q.steps) {
+      if (journal.done[s.id] || !s.done()) continue;
+      journal.done[s.id] = true;
+      emitEvent('questStep', { quest: q.id, step: s.id });
+    }
     if (!was && questDone(q)) toast('QUEST COMPLETE', q.title);
   }
   // the journal turns up with the backpack

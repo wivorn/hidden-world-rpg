@@ -125,3 +125,65 @@ export const RECALLS = {
   mended: 'mending things',
   wetWontBurn: 'trying to burn something wet',
 };
+
+// ---------- friendship (js/npcs/friendship.js) ----------
+
+// What each villager is called on the journal's Friends page and in prompts.
+export const FRIEND_NAMES = {
+  chief: 'the chief',
+  smith: 'the smith',
+  baker: 'the baker',
+  weaver: 'the weaver',
+  seamstress: 'the seamstress',
+  tanner: 'the tanner',
+  carpenter: 'the carpenter',
+  gardener: 'the gardener',
+  kid: 'the kid',
+  girl: 'the girl with the dog',
+  archer: 'the archer',
+  guard: 'the guard',
+  villager: 'the shepherd',
+  fisher: 'the fisher',
+  hermit: 'the hermit',
+  merchant: 'Ottar',
+  mom: 'Mom',
+};
+
+// The gifts each villager loves, and those they like; anything else they take politely.
+export const GIFT_LIKES = {
+  chief: { loves: ['goblet', 'crown'], likes: ['honeyCake', 'roast', 'plumCake'] },
+  smith: { loves: ['iron', 'gold'], likes: ['roast', 'meat', 'bread'] },
+  baker: { loves: ['apple', 'cherries', 'berries'], likes: ['lemon', 'plum', 'pear', 'peach'] },
+  weaver: { loves: ['wool', 'string'], likes: ['feather', 'berries'] },
+  seamstress: { loves: ['ruby', 'emerald', 'pearl'], likes: ['string', 'feather', 'wool'] },
+  tanner: { loves: ['hide'], likes: ['meat', 'roast'] },
+  carpenter: { loves: ['plank', 'wood'], likes: ['applePie', 'bread'] },
+  gardener: { loves: ['mushroom', 'plum'], likes: ['apple', 'pear', 'berries'] },
+  kid: { loves: ['seashell', 'honeyCake', 'creamPuff'], likes: ['feather', 'apple', 'cinnamonBun'] },
+  girl: { loves: ['cinnamonBun', 'berryPie'], likes: ['seashell', 'feather'] },
+  archer: { loves: ['feather', 'arrow'], likes: ['meat', 'string'] },
+  guard: { loves: ['roast', 'stew'], likes: ['bread', 'meat'] },
+  villager: { loves: ['applePie'], likes: ['apple', 'bread', 'pear'] },
+  fisher: { loves: ['goldenFish', 'emberKoi'], likes: ['fish', 'cod', 'trout', 'salmon'] },
+  hermit: { loves: ['stew', 'mushroom'], likes: ['coconut', 'berries'] },
+  merchant: { loves: ['pearl', 'deepPearl', 'gold'], likes: ['ruby', 'emerald'] },
+};
+
+export const GIFT_LINES = {
+  loved: ['Oh! My favourite! How did you know?', 'For me? I love these!'],
+  liked: ["Ooh, thank you! That's kind of you.", 'Lovely, thank you, {name}.'],
+  other: ["Oh... thank you. I'm sure I'll find a use for it.", "Well! That's... thoughtful."],
+  again: ["You're too kind! One's plenty for today.", 'Another? Save some for tomorrow, {name}!'],
+  mom: ['For me? Oh, sweetheart. Thank you.', "You're so thoughtful, love."],
+};
+
+// The villager each quest is done for, who likes the player more for each step of it.
+export const QUEST_FRIENDS = {
+  axe: 'smith',
+  iron: 'smith',
+  sheep: 'villager',
+  dog: 'girl',
+  trade: 'merchant',
+  fletch: 'archer',
+  archery: 'archer',
+};

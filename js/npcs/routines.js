@@ -8,6 +8,7 @@ import {
   archerTalk,
   bumped,
   canStand,
+  chatted,
   dogTalk,
   doorX,
   earshot,
@@ -301,6 +302,7 @@ export function talk() {
     spook(best, true);
     return true;
   }
+  chatted(best);
   const special =
     welcomeGift(best) ||
     dogTalk(best) ||

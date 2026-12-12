@@ -35,6 +35,9 @@ import {
   feedByHand,
   feedTarget,
   fenceHopSpot,
+  giftPrompt,
+  giftTarget,
+  giveGift,
   harvest,
   has,
   hopDown,
@@ -172,6 +175,7 @@ const INTERACTIONS = [
     prompt: (d) => withPat(`SPACE  Feed the ${itemName(carriedOut())} to ${d.name}   ·   ${toolHint()}`),
     act: (d) => feedByHand(d),
   },
+  { id: 'give', when: () => giftTarget(), prompt: (n) => giftPrompt(n), act: (n) => giveGift(n) },
   {
     id: 'leaveAtRoost',
     when: () => roostLeave(),

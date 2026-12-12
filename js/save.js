@@ -374,7 +374,18 @@ function savePlayer() {
     lure: state.lureChoice,
     journal,
     // what each villager has given or told them
-    npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
+    // with how much each likes the player (js/npcs/friendship.js)
+    npcs: npcs.map((n) => ({
+      gaveAxe: n.gaveAxe,
+      gaveRod: n.gaveRod,
+      scrapGiven: n.scrapGiven,
+      tipTold: n.tipTold,
+      friend: n.friend,
+      hurt: n.hurt,
+      met: n.met,
+      chatDay: n.chatDay,
+      warmedBy: n.warmedBy,
+    })),
     map: {
       seen: packSeen(),
       width: MAP_W,
