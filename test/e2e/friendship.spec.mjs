@@ -106,3 +106,77 @@ test('Mom loves you whatever you do', async ({ game }) => {
   });
   expect(momHearts).toBe(5);
 });
+
+test('on liking the player two hearts a villager has a present for them, given once', async ({ game }) => {
+  await byTheBaker(game);
+  const given = await game.run(() => {
+    const b = npcs.find((n) => n.look.id === 'baker');
+    Object.assign(b, { friend: 40, heartGifts: [] });
+    const before = bag.bread || 0;
+    talk();
+    const said = b.bubble.textContent;
+    const breadThen = bag.bread - before;
+    b.talkT = 0;
+    talk();
+    return { said, breadThen, breadAfter: bag.bread - before, gifts: b.heartGifts };
+  });
+  expect(given).toEqual({
+    said: "Fresh from the oven. Don't let your Mum know I spoil you!",
+    breadThen: 2,
+    breadAfter: 2,
+    gifts: [2],
+  });
+});
+
+test('at five hearts the present comes with a secret', async ({ game }) => {
+  await byTheBaker(game);
+  const said = await game.run(() => {
+    const b = npcs.find((n) => n.look.id === 'baker');
+    Object.assign(b, { friend: 100, heartGifts: [2, 4] });
+    talk();
+    return b.bubble.textContent;
+  });
+  expect(said).toMatch(/My berry pies.*And a secret, between friends: My secret\? Wild berries/);
+});
+
+test('a good friend greets the player warmly now and then', async ({ game }) => {
+  await byTheBaker(game);
+  const lines = await game.run(() => {
+    const b = npcs.find((n) => n.look.id === 'baker');
+    Object.assign(b, { friend: 60, heartGifts: [2], line: null });
+    const said = [1, 2, 3, 4].map(() => nextLine(b));
+    return said.filter((l) => WARM_LINES.includes(l));
+  });
+  expect(lines).toHaveLength(2);
+});
+
+test('a shopkeeper gives a friend a better price', async ({ game }) => {
+  await game.at('leftHome');
+  const prices = await game.run(() => {
+    const smith = npcs.find((n) => n.look.id === 'smith');
+    state.coins = 999;
+    const axe = () => {
+      openBoard('smith');
+      const row = [...document.querySelectorAll('#trade li')].find((li) => /Axe/.test(li.textContent));
+      const price = row?.querySelector('button')?.getAttribute('aria-label');
+      toggleTrade(false);
+      return price;
+    };
+    const shown = [20, 60, 100].map((f) => ((smith.friend = f), axe()));
+    return { shown, want: [60, 54, 48].map((c) => `Buy axe for ${coinWords(c)}`) };
+  });
+  expect(prices.shown).toEqual(prices.want);
+});
+
+test('every villager’s gifts, loves and likes are things in the game', async ({ game }) => {
+  await game.at('leftHome');
+  const missing = await game.run(() => {
+    const ids = [
+      ...Object.values(HEART_GIFTS).flatMap((g) => Object.values(g).map(([item]) => item)),
+      ...Object.values(GIFT_LIKES).flatMap((g) => [...g.loves, ...g.likes]),
+    ];
+    const unnamed = npcs.filter((n) => !FRIEND_NAMES[n.look.id]).map((n) => n.look.id);
+    return [...ids.filter((id) => !ITEMS[id]), ...unnamed];
+  });
+  expect(missing).toEqual([]);
+});

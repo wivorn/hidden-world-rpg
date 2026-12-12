@@ -7,18 +7,24 @@ import {
   FRIEND_NAMES,
   GIFT_LIKES,
   GIFT_LINES,
+  HEART_GIFTS,
   ITEMS,
   QUEST_FRIENDS,
+  SECRETS,
   Sfx,
+  WARM_LINES,
   carriedOut,
   defineFeature,
   emitEvent,
   faceToward,
+  give,
   itemName,
   nearNpc,
   npcSay,
   npcs,
   player,
+  popIcon,
+  sameSpace,
   state,
   toast,
   useUp,
@@ -130,7 +136,44 @@ export function giveGift(n) {
   befriend(n, GIFT_WORTH[how]);
 }
 
+// ---------- what friendship gives ----------
+
+// A shopkeeper's price for a friend: a tenth off at three hearts, a fifth at five.
+export const friendPrice = (n, price) =>
+  !n || !price ? price : Math.round(price * (hearts(n) >= 5 ? 0.8 : hearts(n) >= 3 ? 0.9 : 1));
+
+// Now and then, among their usual lines, a villager who likes the player three hearts or more greets them warmly;
+// null when it's not that time.
+export function warmLine(n) {
+  if (isMom(n) || hearts(n) < 3) return null;
+  n.warmI = (n.warmI || 0) + 1;
+  return n.warmI % 3 === 1 ? WARM_LINES[Math.floor(n.warmI / 3) % WARM_LINES.length] : null;
+}
+
+// Gives the player the next present `n` has for them, on liking them two, four or five hearts, with a secret at five;
+// returns whether there was one.
+export function handOver(n) {
+  const gifts = HEART_GIFTS[n.look.id];
+  n.heartGifts ||= [];
+  const due = gifts && [2, 4, 5].find((h) => hearts(n) >= h && !n.heartGifts.includes(h));
+  if (!due) return false;
+  n.heartGifts.push(due);
+  const [item, count, line] = gifts[due];
+  give(item, count);
+  popIcon(item, player.x, player.y - 30);
+  Sfx.reward();
+  faceToward(n, player.x - n.x, player.y - n.y);
+  Object.assign(n, { emote: 'heart', emoteT: 1.8 });
+  npcSay(n, due === 5 && SECRETS[n.look.id] ? `${line} And a secret, between friends: ${SECRETS[n.look.id]}` : line);
+  return true;
+}
+
+// a heart more: a present straight away if they're beside the player, or else the next time they talk
+function onFriendship({ npc: n }) {
+  if (sameSpace(n) && Math.hypot(n.x - player.x, n.y - player.y) < 60 && n.talkT <= 0) handOver(n);
+}
+
 defineFeature({
   id: 'friendship',
-  on: { witnessed: onWitnessed, questStep: onQuestStep, morning: heal },
+  on: { witnessed: onWitnessed, questStep: onQuestStep, morning: heal, friendship: onFriendship },
 });

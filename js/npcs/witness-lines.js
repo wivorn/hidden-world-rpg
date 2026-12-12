@@ -187,3 +187,115 @@ export const QUEST_FRIENDS = {
   fletch: 'archer',
   archery: 'archer',
 };
+
+// What each villager gives the player once, on liking them two, four and five hearts: [item, how many, what they say].
+// At five they let them in on a secret too (SECRETS), which can put a place on the map (learnFrom in js/ui/map.js).
+export const HEART_GIFTS = {
+  chief: {
+    2: ['honeyCake', 1, 'The village is lucky to have you, {name}. Have a honey cake from my own table.'],
+    4: ['gold', 1, 'A little gold from the village chest. You have earned it.'],
+    5: ['goblet', 1, 'My old goblet, from my sailing days. I want you to have it.'],
+  },
+  smith: {
+    2: ['iron', 1, "Here, a lump of good iron. Don't tell the others I go soft."],
+    4: ['torch', 2, 'Take a couple of torches. Dark places need a light.'],
+    5: ['lightningRod', 1, 'I made this one for you. Iron draws the lightning, remember.'],
+  },
+  baker: {
+    2: ['bread', 2, "Fresh from the oven. Don't let your Mum know I spoil you!"],
+    4: ['honeyCake', 2, 'Honey cakes, for my favourite customer.'],
+    5: ['berryPie', 2, 'My berry pies. The recipe stays a secret... mostly.'],
+  },
+  weaver: {
+    2: ['string', 2, 'A bit of string. Always handy.'],
+    4: ['wool', 3, 'The softest wool I had. For you.'],
+    5: ['feather', 3, 'Feathers for your arrows, or your hat. Your choice.'],
+  },
+  seamstress: {
+    2: ['string', 2, 'Spare thread, nicely spun. For mending.'],
+    4: ['feather', 3, 'Pretty feathers. I was saving them for something special.'],
+    5: ['pearl', 1, 'A pearl from my sewing box. It suits you.'],
+  },
+  tanner: {
+    2: ['hide', 1, 'A good hide. Make yourself something sturdy.'],
+    4: ['meat', 2, "Here. You're too skinny for adventuring."],
+    5: ['hide', 3, 'My best hides. Only for a real friend.'],
+  },
+  carpenter: {
+    2: ['plank', 3, 'Offcuts. Good straight planks though.'],
+    4: ['wood', 5, 'Seasoned wood. Burns slow, builds strong.'],
+    5: ['ladder', 1, 'Made you a ladder. For getting up where you shouldn’t.'],
+  },
+  gardener: {
+    2: ['apple', 3, 'Apples from my tree. The crunchy ones.'],
+    4: ['plum', 3, 'The first plums of the year. Sweet as anything.'],
+    5: ['mushroom', 3, 'Glowcaps! They light up the dark. Mind you don’t eat them raw.'],
+  },
+  kid: {
+    2: ['seashell', 2, 'You can have my second best shells.'],
+    4: ['feather', 2, 'These are really rare feathers. Probably.'],
+    5: ['ruby', 1, "My best treasure ever! You're my best friend, so it's yours."],
+  },
+  girl: {
+    2: ['berries', 3, 'I picked these with Fred. He ate half.'],
+    4: ['cinnamonBun', 2, "Cinnamon buns! The baker gave me extra, so they're for you."],
+    5: ['seashell', 3, 'My shell collection. Well, some of it.'],
+  },
+  archer: {
+    2: ['arrow', 10, 'Ten arrows. Make each one count.'],
+    4: ['feather', 5, 'Feathers for fletching. Straight shooters, these.'],
+    5: ['arrow', 20, 'A full quiver, for a friend with a good eye.'],
+  },
+  guard: {
+    2: ['bread', 2, 'Rations. A guard always carries a spare.'],
+    4: ['roast', 1, "Roast from the hall. Don't tell the chief."],
+    5: ['torch', 3, 'Torches for the long nights. Stay safe out there.'],
+  },
+  villager: {
+    2: ['wool', 2, "A bit of wool from the flock. You've been good to them."],
+    4: ['applePie', 1, 'My wife made too much pie. Well. She says that.'],
+    5: ['wool', 5, 'The best of the shearing. For the kindest hands in the village.'],
+  },
+  fisher: {
+    2: ['fish', 3, "Herring, fresh this morning. Don't say I never give anything away."],
+    4: ['salmon', 2, 'A couple of salmon. Lovely fried.'],
+    5: ['goldenFish', 1, "A golden fish! Caught it years ago. It's yours now."],
+  },
+  hermit: {
+    2: ['mushroom', 2, 'Glowcaps. Few know where to find them.'],
+    4: ['stew', 1, 'Stew. Mine. It is better than it smells.'],
+    5: ['deepPearl', 1, 'From the trench, long ago. I am too old to go back.'],
+  },
+  merchant: {
+    2: ['pearl', 1, "A pearl! Ottar's thanks, for the good trade."],
+    4: ['gold', 1, 'Gold, for my best customer. Spend it with me!'],
+    5: ['emerald', 2, "Emeralds, friend. Ottar doesn't give these to just anyone."],
+  },
+};
+
+export const SECRETS = {
+  chief: "Between us: old Bjorn hid a cache up on Hawk Rock. Nobody's found it in years.",
+  smith: 'A secret for a friend: the best ore lies deep on the volcano isle, where the rock glows.',
+  baker: 'My secret? Wild berries, from the forest past the west gate.',
+  weaver: 'The finest dye berries grow in the jungle. Bring me some, one day.',
+  seamstress: "There's a hot spring up the mountain pass. Lovely for chilly bones.",
+  tanner: 'The deer gather in the clearing at dawn. Go quiet.',
+  carpenter: "There's a waterfall up north, and a ledge behind it. Don't tell anyone I told you.",
+  gardener: 'Glowcaps grow in the caves, where it is dark and damp.',
+  kid: 'Psst! I saw something glinting in the ruins once. Honest!',
+  girl: 'Fred digs by the old tower. Maybe something else is buried there.',
+  archer: 'The best hunting is in the jungle. Mind the crocodiles.',
+  guard: "I've seen lights on the frozen isle at night. The ice cave, maybe?",
+  villager: "The sheep never go near the swamp. Something lives in there, I'm sure of it.",
+  fisher: 'Golden fish bite at dawn, out past the reef.',
+  hermit: 'The maelstrom is not the end. Let it take you down, and see.',
+  merchant: "There's a sunken longship south of the bay. Treasure aboard, they say.",
+};
+
+// What a villager who likes the player three hearts or more says now and then, among their usual lines.
+export const WARM_LINES = [
+  '{name}! Always good to see you.',
+  "There's my favourite young Viking!",
+  'Hello, friend. What are you up to today?',
+  "You're always welcome here, {name}.",
+];

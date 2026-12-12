@@ -26,6 +26,7 @@ import {
   faceToward,
   fishLogOpen,
   freedBy,
+  friendPrice,
   give,
   has,
   haveOf,
@@ -748,14 +749,15 @@ function renderTrade() {
         if (coinShown())
           li.append(Object.assign(document.createElement('span'), { className: 'price', textContent: 'NOT FOR SALE' }));
       } else if (!shop || coinShown()) {
-        li.append(priceEl(w.price));
+        const price = costOf(w);
+        li.append(priceEl(price));
         const room = !bagFull(w.id);
         li.append(
           tradeButton(
             'BUY',
-            `Buy ${name.toLowerCase()} for ${coinWords(w.price)}`,
+            `Buy ${name.toLowerCase()} for ${coinWords(price)}`,
             `buy-${w.id}-${w.tier || 0}`,
-            state.coins >= w.price && room && !locked,
+            state.coins >= price && room && !locked,
             () => buyWare(w),
           ),
         );
@@ -829,9 +831,17 @@ function sellItem(id, k) {
   renderTrade();
 }
 
+// What a ware costs from this board's keeper: less for a friend (js/npcs/friendship.js).
+const costOf = (w) =>
+  friendPrice(
+    npcs.find((n) => n.look.id === (shopKey || 'merchant')),
+    w.price,
+  );
+
 function buyWare(w) {
-  if (!w.price || unseen() || state.coins < w.price || w.owned?.() || w.locked?.()) return;
-  state.coins -= w.price;
+  const price = costOf(w);
+  if (!price || unseen() || state.coins < price || w.owned?.() || w.locked?.()) return;
+  state.coins -= price;
   stats.bought++;
   if (w.buy) w.buy();
   else if (w.id === 'sail') {
@@ -868,7 +878,7 @@ function buyWare(w) {
   renderTrade();
 }
 
-function toggleTrade(open = !tradeOpen, farewell = true) {
+export function toggleTrade(open = !tradeOpen, farewell = true) {
   if (open && (viewer.naming || mapOpen || journalOpen || fishLogOpen || dragonLogOpen)) return;
   tradeOpen = open;
   tradeEl.hidden = !open;

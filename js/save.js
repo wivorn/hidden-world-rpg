@@ -385,6 +385,7 @@ function savePlayer() {
       met: n.met,
       chatDay: n.chatDay,
       warmedBy: n.warmedBy,
+      heartGifts: n.heartGifts,
     })),
     map: {
       seen: packSeen(),

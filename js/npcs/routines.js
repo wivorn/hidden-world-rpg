@@ -18,6 +18,7 @@ import {
   festivalNpc,
   fisherTalk,
   grounded,
+  handOver,
   inRoom,
   isNight,
   mom,
@@ -303,6 +304,7 @@ export function talk() {
     return true;
   }
   chatted(best);
+  if (handOver(best)) return true;
   const special =
     welcomeGift(best) ||
     dogTalk(best) ||

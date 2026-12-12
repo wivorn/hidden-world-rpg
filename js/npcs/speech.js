@@ -69,6 +69,7 @@ import {
   updateCraft,
   updatePassenger,
   upgrades,
+  warmLine,
   welcomeGift,
 } from '../game.js';
 
@@ -202,6 +203,8 @@ export function nextLine(n) {
   // something they saw the player do comes up first, once
   const recalled = recallLine(n);
   if (recalled) return recalled;
+  const warm = warmLine(n);
+  if (warm) return warm;
   if (n.line !== n.saidLine) {
     n.saidLine = n.line;
     n.turn = 0;
