@@ -5,7 +5,9 @@
 // after any of them.
 
 import {
+  MAP_H,
   MAP_W,
+  ROOMS,
   T,
   TILE,
   changedTo,
@@ -31,7 +33,10 @@ export const burningAt = (i) => marks.some((m) => m.kind === 'flames' && m.tile 
 const burntAt = (i) => map[i] === T.SCORCHED;
 export const chargedAt = (i) => shockedAt(i);
 
-// How hot or cold ground of `kind` is at tile i. The island's climate wins (the Frozen Isle's chilly, the fire
+// The rooms that have a climate of their own.
+const ROOM_TEMPERATURES = { cave: 'chilly', fireCave: 'warm' };
+
+// How hot or cold ground of `kind` is at tile i. In a room, the room's climate; outdoors, the island's climate wins (the Frozen Isle's chilly, the fire
 // mountain's warm), but for ground that's scorching or freezing whatever the weather; else the kind's own
 // `temperature`; else mild.
 const ISLE_TEMPERATURES = { frozen: 'chilly', volcano: 'warm' };
@@ -40,6 +45,12 @@ export function temperatureAt(i, kind = map[i]) {
   const own = tileKind(kind).temperature;
   if (EXTREMES.has(own) || state.level) return own || 'mild';
   const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
+  if (y >= MAP_H) {
+    const room = Object.entries(ROOMS).find(
+      ([, r]) => x >= r.rx && x <= r.rx + r.w + 1 && y >= r.ry && y <= r.ry + r.h + 2,
+    );
+    return (room && ROOM_TEMPERATURES[room[0]]) || own || 'mild';
+  }
   for (const [id, t] of Object.entries(ISLE_TEMPERATURES)) {
     const it = isle(id);
     if (Math.hypot((x - it.x) / (it.rx + 4), (y - it.y) / (it.ry + 4)) < 1) return t;

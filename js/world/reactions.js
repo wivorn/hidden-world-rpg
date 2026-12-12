@@ -166,6 +166,8 @@ const atShip = (tx, ty) => shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, 
 const GROUND = [
   { on: 'cold', if: (t, i) => frozenOver(i), do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME)) },
   { on: 'cold', if: (t) => tileKind(t).cools, do: (i) => becomes(i, tileKind(map[i]).cools) },
+  // frost keeps crusted lava crusted the longer
+  { on: 'cold', if: (t, i) => tileKind(t).remelts && groundChanges.has(i), do: (i) => becomes(i, map[i]) },
   {
     on: 'cold',
     if: (t, i, tx, ty) => freezes(t) && !(t === T.WATER && atShip(tx, ty)),

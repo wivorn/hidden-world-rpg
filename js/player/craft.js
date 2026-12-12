@@ -1202,8 +1202,8 @@ function moveDrop(d, dx, dy) {
 // Lying on the water, floating or not (one saved out at sea comes back just lying there).
 export const onSea = (d) => d.z <= 0 && (d.floating || wetAt(d.x, d.y));
 
-export const wetAt = (x, y) =>
-  y >= 0 && y < MAP_H * TILE && tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === T.WATER;
+// Water that things float on: the sea, a lake or a river, or a hot spring.
+export const wetAt = (x, y) => y >= 0 && y < MAP_H * TILE && isWet(tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
 
 // A floating log bobs about and drifts slowly, until it washes up on a shore.
 function driftLog(d, dt) {

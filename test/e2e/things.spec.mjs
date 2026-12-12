@@ -221,3 +221,31 @@ test('an ice cube lasts about a minute on mild ground, and for good on snow', as
   });
   expect(left).toEqual({ GRASS: [1, 0], SNOW: [1, 1] });
 });
+
+test('the ice cave is cold and the fire cave warm, a hot spring floats things, and frost keeps lava crusted', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const found = await game.run(() => {
+    const inRoom = (id) => {
+      const r = ROOMS[id];
+      for (let y = r.ry; y < r.ry + r.h; y++)
+        for (let x = r.rx; x < r.rx + r.w; x++) if (map[y * MAP_W + x] === T.CAVE) return y * MAP_W + x;
+      return -1;
+    };
+    const spring = Array.from(map).findIndex((t) => t === T.SPRING);
+    const [sx, sy] = [((spring % MAP_W) + 0.5) * TILE, (Math.floor(spring / MAP_W) + 0.5) * TILE];
+    const lava = Array.from(map).findIndex((t, j) => t === T.LAVA && j < MAP_W * MAP_H);
+    const [lx, ly] = [((lava % MAP_W) + 0.5) * TILE, (Math.floor(lava / MAP_W) + 0.5) * TILE];
+    affectGround(['wet'], lx, ly, 2);
+    groundChanges.get(lava).left = 1;
+    affectGround(['cold'], lx, ly, 2);
+    return {
+      iceCave: temperatureAt(inRoom('cave')),
+      fireCave: temperatureAt(inRoom('fireCave')),
+      springFloats: wetAt(sx, sy),
+      crustLeft: groundChanges.get(lava).left > 5,
+    };
+  });
+  expect(found).toEqual({ iceCave: 'chilly', fireCave: 'warm', springFloats: true, crustLeft: true });
+});

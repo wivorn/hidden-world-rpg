@@ -132,3 +132,12 @@ test('dev.ground() says what the ground under the player is, and what is happeni
   });
   expect(under.was).toMatchObject({ kind: 'ICE', frozen: true, wet: 0, burning: false, slippery: true });
 });
+
+test('the level editor names each kind of ground from its row', async ({ game }) => {
+  await game.at('leftHome');
+  const names = await game.run(async () => {
+    const level = await import('/js/dev/level.js');
+    return ['PATH', 'SPRING', 'GRASS'].map(level.terrainName);
+  });
+  expect(names).toEqual(['Cobbles', 'Hot spring', 'Grass']);
+});

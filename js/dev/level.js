@@ -133,6 +133,7 @@ import {
   tier,
   tileAt,
   tileHeight,
+  tileKind,
   tileSlope,
   tileX,
   tileY,
@@ -165,29 +166,10 @@ const PIRATE_SEA = 4;
 export const TERRAINS = Object.entries(T)
   .filter(([, t]) => inEditor(t))
   .map(([id, t]) => ({ id, t }));
-const TERRAIN_NAMES = {
-  WATER: 'Water',
-  GRASS: 'Grass',
-  PATH: 'Cobbles',
-  WOOD: 'Boardwalk',
-  DIRT: 'Dirt',
-  CLIFF: 'Cliff',
-  STAIRS: 'Stairs',
-  FALL: 'Waterfall',
-  HAY: 'Hay',
-  SAND: 'Sand',
-  ROCK: 'Rock',
-  SNOW: 'Snow',
-  MOUNT: 'Mountain',
-  SPRING: 'Hot spring',
-  ASH: 'Ash',
-  LAVA: 'Lava',
-  ICE: 'Ice',
-  FIELD: 'Field',
-  JUNGLE: 'Jungle',
-  MUD: 'Mud',
+export const terrainName = (id) => {
+  const name = tileKind(T[id]).name;
+  return name[0].toUpperCase() + name.slice(1);
 };
-export const terrainName = (id) => TERRAIN_NAMES[id] || id[0] + id.slice(1).toLowerCase();
 
 // The kinds the game itself has; ones bred in the editor are kept with the level that has them.
 export const GAME_SPECIES = Object.keys(DRAGON_SPECIES);
