@@ -73,6 +73,7 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   chars    fire leaves it burnt black for a while
 //   slopes   goes gently down to lower ground beside it, instead of breaking off in a face or a ledge
 //   step     what a footstep on it sounds like, if not grass
+//   slows    walking on it goes at this much of the usual pace
 //   puddles  water poured on it lies in puddles (or, on sand, soaks in: js/world/puddles.js)
 //   patch    laid on other ground for a while (js/world/ground.js), it's drawn in a ragged patch over it
 //   digs     the shovel digs it, for planting
@@ -91,7 +92,7 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   dries    fire dries it back to what it was: mud that was dirt
 //   remelts  fire melts it back to what it was: crusted lava
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
- *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string,
+ *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number,
  *   puddles?: boolean, patch?: boolean, digs?: boolean, slippery?: boolean, indoor?: boolean, made?: boolean,
  *   temperature?: 'scorching' | 'warm' | 'chilly' | 'freezing', name?: string, wetTo?: number, cools?: number,
  *   regrows?: boolean, thaws?: boolean, dries?: boolean, remelts?: boolean }} TileKind */
@@ -117,7 +118,16 @@ const TILE_KINDS = {
     name: 'ash',
     wetTo: T.MUD,
   },
-  [T.MUD]: { ground: GROUNDS.MUD, walk: true, freezes: true, slopes: true, patch: true, dries: true },
+  [T.MUD]: {
+    ground: GROUNDS.MUD,
+    walk: true,
+    freezes: true,
+    slopes: true,
+    patch: true,
+    dries: true,
+    step: 'mud',
+    slows: 0.6,
+  },
   [T.PATH]: { ground: GROUNDS.PAVING, walk: true, freezes: true, step: 'stone', puddles: true },
   [T.CLIFF]: { ground: GROUNDS.CLIFF, solid: true },
   [T.MOUNT]: { ground: GROUNDS.MOUNT, solid: true },
@@ -153,11 +163,12 @@ const TILE_KINDS = {
     land: SURFACES.SNOW,
     walk: true,
     freezes: true,
-    step: 'sand',
+    step: 'snow',
     patch: true,
     name: 'snow',
     wetTo: T.ICE,
     temperature: 'chilly',
+    slows: 0.85,
   },
   [T.FIELD]: { land: SURFACES.FIELD, walk: true, freezes: true, burns: true, digs: true },
   [T.HAY]: { land: SURFACES.HAY, walk: true, freezes: true, burns: true, chars: true, puddles: true, name: 'hay' },
@@ -174,7 +185,7 @@ const TILE_KINDS = {
   [T.ICE]: {
     float: SURFACES.ICE,
     walk: true,
-    step: 'stone',
+    step: 'ice',
     slippery: true,
     name: 'ice',
     thaws: true,
@@ -208,12 +219,10 @@ export const chars = (t) => !!TILE_KINDS[t].chars;
 export const isPatch = (t) => !!TILE_KINDS[t].patch;
 export const holdsPuddle = (i) => !!TILE_KINDS[map[i]].puddles;
 export const digs = (t) => !!TILE_KINDS[t].digs;
-export const slippery = (t) => !!TILE_KINDS[t].slippery;
 // Kinds the level editor doesn't offer: what's only indoors, or only ever made by something happening.
 export const inEditor = (t) => !TILE_KINDS[t].indoor && !TILE_KINDS[t].made;
 // Ground someone can stand on: land, and planks, floors and ice too; not water, nor anything solid.
 export const standsOn = (t) => !TILE_KINDS[t].solid && !TILE_KINDS[t].wet && !!AS[t];
-export const stepSound = (t) => TILE_KINDS[t].step || 'grass';
 // Whether tile i goes gently down to lower ground beside it.
 export const slopesDown = (i) => !!TILE_KINDS[map[i]].slopes || tileSlope[i] === 1;
 

@@ -4,7 +4,21 @@
 // by themselves (js/world/ground.js); flames and lightning in js/dragons/breath.js. This is the one place to ask
 // after any of them.
 
-import { MAP_W, T, changedTo, isle, map, marks, shockedAt, state, tileKind, tilePuddle } from '../game.js';
+import {
+  MAP_W,
+  T,
+  TILE,
+  changedTo,
+  groundAt,
+  inBounds,
+  isle,
+  map,
+  marks,
+  shockedAt,
+  state,
+  tileKind,
+  tilePuddle,
+} from '../game.js';
 
 // How wet tile i is: 2 with water lying on it, 1 damp (dirt washed to mud, or sand that's soaked water up), else 0.
 export function wetness(i) {
@@ -29,6 +43,20 @@ export function temperatureAt(i, kind = map[i]) {
     if (Math.hypot((x - it.x) / (it.rx + 4), (y - it.y) / (it.ry + 4)) < 1) return t;
   }
   return 'mild';
+}
+
+// What the ground under (x, y) is like underfoot, for anyone or anything on it: whether it's `slippery`, how much it
+// `slows` them, and what a footstep on it sounds like. Water lying on it splashes; ice is slippery.
+export function footing(x, y) {
+  const [tx, ty] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
+  if (!inBounds(tx, ty)) return { slippery: false, slows: 1, step: 'grass' };
+  const i = ty * MAP_W + tx;
+  const k = tileKind(groundAt(x, y - 1));
+  return {
+    slippery: !!k.slippery || frozenOver(i),
+    slows: k.slows ?? 1,
+    step: wetness(i) === 2 ? 'puddle' : k.step || 'grass',
+  };
 }
 
 // Everything that's happening on tile i.

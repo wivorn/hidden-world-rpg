@@ -8,6 +8,7 @@ import {
   TILE,
   acrossLevels,
   entities,
+  footing,
   groundAt,
   hullsMeet,
   inBounds,
@@ -120,7 +121,14 @@ function nudge(e, dx, dy) {
   return false;
 }
 
+// Moves `e` by (dx, dy), as far as it can go, at the pace the ground under it allows (footing in
+// js/world/conditions.js).
 export function move(e, dx, dy) {
+  if (!e.swimming && !e.flying) {
+    const { slows } = footing(e.x, e.y);
+    dx *= slows;
+    dy *= slows;
+  }
   let moved = false;
   if (dx) {
     if (canStand(e, e.x + dx, e.y)) {

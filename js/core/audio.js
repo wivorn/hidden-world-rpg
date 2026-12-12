@@ -328,6 +328,14 @@ export const Sfx = (() => {
         noise({ dur: 0.04, vol: v * 1.1, f0: 2200, type: 'bandpass', q: 2 });
       } else if (surface === 'sand') {
         noise({ dur: 0.08, vol: v * 0.8, f0: 700, f1: 300 });
+      } else if (surface === 'snow') {
+        noise({ dur: 0.11, vol: v * 1.1, f0: 900, f1: 500, type: 'bandpass', q: 1.5 });
+      } else if (surface === 'mud') {
+        noise({ dur: 0.13, vol: v * 1.2, f0: 420, f1: 160 });
+        tone({ type: 'sine', f0: rand(150, 190), f1: 90, dur: 0.09, vol: v * 0.6, delay: 0.02 });
+      } else if (surface === 'ice') {
+        noise({ dur: 0.03, vol: v, f0: 4200, type: 'bandpass', q: 3 });
+        tone({ type: 'triangle', f0: rand(1300, 1500), f1: 1000, dur: 0.04, vol: v * 0.4 });
       } else if (surface === 'puddle') {
         noise({ dur: 0.14, vol: v * 1.1, f0: 2600, f1: 500 });
         tone({ f0: rand(700, 900), f1: rand(1100, 1300), dur: 0.07, vol: v * 0.5, delay: 0.03 });

@@ -12,9 +12,9 @@ import {
   buildColliders,
   buildSprites,
   cam,
+  footing,
   generateMap,
   heroLook,
-  inPuddle,
   initBuild,
   initCave,
   initCrafting,
@@ -37,8 +37,6 @@ import {
   placeObjects,
   rand,
   state,
-  stepSound,
-  tileAt,
   viewer,
 } from './game.js';
 
@@ -93,10 +91,7 @@ export const VOICES = {
   merchant: 230,
 };
 
-export function surfaceUnder(x, y) {
-  if (inPuddle(x, y)) return 'puddle';
-  return stepSound(tileAt(Math.floor(x / TILE), Math.floor((y - 1) / TILE)));
-}
+export const surfaceUnder = (x, y) => footing(x, y).step;
 
 export const FLY_ALT = 46;
 state.flight = null;
