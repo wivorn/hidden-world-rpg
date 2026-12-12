@@ -62,6 +62,7 @@ import {
   marks,
   meltAt,
   meltIce,
+  moment,
   objects,
   particles,
   player,
@@ -219,10 +220,14 @@ export const LASTS = {
   [T.CRUST]: [CRUST_TIME, 0],
   [T.SCORCHED]: [SCORCH_TIME, 30],
 };
+// What each kind of change is, to anyone watching.
+const BECOMES_MOMENT = { [T.SCORCHED]: 'grassBurnt', [T.ICE]: 'frozen', [T.MUD]: 'mud', [T.CRUST]: 'crusted' };
 function becomes(i, kind) {
   const [base, more] = LASTS[kind];
   const secs = more ? base + rand() * more : base;
+  const fresh = map[i] !== kind;
   changeGround(i, kind, kind === T.ICE ? iceTime(i, secs) : secs);
+  if (fresh) moment(BECOMES_MOMENT[kind], ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
 }
 // Tile i is something water made it, for a while.
 const wetMade = (i) => {

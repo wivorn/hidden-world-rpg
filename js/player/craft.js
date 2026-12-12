@@ -92,6 +92,7 @@ import {
   madeOf,
   makeCanvas,
   markEgg,
+  moment,
   move,
   mulberry32,
   muse,
@@ -1769,6 +1770,7 @@ function swingAt(tool) {
 }
 
 export function mendWithWood(o) {
+  moment('mended', o.x, o.y, { thing: o });
   faceToward(player, o.x - player.x, o.y - 2 - player.y);
   bag.wood--;
   renderInventory();

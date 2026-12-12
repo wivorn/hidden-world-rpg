@@ -64,6 +64,7 @@ import {
   line,
   loopPose,
   makeCanvas,
+  moment,
   move,
   muse,
   npcs,
@@ -432,6 +433,7 @@ function standersOn(seen) {
 const STUN_TIME = 1.4;
 let tingledAt = -9;
 function zap(who) {
+  moment(who === player ? 'playerZapped' : 'zapped', who.x, who.y, { animal: who === player ? null : who });
   sparksAt(who.x, who.y - 6, 6);
   Sfx.zap(0.5 * earshot(who.x, who.y));
   if (who === player) {
@@ -471,6 +473,7 @@ export function arcThroughMetal(x, y) {
     arcAlong(best.l, best.m);
   }
   if (lit.length === 1) return;
+  moment('metalArc', x, y);
   Sfx.zap(0.8 * earshot(x, y));
   for (const m of lit.slice(1)) {
     const near = (e) => Math.hypot(e.x - m.x, e.y - m.y) < METAL_ZAP;
@@ -889,6 +892,7 @@ const tileUnder = (x, y) => groundAt(x, y - 1);
 // `big` for a fireball, or where a beam strikes and lifts off; the beam's steps in between are lesser hits.
 // Above the clouds it lands on cloud, not on the world below (see skyHit).
 export function breathHit(x, y, el, pal, big, beam = false) {
+  moment('breath', x, y, { breath: el });
   if (aloft()) return skyHit(x, y, el, pal, big);
   const ship = pirateBreath(x, y, el, beam);
   const tile = tileUnder(x, y);
@@ -1243,6 +1247,7 @@ export function knockOver(o) {
 }
 
 export function douse(o) {
+  moment('putOut', o.x, o.y, { thing: o });
   const i = burning.indexOf(o);
   if (i >= 0) burning.splice(i, 1);
   delete o.burnT;
@@ -1260,6 +1265,7 @@ export function douse(o) {
 }
 
 export function freeze(a) {
+  if (!(a.frozenT > 0)) moment('animalFrozen', a.x, a.y, { animal: a });
   if (!(a.frozenT > 0)) Sfx.freeze(earshot(a.x, a.y));
   a.frozenT = FROZEN_TIME;
   a.lift = 0;
@@ -1438,6 +1444,7 @@ function drawSteam(cx, cy) {
 const CHARM_TIME = 5;
 
 function rainbowHit(x, y, big, wet) {
+  moment('rainbow', x, y);
   addMark('rainbow', x, y, big ? 16 : 10);
   for (let i = 0; i < (big ? 14 : 4); i++) {
     const a = rand() * Math.PI * 2;

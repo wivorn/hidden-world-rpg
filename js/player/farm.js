@@ -31,6 +31,7 @@ import {
   isSolidTile,
   isWet,
   itemName,
+  moment,
   muse,
   nearWet,
   particles,
@@ -407,6 +408,7 @@ function spoutAt(e) {
 
 // The first watering each day grows it a stage; later ones just keep the soil dark.
 function waterPlot(p, quiet = false) {
+  moment('watered', plotX(p), plotY(p));
   if (!p.crop) {
     p.wet = state.dayCount;
     return false;

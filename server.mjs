@@ -287,6 +287,10 @@ function recentTalk(turns, session) {
 }
 
 // What Mom is doing about supper, as the game reports it, so her words match what the player sees her do.
+// What Mom saw her child do lately (seenLately in js/npcs/witness.js), a few plain words each, like "freezing a
+// puddle yesterday": kept to words, so it can only describe.
+const SAW = /^[a-z ,'-]{1,60}$/;
+
 const STEW_SCENES = {
   none: '',
   started:
@@ -326,7 +330,7 @@ async function chooseMomReply(message, context, soul, turns, memory, pending, in
   }
 
   const notes = memory.facts.map((f) => f.key + ': ' + f.quote);
-  const { eggStage, hero, stew, ...scene } = context;
+  const { eggStage, hero, stew, saw, ...scene } = context;
   const relationship =
     hero === 'female'
       ? 'Your child is your daughter. She uses she/her pronouns.'
@@ -372,7 +376,7 @@ async function chooseMomReply(message, context, soul, turns, memory, pending, in
     ]),
     {
       role: 'user',
-      content: `Things your child told you, oldest first. Use the latest statement when they change their mind: ${JSON.stringify(notes)}.${pending.length ? ` Earlier unindexed lines: ${JSON.stringify(pending)}.` : ''}${understood}${lastTime}\nScene right now: ${JSON.stringify(context.name)} is speaking. It is ${context.night ? 'night' : 'daytime'}. ${context.backpack ? 'Your child is wearing their backpack.' : 'Their backpack is still by the bed.'} ${context.toolBelt ? 'They have their tool belt on.' : 'Their tool belt is beside the bed.'}${STEW_SCENES[stew] || ''}\nYour child says: ${JSON.stringify(message)}`,
+      content: `Things your child told you, oldest first. Use the latest statement when they change their mind: ${JSON.stringify(notes)}.${pending.length ? ` Earlier unindexed lines: ${JSON.stringify(pending)}.` : ''}${understood}${lastTime}\nScene right now: ${JSON.stringify(context.name)} is speaking. It is ${context.night ? 'night' : 'daytime'}. ${context.backpack ? 'Your child is wearing their backpack.' : 'Their backpack is still by the bed.'} ${context.toolBelt ? 'They have their tool belt on.' : 'Their tool belt is beside the bed.'}${STEW_SCENES[stew] || ''}${saw?.length ? ` You saw your child lately: ${saw.join('; ')}.` : ''}\nYour child says: ${JSON.stringify(message)}`,
     },
   ]);
 }
@@ -483,16 +487,18 @@ async function readTurn(req) {
     typeof context.eggStage !== 'string' ||
     context.eggStage.length > 32 ||
     (context.hero !== undefined && context.hero !== 'male' && context.hero !== 'female') ||
-    (context.stew !== undefined && !Object.hasOwn(STEW_SCENES, context.stew))
+    (context.stew !== undefined && !Object.hasOwn(STEW_SCENES, context.stew)) ||
+    (context.saw !== undefined &&
+      !(Array.isArray(context.saw) && context.saw.length <= 4 && context.saw.every((s) => SAW.test(s))))
   )
     throw httpError(400, 'Invalid turn');
-  const { day, name, night, backpack, toolBelt, eggStage, hero, stew } = context;
+  const { day, name, night, backpack, toolBelt, eggStage, hero, stew, saw } = context;
   return {
     turnId,
     message,
     session,
     memory: readMemory(memory),
-    context: { day, name, night, backpack, toolBelt, eggStage, hero, stew },
+    context: { day, name, night, backpack, toolBelt, eggStage, hero, stew, saw },
   };
 }
 

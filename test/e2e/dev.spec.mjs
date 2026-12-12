@@ -133,6 +133,12 @@ test('dev.ground() says what the ground under the player is, and what is happeni
   expect(under.was).toMatchObject({ kind: 'ICE', frozen: true, wet: 0, burning: false, slippery: true });
 });
 
+test('dev.friends() shows and sets how much each villager likes the player', async ({ game }) => {
+  await game.at('leftHome');
+  const friends = await game.run(() => [dev.friends().smith.hearts, dev.friends('smith', 4).smith]);
+  expect(friends).toEqual([1, { hearts: 4, points: 80, saw: [] }]);
+});
+
 test('the level editor names each kind of ground from its row', async ({ game, page }) => {
   await page.goto('/?editor');
   await page.waitForFunction(() => gameRunning && typeof terrainName === 'function');

@@ -15,6 +15,7 @@ import {
   defineFeature,
   groundChanges,
   holdsPuddle,
+  hushMoments,
   map,
   particles,
   rand,
@@ -50,7 +51,8 @@ const takesSnow = (i) => {
 // Rain on tile i: what water does to it, but no puddle; ground that would only hold one is left as it is.
 function rainOn(i) {
   if (holdsPuddle(i)) return;
-  affectGround(['wet'], ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE, 1);
+  // the rain wetting the ground is nobody's doing (js/npcs/witness.js)
+  hushMoments(() => affectGround(['wet'], ((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE, 1));
 }
 
 function snowOn(i) {

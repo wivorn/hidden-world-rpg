@@ -374,7 +374,19 @@ function savePlayer() {
     lure: state.lureChoice,
     journal,
     // what each villager has given or told them
-    npcs: npcs.map((n) => ({ gaveAxe: n.gaveAxe, gaveRod: n.gaveRod, scrapGiven: n.scrapGiven, tipTold: n.tipTold })),
+    // with how much each likes the player (js/npcs/friendship.js)
+    npcs: npcs.map((n) => ({
+      gaveAxe: n.gaveAxe,
+      gaveRod: n.gaveRod,
+      scrapGiven: n.scrapGiven,
+      tipTold: n.tipTold,
+      friend: n.friend,
+      hurt: n.hurt,
+      met: n.met,
+      chatDay: n.chatDay,
+      warmedBy: n.warmedBy,
+      heartGifts: n.heartGifts,
+    })),
     map: {
       seen: packSeen(),
       width: MAP_W,
@@ -492,6 +504,7 @@ function loadPlayer(p) {
   for (const [id, n] of Object.entries(p.bag)) if (ITEMS[id]) bag[id] = n;
   Object.assign(journal.started, p.journal.started);
   Object.assign(journal.done, p.journal.done);
+  Object.assign(journal.found, p.journal.found);
   restoreHotbar(p);
   packSlots.splice(0, Infinity, ...(p.pack || []));
   syncPack();

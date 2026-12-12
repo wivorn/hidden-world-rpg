@@ -61,6 +61,11 @@ export function loadFeatures(saved = {}) {
 //   morning   { atHome }: woken after a night's sleep, at home or the hermit's     sleep(), dev.nextDay
 //   storyFlag the flag's name: a story flag was just set                         setStoryFlag (js/story/flags.js)
 //   spilled   { x, y }: water has been tipped out on a floor indoors              js/world/puddles.js
+//   moment    { kind, x, y, thing?, animal? }: something worth noticing happened  moment() (js/npcs/witness.js)
+//   witnessed { npc, kind, tone, theirs }: a villager saw a moment; `theirs` if it was
+//             done to their things, `tone` how it struck them               js/npcs/witness.js
+//   friendship { npc, hearts }: a villager likes the player a heart more          js/npcs/friendship.js
+//   questStep { quest, step }: a step of a quest in the journal has just been done  js/story/journal.js
 //   groundChanged  [[x, y], ...]: tiles that have just changed kind              js/world/ground.js
 const EVENT_LISTENERS = new Map();
 

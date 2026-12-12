@@ -21,6 +21,7 @@ import {
   faceToward,
   give,
   grounded,
+  moment,
   move,
   npcSay,
   npcs,
@@ -199,6 +200,7 @@ export function nearSheep() {
 export function petSheep() {
   const s = nearSheep();
   if (!s) return false;
+  moment('pet', s.x, s.y, { animal: s });
   Object.assign(s, { dir: player.x > s.x ? 'right' : 'left', state: 'idle', timer: 1.5, emote: 'heart', emoteT: 1.8 });
   s.baaT = 8 + rand() * 12;
   Sfx.baa(1);

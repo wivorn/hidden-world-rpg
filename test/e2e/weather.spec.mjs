@@ -6,10 +6,15 @@ test('rain wets the ground round the player: mud on dirt, but no puddles', async
   await game.at('leftHome');
   const wet = await game.run(() => {
     loop.update = () => {};
-    // somewhere with dirt about
-    const i = Array.from(map).findIndex(
-      (t, j) => t === T.DIRT && j < MAP_W * MAP_H && map[j + 1] === T.DIRT && map[j + MAP_W] === T.DIRT,
-    );
+    // in the middle of the biggest patch of dirt, so plenty of the rain lands on it
+    let i = -1;
+    let most = 0;
+    for (let j = 0; j < MAP_W * MAP_H; j++) {
+      if (map[j] !== T.DIRT) continue;
+      let n = 0;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -10; dx <= 10; dx++) if (map[j + dy * MAP_W + dx] === T.DIRT) n++;
+      if (n > most) [i, most] = [j, n];
+    }
     Object.assign(player, { x: ((i % MAP_W) + 0.5) * TILE, y: (Math.floor(i / MAP_W) + 0.5) * TILE });
     updateCamera(0, true);
     Object.assign(weather, { kind: 'rain', want: 'rain', level: 1, left: 9999 });

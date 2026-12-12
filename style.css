@@ -1020,11 +1020,12 @@ body.title #toast {
 
 #journal-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .panel #journal-tabs button {
-  flex: 1;
+  flex: 1 1 40%;
   margin: 0;
   white-space: nowrap;
   padding: 8px 10px;
@@ -1091,6 +1092,31 @@ body.title #toast {
 
 .quest.finished h3 {
   color: #9ab08a;
+}
+
+/* a friend on the journal's Friends page: their name, then a heart for each of five they like the player */
+.friend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hearts {
+  color: #d83a3a;
+  font-size: 12px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.hearts .empty-heart {
+  color: rgba(246, 231, 193, 0.3);
+}
+
+/* something the player found out, on the Discoveries page */
+.quest.found {
+  font-size: 9px;
+  line-height: 1.6;
 }
 
 .step {

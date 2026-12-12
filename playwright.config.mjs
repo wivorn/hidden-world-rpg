@@ -3,9 +3,10 @@ import { defineConfig, devices } from '@playwright/test';
 // The browser tests in test/e2e/: the real game in Chromium on a desktop and in WebKit on an iPhone, against the game
 // server with Mom on her scripted lines (no model key). `npm run test:e2e` runs them; `npx playwright show-report` shows
 // the last run, with a trace of every failed test.
-const PORT = 3124;
+// another copy of the game (a git worktree) can run its tests at the same time on ports of its own (PW_PORT)
+const PORT = Number(process.env.PW_PORT) || 3124;
 // the built game (npm run build), as Cloud Run serves it
-const BUILT_PORT = 3125;
+const BUILT_PORT = PORT + 1;
 
 export default defineConfig({
   testDir: 'test/e2e',

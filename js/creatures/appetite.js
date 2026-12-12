@@ -13,6 +13,7 @@ import {
   dragons,
   drops,
   earshot,
+  moment,
   onFire,
   particles,
   rand,
@@ -98,6 +99,7 @@ export function afterFood(a, dt, eats, busy, walk) {
     const found = smellOut(a, eats);
     if (!found) return null;
     found.eater = a;
+    moment('lured', a.x, a.y, { animal: a });
     Object.assign(a, { meal: found, nearest: Infinity, lostT: 0, eatT: 0, emote: 'exclaim', emoteT: 1.2 });
   }
   const d = a.meal;
@@ -116,6 +118,7 @@ export function afterFood(a, dt, eats, busy, walk) {
   if ((a.eatT += dt) > EAT_TIME * 0.4 && rand() < dt * 4) crumb(d);
   if (a.eatT < EAT_TIME) return 'eating';
   drops.splice(drops.indexOf(d), 1);
+  moment('ate', a.x, a.y, { animal: a, item: d.item });
   leaveFood(a);
   Object.assign(a, { emote: 'heart', emoteT: 1.8 });
   if (earshot(a.x, a.y) > 0.3) Sfx.munch();

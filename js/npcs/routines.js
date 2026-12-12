@@ -8,6 +8,7 @@ import {
   archerTalk,
   bumped,
   canStand,
+  chatted,
   dogTalk,
   doorX,
   earshot,
@@ -17,6 +18,7 @@ import {
   festivalNpc,
   fisherTalk,
   grounded,
+  handOver,
   inRoom,
   isNight,
   mom,
@@ -301,6 +303,8 @@ export function talk() {
     spook(best, true);
     return true;
   }
+  chatted(best);
+  if (handOver(best)) return true;
   const special =
     welcomeGift(best) ||
     dogTalk(best) ||

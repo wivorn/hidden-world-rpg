@@ -45,6 +45,7 @@ import {
   packSize,
   player,
   rand,
+  recallLine,
   recipeFor,
   replyAsMom,
   riding,
@@ -68,6 +69,7 @@ import {
   updateCraft,
   updatePassenger,
   upgrades,
+  warmLine,
   welcomeGift,
 } from '../game.js';
 
@@ -198,6 +200,11 @@ export function tipLine(n) {
 // Cycles through an NPC's lines (their `nightLines` after dark), some of which are worked out when said.
 // A story or situation line (`line`) comes first whenever it changes, then every other time.
 export function nextLine(n) {
+  // something they saw the player do comes up first, once
+  const recalled = recallLine(n);
+  if (recalled) return recalled;
+  const warm = warmLine(n);
+  if (warm) return warm;
   if (n.line !== n.saidLine) {
     n.saidLine = n.line;
     n.turn = 0;
