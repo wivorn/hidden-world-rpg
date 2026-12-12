@@ -1,8 +1,11 @@
-// Footprints, in snow, sand, ash and mud (`prints` in js/world/layers.js): the player's, the villagers' and every
+// Footprints, in snow, sand, ash, mud, burnt grass and ice (`prints` in js/world/layers.js), and wet ones for a few
+// steps after a puddle, on any ground: the player's, the villagers' and every
 // animal's, a print every PRINT_STEP px, left foot then right, fading over PRINT_LIFE seconds. Not saved.
 
 import {
   MAP_H,
+  MAP_W,
+  T,
   TILE,
   alive,
   animals,
@@ -17,6 +20,7 @@ import {
   sheep,
   state,
   tileKind,
+  wetness,
 } from '../game.js';
 
 const PRINT_STEP = 6;
@@ -24,21 +28,38 @@ const PRINT_LIFE = 30;
 const PRINT_FADE = 8;
 const MOST = 400;
 // The colour a print shows in each kind of ground.
-const PRINT_COLOURS = { snow: '#7f98b2', sand: '#a87d45', mud: '#2a2014', ash: '#2e2829' };
+const PRINT_COLOURS = {
+  [T.SNOW]: '#7f98b2',
+  [T.SAND]: '#a87d45',
+  [T.MUD]: '#2a2014',
+  [T.ASH]: '#2e2829',
+  [T.SCORCHED]: '#17110e',
+  [T.ICE]: '#c3d8e8',
+};
 
 const prints = [];
 // where each walker last left a print, and which foot it was
 const lastPrint = new WeakMap();
 
+// How many steps after walking through a puddle the feet still leave wet prints, on any ground.
+const WET_STEPS = 8;
+const WET_PRINT = '#4a5a6a';
+
 function stepFor(e) {
+  const [tx, ty] = [Math.floor(e.x / TILE), Math.floor((e.y - 1) / TILE)];
   const t = groundAt(e.x, e.y - 1);
   const k = tileKind(t);
-  if (!k.prints) return;
   const last = lastPrint.get(e);
-  if (!last) return lastPrint.set(e, { x: e.x, y: e.y, foot: 1 });
+  if (wetness(ty * MAP_W + tx) === 2) {
+    lastPrint.set(e, { x: e.x, y: e.y, foot: last?.foot || 1, wet: WET_STEPS });
+    return;
+  }
+  if (!k.prints && !(last?.wet > 0 && k.walk)) return;
+  if (!last) return lastPrint.set(e, { x: e.x, y: e.y, foot: 1, wet: 0 });
   const [dx, dy] = [e.x - last.x, e.y - last.y];
   const far = Math.hypot(dx, dy);
   if (far < PRINT_STEP) return;
+  const wet = !k.prints;
   // anything much further was put there, not walked
   if (far < PRINT_STEP * 4) {
     if (prints.length >= MOST) prints.shift();
@@ -48,11 +69,11 @@ function stepFor(e) {
       ux: dx / far,
       uy: dy / far,
       foot: last.foot,
-      t: 0,
-      c: PRINT_COLOURS[k.step] || PRINT_COLOURS.sand,
+      t: wet ? PRINT_LIFE - PRINT_FADE : 0,
+      c: wet ? WET_PRINT : PRINT_COLOURS[t] || PRINT_COLOURS[T.SAND],
     });
   }
-  lastPrint.set(e, { x: e.x, y: e.y, foot: -last.foot });
+  lastPrint.set(e, { x: e.x, y: e.y, foot: -last.foot, wet: Math.max(0, (last.wet || 0) - (wet ? 1 : 0)) });
 }
 
 // How many footprints there are about, for the tests.

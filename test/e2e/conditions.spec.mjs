@@ -104,3 +104,24 @@ test('lightning jumps along a ironTrail of iron, stunning an animal at the far e
   });
   expect(stunned).toEqual({ iron: true, none: false });
 });
+
+test('after a puddle the feet leave a few wet prints on grass, and then none', async ({ game }) => {
+  await game.at('leftHome');
+  await findRun(game, 'GRASS', 12);
+  const left = await game.run(() => {
+    Object.assign(player, { x: testAt.x, y: testAt.y, dir: 'right' });
+    updateCamera(0, true);
+    addPuddle(testAt.i, 30);
+    const walk = (s) => {
+      const before = footprintCount();
+      keys.add('ArrowRight');
+      for (let t = 0; t < s; t += MAX_STEP) update(MAX_STEP);
+      keys.delete('ArrowRight');
+      return footprintCount() - before;
+    };
+    return { wet: walk(1), dry: walk(1) };
+  });
+  expect(left.wet).toBeGreaterThan(2);
+  expect(left.wet).toBeLessThanOrEqual(8);
+  expect(left.dry).toBe(0);
+});

@@ -328,6 +328,8 @@ export const Sfx = (() => {
         noise({ dur: 0.04, vol: v * 1.1, f0: 2200, type: 'bandpass', q: 2 });
       } else if (surface === 'sand') {
         noise({ dur: 0.08, vol: v * 0.8, f0: 700, f1: 300 });
+      } else if (surface === 'ash') {
+        noise({ dur: 0.07, vol: v * 0.7, f0: 600, f1: 250, type: 'lowpass' });
       } else if (surface === 'snow') {
         noise({ dur: 0.11, vol: v * 1.1, f0: 900, f1: 500, type: 'bandpass', q: 1.5 });
       } else if (surface === 'mud') {
