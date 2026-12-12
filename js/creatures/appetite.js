@@ -53,14 +53,17 @@ const EAT_TIME = 6;
 const GIVE_UP = 3;
 const SULK = 10;
 
-// Whether item `d` is there to be eaten by animal `a`, which eats those tastes: each is one animal's at a time.
+// Whether item `d` is there to be eaten by animal `a`, which eats those tastes. Each is one animal's at a time, but one
+// that's nearer can take it from another, so one that can't get to it doesn't keep it from the rest.
+const away = (a, d) => Math.hypot(d.x - a.x, d.y - a.y);
+const yours = (a, d) => !d.eater || d.eater === a || d.eater.meal !== d || away(a, d) < away(d.eater, d);
 const wanted = (a, d, eats) =>
   eats.includes(ITEMS[d.item].taste) &&
   d.z <= 0 &&
   !d.floating &&
   d.y < MAP_H * TILE &&
   !onFire(d) &&
-  !(d.eater && d.eater !== a && d.eater.meal === d) &&
+  yours(a, d) &&
   !dragons.some((b) => b.meal === d || b.fetch?.drop === d);
 
 function smellOut(a, eats) {

@@ -156,3 +156,41 @@ test('wood burns a good while before it is gone, and water puts it out and saves
   await game.run(() => applyEffects(['wet'], testLog.x, testLog.y, 8, { scare: null }));
   expect(await state()).toEqual([true, false]);
 });
+
+test('hot ground: ice melts quickly on warm ground, and at once on lava, which cooks and burns what lands on it', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const onGround = (kind, items) =>
+    game.run(
+      ({ kind, items }) => {
+        loop.update = () => {};
+        const i = Array.from(map).findIndex(
+          (t, j) => t === T[kind] && j < MAP_W * MAP_H && [1, -1, MAP_W, -MAP_W].every((n) => map[j + n] === t),
+        );
+        const [x, y] = [((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE];
+        Object.assign(player, { x: x + 200, y });
+        animals.length = 0;
+        affectGround(['cold'], x, y, 2);
+        const ice = groundChanges.get(i)?.left;
+        // and then, with the ground as it was, things dropped on it
+        hurryBack(i);
+        for (let s = 0; s < 0.1; s += MAX_STEP) update(MAX_STEP);
+        drops.length = 0;
+        for (const id of items) spawnDrop(id, x, y, 0, 0, 0);
+        const left = (t) => {
+          for (let s = 0; s < t; s += MAX_STEP) update(MAX_STEP);
+          return drops.map((d) => d.item + (onFire(d) ? ' alight' : ''));
+        };
+        return { ice: ice && Math.round(ice), soon: left(1), later: left(5) };
+      },
+      { kind, items },
+    );
+  const sand = await onGround('SAND', ['iceCube']);
+  expect(sand.ice).toBeLessThan(12);
+  expect([sand.soon, sand.later]).toEqual([['iceCube'], []]);
+  expect((await onGround('GRASS', ['iceCube'])).ice).toBeGreaterThan(20);
+  expect((await onGround('GRASS', ['iceCube'])).later).toEqual(['iceCube']);
+  const lava = await onGround('LAVA', ['iceCube', 'meat', 'wood', 'gold']);
+  expect(lava.soon).toEqual(['roast', 'wood alight', 'gold']);
+});

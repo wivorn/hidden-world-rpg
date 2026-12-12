@@ -310,9 +310,9 @@
     <div class="stage-wrap">
       <div class="stage-head">
         <div>
-          <strong>Interactive Fire Test Yard</strong> — Click/drag to apply tool. Click the <strong>Campfire</strong>
-          with Torch to stoke it! Walk the hero (<span class="kbd">WASD</span>) behind &amp; in front of burning trees
-          to test depth sorting.
+          <strong>Interactive Fire Test Yard</strong> — Click/drag to apply tool. Click the
+          <strong>Campfire</strong> with Torch to stoke it! Walk the hero (<span class="kbd">WASD</span>) behind &amp;
+          in front of burning trees to test depth sorting.
         </div>
         <div id="hud-stat">FPS: -- · Particles: 0</div>
       </div>
@@ -920,9 +920,7 @@
             const phase = (t * (st.speed * 0.11) + i / puffs + seed * 0.37) % 1;
             const rise = phase * totalH * heightScale;
             const shrink = 1 - phase * 0.82;
-            const curl =
-              Math.sin(phase * 6.2 + t * 5 + seed * 1.7) * (1.2 + phase * 1.6) * scale +
-              wind * rise * 0.42;
+            const curl = Math.sin(phase * 6.2 + t * 5 + seed * 1.7) * (1.2 + phase * 1.6) * scale + wind * rise * 0.42;
             const pxX = Math.round(x + curl);
             const pxY = Math.round(y - rise);
             const rw = Math.max(1, Math.round(baseW * radScale * shrink));
@@ -1535,13 +1533,18 @@
           } else if (t.kind === 'dirt') {
             rect(g, X, Y, TILE, TILE, '#8e6844');
             for (let i = 0; i < 4; i++) {
-              px(g, X + Math.floor(hash(t.tx, t.ty, 90 + i) * 15), Y + Math.floor(hash(t.tx, t.ty, 95 + i) * 15), '#745234');
+              px(
+                g,
+                X + Math.floor(hash(t.tx, t.ty, 90 + i) * 15),
+                Y + Math.floor(hash(t.tx, t.ty, 95 + i) * 15),
+                '#745234',
+              );
             }
           } else {
             rect(g, X, Y, TILE, TILE, '#6c7480');
             rect(g, X, Y, TILE, 1, '#848d9a');
             rect(g, X, Y + 15, TILE, 1, '#4c525c');
-            rect(g, X + ((t.ty % 2) * 8), Y, 1, TILE, '#545b66');
+            rect(g, X + (t.ty % 2) * 8, Y, 1, TILE, '#545b66');
           }
 
           // Charred ground overlay
@@ -1796,7 +1799,14 @@
             px(g, Math.round(p.x), Math.round(p.y), p.col || '#ffb840');
           } else if (p.type === 'smoke' || p.type === 'steam') {
             g.globalAlpha = (1 - u) * (p.type === 'steam' ? 0.65 : 0.45);
-            ellipse(g, Math.round(p.x), Math.round(p.y), p.r * (0.7 + u * 0.9), p.r * (0.6 + u * 0.7), p.col || '#e8f0f8');
+            ellipse(
+              g,
+              Math.round(p.x),
+              Math.round(p.y),
+              p.r * (0.7 + u * 0.9),
+              p.r * (0.6 + u * 0.7),
+              p.col || '#e8f0f8',
+            );
           } else if (p.type === 'flash') {
             g.globalAlpha = (1 - u) * 0.75;
             ellipse(g, p.x, p.y, p.r * (0.5 + u), p.r * 0.5 * (0.5 + u), '#fff0b8');
@@ -1867,7 +1877,13 @@
         if (app.mouse.x >= 0) {
           const rad = app.tool === 'dragon' ? 24 : app.tool === 'water' ? 20 : 12;
           g.strokeStyle =
-            app.tool === 'water' ? '#6ec8ff' : app.tool === 'magic' ? '#c880ff' : app.tool === 'gust' ? '#d8e8ff' : '#ffb84a';
+            app.tool === 'water'
+              ? '#6ec8ff'
+              : app.tool === 'magic'
+                ? '#c880ff'
+                : app.tool === 'gust'
+                  ? '#d8e8ff'
+                  : '#ffb84a';
           g.lineWidth = 1;
           g.beginPath();
           g.arc(Math.round(app.mouse.x), Math.round(app.mouse.y), rad, 0, Math.PI * 2);

@@ -48,6 +48,7 @@ import {
   freeze,
   freezes,
   groundChanges,
+  heatOf,
   holdsPuddle,
   huntable,
   hurryBack,
@@ -77,6 +78,7 @@ import {
   startle,
   state,
   tileAhead,
+  underFrost,
   unsnow,
 } from '../game.js';
 
@@ -160,12 +162,12 @@ const WASHED_TIME = 5;
 // frost near the ship doesn't freeze her in
 const atShip = (tx, ty) => shipObj && Math.hypot(shipObj.x - (tx + 0.5) * TILE, shipObj.y - (ty + 0.5) * TILE) < 40;
 const GROUND = [
-  { on: 'cold', if: (t, i) => changedTo(i, T.ICE), do: (i) => changeGround(i, T.ICE, ICE_TIME) },
+  { on: 'cold', if: (t, i) => changedTo(i, T.ICE), do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME)) },
   { on: 'cold', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME) },
   {
     on: 'cold',
     if: (t, i, tx, ty) => freezes(t) && !(t === T.WATER && atShip(tx, ty)),
-    do: (i) => changeGround(i, T.ICE, ICE_TIME + rand() * 8),
+    do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME + rand() * 8)),
   },
   { on: 'wet', if: (t) => t === T.LAVA, do: (i) => changeGround(i, T.CRUST, CRUST_TIME), say: 'Cool the lava' },
   {
@@ -188,7 +190,7 @@ const GROUND = [
   {
     on: 'wet',
     if: (t) => t === T.SNOW,
-    do: (i) => changeGround(i, T.ICE, ICE_TIME + rand() * 8),
+    do: (i) => changeGround(i, T.ICE, iceTime(i, ICE_TIME + rand() * 8)),
     say: 'Ice over the snow',
   },
   { on: 'wet', if: (t, i) => holdsPuddle(i), do: pourPuddle },
@@ -224,6 +226,10 @@ function hissAt(i) {
       max: 0.9 + rand() * 0.5,
     });
 }
+
+// How long ice lasts on tile i: on warm ground, only a fraction of `secs`.
+const WARM_ICE = 0.3;
+const iceTime = (i, secs) => (heatOf(underFrost(i) ?? map[i]) ? secs * WARM_ICE : secs);
 
 function regrowSoon(i) {
   const c = groundChanges.get(i);
@@ -344,6 +350,17 @@ function burnUp(d) {
 
 function meltAway(d) {
   drops.splice(drops.indexOf(d), 1);
+  for (let k = 0; k < 4; k++)
+    particles.push({
+      type: 'steam',
+      x: d.x + (rand() - 0.5) * 6,
+      y: d.y - 3,
+      vx: (rand() - 0.5) * 6,
+      vy: -12 - rand() * 8,
+      life: 0,
+      max: 0.8,
+    });
+  Sfx.hiss(0.3 * earshot(d.x, d.y));
   const i = Math.floor((d.y - 1) / TILE) * MAP_W + Math.floor(d.x / TILE);
   if (holdsPuddle(i)) pourPuddle(i);
 }

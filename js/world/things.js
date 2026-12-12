@@ -3,6 +3,7 @@
 // breaks or is worked goes by its row, so a new kind of thing is a row rather than its name in every list.
 
 import {
+  ITEMS,
   SPR,
   Sfx,
   breakBoulder,
@@ -13,12 +14,16 @@ import {
   cutBramble,
   cutBush,
   defineFeature,
+  drops,
   earshot,
+  groundAt,
+  heatOf,
   hitTarget,
   kindOf,
   onScreen,
   particles,
   rand,
+  reactItems,
   shakeFruit,
   shedLeaves,
   smash,
@@ -191,9 +196,30 @@ function drip(o) {
   });
 }
 
+// ---------- hot ground ----------
+
+// Things lying on hot ground (see `hot` in js/world/layers.js): on warm ground ice melts after WARM_MELT seconds; on
+// scorching ground it's gone at once, food cooks and wood burns.
+const HEAT_EVERY = 0.5;
+const WARM_MELT = 4;
+let heatT = 0;
+
+function heatItems(dt) {
+  if ((heatT -= dt) > 0) return;
+  heatT = HEAT_EVERY;
+  for (const d of [...drops]) {
+    if (d.z > 0 || !drops.includes(d)) continue;
+    const heat = heatOf(groundAt(d.x, d.y - 1));
+    if (heat === 'scorching') reactItems(['heat', 'thaw'], d.x, d.y, 1);
+    else if (heat && ITEMS[d.item].melts && (d.warmT = (d.warmT || 0) + HEAT_EVERY) >= WARM_MELT)
+      reactItems(['thaw'], d.x, d.y, 1);
+  }
+}
+
 defineFeature({
   id: 'things',
   update(dt) {
+    heatItems(dt);
     for (const o of soaked) {
       if ((o.wetT -= dt) <= 0 || o.hidden) soaked.delete(o);
       else if (rand() < dt * 3) drip(o);
