@@ -53,6 +53,10 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
   `loadWorld` may read the player. `test/e2e/save.spec.mjs` checks a save comes back exactly, and the world alone.
 - **Features talk through events** (`emitEvent` / `onEvent`); the list of events and who sends them is in
   `js/core/features.js`. Add to it when adding one.
+- **Something worth noticing** (a thing burnt, a puddle frozen, an animal lured) says so with `moment(kind, x, y)`
+  (`js/npcs/witness.js`), a kind with a row in `MOMENTS`: villagers who see it react, remember it and like the player
+  more or less for it (`js/npcs/friendship.js`), and its `discovery` goes in the journal. Their lines are in
+  `js/npcs/witness-lines.js`.
 - **What SPACE does and the prompt** come from one ordered list, `INTERACTIONS` in `js/interactions.js`. Add an entry
   at the right priority rather than a branch in `action()` or `render()`.
 - **Story progress** is one-time flags in `story` (`js/story/flags.js`, each listed with what sets it and what it opens), set

@@ -30,7 +30,7 @@ import {
   useUp,
 } from '../game.js';
 
-const HEART = 20;
+export const HEART = 20;
 const FRIEND_MOST = 5 * HEART;
 const FRIEND_START = HEART;
 

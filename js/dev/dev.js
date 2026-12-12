@@ -8,6 +8,7 @@ import {
   CHESTS,
   CHEST_REACH,
   GROWN,
+  HEART,
   ITEMS,
   MAP_W,
   POIS,
@@ -35,12 +36,15 @@ import {
   emitEvent,
   endMomSession,
   feedBaby,
+  friendPoints,
   give,
   has,
   hatch,
+  hearts,
   inRoom,
   map,
   namingForm,
+  npcs,
   objects,
   outsideDoor,
   pickUpBackpack,
@@ -156,6 +160,7 @@ export const dev = {
       'dev.start(point)': 'start a new game at a story point (or ?dev&at=point in the address)',
       'dev.state()': 'where and when the player is, and what they carry',
       'dev.ground()': "the ground under the player: what it is, and what's happening on it",
+      'dev.friends(id, hearts)': 'how much each villager likes the player, or set one (dev.friends("baker", 3))',
       'dev.seed(n)': 'start the random numbers again from a seed (?seed=n in the address for a whole run)',
       'dev.overlay()': 'collision boxes, reaches, room bounds and frame time (also the ` key)',
     });
@@ -242,6 +247,21 @@ export const dev = {
     const i = Math.floor((player.y - 1) / TILE) * MAP_W + Math.floor(player.x / TILE);
     const kind = Object.keys(T).find((k) => T[k] === map[i]);
     return { kind, height: tileHeight[i], ...tileKind(map[i]), ...conditionsAt(i) };
+  },
+
+  // Every villager's hearts and points and what they remember seeing; with an id, sets theirs to that many hearts.
+  friends(id, n) {
+    if (id !== undefined) {
+      const v = npcs.find((q) => q.look.id === id);
+      if (!v) throw new Error(`No villager "${id}". They are: ${npcs.map((q) => q.look.id).join(', ')}`);
+      Object.assign(v, { friend: Math.round(n * HEART), hurt: 0, met: true });
+    }
+    return Object.fromEntries(
+      npcs.map((q) => [
+        q.look.id,
+        { hearts: hearts(q), points: friendPoints(q), saw: (q.saw || []).map((s) => `${s.kind} (${s.tone})`) },
+      ]),
+    );
   },
 
   state() {

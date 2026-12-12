@@ -692,7 +692,7 @@ function friendCard(n) {
 
 // What the player can find out, by the discovery a moment names (MOMENTS in js/npcs/witness.js), in the order shown.
 // Only what they've found shows: the rest are for them to come across.
-const DISCOVERIES = {
+export const DISCOVERIES = {
   putOut: 'Water puts out fire.',
   melt: 'Fire melts ice into a puddle.',
   frostPuddle: 'Frost freezes a puddle over.',

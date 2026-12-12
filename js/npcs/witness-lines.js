@@ -94,7 +94,51 @@ export const VILLAGER_LINES = {
     steppingStone: ["Mind you don't scare the fish with all that splashing."],
     floatOff: ['It bobs! Good wood floats, every boat knows that.'],
   },
-  guard: { burn: ['Hey! No fires in the village!'] },
+  guard: {
+    burn: ['Hey! No fires in the village!'],
+    putOut: ['Good work. That could have spread.'],
+    push: ["Mind where you're shoving that."],
+  },
+  baker: {
+    burn: ["Ooh, that's hotter than my oven!"],
+    mud: ['Not near my flour, please!'],
+    lured: ['Ha! Even the animals know good food.'],
+  },
+  weaver: {
+    rainbow: ['Oh! If only I could dye wool those colours.'],
+    burn: ["Not near the wool! It'll go up like straw."],
+  },
+  seamstress: {
+    rainbow: ["What colours! I'd make a cloak of every one."],
+    mud: ['Your poor clothes! Bring them to me after.'],
+  },
+  tanner: {
+    hunted: ['Clean shot. Bring me the hide, I can use it.'],
+    animalFrozen: ['Frozen stiff! Never seen the like.'],
+  },
+  carpenter: {
+    floatOff: ['Good wood floats. That barrel was well made.'],
+    mended: ["Not bad! I'd hire you, if you were taller."],
+    burn: ['Mind my timber! That took years to season.'],
+  },
+  girl: {
+    pet: ['They like you! Fred likes you too.'],
+    lured: ['Fred does that when I drop my bun!'],
+  },
+  archer: {
+    hunted: ['Nice shot! Keep your arm steady like that.'],
+    breath: ['Better aim than my arrows, that dragon.'],
+  },
+  hermit: {
+    breath: ['A dragon. So they are coming back.'],
+    metalArc: ['The old ones knew lightning loved iron.'],
+    rainbow: ['A rainbow from a dragon. I have waited long to see that.'],
+  },
+  merchant: {
+    sank: ["That's a fine stone gone. Could've sold it!"],
+    floatOff: ["A floating barrel! Ottar's ship floats better, mind."],
+    steppingStone: ['Clever! Ottar would charge for that crossing.'],
+  },
 };
 
 // How a moment is put when a villager brings it up later: "Was that you {recall} {when}?"

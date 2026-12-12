@@ -30,7 +30,7 @@ test('mischief by a villager’s workbench gets a grumble, and they bring it up 
     return carpenterNow();
   });
   expect(seen.emote).toBe('angry');
-  expect(seen.said).toMatch(/Oi!|Hey!/);
+  expect(seen.said).toBe('Mind my timber! That took years to season.');
   expect(seen.saw).toEqual(['burn:mischief']);
   const recall = await game.run(() => {
     const c = npcs.find((n) => n.look.id === 'carpenter');
@@ -99,4 +99,20 @@ test('setting a thing alight beside a villager is seen', async ({ game }) => {
     return c.saw.map((s) => s.kind);
   });
   expect(seen).toEqual(['burn']);
+});
+
+test('every villager’s lines are for moments that happen, and every moment can be brought up', async ({ game }) => {
+  await game.at('leftHome');
+  const wrong = await game.run(() => {
+    const kinds = Object.keys(MOMENTS);
+    const looks = npcs.map((n) => n.look.id);
+    return [
+      ...Object.keys(WITNESS_LINES).filter((k) => !kinds.includes(k)),
+      ...Object.keys(VILLAGER_LINES).filter((id) => !looks.includes(id)),
+      ...Object.values(VILLAGER_LINES).flatMap((lines) => Object.keys(lines).filter((k) => !kinds.includes(k))),
+      ...kinds.filter((k) => !RECALLS[k] && k !== 'puddle'),
+      ...kinds.filter((k) => MOMENTS[k].discovery && !DISCOVERIES[MOMENTS[k].discovery]),
+    ];
+  });
+  expect(wrong).toEqual([]);
 });
