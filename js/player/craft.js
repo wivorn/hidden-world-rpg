@@ -3275,6 +3275,16 @@ export function withoutArm(spr, e) {
   );
   const at = (x, y) => (y * w + x) * 4;
   const is = (i, c) => c && d[i + 3] > 128 && d[i] === c[0] && d[i + 1] === c[1] && d[i + 2] === c[2];
+  // the belt runs across the hanging arm, and the arm's outline closes under the hand: whatever was right under the
+  // arm in the first picture is the arm too
+  const was = d.slice();
+  const wasArm = (x, y) => {
+    if (y <= ARMLESS_FROM) return false;
+    const i = at(x, y - 1);
+    return [sleeve, skin].some(
+      (c) => c && was[i + 3] > 128 && was[i] === c[0] && was[i + 1] === c[1] && was[i + 2] === c[2],
+    );
+  };
   const paint = (i, c, a = 255) => {
     [d[i], d[i + 1], d[i + 2], d[i + 3]] = [...c, a];
   };
@@ -3284,7 +3294,7 @@ export function withoutArm(spr, e) {
       let cut = -1;
       for (let x = w / 2; x < w; x++) {
         const i = at(x, y);
-        if (is(i, sleeve) || is(i, skin)) {
+        if (is(i, sleeve) || is(i, skin) || wasArm(x, y)) {
           paint(i, [0, 0, 0], 0);
           cut = x;
         } else if (cut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
@@ -3298,7 +3308,7 @@ export function withoutArm(spr, e) {
         let lcut = -1;
         for (let x = w / 2 - 1; x >= 0; x--) {
           const i = at(x, y);
-          if (is(i, sleeve) || is(i, skin)) {
+          if (is(i, sleeve) || is(i, skin) || wasArm(x, y)) {
             paint(i, [0, 0, 0], 0);
             lcut = x;
           } else if (lcut >= 0 && is(i, OUTLINE)) paint(i, [0, 0, 0], 0);
