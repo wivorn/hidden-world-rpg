@@ -122,3 +122,13 @@ test('the same seed in the address gives the same random numbers from the start'
   expect(first.seed).toBe(1234);
   expect(await run()).toEqual(first);
 });
+
+test('dev.ground() says what the ground under the player is, and what is happening on it', async ({ game }) => {
+  await game.at('leftHome');
+  const under = await game.run(() => {
+    const i = Math.floor((player.y - 1) / TILE) * MAP_W + Math.floor(player.x / TILE);
+    affectGround(['cold'], player.x, player.y, 2);
+    return { was: dev.ground(), i };
+  });
+  expect(under.was).toMatchObject({ kind: 'ICE', frozen: true, wet: 0, burning: false, slippery: true });
+});

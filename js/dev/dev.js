@@ -9,11 +9,13 @@ import {
   CHEST_REACH,
   GROWN,
   ITEMS,
+  MAP_W,
   POIS,
   ROOMS,
   STEW_REACH,
   STOOL_REACH,
   STORY_FLAGS,
+  T,
   TILE,
   advanceClock,
   applyView,
@@ -24,6 +26,7 @@ import {
   bringAlong,
   chestObjOf,
   clearSave,
+  conditionsAt,
   ctx,
   deep,
   dragons,
@@ -36,6 +39,7 @@ import {
   has,
   hatch,
   inRoom,
+  map,
   namingForm,
   objects,
   outsideDoor,
@@ -61,6 +65,8 @@ import {
   stewWaiting,
   story,
   syncRuin,
+  tileHeight,
+  tileKind,
   timeOfDay,
   updateCamera,
   viewer,
@@ -149,6 +155,7 @@ export const dev = {
       'dev.skip(point)': `jump to a story point: ${Object.keys(DEV_SCENARIOS).join(', ')}`,
       'dev.start(point)': 'start a new game at a story point (or ?dev&at=point in the address)',
       'dev.state()': 'where and when the player is, and what they carry',
+      'dev.ground()': "the ground under the player: what it is, and what's happening on it",
       'dev.seed(n)': 'start the random numbers again from a seed (?seed=n in the address for a whole run)',
       'dev.overlay()': 'collision boxes, reaches, room bounds and frame time (also the ` key)',
     });
@@ -229,6 +236,12 @@ export const dev = {
     devOverlayOn = on;
     devStats.hidden = !on;
     return on ? 'overlay on' : 'overlay off';
+  },
+
+  ground() {
+    const i = Math.floor((player.y - 1) / TILE) * MAP_W + Math.floor(player.x / TILE);
+    const kind = Object.keys(T).find((k) => T[k] === map[i]);
+    return { kind, height: tileHeight[i], ...tileKind(map[i]), ...conditionsAt(i) };
   },
 
   state() {

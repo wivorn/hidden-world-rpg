@@ -10,7 +10,7 @@
 // 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
 // castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
 
-import { MAP_W, ROWS, T, inBounds, map } from '../game.js';
+import { MAP_W, ROWS, T, inBounds, map, wetness } from '../game.js';
 
 const GROUNDS = {
   BED: 0, // under the sea and lakes
@@ -117,6 +117,8 @@ const TILE_KINDS = {
   // takes a line, but is too small to swim or dive into, so it isn't wet
   [T.HOLE]: { float: SURFACES.HOLE, solid: true, made: true },
 };
+// A kind's whole row, the layer value aside, for looking at (dev.ground()).
+export const tileKind = (t) => TILE_KINDS[t];
 export const isLand = (t) => !!TILE_KINDS[t].walk;
 export const isSolidTile = (t) => !!TILE_KINDS[t].solid;
 export const isWet = (t) => !!TILE_KINDS[t].wet;
@@ -124,7 +126,7 @@ export const isFishable = (t) => isWet(t) || t === T.HOLE;
 export const freezes = (t) => !!TILE_KINDS[t].freezes;
 export const burnable = (t) => !!TILE_KINDS[t].burns;
 // Whether tile i would catch fire now: nothing with a puddle on it does.
-export const catchesFire = (i) => burnable(map[i]) && !tilePuddle[i];
+export const catchesFire = (i) => burnable(map[i]) && !wetness(i);
 export const chars = (t) => !!TILE_KINDS[t].chars;
 export const heatOf = (t) => TILE_KINDS[t].hot;
 export const isPatch = (t) => !!TILE_KINDS[t].patch;

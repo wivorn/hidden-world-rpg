@@ -21,6 +21,7 @@ import {
   breathMouth,
   burnable,
   burning,
+  burningAt,
   burst,
   cam,
   catchesFire,
@@ -442,6 +443,14 @@ function shockWater(x, y, reach, area = 0) {
     .filter((o) => o.at && o.s.fish.length);
   shocks.push({ tiles, seen, schools, t: 0, end: Math.max(...tiles.map((t) => t.d)) * SHOCK_STEP + SHOCK_SHOW });
   Sfx.sizzle((area ? 2.5 : 1.5) * earshot(x, y));
+}
+
+// Whether lightning is crackling across tile i just now.
+export function shockedAt(i) {
+  return shocks.some((s) => {
+    const n = s.seen.get(i);
+    return !!n && s.t >= n.d * SHOCK_STEP && s.t < n.d * SHOCK_STEP + SHOCK_SHOW;
+  });
 }
 
 function updateShocks(dt) {
@@ -1513,7 +1522,7 @@ function lightGrass(x, y, gen = 0, small = false) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor((y - 1) / TILE);
   const tile = ty * MAP_W + tx;
-  if (marks.some((m) => m.kind === 'flames' && m.tile === tile)) return false;
+  if (burningAt(tile)) return false;
   const m = addMark('flames', (tx + 0.5) * TILE + (rand() - 0.5) * 4, (ty + 0.7) * TILE, 8, gen);
   Object.assign(m, { tile, small });
   return true;
