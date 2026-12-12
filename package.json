@@ -10,7 +10,6 @@
     "eval:npc": "node eval/npc-dialogue.mjs",
     "test": "eslint . && prettier --check . && node --test test/*.test.mjs",
     "test:e2e": "playwright test",
-    "test:all": "npm test && playwright test --workers=6",
     "typecheck": "tsc -p jsconfig.json",
     "typecheck:baseline": "node test/typecheck.test.mjs --write-baseline",
     "lint": "eslint .",

@@ -15,7 +15,44 @@ permissions:
   id-token: write # lets the job sign in to Google Cloud through Workload Identity Federation
 
 jobs:
+  # the quick checks: lint, format, the Node tests, imports and types
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
+  # every browser test, split four ways to run side by side
+  browser-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Install browsers for the browser tests
+        run: npx playwright install --with-deps chromium webkit
+      - name: Browser tests
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+      # what failed, with a trace of each failed test: download it from the run's page
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 14
+
   deploy:
+    needs: [checks, browser-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -25,10 +62,6 @@ jobs:
           node-version: 22
 
       - run: npm ci
-
-      # the quick checks only: the browser tests run on a computer before every push (npm run test:all)
-      - name: Test
-        run: npm test
 
       - name: Build
         run: npm run build

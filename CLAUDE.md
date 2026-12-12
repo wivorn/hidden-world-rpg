@@ -88,10 +88,9 @@ fix them (usually one JSDoc type), then run `npm run typecheck:baseline` in the 
 problem not already in `test/typecheck-baseline.json`. Fix a new one, or for a false alarm add a JSDoc type
 (`/** @type {HTMLInputElement} */`); never add to the baseline by hand. After fixing known ones, run
 `npm run typecheck:baseline`. `npm run test:e2e` runs the browser tests in `test/e2e/` (Playwright, desktop
-Chromium and iPhone WebKit) against the real game. While working, run only the ones that cover the change, on desktop
-(`npx playwright test ground --project desktop-chrome`); **before every push, run them all once with `npm run
-test:all`** (the quick checks, then every browser test, six at a time), since the deploy only runs the quick checks.
-Add one when fixing a bug.
+Chromium and iPhone WebKit) against the real game. **On this computer, run only the ones that cover the change**, on
+desktop (`npx playwright test ground --project desktop-chrome`), never the whole lot: a full run takes over the
+computer, and the game being played on it stutters. The deploy runs them all. Add one when fixing a bug.
 `test/e2e/game.mjs` has the helpers. To wait for something timed in the game (a line Mom says a few seconds on, a
 landing), play game time forward with `game.play(seconds)` or `game.playUntil(() => ...)` rather than waiting real
 seconds: on a slow machine (the CI runner's WebKit) the game falls behind the clock. The first time, install the browsers with `npx playwright install chromium webkit`.
@@ -101,7 +100,8 @@ A script that drives the game with Playwright closes its browser in a `finally`,
 server you start yourself (`node server.mjs` on a spare port, for looking at something) is stopped as soon as you've
 looked. After a test run or a script, check with `pgrep -fl 'chrome-headless|headless_shell|server.mjs'` and stop
 anything of yours that's still there.
-The deploy workflow runs the quick checks (`npm test`), so a failing one blocks the deploy. The browser tests also run on the built game
+The deploy workflow runs the quick checks (`npm test`) and every browser test (split four ways, side by side), so a
+failing one blocks the deploy. The browser tests also run on the built game
 (`built-chrome`, built by `scripts/build.mjs` into `.dist-test/`), since that's what players get: the modules bundled
 into one minified file (rolldown), which the build checks still runs the files in `js/game.js`'s order.
 
