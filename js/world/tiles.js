@@ -600,7 +600,8 @@ export function lavaTile(g, x, y, X, Y) {
       1,
       PAL.lavaLight,
     );
-  const crust = (dx, dy) => tileAt(x + dx, y + dy) !== T.LAVA;
+  // crusted-over lava beside it is still lava underneath, and gets no rim
+  const crust = (dx, dy) => !inBounds(x + dx, y + dy) || usualGround((y + dy) * MAP_W + x + dx) !== T.LAVA;
   if (crust(0, -1)) {
     rect(g, X, Y, 16, 2, PAL.basalt);
     rect(g, X, Y + 2, 16, 1, PAL.lavaDark);

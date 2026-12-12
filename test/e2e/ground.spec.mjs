@@ -533,3 +533,26 @@ test('animals slide on ice after they stop, but not on grass', async ({ game }) 
   expect(ran.deer).toBeGreaterThan(3);
   expect(ran.sheep).toBeGreaterThan(3);
 });
+
+test('lava beside a crusted tile draws no rim along it, as beside more lava', async ({ game }) => {
+  await game.at('leftHome');
+  const same = await game.run(() => {
+    const i = Array.from(map).findIndex(
+      (t, j) => t === T.LAVA && j < MAP_W * MAP_H && [1, -1, MAP_W, -MAP_W, 2].every((n) => map[j + n] === T.LAVA),
+    );
+    const [x, y] = [i % MAP_W, Math.floor(i / MAP_W)];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = TILE;
+    const g = canvas.getContext('2d');
+    // the column of pixels along its east side
+    const eastEdge = () => {
+      g.setTransform(1, 0, 0, 1, -x * TILE, -y * TILE);
+      groundTile(g, x, y);
+      return Array.from(g.getImageData(TILE - 2, 0, 2, TILE).data).join();
+    };
+    const before = eastEdge();
+    changeGround(i + 1, T.CRUST, 30);
+    return eastEdge() === before;
+  });
+  expect(same).toBe(true);
+});
