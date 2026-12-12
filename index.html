@@ -323,7 +323,7 @@
       <div class="panel journal-panel">
         <h2 id="journal-title">QUEST JOURNAL</h2>
         <p id="journal-when"></p>
-        <div id="journal-tabs" role="tablist" aria-label="Quests">
+        <div id="journal-tabs" role="tablist" aria-label="Journal pages">
           <button id="journal-tab-open" role="tab" type="button" aria-selected="true" aria-controls="journal-list">
             ACTIVE
           </button>
@@ -336,6 +336,26 @@
             tabindex="-1"
           >
             COMPLETED
+          </button>
+          <button
+            id="journal-tab-friends"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="journal-list"
+            tabindex="-1"
+          >
+            FRIENDS
+          </button>
+          <button
+            id="journal-tab-found"
+            role="tab"
+            type="button"
+            aria-selected="false"
+            aria-controls="journal-list"
+            tabindex="-1"
+          >
+            DISCOVERIES
           </button>
         </div>
         <ul id="journal-list" role="tabpanel" aria-labelledby="journal-tab-open"></ul>

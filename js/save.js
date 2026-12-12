@@ -504,6 +504,7 @@ function loadPlayer(p) {
   for (const [id, n] of Object.entries(p.bag)) if (ITEMS[id]) bag[id] = n;
   Object.assign(journal.started, p.journal.started);
   Object.assign(journal.done, p.journal.done);
+  Object.assign(journal.found, p.journal.found);
   restoreHotbar(p);
   packSlots.splice(0, Infinity, ...(p.pack || []));
   syncPack();

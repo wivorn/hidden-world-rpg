@@ -46,7 +46,7 @@ const QUEST_STEP = 10;
 const HEALS = 4;
 
 const isMom = (n) => n.look.id === 'mom';
-const friendName = (n) => FRIEND_NAMES[n.look.id] || 'them';
+export const friendName = (n) => FRIEND_NAMES[n.look.id] || 'them';
 export const friendPoints = (n) => (isMom(n) ? FRIEND_MOST : (n.friend ?? FRIEND_START));
 export const hearts = (n) => Math.floor(friendPoints(n) / HEART);
 

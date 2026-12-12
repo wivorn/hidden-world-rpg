@@ -5,6 +5,7 @@ import {
   CHALLENGES,
   DEEP_SITES,
   FISH_IDS,
+  MOMENTS,
   NURSERY_DAYS,
   NURSERY_WOOD,
   POIS,
@@ -27,11 +28,13 @@ import {
   flashMenu,
   flockAsked,
   flockDone,
+  friendName,
   grottoEgg,
   has,
   hasMap,
   haveOf,
   hawk,
+  hearts,
   iceRing,
   inPen,
   keys,
@@ -43,6 +46,7 @@ import {
   nurseryTreesLeft,
   onEvent,
   pal,
+  playerSaw,
   precipitation,
   rodCount,
   roost,
@@ -69,7 +73,8 @@ import {
   weather,
 } from '../game.js';
 
-export const journal = { started: {}, done: {} };
+// started quests and steps done, by id; and what the player has found out (DISCOVERIES), by id, with the day
+export const journal = { started: {}, done: {}, found: {} };
 export const npcBy = (id) => npcs.find((n) => n.look.id === id);
 export const eggPast = (stage) => STAGES.indexOf(state.eggStage) >= STAGES.indexOf(stage);
 
@@ -590,24 +595,28 @@ const journalEl = document.getElementById('journal');
 const journalWhen = document.getElementById('journal-when');
 const journalList = document.getElementById('journal-list');
 const journalClose = document.getElementById('journal-close');
-const journalTabOpen = document.getElementById('journal-tab-open');
-const journalTabDone = document.getElementById('journal-tab-done');
-// Which list the journal shows: the quests under way ('open') or the ones finished ('done').
+// the journal's pages, each with its tab
+const JOURNAL_TABS = ['open', 'done', 'friends', 'found'].map((id) => ({
+  id,
+  el: document.getElementById(`journal-tab-${id}`),
+}));
+
 let journalTab = 'open';
 
 function pickJournalTab(tab, focus = false) {
   journalTab = tab;
   renderJournal();
-  if (focus) (tab === 'done' ? journalTabDone : journalTabOpen).focus();
+  if (focus) JOURNAL_TABS.find((t) => t.id === tab).el.focus();
 }
 
-journalTabOpen.addEventListener('click', () => pickJournalTab('open'));
-journalTabDone.addEventListener('click', () => pickJournalTab('done'));
+for (const t of JOURNAL_TABS) t.el.addEventListener('click', () => pickJournalTab(t.id));
 // the arrow keys move between the tabs
 document.getElementById('journal-tabs').addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault();
-  pickJournalTab(journalTab === 'open' ? 'done' : 'open', true);
+  const at = JOURNAL_TABS.findIndex((t) => t.id === journalTab);
+  const next = (at + (e.key === 'ArrowRight' ? 1 : JOURNAL_TABS.length - 1)) % JOURNAL_TABS.length;
+  pickJournalTab(JOURNAL_TABS[next].id, true);
 });
 export let journalOpen = false;
 
@@ -630,30 +639,84 @@ function renderJournal() {
   journalWhen.textContent = `DAY ${state.dayCount}  ·  ${d.month.toUpperCase()} ${d.day}, ${d.season.name.toUpperCase()}  ·  ${timeOfDay().toUpperCase()}  ·  ${weatherName().toUpperCase()}`;
   const open = QUESTS.filter((q) => journal.started[q.id] && !questDone(q));
   const done = QUESTS.filter((q) => journal.started[q.id] && questDone(q));
-  journalTabOpen.textContent = `ACTIVE (${open.length})`;
-  journalTabDone.textContent = `COMPLETED (${done.length})`;
-  const showDone = journalTab === 'done';
-  for (const [tab, on] of [
-    [journalTabOpen, !showDone],
-    [journalTabDone, showDone],
-  ]) {
-    tab.setAttribute('aria-selected', String(on));
-    tab.tabIndex = on ? 0 : -1;
+  const friends = npcs.filter((n) => n.met && n.look.id !== 'mom');
+  const found = DISCOVERY_ORDER.filter((id) => journal.found[id]);
+  const counts = { open: open.length, done: done.length, friends: friends.length, found: found.length };
+  const labels = { open: 'ACTIVE', done: 'COMPLETED', friends: 'FRIENDS', found: 'DISCOVERIES' };
+  for (const t of JOURNAL_TABS) {
+    const on = t.id === journalTab;
+    t.el.textContent = `${labels[t.id]} (${counts[t.id]})`;
+    t.el.setAttribute('aria-selected', String(on));
+    t.el.tabIndex = on ? 0 : -1;
   }
-  journalList.setAttribute('aria-labelledby', showDone ? journalTabDone.id : journalTabOpen.id);
-  const items = (showDone ? done : open).map((q) => questCard(q, showDone));
-  if (!items.length) {
-    items.push(
-      Object.assign(document.createElement('li'), {
-        className: 'quest empty',
-        textContent: showDone
-          ? 'No quests finished yet. Off you go!'
-          : 'Nothing to do right now. Go and explore, or talk to the villagers!',
-      }),
-    );
-  }
+  journalList.setAttribute('aria-labelledby', `journal-tab-${journalTab}`);
+  const pages = {
+    open: () => open.map((q) => questCard(q, false)),
+    done: () => done.map((q) => questCard(q, true)),
+    friends: () => friends.map(friendCard),
+    found: () => found.map((id) => card('quest found', DISCOVERIES[id])),
+  };
+  const items = pages[journalTab]();
+  if (!items.length) items.push(card('quest empty', EMPTY_PAGES[journalTab]));
   journalList.replaceChildren(...items);
 }
+
+const EMPTY_PAGES = {
+  open: 'Nothing to do right now. Go and explore, or talk to the villagers!',
+  done: 'No quests finished yet. Off you go!',
+  friends: 'Talk to the villagers to make friends.',
+  found: 'Nothing found out yet. Try things and see what happens!',
+};
+
+const card = (className, textContent) => Object.assign(document.createElement('li'), { className, textContent });
+
+// A villager on the Friends page, with a heart for each of five they like the player.
+function friendCard(n) {
+  const li = card('quest friend', '');
+  const name = friendName(n);
+  li.append(Object.assign(document.createElement('h3'), { textContent: name[0].toUpperCase() + name.slice(1) }));
+  const row = Object.assign(document.createElement('span'), { className: 'hearts' });
+  row.setAttribute('aria-label', `${hearts(n)} of 5 hearts`);
+  for (let h = 0; h < 5; h++)
+    row.append(
+      Object.assign(document.createElement('span'), {
+        className: h < hearts(n) ? '' : 'empty-heart',
+        textContent: '\u2665',
+      }),
+    );
+  li.append(row);
+  return li;
+}
+
+// ---------- discoveries ----------
+
+// What the player can find out, by the discovery a moment names (MOMENTS in js/npcs/witness.js), in the order shown.
+// Only what they've found shows: the rest are for them to come across.
+const DISCOVERIES = {
+  putOut: 'Water puts out fire.',
+  melt: 'Fire melts ice into a puddle.',
+  frostPuddle: 'Frost freezes a puddle over.',
+  mud: 'Water turns dirt to mud.',
+  wetWontBurn: "Wet things won't catch fire.",
+  crust: 'Cold cools lava into a crust you can walk on.',
+  metalArc: 'Lightning runs through metal, from one piece to the next.',
+  struck: 'Lightning makes your hair stand on end!',
+  freezeAnimal: 'Frost breath freezes an animal where it stands.',
+  rainbow: 'A dragon can breathe a rainbow.',
+  floats: 'Wood floats: a barrel pushed in bobs away.',
+  steppingStone: 'A boulder pushed into a river or lake makes a stepping stone.',
+  sinks: 'Stone sinks in the deep sea.',
+  lure: 'Animals come to food they like, left on the ground.',
+};
+const DISCOVERY_ORDER = Object.keys(DISCOVERIES);
+
+onEvent('moment', (m) => {
+  const id = MOMENTS[m.kind]?.discovery;
+  if (!id || journal.found[id] || !playerSaw(m)) return;
+  journal.found[id] = state.dayCount;
+  toast('DISCOVERY', DISCOVERIES[id]);
+  if (journalOpen) renderJournal();
+});
 
 // A quest and its steps: an open one up to the step the player is on, a finished one with every step ticked off.
 function questCard(q, finished) {

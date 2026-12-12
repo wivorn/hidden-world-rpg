@@ -29,19 +29,19 @@ import {
 // What each kind of moment is, to anyone who sees it: `tone` is how it strikes them (wonder, help, worry, kind,
 // neutral), `owned` how it strikes the villager it happened to, if it's mischief or a kindness to them, and `emote`
 // what shows over their heads. `discovery` names what the player finds out the first time it happens.
-const MOMENTS = {
+export const MOMENTS = {
   burn: { tone: 'wonder', owned: 'mischief', emote: 'exclaim' },
   grassBurnt: { tone: 'wonder', owned: 'mischief', emote: 'exclaim' },
   frozen: { tone: 'wonder', owned: 'mischief', emote: 'exclaim' },
   puddleFrozen: { tone: 'wonder', emote: 'exclaim', discovery: 'frostPuddle' },
-  melt: { tone: 'neutral', emote: 'question' },
-  mud: { tone: 'neutral', owned: 'mischief', emote: 'question' },
+  melt: { tone: 'neutral', emote: 'question', discovery: 'melt' },
+  mud: { tone: 'neutral', owned: 'mischief', emote: 'question', discovery: 'mud' },
   crusted: { tone: 'wonder', emote: 'exclaim', discovery: 'crust' },
   puddle: { tone: 'neutral', emote: 'question' },
-  putOut: { tone: 'help', emote: 'heart' },
-  animalFrozen: { tone: 'wonder', owned: 'mischief', emote: 'exclaim' },
+  putOut: { tone: 'help', emote: 'heart', discovery: 'putOut' },
+  animalFrozen: { tone: 'wonder', owned: 'mischief', emote: 'exclaim', discovery: 'freezeAnimal' },
   zapped: { tone: 'wonder', owned: 'mischief', emote: 'exclaim' },
-  playerZapped: { tone: 'worry', emote: 'exclaim' },
+  playerZapped: { tone: 'worry', emote: 'exclaim', discovery: 'struck' },
   metalArc: { tone: 'wonder', emote: 'exclaim', discovery: 'metalArc' },
   rainbow: { tone: 'wonder', emote: 'heart', discovery: 'rainbow' },
   breath: { tone: 'wonder', emote: 'exclaim' },
@@ -96,11 +96,16 @@ function ownerOf({ x, y, animal }) {
   return npcs.find((n) => near(n.home, x, y, OWN_REACH) || (n.job && near(n.job.station, x, y, OWN_REACH)));
 }
 
+// Whether the player was about to see moment `m` happen, and so most likely did it.
+export function playerSaw({ x, y }) {
+  return inSpace(player, roomAt(x, y)) && near(player, x, y, NEAR_PLAYER);
+}
+
 function onMoment(m) {
   const row = MOMENTS[m.kind];
   if (!row) return;
+  if (!playerSaw(m)) return;
   const room = roomAt(m.x, m.y);
-  if (!inSpace(player, room) || !near(player, m.x, m.y, NEAR_PLAYER)) return;
   const seers = npcs.filter((n) => inSpace(n, room) && near(n, m.x, m.y, SIGHT) && !riding(n));
   if (!seers.length) return;
   const owner = row.owned && ownerOf(m);
