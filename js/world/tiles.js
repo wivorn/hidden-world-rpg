@@ -14,6 +14,7 @@ import {
   flowerColors,
   flowerOdds,
   hash,
+  heightAt,
   inBounds,
   isLand,
   isMurk,
@@ -36,8 +37,10 @@ import {
   tier,
   tierAt,
   tileAt,
+  tileHeight,
   tileLayers,
   tilePuddle,
+  tileSlope,
   underPatch,
   usualGround,
   vnoise,
@@ -696,7 +699,9 @@ function kindAt(x, y) {
   const i = y * MAP_W + x;
   const t = usualGround(i);
   const r = TILE_LOOKS[t]?.rank;
-  return r ? r * 64 + tier[i] * 8 + (t === T.WATER ? waterBand(i) : 0) : 0;
+  if (!r) return 0;
+  const lvl = isLand(t) ? tileHeight[i] : tier[i];
+  return r * 64 + lvl * 8 + (t === T.WATER ? waterBand(i) : 0);
 }
 
 // The kind tile (x, y), of kind `a`, could take in its (sx, sy) corner: the kind along both sides of the corner, so
@@ -708,18 +713,54 @@ function splitInto(x, y, a, sx, sy) {
   return kindAt(x - sx, y) === b || kindAt(x, y - sy) === b ? 0 : b;
 }
 
+// Split info per tile, cached so collision and painting don't recompute 18 kindAt() lookups on every tile check.
+// Cleared for the 5x5 neighborhood around any changed tile, or wholesale when sea distances or levels rebuild.
+const splitCache = new Array(MAP_W * MAP_H);
+let splitCached = false;
+let splitBypass = 0;
+
+export function clearSplitCache(tx, ty) {
+  if (!splitCached) return;
+  if (tx === undefined) {
+    splitCache.fill(undefined);
+    splitCached = false;
+    return;
+  }
+  const x0 = Math.max(0, tx - 2);
+  const x1 = Math.min(MAP_W - 1, tx + 2);
+  const y0 = Math.max(0, ty - 2);
+  const y1 = Math.min(MAP_H - 1, ty + 2);
+  for (let y = y0; y <= y1; y++) {
+    const row = y * MAP_W;
+    for (let x = x0; x <= x1; x++) splitCache[row + x] = undefined;
+  }
+}
+
 // The corner tile (x, y) is split off in, or null when it's whole: `t` is the tile there and (x, y) a tile whose
 // ground it has, alongside.
 export function splitAt(x, y) {
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return null;
+  const idx = y * MAP_W + x;
+  if (!splitBypass) {
+    const hit = splitCache[idx];
+    if (hit !== undefined) return hit;
+  }
   const a = kindAt(x, y);
-  if (!a) return null;
-  for (const [sx, sy] of SPLIT_CORNERS) {
-    const b = splitInto(x, y, a, sx, sy);
-    if (b && (b > a || (!splitInto(x + sx, y, b, -sx, -sy) && !splitInto(x, y + sy, b, -sx, -sy)))) {
-      return { t: tileAt(x + sx, y), x: x + sx, y, sx, sy };
+  let res = null;
+  if (a) {
+    for (const [sx, sy] of SPLIT_CORNERS) {
+      const b = splitInto(x, y, a, sx, sy);
+      if (b && (b > a || (!splitInto(x + sx, y, b, -sx, -sy) && !splitInto(x, y + sy, b, -sx, -sy)))) {
+        res = { t: tileAt(x + sx, y), x: x + sx, y, sx, sy };
+        break;
+      }
     }
   }
-  return null;
+  if (!splitBypass) {
+    splitCache[idx] = res;
+    splitCached = true;
+  }
+  return res;
 }
 
 // Whether tile (x, y) is split between two different tiles, not just two depths of water or two ledges.
@@ -740,6 +781,16 @@ export function groundAt(x, y) {
   return s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15 ? s.t : tileAt(tx, ty);
 }
 
+// The elevation level at a point, minding which half of a split tile it's in.
+export function elevationAt(x, y) {
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor(y / TILE);
+  const s = splitAt(tx, ty);
+  return s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15
+    ? heightAt(s.x, s.y)
+    : heightAt(tx, ty);
+}
+
 // Which halves of split tile (tx, ty) the box from (x0, y0) to (x1, y1) reaches: [its own, the corner's].
 export function halvesReached(s, tx, ty, x0, y0, x1, y1) {
   const X = tx * TILE;
@@ -748,6 +799,7 @@ export function halvesReached(s, tx, ty, x0, y0, x1, y1) {
   const i1 = Math.min(15, Math.ceil(x1) - 1 - X);
   const j0 = Math.max(0, Math.floor(y0) - Y);
   const j1 = Math.min(15, Math.ceil(y1) - 1 - Y);
+  if (i0 > i1 || j0 > j1) return [false, false];
   const near = splitReach(s, s.sx < 0 ? i0 : i1, s.sy < 0 ? j0 : j1);
   const far = splitReach(s, s.sx < 0 ? i1 : i0, s.sy < 0 ? j1 : j0);
   return [far >= 15, near < 15];
@@ -756,6 +808,7 @@ export function halvesReached(s, tx, ty, x0, y0, x1, y1) {
 // Whether the box from (x0, y0) to (x1, y1) reaches ground on tile (tx, ty) that `stops(tile, x, y)` it, minding
 // which halves of a split tile it reaches into.
 export function tileStops(tx, ty, x0, y0, x1, y1, stops) {
+  if (x1 <= tx * TILE || x0 >= (tx + 1) * TILE || y1 <= ty * TILE || y0 >= (ty + 1) * TILE) return false;
   const own = stops(tileAt(tx, ty), tx, ty);
   const s = splitAt(tx, ty);
   if (!s) return own;
@@ -787,20 +840,27 @@ function seamOf(t, x, y, o, ox, oy, north) {
   }
   if (!isLand(t) || !(isLand(o) || o === T.WATER)) return null;
   if (o === T.WATER) return TILE_LOOKS[t]?.rim ? (north ? [PAL.rockDark] : [PAL.rockDark, PAL.rock]) : null;
-  if (ok > k) return LEDGE_SHADE;
-  if (ok < k) return [rockOf(k).deep, shade(rockOf(k).lit, 0.1)];
+  if (t === T.STAIRS || o === T.STAIRS) return null;
+  const h = heightAt(x, y);
+  const oh = heightAt(ox, oy);
+  if (Math.abs(h - oh) === 1 && tileSlope[(oh > h ? oy : y) * MAP_W + (oh > h ? ox : x)] === 1) return null;
+  if (oh > h) return LEDGE_SHADE;
+  if (oh < h) return [rockOf(k).deep, shade(rockOf(k).lit, 0.1)];
   return null;
 }
 
 // Gives tile i everything the painters know of tile j, until the function it returns is called.
 function borrow(i, j) {
+  splitBypass++;
   const all = [...tileLayers, tier, seaDist, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
-  return () =>
+  return () => {
     all.forEach((a, n) => {
       a[i] = was[n];
     });
+    splitBypass--;
+  };
 }
 
 // A patch's edge: how far short of the side it stops at least, how much further it wanders, and how round its corners.

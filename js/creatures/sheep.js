@@ -37,6 +37,7 @@ import {
 } from '../game.js';
 
 export const sheep = SHEEP.map((s) => ({
+  foot: { w: 10, h: 4 },
   x: s.x * TILE,
   y: s.y * TILE,
   dir: rand() < 0.5 ? 'left' : 'right',

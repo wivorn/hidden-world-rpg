@@ -16,11 +16,15 @@ import {
   blocked,
   cam,
   caveTile,
+  clearSplitCache,
   ctx,
   decorTile,
   drawRoom,
+  elevationAt,
   ellipse,
   fireCaveTile,
+  footBox,
+  footElevation,
   grottoTile,
   groundAt,
   groundTile,
@@ -116,6 +120,7 @@ function chunkCanvas(ci, cj) {
 const REPAINT_REACH = 2;
 
 export function retile(tiles) {
+  for (const [x, y] of tiles) clearSplitCache(x, y);
   /** @type {Map<number, Set<number>>} */
   const byChunk = new Map();
   for (const [x, y] of tiles) {
@@ -319,9 +324,15 @@ export function emitWorld(dt) {
 // Walking into a warm pool lowers the player into it, swimming. Anywhere else it takes a jump (SPACE) to go in.
 export function wadeIn(ix, iy) {
   if ((!ix && !iy) || player.jumpT >= 0) return false;
-  const x = player.x + ix * 7;
-  const y = player.y + iy * 7;
-  if (groundAt(x, y - 1) !== T.SPRING || blocked(x - 5, y - 4, x + 5, y, player, true)) return false;
+  const len = Math.hypot(ix, iy) || 1;
+  const x = player.x + (ix / len) * 7;
+  const y = player.y + (iy / len) * 7;
+  if (
+    groundAt(x, y - 1) !== T.SPRING ||
+    Math.abs(elevationAt(x, y - 1) - footElevation(footBox(player))) > 1 ||
+    blocked(x - 5, y - 4, x + 5, y, player, true)
+  )
+    return false;
   Object.assign(player, { x, y, swimming: true });
   splash(x, y);
   Sfx.splash();

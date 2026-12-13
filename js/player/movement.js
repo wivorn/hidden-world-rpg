@@ -8,19 +8,20 @@ import {
   JUMP_TIME,
   Sfx,
   T,
-  TILE,
   blocked,
   canSprint,
   canStand,
   carrying,
   dust,
   earshot,
+  elevationAt,
   faceToward,
   fedBoost,
+  footBox,
+  footElevation,
   footing,
   groundAt,
   has,
-  heightAt,
   inPuddle,
   inWater,
   isWet,
@@ -42,9 +43,6 @@ import {
   stats,
   surfaceUnder,
   sweptAlong,
-  tileAt,
-  tileX,
-  tileY,
   updateDoors,
   updateDown,
   updateStamina,
@@ -53,8 +51,16 @@ import {
   walkAgainst,
 } from '../game.js';
 
+const JUMP_BUFFER = 0.1;
+let jumpBuf = 0;
+
 export function jump() {
-  if (player.swimming || player.jumpT >= 0) return;
+  if (player.swimming) return;
+  if (player.jumpT >= 0 || state.hop) {
+    jumpBuf = JUMP_BUFFER;
+    return;
+  }
+  jumpBuf = 0;
   Sfx.jump();
   const over = fenceHopSpot();
   if (over && over.log && !player.running) {
@@ -107,10 +113,13 @@ export function fenceHopSpot() {
   let d = 1;
   while (d <= 6 && !hitBy(player.x + vx * d, player.y + vy * d)) d++;
   if (d > 6) return null;
+  const fromH = footElevation(footBox(player));
   const log = hitBy(player.x + vx * d, player.y + vy * d).key === 'fallenLog';
   for (d += 2; d <= 30; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
+    const dh = elevationAt(x, y - 1) - fromH;
+    if (dh > 0 || dh < -1) continue;
     if (!hitBy(x, y) && canStand(player, x, y)) return { x, y, log };
   }
   return null;
@@ -120,26 +129,30 @@ export function fenceHopSpot() {
 const DIVE_DROP = 1;
 
 function diveSpot() {
-  const from = heightAt(tileX(player.x), tileY(player.y));
+  const from = footElevation(footBox(player));
   let [vx, vy] = readInput();
-  if (!vx && !vy) [vx, vy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[player.dir];
+  const len = Math.hypot(vx, vy);
+  if (len) [vx, vy] = [vx / len, vy / len];
+  else [vx, vy] = DIR_VEC[player.dir];
+  const corners = [
+    [-5, -4],
+    [5, -4],
+    [-5, 0],
+    [5, 0],
+  ];
   for (let d = 2; d <= 56; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
-    const [tx, ty] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
-    const t = tileAt(tx, ty);
-    if (t === T.FALL || (isWet(t) && from - heightAt(tx, ty) > DIVE_DROP)) return null;
+    const t = groundAt(x, y - 1);
+    if (t === T.FALL || (isWet(t) && from - elevationAt(x, y - 1) > DIVE_DROP)) return null;
     if (t !== T.CLIFF && !isWet(t)) {
       if (d > 12 || solidAt(x - 5, y - 4, x + 5, y)) return null;
       continue;
     }
-    const wet = [
-      [-5, -4],
-      [5, -4],
-      [-5, 0],
-      [5, 0],
-    ].every(([ox, oy]) => inWater(x + ox, y + oy));
-    if (wet && !blocked(x - 5, y - 4, x + 5, y, player, true)) return { x, y };
+    const ok = corners.every(
+      ([ox, oy]) => inWater(x + ox, y + oy) && from - elevationAt(x + ox, y + oy - 1) <= DIVE_DROP,
+    );
+    if (ok && !blocked(x - 5, y - 4, x + 5, y, player, true)) return { x, y };
   }
   return null;
 }
@@ -148,7 +161,9 @@ function diveSpot() {
 function lavaSpot() {
   if (state.indoors || state.hop) return null;
   let [vx, vy] = readInput();
-  if (!vx && !vy) [vx, vy] = DIR_VEC[player.dir];
+  const len = Math.hypot(vx, vy);
+  if (len) [vx, vy] = [vx / len, vy / len];
+  else [vx, vy] = DIR_VEC[player.dir];
   for (let d = 4; d <= 28; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
@@ -294,18 +309,73 @@ export function strokeSplash(side) {
   Sfx.swim(1.2);
 }
 
-function updateSwim(dt) {
-  if (pal.surf) return updateSurf(dt);
-  if (sweptAlong(dt)) return;
+// ---------- velocity model & locomotion ----------
+
+// Every surface shares one velocity model on `player.vel`: velocity approaches the target speed at the surface's grip
+// rate (`footing().grip`), and decays when keys are released. On dry ground grip is high and stopping is crisp; on
+// ice grip is low and a run-up lengthens the glide.
+const STOP_GRIP = 48;
+const SWIM_GRIP = 14;
+const SWIM_COAST = 6;
+const ICE_GLIDE = 2.2;
+const RUN_SLIDE = 3;
+const SKID_SPEED = 150;
+const SKID_DRAG = 0.12;
+const SKID_END = 25;
+
+const onIce = () => !state.indoors && footing(player.x, player.y).slippery;
+
+function activeVel() {
+  if (!player.vel || state.time - player.vel.t > 0.1) player.vel = { vx: 0, vy: 0, t: state.time, run: 0, skid: false };
+  player.vel.t = state.time;
+  return player.vel;
+}
+
+// A jump on the ice lands in a long skid, the way the player was sliding or else facing, that no steering checks:
+// it carries on to the far edge of the ice or the first thing in the way.
+function iceSkid() {
+  const v = player.vel && state.time - player.vel.t < 0.1 ? player.vel : null;
+  const gs = v ? Math.hypot(v.vx, v.vy) : 0;
+  const [fx, fy] = gs > 20 ? [v.vx / gs, v.vy / gs] : DIR_VEC[player.dir];
+  const sp = Math.max(SKID_SPEED, gs * 1.2);
+  player.vel = { vx: fx * sp, vy: fy * sp, t: state.time, run: 0, skid: true };
+}
+
+function readSwimIntent(dt) {
   const [ix, iy] = readInput();
-  player.sprinting = !!(ix || iy) && canSprint() && !carrying();
-  updateStamina(dt, player.sprinting, !!(ix || iy));
-  if (!ix && !iy) {
+  const moving = !!(ix || iy);
+  player.sprinting = moving && canSprint() && !carrying();
+  updateStamina(dt, player.sprinting, moving);
+  const speed = (player.sprinting ? 62 : 42) * fedBoost() * (has('swimFins') ? 1.35 : 1);
+  return { ix, iy, moving, speed };
+}
+
+function stepSwimLocomotion(dt, { ix, iy, moving, speed }) {
+  const v = activeVel();
+  v.skid = false;
+  const rate = moving ? SWIM_GRIP : SWIM_COAST;
+  const k = 1 - Math.exp(-dt * rate);
+  v.vx += (ix * speed - v.vx) * k;
+  v.vy += (iy * speed - v.vy) * k;
+  const sp = Math.hypot(v.vx, v.vy);
+  if (sp < 1 && !moving) {
+    v.vx = v.vy = 0;
+  } else {
+    const prevX = player.x;
+    const prevY = player.y;
+    const len = Math.hypot(ix, iy);
+    if (!moving || !pushAfloat(ix / len, iy / len, sp * dt, dt)) move(player, v.vx * dt, v.vy * dt, false, true);
+    if (Math.abs(player.x - prevX) < 1e-4) v.vx = 0;
+    if (Math.abs(player.y - prevY) < 1e-4) v.vy = 0;
+  }
+  if (onLand(player.x, player.y)) player.swimming = false;
+}
+
+function updateSwimPresentation(dt, { ix, iy, moving }) {
+  if (!moving) {
     player.frame = 0;
     return;
   }
-  const speed = (player.sprinting ? 62 : 42) * fedBoost() * (has('swimFins') ? 1.35 : 1) * dt;
-  if (!pushAfloat(ix, iy, speed, dt)) move(player, ix * speed, iy * speed);
   faceToward(player, ix, iy);
   const prev = Math.floor(player.anim);
   player.anim += dt * 5;
@@ -319,18 +389,27 @@ function updateSwim(dt) {
     Sfx.swim();
   }
   if (rand() < dt * 14) {
+    const len = Math.hypot(ix, iy) || 1;
+    const [ux, uy] = [ix / len, iy / len];
     particles.push({
       type: 'wake',
       layer: 'water',
-      x: player.x - ix * 5,
-      y: player.y - 2 - iy * 3,
-      vx: -ix * 8,
-      vy: -iy * 8,
+      x: player.x - ux * 5,
+      y: player.y - 2 - uy * 3,
+      vx: -ux * 8,
+      vy: -uy * 8,
       life: 0,
       max: 0.8,
     });
   }
-  if (onLand(player.x, player.y)) player.swimming = false;
+}
+
+function updateSwim(dt) {
+  if (pal.surf) return updateSurf(dt);
+  if (sweptAlong(dt)) return;
+  const intent = readSwimIntent(dt);
+  stepSwimLocomotion(dt, intent);
+  updateSwimPresentation(dt, intent);
 }
 
 export function jumpLift(e) {
@@ -353,6 +432,135 @@ export function updateJump(e, dt) {
   }
 }
 
+function readLandIntent(dt) {
+  if (jumpBuf > 0) {
+    jumpBuf = Math.max(0, jumpBuf - dt);
+    if (player.jumpT < 0 && !player.swimming && !state.hop) {
+      jumpBuf = 0;
+      jump();
+      if (state.hop) return null;
+    }
+  }
+  const [ix, iy] = readInput();
+  const moving = !!(ix || iy);
+  player.running = moving && canSprint();
+  updateStamina(dt, player.running, moving);
+  player.runT = player.running ? Math.min(RUN_SLIDE, (player.runT || 0) + dt) : 0;
+  const speed = (player.running ? 115 : 68) * fedBoost() * (has('boots') ? 1.2 : 1);
+  return { ix, iy, moving, running: player.running, speed };
+}
+
+function stepLandLocomotion(dt, { ix, iy, moving, speed }) {
+  const foot = footing(player.x, player.y);
+  const ice = !state.indoors && foot.slippery;
+  const v = activeVel();
+  if (!ice && v.skid) {
+    dust(player.x, player.y);
+    v.skid = false;
+  }
+  const tx = ix * speed * foot.slows;
+  const ty = iy * speed * foot.slows;
+  if (ice && v.skid) {
+    const drag = Math.exp(-dt * SKID_DRAG);
+    v.vx *= drag;
+    v.vy *= drag;
+    if (Math.hypot(v.vx, v.vy) < SKID_END) v.skid = false;
+  } else {
+    if (ice && moving) v.run = player.runT;
+    const rate = ice
+      ? moving
+        ? foot.grip
+        : ICE_GLIDE / (1 + (v.run || 0) * 0.8)
+      : moving
+        ? foot.grip
+        : Math.max(foot.grip, STOP_GRIP);
+    const k = 1 - Math.exp(-dt * rate);
+    v.vx += (tx - v.vx) * k;
+    v.vy += (ty - v.vy) * k;
+  }
+  const dx = v.vx * dt;
+  const dy = v.vy * dt;
+  if (moving && !ice && !v.skid && !canStand(player, player.x + dx, player.y + dy) && wadeIn(ix, iy)) {
+    v.vx = v.vy = 0;
+    return { ice, skid: false, waded: true };
+  }
+  const prevX = player.x;
+  const prevY = player.y;
+  if (dx || dy) {
+    if (ice || !walkAgainst(dx, dy, true)) move(player, dx, dy, false, true);
+    // When pushing diagonally into a wall on grippy ground and one axis is blocked, keep full speed along the free axis.
+    if (!ice && !v.skid && ix && iy) {
+      const mx = player.x - prevX;
+      const my = player.y - prevY;
+      const want = Math.hypot(dx, dy);
+      if (Math.abs(mx) < 1e-4 && Math.abs(my) > 1e-4 && Math.abs(my) < want - 0.01) {
+        move(player, 0, Math.sign(dy) * (want - Math.abs(my)), true, true);
+      } else if (Math.abs(my) < 1e-4 && Math.abs(mx) > 1e-4 && Math.abs(mx) < want - 0.01) {
+        move(player, Math.sign(dx) * (want - Math.abs(mx)), 0, true, true);
+      }
+    }
+  }
+  // Update velocity from actual displacement so hitting a wall genuinely zeroes that axis's velocity.
+  if (dt > 0) {
+    const ax = (player.x - prevX) / dt;
+    const ay = (player.y - prevY) / dt;
+    if (Math.abs(player.x - prevX) < 1e-4) v.vx = 0;
+    else if (!ice) v.vx = ax;
+    if (Math.abs(player.y - prevY) < 1e-4) v.vy = 0;
+    else if (!ice) v.vy = ay;
+  }
+  const sp = Math.hypot(v.vx, v.vy);
+  if (sp < 2 && !moving) {
+    v.vx = v.vy = 0;
+    v.run = 0;
+  }
+  if (ice && sp > 40 && rand() < dt * 14) {
+    particles.push({
+      type: 'steam',
+      x: player.x + (rand() - 0.5) * 6,
+      y: player.y - 1,
+      vx: -v.vx * 0.15,
+      vy: -6 - rand() * 6,
+      life: 0,
+      max: 0.35,
+    });
+  }
+  return { ice, skid: ice && v.skid, waded: false };
+}
+
+function updateLandPresentation(dt, { ix, iy, moving, running }, { skid }) {
+  if (skid || !moving) {
+    player.anim = 0;
+    player.frame = 0;
+    return;
+  }
+  updateDoors(iy);
+  faceToward(player, ix, iy);
+  if (player.anim === 0) player.anim = 1;
+  const prev = Math.floor(player.anim);
+  player.anim += dt * (running ? 12 : 7);
+  player.frame = Math.floor(player.anim) % 4;
+  if (Math.floor(player.anim) !== prev && player.frame % 2 === 1 && player.jumpT < 0) {
+    Sfx.step(surfaceUnder(player.x, player.y));
+    if (inPuddle(player.x, player.y)) splashStep(player.x, player.y);
+    else if (running) {
+      const len = Math.hypot(ix, iy) || 1;
+      const [ux, uy] = [ix / len, iy / len];
+      for (let i = 0; i < 3; i++) {
+        particles.push({
+          type: 'dust',
+          x: player.x - ux * 4,
+          y: player.y - 1,
+          vx: -ux * 20 + (rand() - 0.5) * 14,
+          vy: -uy * 10 - rand() * 6,
+          life: 0,
+          max: 0.3 + rand() * 0.15,
+        });
+      }
+    }
+  }
+}
+
 export function updatePlayer(dt) {
   if (player.swimming) return updateSwim(dt);
   if (player.downT > 0 || player.grapple) updateStamina(dt, false, false);
@@ -362,120 +570,9 @@ export function updatePlayer(dt) {
     return;
   }
   updateJump(player, dt);
-  const [ix, iy] = readInput();
-  player.running = !!(ix || iy) && canSprint();
-  updateStamina(dt, player.running, !!(ix || iy));
-  const running = player.running;
-  player.runT = running ? Math.min(RUN_SLIDE, (player.runT || 0) + dt) : 0;
-  const speed = (running ? 115 : 68) * fedBoost() * (has('boots') ? 1.2 : 1);
-  const ice = onIce();
-  if (ice) slideOnIce(dt, ix * speed, iy * speed);
-  else {
-    if (player.glide?.skid) dust(player.x, player.y);
-    player.glide = { vx: ix * speed, vy: iy * speed, t: state.time };
-  }
-  if (ice && player.glide.skid) {
-    player.anim = 0;
-    player.frame = 0;
-    return;
-  }
-  if (!ix && !iy) {
-    player.anim = 0;
-    player.frame = 0;
-    return;
-  }
-  const [dx, dy] = [ix * speed * dt, iy * speed * dt];
-  if (!canStand(player, player.x + dx, player.y + dy) && wadeIn(ix, iy)) return;
-  if (!ice && !walkAgainst()) move(player, dx, dy);
-  updateDoors(iy);
-
-  if (Math.abs(ix) > Math.abs(iy) + 0.01) player.dir = ix > 0 ? 'right' : 'left';
-  else if (Math.abs(iy) > Math.abs(ix) + 0.01) player.dir = iy > 0 ? 'down' : 'up';
-  else {
-    const h = ix > 0 ? 'right' : 'left';
-    const v = iy > 0 ? 'down' : 'up';
-    if (player.dir !== h && player.dir !== v) player.dir = v;
-  }
-  if (player.anim === 0) player.anim = 1;
-  const prev = Math.floor(player.anim);
-  player.anim += dt * (running ? 12 : 7);
-  player.frame = Math.floor(player.anim) % 4;
-  if (Math.floor(player.anim) !== prev && player.frame % 2 === 1 && player.jumpT < 0) {
-    Sfx.step(surfaceUnder(player.x, player.y));
-    if (inPuddle(player.x, player.y)) splashStep(player.x, player.y);
-    else if (running) {
-      for (let i = 0; i < 3; i++) {
-        particles.push({
-          type: 'dust',
-          x: player.x - ix * 4,
-          y: player.y - 1,
-          vx: -ix * 20 + (rand() - 0.5) * 14,
-          vy: -iy * 10 - rand() * 6,
-          life: 0,
-          max: 0.3 + rand() * 0.15,
-        });
-      }
-    }
-  }
-}
-
-// On ice the player only slowly picks up speed or turns, and slides on a while after letting go. Walking onto it
-// carries the speed the player came with, if they were walking just now; a wall stops the slide that way. The
-// longer the run before letting go (a run-up on land counts), the further the slide, up to RUN_SLIDE seconds' worth.
-const ICE_GRIP = 4;
-const ICE_GLIDE = 2.2;
-const RUN_SLIDE = 3;
-const onIce = () => !state.indoors && footing(player.x, player.y).slippery;
-
-// A jump on the ice lands in a long skid, the way the player was sliding or else facing, that no steering checks:
-// it carries on to the far edge of the ice or the first thing in the way.
-const SKID_SPEED = 150;
-const SKID_DRAG = 0.12;
-const SKID_END = 25;
-
-function iceSkid() {
-  const g = player.glide && state.time - player.glide.t < 0.1 ? player.glide : null;
-  const gs = g ? Math.hypot(g.vx, g.vy) : 0;
-  const [fx, fy] =
-    gs > 20 ? [g.vx / gs, g.vy / gs] : { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[player.dir];
-  const sp = Math.max(SKID_SPEED, gs * 1.2);
-  player.glide = { vx: fx * sp, vy: fy * sp, t: state.time, run: 0, skid: true };
-}
-
-function slideOnIce(dt, tx, ty) {
-  if (!player.glide || state.time - player.glide.t > 0.1) player.glide = { vx: 0, vy: 0 };
-  const g = player.glide;
-  g.t = state.time;
-  if (g.skid) {
-    const drag = Math.exp(-dt * SKID_DRAG);
-    g.vx *= drag;
-    g.vy *= drag;
-    if (Math.hypot(g.vx, g.vy) < SKID_END) g.skid = false;
-  } else {
-    if (tx || ty) g.run = player.runT;
-    const k = 1 - Math.exp(-dt * (tx || ty ? ICE_GRIP : ICE_GLIDE / (1 + (g.run || 0) * 0.8)));
-    g.vx += (tx - g.vx) * k;
-    g.vy += (ty - g.vy) * k;
-  }
-  const x = player.x;
-  const y = player.y;
-  move(player, g.vx * dt, g.vy * dt);
-  if (player.x === x) g.vx = 0;
-  if (player.y === y) g.vy = 0;
-  const sp = Math.hypot(g.vx, g.vy);
-  if (sp < 2) {
-    g.vx = g.vy = 0;
-    g.run = 0;
-  }
-  if (sp > 40 && rand() < dt * 14) {
-    particles.push({
-      type: 'steam',
-      x: player.x + (rand() - 0.5) * 6,
-      y: player.y - 1,
-      vx: -g.vx * 0.15,
-      vy: -6 - rand() * 6,
-      life: 0,
-      max: 0.35,
-    });
-  }
+  const intent = readLandIntent(dt);
+  if (!intent) return;
+  const res = stepLandLocomotion(dt, intent);
+  if (res.waded) return;
+  updateLandPresentation(dt, intent, res);
 }

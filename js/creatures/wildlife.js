@@ -433,6 +433,11 @@ function herdBox(h) {
 }
 
 // Runs before main.js defines canStand, so it asks `blocked` directly. Owls sit up in a tree.
+function animalFoot(kind) {
+  const b = WILD[kind]?.box || 7;
+  return { w: Math.max(6, Math.min(18, Math.round(b * 1.4))), h: Math.max(3, Math.min(8, Math.round(b * 0.5))) };
+}
+
 function spawnSpot(h, rng, probe) {
   const i = h.isle && isle(h.isle);
   const box = herdBox(h);
@@ -457,7 +462,8 @@ function spawnSpot(h, rng, probe) {
     const y = ty * TILE;
     // a crocodile may start out in the water, where `blocked` would stop anyone not swimming
     const swim = WILD[h.kind].croc && isWet(tileAt(Math.floor(tx), Math.floor(ty - 1 / TILE)));
-    if (!habitat(h.kind, x, y) || (!swim && blocked(x - 5, y - 4, x + 5, y, probe))) continue;
+    const f = animalFoot(h.kind);
+    if (!habitat(h.kind, x, y) || (!swim && blocked(x - f.w / 2, y - f.h, x + f.w / 2, y, probe))) continue;
     const pond = h.kind === 'frog' ? nearWet(Math.floor(tx), Math.floor(ty), 2) : null;
     if (h.kind === 'frog' && !pond) continue;
     return { x, y, pond };
@@ -472,6 +478,7 @@ export function makeAnimal(h, at, look, rng) {
   return {
     kind: h.kind,
     look,
+    foot: animalFoot(h.kind),
     x: at.x,
     y: at.y,
     home: { x: at.x, y: at.y },

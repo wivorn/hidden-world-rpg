@@ -4,6 +4,7 @@ import {
   JUNGLE_MAZE,
   TILE,
   buildRooms,
+  clearSplitCache,
   hash,
   isWet,
   lavaShore,
@@ -329,6 +330,7 @@ const TERRACE_EDGE = 42;
 export const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
 
 export function computeSeaDist() {
+  clearSplitCache();
   const q = [];
   for (let i = 0; i < map.length; i++) {
     if (map[i] === T.WATER || map[i] === T.WOOD || i >= MAP_W * MAP_H) seaDist[i] = 255;

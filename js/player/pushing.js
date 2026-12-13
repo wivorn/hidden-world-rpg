@@ -18,7 +18,6 @@ import {
   animals,
   blocked,
   buildings,
-  canStand,
   canUseTool,
   changeGround,
   ctx,
@@ -124,8 +123,9 @@ export function sendHome(o) {
 function leantOn() {
   if (state.hop || !canUseTool() || player.jumpT >= 0 || player.chop || player.pour) return null;
   const [ix, iy] = readInput();
+  const len = Math.hypot(ix, iy);
   const [vx, vy] = DIR_VEC[player.dir];
-  if (ix * vx + iy * vy < 0.7) return null;
+  if (len < 0.25 || (ix * vx + iy * vy) / len < 0.7) return null;
   const [px, py] = [player.x + vx * TOUCH, player.y + vy * TOUCH];
   const o = state.hittables.find((t) => {
     const c = t.col;
@@ -138,13 +138,10 @@ function leantOn() {
 }
 
 // Walks the player up against the thing they're leaning on, without slipping off round it. Whether there is one.
-export function walkAgainst() {
+export function walkAgainst(dx, dy, raw = false) {
   const at = leantOn();
   if (!at) return false;
-  for (let k = 0; k < TOUCH && canStand(player, player.x + at.vx, player.y + at.vy); k++) {
-    player.x += at.vx;
-    player.y += at.vy;
-  }
+  move(player, dx, dy, true, raw);
   return true;
 }
 

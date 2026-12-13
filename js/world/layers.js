@@ -10,7 +10,7 @@
 // 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
 // castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
 
-import { MAP_W, ROWS, T, inBounds, madeOf, map, wetness } from '../game.js';
+import { MAP_H, MAP_W, ROWS, T, clearSplitCache, inBounds, madeOf, map, wetness } from '../game.js';
 
 const GROUNDS = {
   BED: 0, // under the sea and lakes
@@ -95,7 +95,7 @@ export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 
 //   dries    fire dries it back to what it was: mud that was dirt
 //   remelts  fire melts it back to what it was: crusted lava
 /** @typedef {{ ground?: number, water?: number, land?: number, float?: number, walk?: boolean, solid?: boolean,
- *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number, prints?: boolean, conducts?: boolean,
+ *   wet?: boolean, freezes?: boolean, burns?: boolean, chars?: boolean, slopes?: boolean, step?: string, slows?: number, grip?: number, prints?: boolean, conducts?: boolean,
  *   puddles?: boolean, patch?: boolean, digs?: boolean, slippery?: boolean, indoor?: boolean, made?: boolean,
  *   material?: string, floats?: boolean, sinks?: boolean, melts?: boolean,
  *   temperature?: 'scorching' | 'warm' | 'chilly' | 'freezing', name?: string, wetTo?: number, cools?: number,
@@ -109,6 +109,7 @@ const TILE_KINDS = madeOf({
     freezes: true,
     slopes: true,
     step: 'sand',
+    grip: 32,
     temperature: 'warm',
     puddles: true,
     prints: true,
@@ -144,6 +145,7 @@ const TILE_KINDS = madeOf({
     dries: true,
     step: 'mud',
     slows: 0.6,
+    grip: 20,
     conducts: true,
     prints: true,
     name: 'mud',
@@ -215,6 +217,7 @@ const TILE_KINDS = madeOf({
     wetTo: T.ICE,
     temperature: 'chilly',
     slows: 0.85,
+    grip: 28,
     prints: true,
     material: 'ice',
     slippery: false,
@@ -359,6 +362,7 @@ export function setTileAt(i, t) {
   }
   tilePuddle[i] = 0;
   map[i] = t;
+  if (i < MAP_W * MAP_H) clearSplitCache(i % MAP_W, Math.floor(i / MAP_W));
 }
 
 export const setTile = (x, y, t) => {

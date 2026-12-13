@@ -48,6 +48,7 @@ const DOG_ASK =
 const DOG_THANKS = ["Fred hasn't left my side since you brought him home!", 'Thank you for finding Fred, {name}!'];
 
 export const dog = {
+  foot: { w: 8, h: 4 },
   dir: 'left',
   anim: 0,
   state: 'lost',

@@ -31,6 +31,9 @@ import {
   drawCellularFlame,
   dust,
   earshot,
+  elevationAt,
+  footBox,
+  footElevation,
   give,
   handholds,
   hash,
@@ -79,6 +82,7 @@ import {
   steamOff,
   thingFireStyle,
   tileAt,
+  tileHeight,
   toast,
   trayOpen,
   underFrost,
@@ -131,6 +135,8 @@ export function cliffAhead() {
   while (k < 8 && tileAt(tx, ty + s * (k + 1)) === T.CLIFF) k++;
   const far = ty + s * (k + 1);
   if (!firm(tileAt(tx, far))) return null;
+  const fromH = player.swimming ? elevationAt(player.x, player.y - 1) : footElevation(footBox(player));
+  if (s < 0 ? heightAt(tx, far) <= fromH : fromH <= heightAt(tx, far)) return null;
   const base = s < 0 ? ty * TILE : far * TILE;
   const top = base - k * TILE;
   const x = Math.round(player.x);
@@ -162,7 +168,7 @@ function waterAhead(span) {
   if (k > span) return { k, wide: true };
   const fx = tx + vx * (k + 1);
   const fy = ty + vy * (k + 1);
-  if (!firm(tileAt(fx, fy))) return null;
+  if (!firm(tileAt(fx, fy)) || Math.abs(heightAt(tx, ty) - heightAt(fx, fy)) > 1) return null;
   const rough = isRapids(tx + vx, ty + vy);
   return { k, tx, ty, vx, vy, rough, far: { x: Math.round((fx + 0.5) * TILE), y: Math.round((fy + 0.5) * TILE + 4) } };
 }
@@ -337,8 +343,19 @@ function layBridge(kind, w) {
 }
 
 function setBridge(b) {
+  const h = b.ends
+    ? Math.max(
+        1,
+        Math.min(
+          heightAt(tileX(b.ends[0][0]), tileY(b.ends[0][1])),
+          heightAt(tileX(b.ends[1][0]), tileY(b.ends[1][1])),
+        ),
+      )
+    : 1;
+  b.heights = b.tiles.map(([x, y]) => tileHeight[y * MAP_W + x]);
   for (const [x, y] of b.tiles) {
     setTile(x, y, T.WOOD);
+    tileHeight[y * MAP_W + x] = h;
     woodNS[y * MAP_W + x] = b.ns ? 1 : 0;
   }
   retile(b.tiles);
@@ -399,7 +416,10 @@ function takeUp(p) {
   }
   if (p.kind === 'ladder') removePlacedObject(p.o);
   else {
-    for (const [x, y] of p.tiles) setTile(x, y, T.WATER);
+    p.tiles.forEach(([x, y], idx) => {
+      setTile(x, y, T.WATER);
+      tileHeight[y * MAP_W + x] = p.heights?.[idx] ?? (inland[y * MAP_W + x] ? 1 : 0);
+    });
     retile(p.tiles);
   }
   give(item);

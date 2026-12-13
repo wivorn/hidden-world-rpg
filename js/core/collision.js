@@ -15,13 +15,17 @@ import {
   isReef,
   isSolidTile,
   isWet,
+  levelStepBlocked,
   merchantHull,
   objects,
   player,
   riding,
   shipBoxes,
   shipObj,
+  splitAt,
   state,
+  swimLevelBlocked,
+  tileAt,
   tileStops,
 } from '../game.js';
 
@@ -55,14 +59,44 @@ export function placeCollider(o) {
   }
 }
 
-// Whether any switched-on collider overlaps the box.
-export function solidAt(x0, y0, x1, y1) {
+const DEFAULT_FOOT = { w: 10, h: 4 };
+export const footOf = (e) => e?.foot || DEFAULT_FOOT;
+export function footBox(e, x = e.x, y = e.y) {
+  const { w, h } = footOf(e);
+  return [x - w / 2, y - h, x + w / 2, y];
+}
+
+function overlaps(ax0, ay0, ax1, ay1, bx0, by0, bx1, by1) {
+  return ax1 > bx0 && ax0 < bx1 && ay1 > by0 && ay0 < by1;
+}
+
+// True when `from` already overlaps box B and `a` reduces penetration on at least one axis without deepening the other.
+// Lets an entity stuck inside a collider, tile, or hull step back out, never deeper in.
+function steppingOut(ax0, ay0, ax1, ay1, bx0, by0, bx1, by1, from) {
+  if (!from) return false;
+  const [fx0, fy0, fx1, fy1] = from;
+  if (!overlaps(fx0, fy0, fx1, fy1, bx0, by0, bx1, by1)) return false;
+  const fpx = Math.min(fx1 - bx0, bx1 - fx0);
+  const fpy = Math.min(fy1 - by0, by1 - fy0);
+  const apx = Math.min(ax1 - bx0, bx1 - ax0);
+  const apy = Math.min(ay1 - by0, by1 - ay0);
+  return apx <= fpx && apy <= fpy && (apx < fpx || apy < fpy);
+}
+
+// Whether any switched-on collider overlaps the box. When `from` is given, colliders already overlapped at `from`
+// don't block a move that steps out of them.
+export function solidAt(x0, y0, x1, y1, from = null) {
   for (let j = Math.floor(y0 / COL_CELL); j <= Math.floor(y1 / COL_CELL); j++) {
     if (j < 0) continue;
     for (let i = Math.floor(x0 / COL_CELL); i <= Math.floor(x1 / COL_CELL); i++) {
       if (i < 0 || i >= COL_W) continue;
       const a = colGrid.get(j * COL_W + i);
-      if (a) for (const c of a) if (!c.off && x1 > c.x0 && x0 < c.x1 && y1 > c.y0 && y0 < c.y1) return true;
+      if (!a) continue;
+      for (const c of a) {
+        if (c.off || !overlaps(x0, y0, x1, y1, c.x0, c.y0, c.x1, c.y1)) continue;
+        if (steppingOut(x0, y0, x1, y1, c.x0, c.y0, c.x1, c.y1, from)) continue;
+        return true;
+      }
     }
   }
   return false;
@@ -77,43 +111,125 @@ export function buildColliders() {
   }
 }
 
-export function blocked(x0, y0, x1, y1, self, swim = false) {
+// True when `from` already overlaps the stopping portion of tile (tx, ty) and [x0, y0, x1, y1] moves strictly away
+// from it. On a diagonal split tile, checks distance to the split diagonal rather than the full tile AABB so an entity
+// can never step deeper into the solid corner.
+function steppingOutOfTile(tx, ty, x0, y0, x1, y1, from, stopTile) {
+  const X = tx * TILE;
+  const Y = ty * TILE;
+  if (!from || !overlaps(from[0], from[1], from[2], from[3], X, Y, X + TILE, Y + TILE)) return false;
+  if (!tileStops(tx, ty, from[0], from[1], from[2], from[3], stopTile)) return false;
+  const s = splitAt(tx, ty);
+  if (s) {
+    const ownStop = stopTile(tileAt(tx, ty), tx, ty);
+    const offStop = stopTile(s.t, s.x, s.y);
+    if (ownStop !== offStop) {
+      const reach = (px, py) => (s.sx < 0 ? px - X : X + TILE - px) + (s.sy < 0 ? py - Y : Y + TILE - py);
+      if (offStop) {
+        const fNear = reach(s.sx < 0 ? from[0] : from[2], s.sy < 0 ? from[1] : from[3]);
+        const aNear = reach(s.sx < 0 ? x0 : x1, s.sy < 0 ? y0 : y1);
+        return aNear > fNear;
+      }
+      const fFar = reach(s.sx < 0 ? from[2] : from[0], s.sy < 0 ? from[3] : from[1]);
+      const aFar = reach(s.sx < 0 ? x1 : x0, s.sy < 0 ? y1 : y0);
+      return aFar < fFar;
+    }
+  }
+  return steppingOut(x0, y0, x1, y1, X, Y, X + TILE, Y + TILE, from);
+}
+
+export function blocked(x0, y0, x1, y1, self, swim = false, from = null) {
+  const stopTile = (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t));
   for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
     for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
       if (!inBounds(tx, ty)) return true;
-      if (tileStops(tx, ty, x0, y0, x1, y1, (t, x, y) => (isWet(t) ? !swim || isReef(x, y) : isSolidTile(t))))
-        return true;
+      if (!tileStops(tx, ty, x0, y0, x1, y1, stopTile)) continue;
+      if (steppingOutOfTile(tx, ty, x0, y0, x1, y1, from, stopTile)) continue;
+      return true;
     }
   }
-  if (solidAt(x0, y0, x1, y1)) return true;
-  // anyone already caught across a ledge's end can still step off it
-  if (acrossLevels(x0, y0, x1, y1) && !(self && acrossLevels(self.x - 5, self.y - 4, self.x + 5, self.y))) return true;
-  for (const e of entities) {
-    if (e !== self && !e.flying && !riding(e) && x1 > e.x - 5 && x0 < e.x + 5 && y1 > e.y - 4 && y0 < e.y) return true;
+  if (solidAt(x0, y0, x1, y1, from)) return true;
+  if (swim && from && swimLevelBlocked(from, x0, y0, x1, y1)) return true;
+  if (from ? levelStepBlocked(from, x0, y0, x1, y1) : acrossLevels(x0, y0, x1, y1)) return true;
+  // Living people (player and villagers) use soft separation while walking rather than hard doorway deadlocks;
+  // static placement checks (from === null) and other creatures still treat them as solid.
+  const softPeople = !!from && entities.includes(self);
+  if (!softPeople) {
+    for (const e of entities) {
+      if (e === self || e.flying || riding(e)) continue;
+      const [ex0, ey0, ex1, ey1] = footBox(e);
+      if (!overlaps(x0, y0, x1, y1, ex0, ey0, ex1, ey1)) continue;
+      if (steppingOut(x0, y0, x1, y1, ex0, ey0, ex1, ey1, from)) continue;
+      return true;
+    }
   }
   if (swim && !state.sail) {
     for (const [sx0, sy0, sx1, sy1] of shipBoxes(shipObj.facing, shipObj.x, shipObj.y)) {
-      if (x1 > sx0 && x0 < sx1 && y1 > sy0 && y0 < sy1) return true;
+      if (!overlaps(x0, y0, x1, y1, sx0, sy0, sx1, sy1)) continue;
+      if (steppingOut(x0, y0, x1, y1, sx0, sy0, sx1, sy1, from)) continue;
+      return true;
     }
   }
   const hull = swim && merchantHull();
-  return !!hull && hullsMeet(hull, [x0, y0, x1, y1]);
+  if (hull && hullsMeet(hull, [x0, y0, x1, y1])) {
+    if (!steppingOut(x0, y0, x1, y1, hull[0], hull[1], hull[2], hull[3], from)) return true;
+  }
+  return false;
 }
 
-export const canStand = (e, x, y) => !blocked(x - 5, y - 4, x + 5, y, e, e.swimming);
-export const onLand = (x, y) => !blocked(x - 5, y - 4, x + 5, y, player);
+export function canStand(e, x, y) {
+  const { w, h } = footOf(e);
+  return !blocked(x - w / 2, y - h, x + w / 2, y, e, e.swimming);
+}
+export const onLand = (x, y) => {
+  const { w, h } = footOf(player);
+  return !blocked(x - w / 2, y - h, x + w / 2, y, player);
+};
 export const inWater = (x, y) => isWet(groundAt(x, y - 1));
 
-// Slides the entity sideways when it pushes straight into a corner.
-function nudge(e, dx, dy) {
+function canStep(e, x, y) {
+  const { w, h } = footOf(e);
+  return !blocked(x - w / 2, y - h, x + w / 2, y, e, e.swimming, footBox(e));
+}
+
+// Moves `e` as far along (dx, dy) as it can go without hitting anything, binary-searching up to contact when blocked.
+function advanceAxis(e, dx, dy) {
+  if (canStep(e, e.x + dx, e.y + dy)) {
+    e.x += dx;
+    e.y += dy;
+    return 1;
+  }
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 4; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (canStep(e, e.x + dx * mid, e.y + dy * mid)) lo = mid;
+    else hi = mid;
+  }
+  if (lo > 0) {
+    e.x += dx * lo;
+    e.y += dy * lo;
+  }
+  return lo;
+}
+
+// Slides the entity sideways when it pushes mostly straight into a corner, preferring `prefer` on ties and checking
+// the actual stepped position so a thin post can't be stepped into.
+function nudge(e, dx, dy, prefer = 0) {
+  const dist = Math.abs(dx || dy);
+  if (dist < 1e-4) return false;
+  const sides = prefer > 0 ? [1, -1] : [-1, 1];
   for (let k = 1; k <= 6; k++) {
-    for (const s of [-1, 1]) {
+    for (const s of sides) {
       const ox = dy ? s * k : 0;
       const oy = dx ? s * k : 0;
-      if (canStand(e, e.x + ox, e.y + oy) && canStand(e, e.x + ox + dx, e.y + oy + dy)) {
-        const step = Math.min(k, Math.abs(dx || dy));
-        e.x += Math.sign(ox) * step;
-        e.y += Math.sign(oy) * step;
+      if (!canStep(e, e.x + ox, e.y + oy) || !canStep(e, e.x + ox + dx, e.y + oy + dy)) continue;
+      const step = Math.min(k, dist);
+      const mx = dy ? s * step : 0;
+      const my = dx ? s * step : 0;
+      if (canStep(e, e.x + mx, e.y + my)) {
+        e.x += mx;
+        e.y += my;
         return true;
       }
     }
@@ -121,32 +237,109 @@ function nudge(e, dx, dy) {
   return false;
 }
 
+// Largest sub-step in a single move(), so fast movement or knockback can never tunnel through a thin collider or seam.
+const MAX_SUB = 2;
+
 // Moves `e` by (dx, dy), as far as it can go, at the pace the ground under it allows (footing in
-// js/world/conditions.js).
-export function move(e, dx, dy) {
-  if (!e.swimming && !e.flying) {
+// js/world/conditions.js). Set `noNudge` when leaning squarely against a pushable thing; set `raw` when the caller
+// already scaled velocity by `footing().slows`.
+export function move(e, dx, dy, noNudge = false, raw = false) {
+  if (!raw && !e.swimming && !e.flying) {
     const { slows } = footing(e.x, e.y);
     dx *= slows;
     dy *= slows;
   }
+  const dist = Math.hypot(dx, dy);
+  if (!dist) return false;
+  const steps = Math.max(1, Math.ceil(dist / MAX_SUB));
+  const sx = dx / steps;
+  const sy = dy / steps;
+  const ax = Math.abs(sx);
+  const ay = Math.abs(sy);
   let moved = false;
-  if (dx) {
-    if (canStand(e, e.x + dx, e.y)) {
-      e.x += dx;
-      moved = true;
-    } else if (!dy) moved = nudge(e, dx, 0);
-  }
-  if (dy) {
-    if (canStand(e, e.x, e.y + dy)) {
-      e.y += dy;
-      moved = true;
-    } else if (!dx) moved = nudge(e, 0, dy) || moved;
+  for (let i = 0; i < steps; i++) {
+    let stepMoved = false;
+    let nudgedY = false;
+    if (sx) {
+      const lo = advanceAxis(e, sx, 0);
+      if (lo > 0) stepMoved = true;
+      if (lo < 1 && !noNudge && ay <= ax * 0.35 && nudge(e, sx * (1 - lo), 0, Math.sign(sy))) {
+        stepMoved = true;
+        nudgedY = true;
+      }
+    }
+    if (sy && !nudgedY) {
+      const lo = advanceAxis(e, 0, sy);
+      if (lo > 0) stepMoved = true;
+      if (lo < 1 && !noNudge && ax <= ay * 0.35 && nudge(e, 0, sy * (1 - lo), Math.sign(sx))) stepMoved = true;
+    }
+    if (stepMoved) moved = true;
+    else break;
   }
   return moved;
 }
 
+const SEPARATE_SPEED = 45;
+
+function canSeparate(e) {
+  if (e.flying || riding(e) || e.seat) return false;
+  if (e === player)
+    return (
+      !state.hop &&
+      !state.sail &&
+      !state.flight &&
+      !state.fade &&
+      !player.swimming &&
+      !player.grapple &&
+      !(player.downT > 0)
+    );
+  return true;
+}
+
+// Gently nudges overlapping people (player and villagers) apart along the axis of least overlap without ever pushing
+// anyone into a wall or off a ledge.
+export function separateEntities(dt) {
+  if (dt <= 0) return;
+  const maxStep = SEPARATE_SPEED * dt;
+  for (let i = 0; i < entities.length; i++) {
+    const a = entities[i];
+    if (!canSeparate(a)) continue;
+    const fa = footOf(a);
+    for (let j = i + 1; j < entities.length; j++) {
+      const b = entities[j];
+      if (!canSeparate(b)) continue;
+      const fb = footOf(b);
+      const dx = a.x - b.x;
+      const dy = a.y - fa.h / 2 - (b.y - fb.h / 2);
+      const ox = (fa.w + fb.w) / 2 - Math.abs(dx);
+      const oy = (fa.h + fb.h) / 2 - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      const pushX = ox < oy;
+      const pen = pushX ? ox : oy;
+      const sign = pushX ? (dx >= 0 ? 1 : -1) : dy >= 0 ? 1 : -1;
+      const total = Math.min(pen, maxStep * 2);
+      const lockA = a !== player && a.talkT > 0;
+      const lockB = b !== player && b.talkT > 0;
+      const wa = lockA && !lockB ? 0 : lockB && !lockA ? 1 : 0.5;
+      const wb = 1 - wa;
+      const sa = total * wa;
+      const sb = total * wb;
+      if (sa > 0) move(a, pushX ? sign * sa : 0, pushX ? 0 : sign * sa, true, true);
+      if (sb > 0) move(b, pushX ? -sign * sb : 0, pushX ? 0 : -sign * sb, true, true);
+    }
+  }
+}
+
+// Faces `e` along (dx, dy), keeping its current facing on exact diagonals if it already matches either axis.
 export function faceToward(e, dx, dy) {
-  e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+  if (!dx && !dy) return;
+  if (Math.abs(dx) > Math.abs(dy) + 0.01) e.dir = dx > 0 ? 'right' : 'left';
+  else if (Math.abs(dy) > Math.abs(dx) + 0.01) e.dir = dy > 0 ? 'down' : 'up';
+  else {
+    const h = dx > 0 ? 'right' : 'left';
+    const v = dy > 0 ? 'down' : 'up';
+    if (e.dir !== h && e.dir !== v) e.dir = v;
+  }
 }
 
 // Distance from the player to the nearest edge of a collider box.

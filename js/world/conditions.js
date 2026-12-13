@@ -59,15 +59,20 @@ export function temperatureAt(i, kind = map[i]) {
 }
 
 // What the ground under (x, y) is like underfoot, for anyone or anything on it: whether it's `slippery`, how much it
-// `slows` them, and what a footstep on it sounds like. Water lying on it splashes; ice is slippery.
+// `slows` them, its acceleration `grip`, and what a footstep on it sounds like. Water lying on it splashes; ice is slippery.
+const GROUND_GRIP = 38;
+const ICE_GRIP = 4;
+
 export function footing(x, y) {
   const [tx, ty] = [Math.floor(x / TILE), Math.floor((y - 1) / TILE)];
-  if (!inBounds(tx, ty)) return { slippery: false, slows: 1, step: 'grass' };
+  if (!inBounds(tx, ty)) return { slippery: false, slows: 1, grip: GROUND_GRIP, step: 'grass' };
   const i = ty * MAP_W + tx;
   const k = tileKind(groundAt(x, y - 1));
+  const slippery = !!k.slippery || frozenOver(i);
   return {
-    slippery: !!k.slippery || frozenOver(i),
+    slippery,
     slows: k.slows ?? 1,
+    grip: slippery ? ICE_GRIP : (k.grip ?? GROUND_GRIP),
     step: wetness(i) === 2 ? 'puddle' : k.step || 'grass',
   };
 }

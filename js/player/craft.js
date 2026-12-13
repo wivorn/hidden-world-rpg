@@ -57,6 +57,7 @@ import {
   dust,
   dyeIn,
   earshot,
+  elevationAt,
   ellipse,
   entities,
   exposedTo,
@@ -66,19 +67,25 @@ import {
   fireAt,
   fireNear,
   flame,
+  footBox,
+  footElevation,
   freedBy,
   giveFishLog,
+  groundAt,
   grounded,
   haveOf,
   headPos,
+  heightAt,
   holdTorchTo,
   hungryDragon,
   hurtAnimal,
   iceAhead,
   iconImg,
+  inBounds,
   inCave,
   isFishable,
   isPushing,
+  isSolidTile,
   isWet,
   keepHoleOpen,
   keys,
@@ -86,6 +93,7 @@ import {
   layArmPath,
   leafColors,
   leaveSeeds,
+  levelStepBlocked,
   likeOf,
   line,
   lureOn,
@@ -119,6 +127,7 @@ import {
   rect,
   renderInventory,
   restStamina,
+  riding,
   roost,
   sameSpace,
   seaLife,
@@ -145,6 +154,8 @@ import {
   throwGrapple,
   thrustTorch,
   tileAt,
+  tileX,
+  tileY,
   tillSoil,
   toast,
   toggleNote,
@@ -886,7 +897,9 @@ export function dropItem(id, i = 0) {
   const jy = ((Math.floor(i / 3) % 3) - 1) * 3 * Math.sign(i);
   const x = player.x + vx * 12 + jx;
   const y = player.y + vy * 10 + 2 + jy;
-  const ok = !blocked(x - 3, y - 3, x + 3, y, player);
+  const ok =
+    !blocked(x - 3, y - 3, x + 3, y, player) &&
+    (state.indoors || elevationAt(x, y - 1) <= footElevation(footBox(player)));
   spawnDrop(id, ok ? x : player.x + jx, ok ? y : player.y + 3 + jy);
   drops[drops.length - 1].left = true;
   if (!i) Sfx.drop();
@@ -898,7 +911,12 @@ export function dropAll(id) {
 }
 
 const canReach = (d) =>
-  !state.flight && !state.sail && !state.hop && Math.hypot(d.x - player.x, d.y - player.y) < REACH && sameSpace(d);
+  !state.flight &&
+  !state.sail &&
+  !state.hop &&
+  Math.hypot(d.x - player.x, d.y - player.y) < REACH &&
+  sameSpace(d) &&
+  (state.indoors || !levelStepBlocked(footBox(player), d.x - 3, d.y - 3, d.x + 3, d.y));
 
 export function nearDrop() {
   if (state.flight || state.sail || state.hop || player.swimming) return null;
@@ -2174,6 +2192,7 @@ export function loose() {
     y: player.y + 1 + vy * 4,
     h: h0,
     h0,
+    startH: state.indoors ? 0 : heightAt(tileX(player.x), tileY(player.y)),
     vx: vx * speed,
     vy: vy * speed,
     t: 0,
@@ -2243,6 +2262,37 @@ function burnOutArrow(a) {
   applyEffects(FIRE_ARROW, a.x, a.y, ARROW_HEAT, { scare: null });
   if (!state.indoors) kindle(a.x, a.y);
   a.keep = null;
+}
+
+// Height-aware projectile blocking: an arrow flies cleanly down over cliffs and across east/west height seams,
+// stopping on walls, mountains, higher cliffs/ground, solid colliders, and other entities.
+function arrowBlocked(a) {
+  const [x0, y0, x1, y1] = [a.x - 1, a.y - 1, a.x + 1, a.y];
+  const tx = Math.floor(a.x / TILE);
+  const ty = Math.floor((a.y - 0.5) / TILE);
+  if (!inBounds(tx, ty)) return true;
+  const startH = a.startH ?? (state.indoors ? 0 : heightAt(tx, ty));
+  const t = groundAt(a.x, a.y - 0.5);
+  if (state.indoors) {
+    if (isSolidTile(t)) return true;
+  } else {
+    if (t === T.MOUNT || t === T.WALL || t === T.VOID) return true;
+    if (t === T.CLIFF) {
+      let topY = ty;
+      while (topY > 0 && tileAt(tx, topY) === T.CLIFF) topY--;
+      if (heightAt(tx, topY) > startH) return true;
+    } else if (heightAt(tx, ty) > startH) {
+      return true;
+    }
+  }
+  if (solidAt(x0, y0, x1, y1)) return true;
+  for (const e of entities) {
+    if (e !== player && !e.flying && !riding(e)) {
+      const [ex0, ey0, ex1, ey1] = footBox(e);
+      if (x1 > ex0 && x0 < ex1 && y1 > ey0 && y0 < ey1) return true;
+    }
+  }
+  return false;
 }
 
 // A spent arrow can be picked up again: always from a target, half the time from the ground, never from the sea.
@@ -2317,7 +2367,7 @@ function updateArrows(dt) {
     } else if (
       a.t > a.life ||
       // fire doesn't stop an arrow: it flies on through, alight
-      (!inFire && !((!state.indoors || inCave()) && wetAt(a.x, a.y)) && blocked(a.x - 1, a.y - 1, a.x + 1, a.y, player))
+      (!inFire && !((!state.indoors || inCave()) && wetAt(a.x, a.y)) && arrowBlocked(a))
     ) {
       if ((!state.indoors || inCave()) && tileAt(Math.floor(a.x / TILE), Math.floor(a.y / TILE)) === T.WATER) {
         seaSplash(a.x, a.y, 0.3);

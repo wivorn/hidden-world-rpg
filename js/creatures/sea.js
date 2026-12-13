@@ -26,6 +26,7 @@ import {
   earshot,
   ellipse,
   hash,
+  heightAt,
   inBounds,
   inland,
   isMurk,
@@ -61,6 +62,7 @@ import {
   state,
   stats,
   strokeRing,
+  tierAt,
   tileAt,
   viewer,
   weatherNow,
@@ -505,11 +507,11 @@ export function initSea() {
   scatter('sharks');
 }
 
-// Where a sea lion can haul out: sand or rock with open sea beside it, deep enough a little way off to slip into.
-// Gives the way to the water.
+// Where a sea lion can haul out: sea-level sand or rock with open sea beside it, deep enough a little way off to slip
+// into (never on raised terraces or mountain ledges). Gives the way to the water.
 function seaLionShore(tx, ty) {
   const t = tileAt(tx, ty);
-  if (t !== T.SAND && t !== T.ROCK) return null;
+  if ((t !== T.SAND && t !== T.ROCK) || heightAt(tx, ty) !== 1 || tierAt(tx, ty) > 0) return null;
   for (const [dx, dy] of [
     [0, 1],
     [1, 0],

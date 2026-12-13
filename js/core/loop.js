@@ -17,6 +17,7 @@ import {
   objects,
   playerBubble,
   render,
+  separateEntities,
   setPrompt,
   started,
   state,
@@ -107,6 +108,7 @@ export function update(dt) {
   if (started && (state.hop || state.sail || state.flight || state.fade)) updateStamina(dt, false, false);
   updatePlayerMode(dt);
   for (const n of npcs) updateNpc(n, dt);
+  separateEntities(dt);
   updateEggs(dt);
   for (const o of objects) if (o.shakeT > 0) o.shakeT -= dt;
   updateChopping(dt);

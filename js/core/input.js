@@ -15,6 +15,8 @@ viewer.touchBoost = false;
 // SHIFT or the RUN button
 export const boosting = () => keys.has('ShiftLeft') || keys.has('ShiftRight') || viewer.touchBoost;
 
+const STICK_DEAD = 8;
+
 export function readInput() {
   let ix = 0;
   let iy = 0;
@@ -22,21 +24,28 @@ export function readInput() {
   if (keys.has('ArrowRight') || keys.has('KeyD')) ix += 1;
   if (keys.has('ArrowUp') || keys.has('KeyW')) iy -= 1;
   if (keys.has('ArrowDown') || keys.has('KeyS')) iy += 1;
-  if (stick && !ix && !iy && Math.hypot(stick.dx, stick.dy) > 8) {
-    ix = stick.dx;
-    iy = stick.dy;
+  if (ix || iy) {
+    const len = Math.hypot(ix, iy);
+    return [ix / len, iy / len];
   }
-  if (viewer.pointer && !ix && !iy) {
+  if (stick) {
+    const d = Math.hypot(stick.dx, stick.dy);
+    if (d > STICK_DEAD) {
+      const mag = Math.min(1, (d - STICK_DEAD) / (STICK_R - STICK_DEAD));
+      return [(stick.dx / d) * mag, (stick.dy / d) * mag];
+    }
+  }
+  if (viewer.pointer) {
     const oy = state.flight ? state.flight.y - state.flight.alt - 12 : state.sail ? player.y - 30 : player.y - 8;
     const dx = viewer.pointer.x / viewer.zoom + Math.round(cam.x) - player.x;
     const dy = viewer.pointer.y / viewer.zoom + Math.round(cam.y) - oy;
-    if (Math.hypot(dx, dy) > 6) {
-      ix = dx;
-      iy = dy;
+    const d = Math.hypot(dx, dy);
+    if (d > 6) {
+      const mag = Math.min(1, (d - 6) / 24);
+      return [(dx / d) * mag, (dy / d) * mag];
     }
   }
-  const len = Math.hypot(ix, iy);
-  return len ? [ix / len, iy / len] : [0, 0];
+  return [0, 0];
 }
 
 export const pointerPos = (e) => {
