@@ -213,7 +213,7 @@ function waterTile(g, x, y, X, Y) {
   const d = waterShade(i);
   const near = d <= 1;
   const deep = d > 6;
-  rect(g, X, Y, 16, 16, river[i] ? '#53abda' : near ? PAL.water : deep ? PAL.ocean : PAL.waterDeep);
+  rect(g, X, Y, 16, 16, near ? PAL.water : deep ? PAL.ocean : PAL.waterDeep);
   if (d === 6 || d === 7) {
     g.fillStyle = d === 6 ? PAL.ocean : PAL.waterDeep;
     for (let yy = 0; yy < 16; yy++)
@@ -691,7 +691,7 @@ export function decorTile(g, x, y, X, Y) {
 // waterfalls and garden patches keep their square edges.
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
 
-const waterShade = (i) => (river[i] ? 1 : seaDist[i]);
+const waterShade = (i) => (river[i] ? 3 : seaDist[i]);
 
 // How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
 function waterBand(i) {

@@ -14,7 +14,7 @@ test('all three waterfall columns land directly below the stream, with uniform d
     });
     return { aligned, depths: [...depths] };
   });
-  expect(result).toEqual({ aligned: true, depths: [3] });
+  expect(result).toEqual({ aligned: true, depths: [6] });
 });
 
 test('the stream moves a floating log under the bridge and over the falls and into the pool', async ({ game }) => {
@@ -53,7 +53,7 @@ test('freezing the stream above the falls backs up water, dries the face and per
       dry: [0, 1, 2].every((k) => map[i + MAP_W + k] === T.CLIFF),
     };
   });
-  expect(frozen).toEqual({ normal: 0, backedUp: true, depth: 3, stopped: [0, 0], dry: true });
+  expect(frozen).toEqual({ normal: 0, backedUp: true, depth: 6, stopped: [0, 0], dry: true });
   await page.goto('/');
   await page.click('#continue');
   await page.waitForFunction(() => started && !state.fade);
@@ -72,14 +72,20 @@ test('freezing the stream above the falls backs up water, dries the face and per
   expect(restored).toEqual({ dry: true, falling: true, flow: true });
 });
 
-test('walk into shallow water, wade through the channel and walk out on the far bank', async ({ game }) => {
+test('walk to the bank, jump into the river and swim across to the far side', async ({ game, page }) => {
   await game.at('leftHome');
-  const result = await game.run(() => {
+  const atBank = await game.run(() => {
     loop.update = () => {};
     Object.assign(player, { x: (OX + 52.5) * TILE, y: (OY + 32.65) * TILE, swimming: false, dir: 'right' });
     keys.add('ArrowRight');
+    for (let n = 0; n < 30; n++) update(MAX_STEP);
+    return !player.swimming && player.x < (OX + 53) * TILE;
+  });
+  expect(atBank).toBe(true);
+  await page.keyboard.press('Space');
+  const result = await game.run(() => {
     const depths = new Set();
-    for (let n = 0; n < 100; n++) {
+    for (let n = 0; n < 130; n++) {
       update(MAX_STEP);
       // The swim state lasts until the whole foot box clears the bank.
       if (player.swimming && groundAt(player.x, player.y - 1) === T.WATER)
@@ -88,7 +94,7 @@ test('walk into shallow water, wade through the channel and walk out on the far 
     keys.clear();
     return { depths: [...depths], out: !player.swimming && player.x > (OX + 56) * TILE };
   });
-  expect(result).toEqual({ depths: [3], out: true });
+  expect(result).toEqual({ depths: [6], out: true });
 });
 
 test('Hawk Rock carries a swimmer east over the live falls to the sea', async ({ game }) => {

@@ -143,7 +143,6 @@ import {
   px,
   rect,
   riding,
-  river,
   rushShake,
   sameSpace,
   screenCtx,
@@ -227,11 +226,8 @@ function clippedStreak(X, Y, i, wy0, sy, len, color) {
 function drawRiverTile(i, X, Y) {
   const depth = waterDepth(i);
   if (depth <= 5) {
-    if (!river[i]) {
-      ctx.globalAlpha = depth <= 3 ? 0.36 : 0.15;
-      rect(ctx, X, Y, TILE, TILE, '#84e7cc');
-    }
-    ctx.globalAlpha = 0.36;
+    ctx.globalAlpha = depth <= 3 ? 0.36 : 0.15;
+    rect(ctx, X, Y, TILE, TILE, '#84e7cc');
     if (depth <= 3) {
       for (let k = 0; k < 3; k++) {
         const x = X + 2 + Math.floor(hash(i, k, 40) * 11);

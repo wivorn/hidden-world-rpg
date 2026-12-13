@@ -225,8 +225,8 @@ function emitMist() {
 export function waterDepth(i) {
   if (map[i] !== T.WATER) return map[i] === T.SPRING ? 6 : tilePuddle[i] ? 1 : 0;
   if (!inland[i] || rapids[i]) return 8;
-  // Backed-up water affects the current, while the entire village river stays wadeable.
-  if (river[i]) return 3;
+  // Backed-up water affects the current, while the entire village river stays at swimming depth.
+  if (river[i]) return 6;
   const base = Math.min(6, Math.max(1, seaDist[i]) * 2);
   return base + Math.round(channels.get(i)?.amount ?? 1);
 }
