@@ -116,6 +116,7 @@ import {
   removeObject,
   removePirate,
   renderInventory,
+  river,
   scatterStones,
   seaDepth,
   seaDist,
@@ -550,6 +551,7 @@ export function deriveTiles() {
     const h = (map[i - 1] === T.WOOD) + (map[i + 1] === T.WOOD);
     woodNS[i] = v > h ? 1 : 0;
   }
+  river.fill(0);
   markLakes(map, inland);
   // a level is all one height: the sea, and the land a level above it
   for (let i = 0; i < LEVEL_TILES; i++) tileHeight[i] = map[i] === T.WATER && !inland[i] ? 0 : 1;

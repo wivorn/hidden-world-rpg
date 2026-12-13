@@ -1,5 +1,22 @@
 import { test, expect } from './game.mjs';
 
+test('all three waterfall columns land directly below the stream, with uniform depth through the river', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    const depths = new Set();
+    for (let i = 0; i < river.length; i++) if (river[i] && map[i] === T.WATER) depths.add(waterDepth(i));
+    const aligned = [53, 54, 55].every((x) => {
+      const px = (OX + x + 0.5) * TILE;
+      const landing = waterfallLanding(px, (OY + 42.5) * TILE);
+      return landing?.x === px && Math.floor(landing.y / TILE) === OY + 45;
+    });
+    return { aligned, depths: [...depths] };
+  });
+  expect(result).toEqual({ aligned: true, depths: [3] });
+});
+
 test('the stream moves a floating log under the bridge and over the falls and into the pool', async ({ game }) => {
   await game.at('leftHome');
   const result = await game.run(() => {
@@ -24,19 +41,19 @@ test('freezing the stream above the falls backs up water, dries the face and per
   const frozen = await game.run(() => {
     loop.update = () => {};
     const i = (OY + 42) * MAP_W + OX + 53;
-    const depth = waterDepth(i - MAP_W);
     const normal = saveFeatures().water.length;
     for (let k = 0; k < 3; k++) affectGround(['cold'], (OX + 53.5 + k) * TILE, (OY + 42.5) * TILE, 1);
     for (let n = 0; n < 45; n++) updateFeatures(0.1);
     saveGame();
     return {
       normal,
-      backedUp: waterDepth(i - MAP_W) > depth,
+      backedUp: saveFeatures().water.some(([j, amount]) => j === i - MAP_W && amount > 1),
+      depth: waterDepth(i - MAP_W),
       stopped: currentAt((OX + 53.5) * TILE, (OY + 42.5) * TILE),
       dry: [0, 1, 2].every((k) => map[i + MAP_W + k] === T.CLIFF),
     };
   });
-  expect(frozen).toEqual({ normal: 0, backedUp: true, stopped: [0, 0], dry: true });
+  expect(frozen).toEqual({ normal: 0, backedUp: true, depth: 3, stopped: [0, 0], dry: true });
   await page.goto('/');
   await page.click('#continue');
   await page.waitForFunction(() => started && !state.fade);
@@ -64,12 +81,14 @@ test('walk into shallow water, wade through the channel and walk out on the far 
     const depths = new Set();
     for (let n = 0; n < 100; n++) {
       update(MAX_STEP);
-      if (player.swimming) depths.add(waterDepthAt(player.x, player.y - 1));
+      // The swim state lasts until the whole foot box clears the bank.
+      if (player.swimming && groundAt(player.x, player.y - 1) === T.WATER)
+        depths.add(waterDepthAt(player.x, player.y - 1));
     }
     keys.clear();
-    return { shallow: depths.has(2), waist: depths.has(4), out: !player.swimming && player.x > (OX + 56) * TILE };
+    return { depths: [...depths], out: !player.swimming && player.x > (OX + 56) * TILE };
   });
-  expect(result).toEqual({ shallow: true, waist: true, out: true });
+  expect(result).toEqual({ depths: [3], out: true });
 });
 
 test('Hawk Rock carries a swimmer east over the live falls to the sea', async ({ game }) => {

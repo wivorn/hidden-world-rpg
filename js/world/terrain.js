@@ -63,6 +63,8 @@ export const woodNS = new Uint8Array(MAP_W * ROWS);
 export const seaDist = new Uint8Array(MAP_W * ROWS);
 // Lakes, rivers and pools: water that gets no sea cliffs.
 export const inland = new Uint8Array(MAP_W * MAP_H);
+// The village river, including its spring, plunge pool and mouth.
+export const river = new Uint8Array(MAP_W * MAP_H);
 // Steps into the mountain mass, for its snow; 255 marks the volcano's black rock.
 export const elev = new Uint8Array(MAP_W * MAP_H);
 
@@ -162,7 +164,10 @@ export function inBlob(cx, cy, rx, ry, seed, rough, fn) {
 
 export const wetL = (x, y) => {
   ls(x, y, T.WATER);
-  if (inBounds(x + OX, y + OY)) inland[(y + OY) * MAP_W + x + OX] = 1;
+  if (inBounds(x + OX, y + OY)) {
+    const i = (y + OY) * MAP_W + x + OX;
+    inland[i] = river[i] = 1;
+  }
 };
 const wetA = (x, y) => {
   setTile(x, y, T.WATER);
@@ -550,8 +555,15 @@ function villageTerrain() {
       if (near === 1 || (near <= 3 && vnoise(x, y, 3, 24) > 0.3 + near * 0.12)) ls(x, y, T.ROCK);
     }
   }
-  for (let y = 18; y < 43; y++) for (let x = 53; x <= 55; x++) if (lt(x, y) !== T.MOUNT) wetL(x, y);
-  inBlob(53.5, 48.3, 4.2, 2.9, 25, 0.4, wetL);
+  // Keep the full width of the stream straight through the falls before the pool widens.
+  const poolY = TERRACE_EDGE + FACE_ROWS + 1;
+  for (let x = 53; x <= 55; x++) {
+    for (let y = 18; y <= TERRACE_EDGE; y++) if (lt(x, y) !== T.MOUNT) wetL(x, y);
+    wetL(x, poolY);
+  }
+  inBlob(54.5, 48.3, 4.2, 2.9, 25, 0.4, (x, y) => {
+    if (y > poolY) wetL(x, y);
+  });
   alongLine(
     [
       [52, 48.5],

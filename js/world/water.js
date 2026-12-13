@@ -21,6 +21,7 @@ import {
   rand,
   rapids,
   retile,
+  river,
   seaDist,
   setTileAt,
   started,
@@ -91,14 +92,7 @@ export function initWater() {
     else if (!c.fall && tileHeight[i] > 1 && !channels.has(i - MAP_W)) c.supply = 0.0625;
     let outlets = neighbours(i);
     if (rapids[i] || c.east) outlets = [i + 1];
-    else if (c.fall || (tileHeight[i] > 1 && channels.has(i + MAP_W))) {
-      // A ragged plunge pool may start one tile to either side of the foot of the falls.
-      const below = i + MAP_W;
-      outlets =
-        c.fall && !channels.has(below) && map[below] !== T.WATER
-          ? [below - 1, below + 1].filter((j) => channels.has(j) && !channels.get(j).fall)
-          : [below];
-    }
+    else if (c.fall || (tileHeight[i] > 1 && channels.has(i + MAP_W))) outlets = [i + MAP_W];
     for (const j of outlets) {
       if (tileHeight[j] > tileHeight[i]) continue;
       if (channels.has(j)) {
@@ -231,6 +225,8 @@ function emitMist() {
 export function waterDepth(i) {
   if (map[i] !== T.WATER) return map[i] === T.SPRING ? 6 : tilePuddle[i] ? 1 : 0;
   if (!inland[i] || rapids[i]) return 8;
+  // Backed-up water affects the current, while the entire village river stays wadeable.
+  if (river[i]) return 3;
   const base = Math.min(6, Math.max(1, seaDist[i]) * 2);
   return base + Math.round(channels.get(i)?.amount ?? 1);
 }

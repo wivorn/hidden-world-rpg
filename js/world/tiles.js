@@ -36,6 +36,7 @@ import {
   px,
   rect,
   reef,
+  river,
   rockOf,
   seaDist,
   shade,
@@ -208,10 +209,11 @@ function cobbleTile(g, x, y, X, Y) {
 function waterTile(g, x, y, X, Y) {
   if (isMurk(x, y)) return murkTile(g, x, y, X, Y);
   const open = (t) => t === T.WATER || t === T.WOOD || t === T.STEP;
-  const d = seaDist[y * MAP_W + x];
+  const i = y * MAP_W + x;
+  const d = waterShade(i);
   const near = d <= 1;
   const deep = d > 6;
-  rect(g, X, Y, 16, 16, near ? PAL.water : deep ? PAL.ocean : PAL.waterDeep);
+  rect(g, X, Y, 16, 16, river[i] ? '#53abda' : near ? PAL.water : deep ? PAL.ocean : PAL.waterDeep);
   if (d === 6 || d === 7) {
     g.fillStyle = d === 6 ? PAL.ocean : PAL.waterDeep;
     for (let yy = 0; yy < 16; yy++)
@@ -689,10 +691,12 @@ export function decorTile(g, x, y, X, Y) {
 // waterfalls and garden patches keep their square edges.
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
 
+const waterShade = (i) => (river[i] ? 1 : seaDist[i]);
+
 // How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
 function waterBand(i) {
   if (reef[i]) return 5;
-  const d = seaDist[i];
+  const d = waterShade(i);
   return d <= 1 ? 4 : d < 6 ? 3 : d === 6 ? 2 : d === 7 ? 1 : 0;
 }
 
@@ -992,7 +996,7 @@ function seamOf(t, x, y, o, ox, oy, north) {
 
 // Gives tile i everything the painters know of tile j, until the function it returns is called.
 function borrow(i, j) {
-  const all = [...tileLayers, tier, seaDist, elev, reef, murk];
+  const all = [...tileLayers, tier, seaDist, river, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
   return () => {
@@ -1248,7 +1252,7 @@ export function mapColor(t, i) {
 
 function waterColor(i) {
   if (murk[i]) return '#5a6e44';
-  const d = Math.min(seaDist[i], 12);
+  const d = Math.min(waterShade(i), 12);
   return `rgb(${Math.round(118 - d * 5)}, ${Math.round(160 - d * 5)}, ${Math.round(178 - d * 3)})`;
 }
 
