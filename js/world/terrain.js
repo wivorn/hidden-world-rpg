@@ -561,8 +561,8 @@ function villageTerrain() {
     for (let y = 18; y <= TERRACE_EDGE; y++) if (lt(x, y) !== T.MOUNT) wetL(x, y);
     wetL(x, poolY);
   }
-  inBlob(54.5, 48.3, 4.2, 2.9, 25, 0.4, (x, y) => {
-    if (y > poolY) wetL(x, y);
+  inBlob(53.8, 47.4, 2.5, 2.2, 25, 0.35, (x, y) => {
+    if (y > poolY && x <= 56) wetL(x, y);
   });
   alongLine(
     [

@@ -23,6 +23,10 @@ export function updateParticles(dt) {
       p.vx *= Math.exp(-dt * 4);
       p.vy *= Math.exp(-dt * 4);
     }
+    if (p.type === 'mist') {
+      p.vx *= Math.exp(-dt * 1.6);
+      p.vy *= Math.exp(-dt * 1.2);
+    }
     if (p.type === 'drop') p.vy += 260 * dt;
     if (p.type === 'spark') {
       p.vy += 40 * dt;
@@ -50,6 +54,10 @@ export function drawParticles(cx, cy, layer) {
       const r = 2 + t * 5;
       ctx.globalAlpha = 0.3 * Math.sin(t * Math.PI);
       ellipse(ctx, p.x - cx, p.y - cy, r, r * 0.8, '#f4fbff');
+    } else if (p.type === 'mist') {
+      const r = 2 + t * 5.5;
+      ctx.globalAlpha = 0.24 * Math.sin(t * Math.PI);
+      ellipse(ctx, p.x - cx, p.y - cy, r, r * 0.72, '#e8f8ff');
     } else if (p.type === 'plume') {
       const r = 3 + t * 10;
       ctx.globalAlpha = 0.5 * (1 - t);

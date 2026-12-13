@@ -139,6 +139,12 @@ function planFlow() {
     if (!openChannel(c)) continue;
     const share = c.amount / (2 * c.next.length);
     for (const { j, to } of c.next) {
+      if (c.fall) {
+        // Falling water cannot hang suspended on a cliff face even if the pool below is frozen or full.
+        c.delta -= share;
+        if (to && openChannel(to)) to.delta += Math.min(share, (CAPACITY - to.amount) / (2 * to.inputs));
+        continue;
+      }
       if (to && !openChannel(to)) continue;
       const sent = to ? Math.min(share, (CAPACITY - to.amount) / (2 * to.inputs)) : share;
       if (!sent) continue;
@@ -220,6 +226,13 @@ function emitMist() {
       max: 1 + rand(),
     });
   }
+}
+
+export function fallInfo(i) {
+  const c = channels.get(i);
+  if (!c) return { east: !!rapids[i - 1], flow: 1 };
+  const flow = c.initial > 0 ? Math.min(1.2, Math.max(0, c.amount / c.initial)) : 1;
+  return { east: !!c.east, flow };
 }
 
 export function waterDepth(i) {

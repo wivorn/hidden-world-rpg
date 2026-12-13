@@ -198,3 +198,54 @@ test('surface highlights cross tile seams, stay fixed to the world and only touc
   });
   expect(result).toEqual({ animated: true, crossed: true, clipped: true, worldAligned: true });
 });
+
+test('waterfalls animate across both south-facing and east-facing faces with live flow', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const sample = (tx, ty, t) => {
+      state.time = t;
+      ctx.clearRect(0, 0, TILE, TILE);
+      drawWaterfall(tx, ty, 0, 0);
+      return [...ctx.getImageData(0, 0, TILE, TILE).data];
+    };
+    const southA = sample(OX + 54, OY + 43, 0.2);
+    const southB = sample(OX + 54, OY + 43, 0.5);
+    const eastIdx = rapids.findIndex((v, j) => v && map[j + 1] === T.FALL);
+    const eastX = (eastIdx % MAP_W) + 1;
+    const eastY = Math.floor(eastIdx / MAP_W);
+    const eastA = sample(eastX, eastY, 0.2);
+    const eastB = sample(eastX, eastY, 0.5);
+    ctx.restore();
+    return {
+      southDrawn: southA.some((v, k) => k % 4 === 3 && v > 0),
+      southAnimated: southA.some((v, k) => v !== southB[k]),
+      eastDrawn: eastA.some((v, k) => k % 4 === 3 && v > 0),
+      eastAnimated: eastA.some((v, k) => v !== eastB[k]),
+      eastDetected: fallInfo(eastY * MAP_W + eastX).east,
+    };
+  });
+  expect(result).toEqual({
+    southDrawn: true,
+    southAnimated: true,
+    eastDrawn: true,
+    eastAnimated: true,
+    eastDetected: true,
+  });
+});
+
+test('freezing both above and below the waterfall dries every waterfall row completely', async ({ game }) => {
+  await game.at('leftHome');
+  const dry = await game.run(() => {
+    loop.update = () => {};
+    for (let k = 0; k < 3; k++) {
+      affectGround(['cold'], (OX + 53.5 + k) * TILE, (OY + 42.5) * TILE, 1);
+      affectGround(['cold'], (OX + 53.5 + k) * TILE, (OY + 45.5) * TILE, 1);
+    }
+    for (let n = 0; n < 60; n++) updateFeatures(0.1);
+    return [43, 44].every((y) => [53, 54, 55].every((x) => map[(OY + y) * MAP_W + OX + x] === T.CLIFF));
+  });
+  expect(dry).toBe(true);
+});

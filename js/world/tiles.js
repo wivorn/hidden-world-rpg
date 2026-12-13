@@ -208,7 +208,7 @@ function cobbleTile(g, x, y, X, Y) {
 
 function waterTile(g, x, y, X, Y) {
   if (isMurk(x, y)) return murkTile(g, x, y, X, Y);
-  const open = (t) => t === T.WATER || t === T.WOOD || t === T.STEP;
+  const open = (t) => t === T.WATER || t === T.WOOD || t === T.STEP || t === T.FALL;
   const i = y * MAP_W + x;
   const d = waterShade(i);
   const near = d <= 1;
@@ -1175,7 +1175,11 @@ function sandTile(g, x, y, X, Y) {
   blendInto(g, x, y, X, Y, T.JUNGLE, PAL.jungle);
 }
 
-const fallTile = (g, x, y, X, Y) => rect(g, X, Y, 16, 16, '#5aa6ec');
+function fallTile(g, x, y, X, Y) {
+  cliffTile(g, x, y, X, Y);
+  g.fillStyle = 'rgba(18, 44, 78, 0.35)';
+  g.fillRect(X, Y, 16, 16);
+}
 const onTier = (ledge, flat) => (g, x, y, X, Y) => (tierAt(x, y) ? ledge : flat)(g, x, y, X, Y);
 const grassLip = () => [PAL.grass, PAL.grassLight, PAL.grassDark];
 const snowLip = () => [PAL.snow, PAL.snowLight, PAL.snowDark];

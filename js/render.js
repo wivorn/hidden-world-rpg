@@ -62,6 +62,7 @@ import {
   drawDeepHud,
   drawDrawMeter,
   drawDrop,
+  drawFallSplash,
   drawFallingTree,
   drawFeatureShadows,
   drawFeaturesOver,
@@ -98,6 +99,7 @@ import {
   drawTitle,
   drawTorBolts,
   drawWaterSurface,
+  drawWaterfall,
   drawWeather,
   drawWhirlpool,
   drops,
@@ -216,12 +218,6 @@ function drawLights(cx, cy, visible) {
   ctx.globalAlpha = 1;
 }
 
-function clippedStreak(X, Y, i, wy0, sy, len, color) {
-  const s0 = Math.max(sy, wy0);
-  const s1 = Math.min(sy + len, wy0 + TILE);
-  if (s1 > s0) rect(ctx, X + i, Y + (s0 - wy0), 2, s1 - s0, color);
-}
-
 // Pale pebbles show through the shallows.
 function drawRiverTile(i, X, Y) {
   const depth = waterDepth(i);
@@ -261,33 +257,10 @@ function drawAnimatedTiles(cx, cy) {
           ctx.globalAlpha = 1;
         }
         if (tileAt(x, y - 1) === T.FALL || tileAt(x - 1, y) === T.FALL) {
-          const east = tileAt(x - 1, y) === T.FALL;
-          for (let k = 0; k < 4; k++) {
-            const ph = (state.time * 1.5 + k * 0.25 + hash(x, k, 3)) % 1;
-            ctx.globalAlpha = 0.9 * (1 - ph);
-            ellipse(
-              ctx,
-              X + (east ? 2 + ph * 3 : 3 + k * 3.5),
-              Y + (east ? 3 + k * 3.5 : 2 + ph * 3),
-              1 + ph * 3,
-              1 + ph * 1.5,
-              '#ffffff',
-            );
-          }
-          ctx.globalAlpha = 1;
+          drawFallSplash(x, y, X, Y, tileAt(x - 1, y) === T.FALL);
         }
       } else if (t === T.FALL) {
-        rect(ctx, X, Y, TILE, TILE, '#5aa6ec');
-        const wy0 = y * TILE;
-        for (let i = 0; i < TILE; i += 2) {
-          const h = hash(x * 16 + i, 5, 23);
-          const period = 10 + Math.floor(h * 6);
-          const off = (state.time * (45 + h * 30) + h * 100) % period;
-          const base = wy0 - (wy0 % period) + off;
-          for (let k = -1; k <= Math.ceil(TILE / period) + 1; k++) {
-            clippedStreak(X, Y, i, wy0, base + k * period, period * 0.6, h < 0.5 ? '#a8d6fa' : '#e6f6ff');
-          }
-        }
+        drawWaterfall(x, y, X, Y);
       } else if ((t === T.SPRING || t === T.LAVA) && !mixedAt(x, y)) {
         animTile(t, x, y, X, Y);
       }
