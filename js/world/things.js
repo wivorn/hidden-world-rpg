@@ -73,6 +73,7 @@ export const THING_KINDS = madeOf({
   reeds: { material: 'plant', name: 'reeds', burns: 'easily', burnTime: 1.2 },
   cactus: { material: 'plant', name: 'cactus', burns: 'easily', burnTime: 2 },
   scarecrow: { material: 'wood', name: 'scarecrow', burns: 'easily', burnTime: 2.2 },
+  logPile: { material: 'wood', name: 'log pile', burns: 'easily', burnTime: 8 },
   bush: {
     material: 'plant',
     name: 'bush',
@@ -102,17 +103,35 @@ export const THING_KINDS = madeOf({
     burnTime: 12,
     knocked: (o) => chopLog(o),
   },
-  fence: { material: 'wood', tool: 'axe', chore: true, knocked: (o) => breakFence(o) },
+  fence: {
+    material: 'wood',
+    name: 'fence',
+    tool: 'axe',
+    chore: true,
+    burns: 'hot',
+    burnTime: 3.5,
+    knocked: (o) => breakFence(o),
+  },
   barrel: {
     material: 'wood',
+    name: 'barrel',
     tool: 'axe',
     chore: true,
     weight: 'light',
     floats: true,
+    burns: 'easily',
+    burnTime: 4,
     knocked: (o) => smash(o),
     blasted: (o) => smash(o),
   },
-  target: { material: 'wood', tool: 'axe', knocked: (o) => hitTarget(o) },
+  target: {
+    material: 'wood',
+    name: 'target',
+    tool: 'axe',
+    burns: 'hot',
+    burnTime: 3,
+    knocked: (o) => hitTarget(o),
+  },
   ore: { material: 'metal', tool: 'pickaxe', chore: true, rings: true },
   gold: { material: 'metal', tool: 'pickaxe', chore: true, rings: true },
   boulder: {
@@ -161,6 +180,7 @@ export const SPRITE_KINDS = {
   cactusTall: 'cactus',
   barrelCactus: 'cactus',
   scarecrow: 'scarecrow',
+  logPile: 'logPile',
 };
 
 // What thing `o` is like just now: its kind's row, or nothing at all once it's felled, broken or gone.
