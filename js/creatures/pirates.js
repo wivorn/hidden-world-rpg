@@ -39,9 +39,13 @@ import {
   faceToward,
   flightBob,
   give,
+  groundAt,
   hash,
   held,
   hullsMeet,
+  inland,
+  isReef,
+  isWet,
   itemName,
   makeCanvas,
   mulberry32,
@@ -58,6 +62,7 @@ import {
   rect,
   renderInventory,
   seaDepth,
+  seaDist,
   seaSplash,
   shipAngle,
   shipBlocked,
@@ -69,6 +74,7 @@ import {
   state,
   stats,
   steerShip,
+  tileAt,
   toast,
   viewer,
   wetAt,
@@ -132,6 +138,20 @@ const SNATCH_REACH = 34;
 // how near a dragon has to be over a wreck's flotsam for the rider to jump off and dive for it
 const WRECK_REACH = 40;
 const SWIM_BACK = 32;
+// Farthest a dropped pirate will swim back through the sea (in px of water route); drop him farther out or behind a
+// big island and he gives up on his ship instead.
+const SWIM_BACK_MAX = 1400;
+const SWIM_A_STAR_LIMIT = 12000;
+const SWIM_DIRS = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+];
 const PIRATE_LOOT = ['gold', 'ruby', 'emerald', 'goblet', 'pearl'];
 
 const PIRATE_LOOKS = [
@@ -235,7 +255,7 @@ const HIT_SAYS = [
 
 export const pirates = [];
 const pirateArrows = [];
-const castaways = [];
+export const castaways = [];
 // pirate chests a dragon has carried off and dropped on dry land
 const landedChests = [];
 export const pirateWrecks = [];
@@ -1153,7 +1173,10 @@ function updateCastaways(dt) {
     if (c.mode === 'fall') {
       c.vz -= 320 * dt;
       c.h += c.vz * dt;
-      if (c.h <= 0) splashDown(c, 'back');
+      if (c.h <= 0) {
+        splashDown(c, 'back');
+        if (c.stranded) giveUpSwim(c, c.ship, true);
+      }
       continue;
     }
     c.frame = Math.floor(c.t * 4);
@@ -1162,7 +1185,8 @@ function updateCastaways(dt) {
       continue;
     }
     const [vx, vy] = [Math.cos(c.a) * 26, Math.sin(c.a) * 18];
-    if (wetAt(c.x + vx * dt * 8, c.y + vy * dt * 8)) [c.x, c.y] = [c.x + vx * dt, c.y + vy * dt];
+    const [nx, ny] = [c.x + vx * dt, c.y + vy * dt];
+    if (swimWaterAt(nx, ny) && swimWaterAt(nx + Math.cos(c.a) * 6, ny + Math.sin(c.a) * 6)) [c.x, c.y] = [nx, ny];
     else c.a += Math.PI * 0.5;
     c.dir = Math.cos(c.a) > 0 ? 'right' : 'left';
     if (!c.talk && !c.grumbled && clearOfWreck(c) && c.t < CASTAWAY_LIFE - 4 && rand() < dt * 1.2) {
@@ -1187,11 +1211,180 @@ function splashDown(c, mode) {
   Sfx.splash(0.4 * earshot(c.x, c.y));
 }
 
+// Swimmable open sea at world pixel (x, y), minding diagonal shoreline corners, inland ponds, and reefs.
+function swimWaterAt(x, y) {
+  if (x < 0 || y < 0 || x >= MAP_W * TILE || y >= MAP_H * TILE) return false;
+  const tx = Math.floor(x / TILE);
+  const ty = Math.floor(y / TILE);
+  return !inland[ty * MAP_W + tx] && !isReef(tx, ty) && isWet(groundAt(x, y));
+}
+
+// A swimmer's body footprint stays wholly in open water so he doesn't clip beaches, docks, or reefs.
+function swimClearAt(x, y) {
+  return swimWaterAt(x, y) && swimWaterAt(x - 4, y) && swimWaterAt(x + 4, y) && swimWaterAt(x, y - 4);
+}
+
+function seaTile(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
+  const i = ty * MAP_W + tx;
+  return isWet(tileAt(tx, ty)) && !inland[i] && !isReef(tx, ty) && swimClearAt((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+}
+
+export function waterLineClear(x0, y0, x1, y1) {
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(dist / 8));
+  for (let i = 1; i < steps; i++) {
+    const u = i / steps;
+    if (!swimClearAt(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u)) return false;
+  }
+  return true;
+}
+
+const octile = (x0, y0, x1, y1) => {
+  const dx = Math.abs(x1 - x0);
+  const dy = Math.abs(y1 - y0);
+  return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
+};
+
+// Shortest open-sea route from (x0, y0) to (x1, y1) up to `maxDist` px, or null when unreachable or too far.
+function swimRoute(x0, y0, x1, y1, maxDist = SWIM_BACK_MAX) {
+  if (Math.hypot(x1 - x0, y1 - y0) > maxDist) return null;
+  if (waterLineClear(x0, y0, x1, y1)) return [[x1, y1]];
+  const sx = Math.floor(x0 / TILE);
+  const sy = Math.floor(y0 / TILE);
+  const gx = Math.floor(x1 / TILE);
+  const gy = Math.floor(y1 / TILE);
+  if (sx < 0 || sy < 0 || sx >= MAP_W || sy >= MAP_H || gx < 0 || gy < 0 || gx >= MAP_W || gy >= MAP_H) return null;
+  const start = sy * MAP_W + sx;
+  const goal = gy * MAP_W + gx;
+  const limitTiles = (maxDist / TILE) * 1.2 + 4;
+  const gScore = new Map([[start, 0]]);
+  const parent = new Map();
+  const closed = new Set();
+  const heapK = [start];
+  const heapF = [octile(sx, sy, gx, gy)];
+  const push = (k, f) => {
+    let idx = heapK.length;
+    heapK.push(k);
+    heapF.push(f);
+    while (idx > 0) {
+      const p = (idx - 1) >> 1;
+      if (heapF[p] <= f) break;
+      heapK[idx] = heapK[p];
+      heapF[idx] = heapF[p];
+      idx = p;
+    }
+    heapK[idx] = k;
+    heapF[idx] = f;
+  };
+  const pop = () => {
+    const top = heapK[0];
+    const lastK = heapK.pop();
+    const lastF = heapF.pop();
+    const n = heapK.length;
+    if (n) {
+      let idx = 0;
+      while (true) {
+        const l = idx * 2 + 1;
+        const r = l + 1;
+        let best = -1;
+        let bestF = lastF;
+        if (l < n && heapF[l] < bestF) [best, bestF] = [l, heapF[l]];
+        if (r < n && heapF[r] < bestF) best = r;
+        if (best < 0) break;
+        heapK[idx] = heapK[best];
+        heapF[idx] = heapF[best];
+        idx = best;
+      }
+      heapK[idx] = lastK;
+      heapF[idx] = lastF;
+    }
+    return top;
+  };
+  let found = false;
+  let expanded = 0;
+  while (heapK.length && expanded < SWIM_A_STAR_LIMIT) {
+    const cur = pop();
+    if (closed.has(cur)) continue;
+    if (cur === goal) {
+      found = true;
+      break;
+    }
+    closed.add(cur);
+    expanded++;
+    const tx = cur % MAP_W;
+    const ty = (cur - tx) / MAP_W;
+    const cg = gScore.get(cur);
+    for (const [dx, dy, step] of SWIM_DIRS) {
+      const nx = tx + dx;
+      const ny = ty + dy;
+      if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
+      const nk = ny * MAP_W + nx;
+      if (closed.has(nk)) continue;
+      if (nk !== goal && !seaTile(nx, ny)) continue;
+      if (dx && dy && (!seaTile(tx + dx, ty) || !seaTile(tx, ty + dy))) continue;
+      // slight offshore bias so swimmers round capes cleanly instead of scraping beaches
+      const ng = cg + step + (seaDist[nk] <= 1 ? 0.5 : 0);
+      const h = octile(nx, ny, gx, gy);
+      if (ng + h > limitTiles) continue;
+      if (ng >= (gScore.get(nk) ?? Infinity)) continue;
+      gScore.set(nk, ng);
+      parent.set(nk, cur);
+      push(nk, ng + h);
+    }
+  }
+  if (!found) return null;
+  const raw = [];
+  for (let k = goal; k !== start; k = parent.get(k)) {
+    const tx = k % MAP_W;
+    const ty = (k - tx) / MAP_W;
+    raw.push([(tx + 0.5) * TILE, (ty + 0.5) * TILE]);
+  }
+  raw.reverse();
+  if (raw.length) raw[raw.length - 1] = [x1, y1];
+  else raw.push([x1, y1]);
+  // string-pull waypoints so the pirate swims straight legs between headlands instead of stair-stepping on tiles
+  const route = [];
+  let [cx, cy] = [x0, y0];
+  let idx = 0;
+  while (idx < raw.length) {
+    let far = idx;
+    for (let j = idx + 1; j < raw.length; j++) {
+      if (waterLineClear(cx, cy, raw[j][0], raw[j][1])) far = j;
+      else break;
+    }
+    route.push(raw[far]);
+    [cx, cy] = raw[far];
+    idx = far + 1;
+  }
+  let len = 0;
+  [cx, cy] = [x0, y0];
+  for (const [wx, wy] of route) {
+    len += Math.hypot(wx - cx, wy - cy);
+    [cx, cy] = [wx, wy];
+  }
+  return len <= maxDist ? route : null;
+}
+
+function giveUpSwim(c, p, stranded) {
+  c.crew.taken = false;
+  c.crew.gone = true;
+  Object.assign(c, { mode: 'swim', route: null, a: Math.atan2(c.y - p.y, c.x - p.x), t: 0.5 });
+  if (!stranded) return;
+  if (!c.talk) {
+    c.grumbled = true;
+    pirateShout(c, 'swim', castawayHead(c));
+  }
+  const wasSail = p.state === 'sail';
+  beatenNow(p, "That's the last of them! The ship's wide open now.");
+  if (wasSail && p.state === 'beaten' && earshot(p.x, p.y) <= 0.3)
+    pirateMuse("That's the last of them — too far to swim back! The ship's wide open now.");
+}
+
 function swimBack(c, dt, i) {
   const p = c.ship;
   if (p.state !== 'sail' && p.state !== 'beaten') {
-    c.crew.gone = true;
-    Object.assign(c, { mode: 'swim', a: Math.atan2(c.y - p.y, c.x - p.x), t: 0.5 });
+    giveUpSwim(c, p, false);
     return;
   }
   if (onHull(p, c.x, c.y, 4)) {
@@ -1203,10 +1396,55 @@ function swimBack(c, dt, i) {
     Sfx.splash(0.25 * earshot(c.x, c.y));
     return;
   }
-  const [dx, dy] = [p.x - c.x, p.y - 6 - c.y];
+  c.swimT = (c.swimT || 0) + dt;
+  if (c.swimT > SWIM_BACK_MAX / SWIM_BACK + 20) {
+    giveUpSwim(c, p, true);
+    return;
+  }
+  const [gx, gy] = [p.x, p.y - 6];
+  if (c.route?.length) {
+    const last = c.route[c.route.length - 1];
+    if (Math.hypot(gx - last[0], gy - last[1]) > 28) {
+      const prev = c.route.length > 1 ? c.route[c.route.length - 2] : [c.x, c.y];
+      if (waterLineClear(prev[0], prev[1], gx, gy)) c.route[c.route.length - 1] = [gx, gy];
+      else c.route = null;
+    }
+  }
+  if (!c.route) {
+    c.route = swimRoute(c.x, c.y, gx, gy, SWIM_BACK_MAX + 160);
+    if (!c.route) {
+      giveUpSwim(c, p, true);
+      return;
+    }
+  }
+  const step = SWIM_BACK * dt;
+  while (c.route.length > 1 && Math.hypot(c.route[0][0] - c.x, c.route[0][1] - c.y) <= Math.max(6, step))
+    c.route.shift();
+  if (c.route.length === 1 && waterLineClear(c.x, c.y, gx, gy)) c.route[0] = [gx, gy];
+  const [tx, ty] = c.route[0];
+  const [dx, dy] = [tx - c.x, ty - c.y];
   const d = Math.hypot(dx, dy) || 1;
-  c.x += (dx / d) * SWIM_BACK * dt;
-  c.y += (dy / d) * SWIM_BACK * dt;
+  const mx = (dx / d) * Math.min(step, d);
+  const my = (dy / d) * Math.min(step, d);
+  const ok = (x, y) => swimClearAt(x, y) || onHull(p, x, y, 4);
+  const [ox, oy] = [c.x, c.y];
+  if (ok(c.x + mx, c.y + my)) {
+    c.x += mx;
+    c.y += my;
+  } else {
+    if (ok(c.x + mx, c.y)) c.x += mx;
+    if (ok(c.x, c.y + my)) c.y += my;
+  }
+  if (Math.hypot(c.x - ox, c.y - oy) < 0.01) {
+    c.stuck = (c.stuck || 0) + 1;
+    c.route = null;
+    if (c.stuck > 5) {
+      giveUpSwim(c, p, true);
+      return;
+    }
+  } else {
+    c.stuck = 0;
+  }
   c.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 }
 
@@ -1234,7 +1472,7 @@ export function snatchable() {
 }
 
 const overOpenSea = () =>
-  wetAt(state.flight.x, state.flight.y) &&
+  swimClearAt(state.flight.x, state.flight.y) &&
   !pirates.some((p) => afloat(p) && onHull(p, state.flight.x, state.flight.y, 6));
 const overDryLand = () =>
   !wetAt(state.flight.x, state.flight.y) &&
@@ -1317,21 +1555,28 @@ function letGo() {
 function dropPirate() {
   const { p, c } = clutched;
   clutched = null;
+  const x = state.flight.x;
+  const y = state.flight.y;
+  const route = swimRoute(x, y, p.x, p.y - 6, SWIM_BACK_MAX);
   castaways.push({
     look: c.look,
     mode: 'fall',
     crew: c,
     ship: p,
+    route,
+    stranded: !route,
+    swimT: 0,
+    stuck: 0,
     dir: 'down',
     frame: 0,
-    x: state.flight.x,
-    y: state.flight.y,
+    x,
+    y,
     h: state.flight.alt - 10,
     vz: 0,
     t: 0,
   });
   Sfx.whoosh();
-  muse("Splash! He'll have a long swim back.");
+  muse(route ? "Splash! He'll have a long swim back." : "Splash! He's never swimming back from out here.");
 }
 
 function dropChest() {

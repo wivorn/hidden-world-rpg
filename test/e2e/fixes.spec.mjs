@@ -177,3 +177,100 @@ test('a full cast across a pond lands in the water short of the far bank', async
   expect(cast.bobberX).toBeGreaterThan(cast.nearBankX);
   expect(cast.bobberX).toBeLessThanOrEqual(cast.farBankX - 8);
 });
+
+test('a dropped pirate swims around an island instead of through it, and gives up when dropped too far', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const res = await game.run(() => {
+    clearPirates();
+    state.indoors = null;
+    const is = isle('isletSouth');
+    const shipX = (is.x - is.rx - 5) * TILE;
+    const shipY = is.y * TILE;
+    const dropX = (is.x + is.rx + 5) * TILE;
+    const dropY = is.y * TILE;
+    const p = addPirate({ x: shipX, y: shipY }, 2);
+    // verify the islet genuinely sits between drop point and ship
+    const blockedStraight = !waterLineClear(dropX, dropY, p.x, p.y - 6);
+
+    // snatch pirate 0 and check inland pond is rejected as a drop site
+    state.flight = { x: dropX, y: dropY, alt: 40, vx: 0, vy: 0, mode: 'fly', loop: -1, snatch: { p, c: p.crew[0] } };
+    grabPirate(state.flight);
+    let pondX = 0;
+    let pondY = 0;
+    for (let y = 10; y < MAP_H - 10 && !pondX; y++) {
+      for (let x = 10; x < MAP_W - 10 && !pondX; x++) {
+        if (tileAt(x, y) === T.WATER && inland[y * MAP_W + x]) {
+          pondX = (x + 0.5) * TILE;
+          pondY = (y + 0.5) * TILE;
+        }
+      }
+    }
+    state.flight.x = pondX;
+    state.flight.y = pondY;
+    const pondPrompt = pirateFlightPrompt();
+
+    // drop him on the far side of the islet and step until he reaches his ship
+    state.flight.x = dropX;
+    state.flight.y = dropY;
+    const seaPrompt = pirateFlightPrompt();
+    pirateFlightAct();
+    let drySteps = 0;
+    let steps = 0;
+    while (p.crew[0].taken && steps < 600) {
+      updatePirates(0.05);
+      const c = castaways.find((q) => q.crew === p.crew[0]);
+      if (c && c.mode === 'back' && !isWet(groundAt(c.x, c.y))) drySteps++;
+      steps++;
+    }
+    const climbedBack = !p.crew[0].taken && !p.crew[0].gone;
+
+    // now knock down pirate 1 and drop pirate 0 far out across open sea (> SWIM_BACK_MAX): he should give up & beat ship
+    p.crew[1].down = true;
+    p.crew[1].downT = 0;
+    let farX = 0;
+    let farY = 0;
+    for (let y = 20; y < MAP_H - 20 && !farX; y += 8) {
+      for (let x = 20; x < MAP_W - 20 && !farX; x += 8) {
+        const wx = (x + 0.5) * TILE;
+        const wy = (y + 0.5) * TILE;
+        if (
+          Math.hypot(wx - p.x, wy - p.y) > 1800 &&
+          tileAt(x, y) === T.WATER &&
+          !inland[y * MAP_W + x] &&
+          seaDist[y * MAP_W + x] > 4
+        ) {
+          farX = wx;
+          farY = wy;
+        }
+      }
+    }
+    state.flight.x = farX;
+    state.flight.y = farY;
+    state.flight.snatch = { p, c: p.crew[0] };
+    grabPirate(state.flight);
+    pirateFlightAct();
+    for (let i = 0; i < 40; i++) updatePirates(0.05);
+    const farCastaway = castaways.find((q) => q.crew === p.crew[0]);
+    state.flight = null;
+    return {
+      blockedStraight,
+      pondAllowed: pondPrompt.startsWith('SPACE'),
+      seaAllowed: seaPrompt.startsWith('SPACE'),
+      drySteps,
+      climbedBack,
+      gaveUp: !!p.crew[0].gone && !p.crew[0].taken && farCastaway?.mode === 'swim',
+      shipState: p.state,
+    };
+  });
+  expect(res).toEqual({
+    blockedStraight: true,
+    pondAllowed: false,
+    seaAllowed: true,
+    drySteps: 0,
+    climbedBack: true,
+    gaveUp: true,
+    shipState: 'beaten',
+  });
+});
