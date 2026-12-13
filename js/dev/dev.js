@@ -46,6 +46,7 @@ import {
   hatch,
   hearts,
   inRoom,
+  isSeat,
   journal,
   learnPlace,
   map,
@@ -370,7 +371,7 @@ export const dev = {
 // What SPACE or a tool reaches, as the game measures it: from the edge of a thing's collision box, or from a point.
 /** @type {[string, (o: any) => boolean, () => number][]} */
 const DEV_BOX_REACHES = [
-  ['stool', (o) => o.key === 'stool', () => STOOL_REACH],
+  ['seat', isSeat, () => STOOL_REACH],
   ['chest', (o) => CHESTS.some((c) => chestObjOf(c) === o), () => CHEST_REACH],
   ['tool target', (o) => state.hittables.includes(o), () => 9],
 ];

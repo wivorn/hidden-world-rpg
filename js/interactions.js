@@ -115,6 +115,7 @@ import {
   roostLeave,
   roostPrompt,
   roostSite,
+  seatLabel,
   signFirst,
   sitOnStool,
   sleep,
@@ -286,7 +287,12 @@ const INTERACTIONS = [
   },
   { id: 'toolBelt', when: () => nearHomeBelt(), prompt: () => 'SPACE  Pick up the tool belt', act: () => pickUpBelt() },
   { id: 'stew', when: () => nearStew(), prompt: () => 'SPACE  Take the bowl of stew', act: () => takeStew() },
-  { id: 'stool', when: () => nearStool(), prompt: () => 'SPACE  Sit on the stool', act: (s) => sitOnStool(s) },
+  {
+    id: 'stool',
+    when: () => nearStool(),
+    prompt: (s) => `SPACE  Sit on the ${seatLabel(s)}`,
+    act: (s) => sitOnStool(s),
+  },
   {
     id: 'bed',
     when: () => nearBed(),
