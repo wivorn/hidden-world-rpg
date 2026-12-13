@@ -17,6 +17,7 @@ import {
   TILE,
   cam,
   ctx,
+  currentAt,
   drawShadow,
   earshot,
   eggs,
@@ -25,7 +26,6 @@ import {
   hash,
   inRoom,
   line,
-  move,
   muse,
   particles,
   player,
@@ -106,7 +106,7 @@ function flowField() {
   return grottoFlow;
 }
 
-function flowAt(x, y) {
+export function flowAt(x, y) {
   const r = ROOMS.grotto;
   const lx = Math.floor(x / TILE) - r.rx;
   const ly = Math.floor(y / TILE) - r.ry;
@@ -114,6 +114,17 @@ function flowAt(x, y) {
   const f = flowField();
   const i = (ly * r.w + lx) * 2;
   return f[i] || f[i + 1] ? [f[i], f[i + 1]] : null;
+}
+
+export function whirlVelocity(x, y) {
+  const dx = WHIRL.x - x;
+  const dy = WHIRL.y - y;
+  const d = Math.hypot(dx, dy) || 1;
+  if (d >= WHIRL.pull) return [0, 0];
+  const k = 1 - d / WHIRL.pull;
+  const spin = (WHIRL.spin * k ** 0.7) / d;
+  const pull = (WHIRL.suck * (0.3 + 2 * k)) / d;
+  return [dx * pull - dy * spin, dy * pull + dx * spin];
 }
 
 const hullMid = (o) => {
@@ -124,22 +135,17 @@ const hullMid = (o) => {
 // Eases the ship's drift `s.cx, s.cy` towards whatever the water's doing under it, and returns how much of its own
 // sailing still counts.
 export function seaCurrent(s, o, dt) {
-  let tx = 0;
-  let ty = 0;
   let grip = 1;
   let rate = 2.5;
   const [mx, my] = hullMid(o);
+  const [tx, ty] = currentAt(mx, my);
   if (inGrotto()) {
-    const f = flowAt(mx, my);
-    if (f) [tx, ty, grip] = [f[0], f[1], CHANNEL_GRIP];
+    if (tx || ty) grip = CHANNEL_GRIP;
   } else if (!state.indoors) {
     const dx = WHIRL.x - mx;
     const dy = WHIRL.y - my;
     const d = Math.hypot(dx, dy) || 1;
     if (d < WHIRL.pull) {
-      const k = 1 - d / WHIRL.pull;
-      tx = (-dy / d) * WHIRL.spin * k ** 0.7 + (dx / d) * WHIRL.suck * (0.3 + 2 * k);
-      ty = (dx / d) * WHIRL.spin * k ** 0.7 + (dy / d) * WHIRL.suck * (0.3 + 2 * k);
       grip = Math.max(0.1, Math.min(1, (d - WHIRL.eye) / (WHIRL.pull * 0.55)));
       rate = 4;
       if (!whirl.warned && d < WHIRL.pull * 0.8) {
@@ -334,11 +340,6 @@ export function updateWhirlpool(dt) {
     Sfx.churn(inGrotto() ? 0.25 : earshot(WHIRL.x, WHIRL.y));
   }
   if (!inGrotto()) return;
-  // swimmers are carried along by the currents too, if more gently
-  if (player.swimming && !state.sail) {
-    const f = flowAt(player.x, player.y - 2);
-    if (f) move(player, f[0] * 0.6 * dt, f[1] * 0.6 * dt);
-  }
   // water dripping and falling in from the eye of the maelstrom overhead
   if ((whirl.dripT -= dt) <= 0) {
     whirl.dripT = 0.15 + rand() * 0.3;

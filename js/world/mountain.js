@@ -24,6 +24,7 @@ import {
   canUseTool,
   cliffAhead,
   climbTo,
+  currentAt,
   deep,
   dust,
   elevationAt,
@@ -34,7 +35,6 @@ import {
   inBlob,
   inBounds,
   isLand,
-  isRapids,
   map,
   occ,
   pal,
@@ -366,12 +366,12 @@ export function canCross(from, to, profile = PROFILES.walk) {
 }
 
 // Environmental force [fx, fy] at (x, y): downhill acceleration on slopes (tileSlopeDir) or current velocity in wet
-// rapids. Ready to read (flowX, flowY) directly once the dynamic water sim is wired in.
+// channels, the open sea and the grotto.
 const SLOPE_ACCEL = 65;
-const RAPIDS_FLOW = 120;
+
 export function forceAt(x, y) {
   const g = terrainAt(x, y);
-  if (g.wet) return isRapids(g.tx, g.ty) ? [RAPIDS_FLOW, 0] : [0, 0];
+  if (g.wet) return currentAt(x, y);
   if (g.slopeDir) {
     const [sx, sy] = SLOPE_VEC[g.slopeDir];
     return [sx * SLOPE_ACCEL, sy * SLOPE_ACCEL];

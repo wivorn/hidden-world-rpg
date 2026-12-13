@@ -21,6 +21,7 @@ import {
   canUseTool,
   changeGround,
   ctx,
+  currentAt,
   defineFeature,
   dog,
   doorX,
@@ -53,6 +54,7 @@ import {
   state,
   terrainAt,
   tileAt,
+  waterfallLanding,
 } from '../game.js';
 
 // How long a thing's leant on before it moves, in seconds, and how fast it then goes, in px/s.
@@ -388,7 +390,17 @@ function drift(dt) {
       continue;
     }
     const k = Math.exp(-dt * FLOAT_DRAG);
-    const [cx, cy] = forceAt(o.x, o.y - 1);
+    const [cx, cy] = currentAt(o.x, o.y - 1);
+    if (cx || cy) {
+      const to = waterfallLanding(o.x, o.y - 1);
+      if (to && canFloat(to.x, to.y)) {
+        afloat.delete(o);
+        delete o.afloat;
+        o.plunge = { fx: o.x, fy: o.y, ...to, vx: Math.sign(cx), vy: Math.sign(cy), t: 0 };
+        plunging.add(o);
+        continue;
+      }
+    }
     const [wx, wy] = cx || cy ? [cx * 0.75, cy * 0.75] : [a.dx * FLOAT_ON, a.dy * FLOAT_ON];
     a.vx = a.vx * k + wx * (1 - k) + Math.sin(state.time * 0.7 + o.phase) * 4 * dt;
     a.vy = a.vy * k + wy * (1 - k) + Math.cos(state.time * 0.5 + o.phase) * 4 * dt;

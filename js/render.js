@@ -42,6 +42,7 @@ import {
   clutched,
   cropItems,
   ctx,
+  currentAt,
   deep,
   digBodyDip,
   dpr,
@@ -85,7 +86,6 @@ import {
   drawPlots,
   drawPushArms,
   drawRainbowTrails,
-  drawRapids,
   drawRushLines,
   drawSeaSky,
   drawSeaUnder,
@@ -113,6 +113,7 @@ import {
   hexToRgb,
   inSkyPose,
   inWater,
+  inland,
   isPushing,
   jumpLift,
   lampBoost,
@@ -165,6 +166,8 @@ import {
   unseen,
   viewer,
   walkArms,
+  waterDepth,
+  waterDepthAt,
   wildItems,
   worldScale,
 } from './game.js';
@@ -219,6 +222,41 @@ function clippedStreak(X, Y, i, wy0, sy, len, color) {
   if (s1 > s0) rect(ctx, X + i, Y + (s0 - wy0), 2, s1 - s0, color);
 }
 
+// Pale pebbles show through the shallows. A moving dash of foam follows the actual current.
+function drawRiverTile(i, X, Y) {
+  const depth = waterDepth(i);
+  const h = hash(i, 2, 27);
+  if (depth <= 5) {
+    ctx.globalAlpha = depth <= 3 ? 0.36 : 0.15;
+    rect(ctx, X, Y, TILE, TILE, '#84e7cc');
+    if (depth <= 3) {
+      for (let k = 0; k < 3; k++) {
+        const x = X + 2 + Math.floor(hash(i, k, 40) * 11);
+        const y = Y + 2 + Math.floor(hash(i, k, 41) * 11);
+        rect(ctx, x, y, 2, 2, '#397e92');
+        rect(ctx, x, y, 2, 1, '#dcf6c0');
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  const [vx, vy] = currentAt(((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
+  const speed = Math.hypot(vx, vy);
+  if (speed < 1) return;
+  const dx = vx / speed,
+    dy = vy / speed;
+  const count = speed > 60 ? 3 : 1;
+  for (let k = 0; k < count; k++) {
+    const phase = (state.time * Math.min(2.5, speed / 16) + h + k / 3) % 1;
+    const offset = count === 1 ? (h - 0.5) * 8 : (k - 1) * 5;
+    const x = X + 8 + dx * (phase - 0.5) * 12 - dy * offset;
+    const y = Y + 8 + dy * (phase - 0.5) * 12 + dx * offset;
+    ctx.globalAlpha = 0.8 * Math.sin(phase * Math.PI);
+    const len = count === 1 ? 3 : 6;
+    line(ctx, Math.round(x - len * dx), Math.round(y - len * dy), Math.round(x), Math.round(y), PAL.foam);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawAnimatedTiles(cx, cy) {
   const x0 = Math.max(0, Math.floor(cx / TILE));
   const y0 = Math.max(0, Math.floor(cy / TILE));
@@ -230,6 +268,8 @@ function drawAnimatedTiles(cx, cy) {
       const X = x * TILE - cx;
       const Y = y * TILE - cy;
       if (t === T.WATER) {
+        const i = y * MAP_W + x;
+        if (inland[i] && !mixedAt(x, y)) drawRiverTile(i, X, Y);
         const h = hash(x, y, 21);
         const s = Math.sin(state.time * 1.6 + h * 40);
         if (s > 0.55 && !mixedAt(x, y)) {
@@ -237,11 +277,19 @@ function drawAnimatedTiles(cx, cy) {
           rect(ctx, X + 2 + Math.floor(h * 9), Y + 2 + Math.floor(hash(x, y, 22) * 11), s > 0.85 ? 4 : 3, 1, '#ffffff');
           ctx.globalAlpha = 1;
         }
-        if (tileAt(x, y - 1) === T.FALL) {
+        if (tileAt(x, y - 1) === T.FALL || tileAt(x - 1, y) === T.FALL) {
+          const east = tileAt(x - 1, y) === T.FALL;
           for (let k = 0; k < 4; k++) {
             const ph = (state.time * 1.5 + k * 0.25 + hash(x, k, 3)) % 1;
             ctx.globalAlpha = 0.9 * (1 - ph);
-            ellipse(ctx, X + 3 + k * 3.5, Y + 2 + ph * 3, 1 + ph * 3, 1 + ph * 1.5, '#ffffff');
+            ellipse(
+              ctx,
+              X + (east ? 2 + ph * 3 : 3 + k * 3.5),
+              Y + (east ? 3 + k * 3.5 : 2 + ph * 3),
+              1 + ph * 3,
+              1 + ph * 1.5,
+              '#ffffff',
+            );
           }
           ctx.globalAlpha = 1;
         }
@@ -319,6 +367,14 @@ export function drawSwimmer(e, cx, cy) {
   ellipse(ctx, x, y, 7 + Math.sin(state.time * 4), 2.5, PAL.foam);
   ctx.globalAlpha = alpha;
   const carry = e === player && carrying();
+  const depth = waterDepthAt(e.x, e.y - 1);
+  if (depth >= 2 && depth <= 5) {
+    const sh = (depth <= 3 ? 19 : 16) + CHAR_LIFT;
+    if (carry) drawHeldEgg(x, y - sh + CHAR_LIFT);
+    ctx.drawImage(charSprite(e.look, e.dir, e.frame, carry), 0, 0, 16, sh, x - 8, y - sh, 16, sh);
+    rect(ctx, x - 5, y, 10, 1, PAL.foam);
+    return;
+  }
   // The far arm in side views passes behind the head.
   const arms = e.sprinting
     ? [
@@ -615,7 +671,7 @@ function drawWorld(cx, cy) {
   drawGround(ctx, cx, cy, viewer.w, viewer.h);
   drawAnimatedTiles(cx, cy);
   drawPlots(cx, cy);
-  drawRapids(cx, cy);
+
   drawWhirlpool(cx, cy);
   drawParticles(cx, cy, 'water');
   drawMarks(cx, cy);

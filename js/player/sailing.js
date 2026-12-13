@@ -2,6 +2,7 @@
 // hull against the land and anything in the water, and the sail itself.
 
 import {
+  MAP_W,
   SPR,
   Sfx,
   T,
@@ -27,6 +28,7 @@ import {
   state,
   stowPack,
   tileStops,
+  waterDepth,
   whirl,
   whirlSail,
 } from '../game.js';
@@ -123,7 +125,15 @@ export function shipBlocked(facing, x, y, self = null) {
       for (let tx = Math.floor(x0 / TILE); tx <= Math.floor(x1 / TILE); tx++) {
         if (
           !inBounds(tx, ty) ||
-          tileStops(tx, ty, x0, y0, x1 + 1, y1 + 1, (t, rx, ry) => t !== T.WATER || isReef(rx, ry))
+          tileStops(
+            tx,
+            ty,
+            x0,
+            y0,
+            x1 + 1,
+            y1 + 1,
+            (t, rx, ry) => t !== T.WATER || isReef(rx, ry) || waterDepth(ry * MAP_W + rx) < 6,
+          )
         )
           return true;
       }

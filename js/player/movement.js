@@ -8,10 +8,12 @@ import {
   JUMP_TIME,
   Sfx,
   T,
+  TILE,
   blocked,
   canSprint,
   canStand,
   carrying,
+  currentAt,
   dust,
   earshot,
   elevationAt,
@@ -22,12 +24,14 @@ import {
   footing,
   groundAt,
   has,
+  inGrotto,
   inPuddle,
   move,
   muse,
   npcs,
   objects,
   onLand,
+  overTheFalls,
   pal,
   particles,
   player,
@@ -48,6 +52,8 @@ import {
   updateSurf,
   wadeIn,
   walkAgainst,
+  waterDepthAt,
+  waterfallLanding,
 } from '../game.js';
 
 const JUMP_BUFFER = 0.1;
@@ -346,6 +352,9 @@ function readSwimIntent(dt) {
   const moving = !!(ix || iy);
   player.sprinting = moving && canSprint() && !carrying();
   updateStamina(dt, player.sprinting, moving);
+  const depth = waterDepthAt(player.x, player.y - 1);
+  if (depth >= 2 && depth <= 5)
+    return { ix, iy, moving, speed: (depth <= 3 ? 54 : 36) * (player.sprinting ? 1.25 : 1) };
   const speed = (player.sprinting ? 62 : 42) * fedBoost() * (has('swimFins') ? 1.35 : 1);
   return { ix, iy, moving, speed };
 }
@@ -368,7 +377,18 @@ function stepSwimLocomotion(dt, { ix, iy, moving, speed }) {
     if (Math.abs(player.x - prevX) < 1e-4) v.vx = 0;
     if (Math.abs(player.y - prevY) < 1e-4) v.vy = 0;
   }
+  const [cx, cy] = currentAt(player.x, player.y - 1);
+  // A wader can brace against the current. Keep the whirlpool escapable on foot.
+  const strength = Math.min(
+    waterDepthAt(player.x, player.y - 1) <= 3 ? 0.25 : 0.6,
+    (inGrotto() ? 80 : 30) / (Math.hypot(cx, cy) || 1),
+  );
+  if (cx || cy) move(player, cx * strength * dt, cy * strength * dt, false, true);
   if (onLand(player.x, player.y)) player.swimming = false;
+  else if (cy > 0 && player.y % TILE > TILE - 2) {
+    const to = waterfallLanding(player.x, player.y - 1);
+    if (to && !blocked(to.x - 5, to.y - 4, to.x + 5, to.y, player, true)) overTheFalls(to);
+  }
 }
 
 function updateSwimPresentation(dt, { ix, iy, moving }) {
@@ -380,6 +400,10 @@ function updateSwimPresentation(dt, { ix, iy, moving }) {
   const prev = Math.floor(player.anim);
   player.anim += dt * 5;
   player.frame = Math.floor(player.anim) % 4;
+  if (waterDepthAt(player.x, player.y - 1) <= 5) {
+    if (Math.floor(player.anim) !== prev && player.frame % 2 === 0) splashStep(player.x, player.y);
+    return;
+  }
   if (player.sprinting) {
     const half = Math.floor(player.stroke * 2);
     player.stroke += dt * 1.1;

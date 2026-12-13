@@ -71,26 +71,28 @@ export function pourPuddle(i) {
     for (const [dx, dy] of Object.values(DIR_VEC)) {
       const j = pool[n] + dy * MAP_W + dx;
       if (!inBounds((pool[n] % MAP_W) + dx, Math.floor(pool[n] / MAP_W) + dy) || pool.includes(j)) continue;
+      if (tileHeight[j] > tileHeight[pool[n]]) continue;
       if (tilePuddle[j]) pool.push(j);
-      else if (takesSpread(j, i)) edge.add(j);
+      else if (takesSpread(j)) edge.add(j);
     }
     if (pool.length > PUDDLE_MOST) return;
   }
   for (const j of pool) addPuddle(j, secs);
   if (pool.length === PUDDLE_MOST || !edge.size) return;
-  // the nearest tile, roughly, so it spreads all round but not in a neat square
+  // Fill downhill first. Among equally low neighbours spread roughly around the pour.
   let best = null;
   for (const j of edge) {
     const far = ((j % MAP_W) - (i % MAP_W)) ** 2 + (Math.floor(j / MAP_W) - Math.floor(i / MAP_W)) ** 2 + rand() * 3;
-    if (!best || far < best.far) best = { j, far };
+    if (!best || tileHeight[j] < tileHeight[best.j] || (tileHeight[j] === tileHeight[best.j] && far < best.far))
+      best = { j, far };
   }
   addPuddle(best.j, secs);
 }
 
-// Whether a puddle could spread to tile j from tile i: on the level, with nothing standing there.
-function takesSpread(j, i) {
+// Whether the ground is clear enough to receive runoff.
+function takesSpread(j) {
   const [x, y] = [(j % MAP_W) * TILE, Math.floor(j / MAP_W) * TILE];
-  return holdsPuddle(j) && tileHeight[j] === tileHeight[i] && !solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3);
+  return holdsPuddle(j) && !solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3);
 }
 
 function dryUp(i) {

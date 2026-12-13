@@ -4,8 +4,6 @@
 import {
   MAP_H,
   MAP_W,
-  OX,
-  OY,
   PAL,
   ROOMS,
   ROWS,
@@ -43,6 +41,7 @@ import {
   state,
   tilePuddle,
   viewer,
+  waterDepthAt,
 } from '../game.js';
 
 // The ground is drawn in chunks as they come into view, since one canvas the size of the world
@@ -239,28 +238,13 @@ export function animTile(t, x, y, X, Y) {
 
 // ---------- world effects ----------
 
-// The waterfall drops off the shelf in these columns, into the pool below.
-const FALLS = { x: 53 + OX, y: 45 + OY, w: 3 };
 export const springTiles = [];
 export const lavaShore = [];
-let mistT = 0;
+
 let plumeT = 0;
 
 export function emitWorld(dt) {
   if (state.level) return state.level.steam(dt); // the level editor (js/dev/level.js)
-  mistT -= dt;
-  if (mistT <= 0) {
-    mistT = 0.12;
-    particles.push({
-      type: 'mist',
-      x: (FALLS.x + rand() * FALLS.w) * TILE,
-      y: FALLS.y * TILE + 2,
-      vx: (rand() - 0.5) * 8,
-      vy: -6 - rand() * 6,
-      life: 0,
-      max: 1 + rand(),
-    });
-  }
   const near = (i, m) => {
     const x = (i % MAP_W) * TILE;
     const y = Math.floor(i / MAP_W) * TILE;
@@ -321,14 +305,15 @@ export function emitWorld(dt) {
   }
 }
 
-// Walking into a warm pool lowers the player into it, swimming. Anywhere else it takes a jump (SPACE) to go in.
+// Walk into springs and shallow banks. Deeper water still takes a jump from land.
 export function wadeIn(ix, iy) {
   if ((!ix && !iy) || player.jumpT >= 0) return false;
   const len = Math.hypot(ix, iy) || 1;
   const x = player.x + (ix / len) * 7;
   const y = player.y + (iy / len) * 7;
+  const tile = groundAt(x, y - 1);
   if (
-    groundAt(x, y - 1) !== T.SPRING ||
+    !(tile === T.SPRING || (tile === T.WATER && waterDepthAt(x, y - 1) <= 3)) ||
     Math.abs(elevationAt(x, y - 1) - footElevation(footBox(player))) > 1 ||
     blocked(x - 5, y - 4, x + 5, y, player, true)
   )

@@ -1,0 +1,131 @@
+import { test, expect } from './game.mjs';
+
+test('the stream moves a floating log under the bridge and over the falls and into the pool', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    const x = (OX + 54.5) * TILE;
+    const y = (OY + 35.5) * TILE;
+    spawnDrop('wood', x, y, 0, 0, 0);
+    const log = drops.at(-1);
+    Object.assign(log, { floating: true, left: true, phase: 0 });
+    const current = currentAt(x, y);
+    for (let n = 0; n < 270; n++) updateDrops(MAX_STEP);
+    return { current, below: log.y >= (OY + 45) * TILE, floating: log.floating };
+  });
+  expect(result).toEqual({ current: [0, 24], below: true, floating: true });
+});
+
+test('freezing the stream above the falls backs up water, dries the face and persists until thaw', async ({
+  game,
+  page,
+}) => {
+  await game.at('leftHome');
+  const frozen = await game.run(() => {
+    loop.update = () => {};
+    const i = (OY + 42) * MAP_W + OX + 53;
+    const depth = waterDepth(i - MAP_W);
+    const normal = saveFeatures().water.length;
+    for (let k = 0; k < 3; k++) affectGround(['cold'], (OX + 53.5 + k) * TILE, (OY + 42.5) * TILE, 1);
+    for (let n = 0; n < 45; n++) updateFeatures(0.1);
+    saveGame();
+    return {
+      normal,
+      backedUp: waterDepth(i - MAP_W) > depth,
+      stopped: currentAt((OX + 53.5) * TILE, (OY + 42.5) * TILE),
+      dry: [0, 1, 2].every((k) => map[i + MAP_W + k] === T.CLIFF),
+    };
+  });
+  expect(frozen).toEqual({ normal: 0, backedUp: true, stopped: [0, 0], dry: true });
+  await page.goto('/');
+  await page.click('#continue');
+  await page.waitForFunction(() => started && !state.fade);
+  const restored = await game.run(() => {
+    loop.update = () => {};
+    const i = (OY + 42) * MAP_W + OX + 53;
+    const dry = map[i + MAP_W] === T.CLIFF;
+    for (let k = 0; k < 3; k++) hurryBack(i + k);
+    for (let n = 0; n < 30; n++) updateFeatures(0.1);
+    return {
+      dry,
+      falling: [0, 1, 2].every((k) => map[i + MAP_W + k] === T.FALL && map[i + 2 * MAP_W + k] === T.FALL),
+      flow: currentAt((OX + 54.5) * TILE, (OY + 42.5) * TILE)[1] > 0,
+    };
+  });
+  expect(restored).toEqual({ dry: true, falling: true, flow: true });
+});
+
+test('walk into shallow water, wade through the channel and walk out on the far bank', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    Object.assign(player, { x: (OX + 52.5) * TILE, y: (OY + 32.65) * TILE, swimming: false, dir: 'right' });
+    keys.add('ArrowRight');
+    const depths = new Set();
+    for (let n = 0; n < 100; n++) {
+      update(MAX_STEP);
+      if (player.swimming) depths.add(waterDepthAt(player.x, player.y - 1));
+    }
+    keys.clear();
+    return { shallow: depths.has(2), waist: depths.has(4), out: !player.swimming && player.x > (OX + 56) * TILE };
+  });
+  expect(result).toEqual({ shallow: true, waist: true, out: true });
+});
+
+test('Hawk Rock carries a swimmer east over the live falls to the sea', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    const i = rapids.findIndex((v, j) => v && map[j + 1] === T.FALL && rapids[j + MAP_W] && rapids[j - MAP_W]);
+    const x = ((i % MAP_W) + 0.5) * TILE;
+    const y = (Math.floor(i / MAP_W) + 0.6) * TILE;
+    Object.assign(player, { x, y, swimming: true });
+    const current = currentAt(x, y);
+    for (let n = 0; n < 80; n++) update(MAX_STEP);
+    return { current, swept: stats.swept, below: player.x > x + TILE, swimming: player.swimming };
+  });
+  expect(result).toEqual({ current: [120, 0], swept: 1, below: true, swimming: true });
+});
+
+test('a second pour spreads downhill first and cannot climb out of a hollow', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    const offsets = [-1, 1, -MAP_W, MAP_W];
+    const i = map.findIndex((t, j) => {
+      if (t !== T.GRASS || !offsets.every((k) => map[j + k] === T.GRASS)) return false;
+      const x = ((j % MAP_W) + 1) * TILE,
+        y = Math.floor(j / MAP_W) * TILE;
+      return !solidAt(x + 3, y + 3, x + TILE - 3, y + TILE - 3);
+    });
+    tileHeight[i] = 2;
+    for (const k of offsets) tileHeight[i + k] = 2;
+    tileHeight[i + 1] = 1;
+    pourPuddle(i);
+    pourPuddle(i);
+    const downhill = !!tilePuddle[i + 1];
+    for (const k of offsets) tileHeight[i + 1 + k] = 2;
+    pourPuddle(i + 1);
+    return { downhill, size: puddles.size };
+  });
+  expect(result).toEqual({ downhill: true, size: 2 });
+});
+
+test('a log caught in ice floats again after the thaw', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    const x = (OX + 54.5) * TILE,
+      y = (OY + 40.5) * TILE;
+    spawnDrop('wood', x, y, 0, 0, 0);
+    const log = drops.at(-1);
+    Object.assign(log, { floating: true, left: true, z: 0, vz: 0 });
+    affectGround(['cold'], x, y, 1);
+    updateDrops(MAX_STEP);
+    const frozen = !log.floating;
+    hurryBack((OY + 40) * MAP_W + OX + 54);
+    for (let n = 0; n < 10; n++) updateFeatures(0.1);
+    updateDrops(MAX_STEP);
+    return { frozen, floating: log.floating };
+  });
+  expect(result).toEqual({ frozen: true, floating: true });
+});

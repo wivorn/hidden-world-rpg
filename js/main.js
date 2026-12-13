@@ -31,6 +31,7 @@ import {
   initTinker,
   initTor,
   initTrade,
+  initWater,
   initWildlife,
   mulberry32,
   objects,
@@ -53,6 +54,7 @@ state.time = 0;
 
 buildSprites();
 generateMap();
+initWater();
 placeObjects();
 buildColliders();
 initGround();

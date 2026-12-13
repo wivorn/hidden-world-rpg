@@ -36,6 +36,7 @@ import {
   askToFetch,
   blocked,
   boxDist,
+  bridgeExit,
   buildHint,
   burnGround,
   burst,
@@ -46,6 +47,7 @@ import {
   chipIce,
   colliders,
   ctx,
+  currentAt,
   deckPos,
   deep,
   digEnter,
@@ -172,6 +174,7 @@ import {
   useLure,
   useShovel,
   viewer,
+  waterfallLanding,
 } from '../game.js';
 
 // `worn` things are carried about the person and take no backpack slot. `tool`s are the ones F swings, shoots, casts
@@ -1231,11 +1234,19 @@ export const wetAt = (x, y) => y >= 0 && y < MAP_H * TILE && isWet(tileAt(Math.f
 // A floating log bobs about and drifts slowly, until it washes up on a shore.
 function driftLog(d, dt) {
   const k = Math.exp(-dt * 1.2);
-  d.vx = d.vx * k + Math.sin(state.time * 0.4 + d.phase) * 6 * (1 - k);
-  d.vy = (d.vy || 0) * k + Math.cos(state.time * 0.3 + d.phase) * 3 * (1 - k);
+  const [cx, cy] = currentAt(d.x, d.y - 1);
+  d.vx = d.vx * k + (cx + Math.sin(state.time * 0.4 + d.phase) * 6) * (1 - k);
+  d.vy = (d.vy || 0) * k + (cy + Math.cos(state.time * 0.3 + d.phase) * 3) * (1 - k);
   const [x, y] = [d.x + d.vx * dt, d.y + d.vy * dt];
   if (wetAt(x, y)) Object.assign(d, { x, y });
-  else Object.assign(d, { floating: false, vx: 0, vy: 0 });
+  else {
+    const tile = tileAt(tileX(x), Math.floor(y / TILE));
+    const landing = tile === T.WOOD ? bridgeExit(d.x, d.y) : tile === T.FALL && waterfallLanding(d.x, d.y);
+    if (landing) {
+      Object.assign(d, landing, { vx: 0, vy: 0 });
+      seaSplash(d.x, d.y, 0.6);
+    } else Object.assign(d, { floating: false, vx: 0, vy: 0 });
+  }
   if (rand() < dt * 0.6) skipRipple(d.x, d.y);
 }
 

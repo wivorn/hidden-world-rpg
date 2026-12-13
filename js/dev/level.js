@@ -77,6 +77,7 @@ import {
   hens,
   inEditor,
   initIce,
+  initWater,
   inland,
   isLand,
   isWet,
@@ -558,6 +559,7 @@ export function deriveTiles() {
   markMurk();
   reef.fill(0);
   rapids.fill(0);
+  initWater();
   tier.fill(0);
   flights.length = 0;
   elev.fill(0);

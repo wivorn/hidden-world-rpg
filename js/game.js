@@ -75,6 +75,7 @@ export * from './creatures/birds.js';
 export * from './dragons/breath.js';
 export * from './world/reactions.js';
 export * from './world/ground.js';
+export * from './world/water.js';
 export * from './world/puddles.js';
 export * from './world/conditions.js';
 export * from './world/footprints.js';

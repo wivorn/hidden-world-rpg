@@ -6,7 +6,6 @@ import {
   DIR_VEC,
   FIRE_STYLES,
   HAWK,
-  MAP_H,
   MAP_W,
   REGROW_TIME,
   ROOMS,
@@ -28,6 +27,7 @@ import {
   colGrid,
   colliders,
   ctx,
+  currentAt,
   drawCellularFlame,
   dust,
   earshot,
@@ -51,7 +51,6 @@ import {
   likeOf,
   line,
   makeCanvas,
-  map,
   moment,
   move,
   muse,
@@ -65,7 +64,6 @@ import {
   popIcon,
   px,
   rand,
-  rapids,
   readInput,
   rect,
   removeObject,
@@ -87,6 +85,7 @@ import {
   trayOpen,
   underFrost,
   viewer,
+  waterfallLanding,
   woodNS,
 } from '../game.js';
 
@@ -102,7 +101,7 @@ const HOOK_RANGE = 6 * TILE;
 const HOOK_MIN = 8;
 const PULL_SPEED = 240;
 const SPAN = { ladder: 3, bridge: 6 };
-const CURRENT = 120;
+
 const THROW_TIME = 0.4;
 export const burning = [];
 // Stumps and ashes still glowing after a fire: { x, y, t, max, seed }.
@@ -606,6 +605,8 @@ export function sweptAlong(dt) {
   const tx = tileX(player.x);
   const ty = tileY(player.y);
   if (!isRapids(tx, ty) || !isWet(tileAt(tx, ty))) return false;
+  const [current] = currentAt(player.x, player.y - 1);
+  if (current <= 0) return false;
   if (!player.swept) {
     player.swept = true;
     muse("Whoa! The current's far too strong!");
@@ -613,7 +614,7 @@ export function sweptAlong(dt) {
   }
   const [, iy] = readInput();
   const x0 = player.x;
-  move(player, CURRENT * dt, 0);
+  move(player, current * dt, 0);
   move(player, 0, iy * 8 * dt);
   player.dir = 'right';
   player.anim += dt * 8;
@@ -630,16 +631,14 @@ export function sweptAlong(dt) {
       max: 0.6,
     });
   if (onLand(player.x, player.y)) player.swimming = false;
-  else if (player.x - x0 < CURRENT * dt * 0.3) overTheFalls();
+  else if (player.x - x0 < current * dt * 0.3) {
+    const to = waterfallLanding(player.x, player.y - 1);
+    if (to) overTheFalls(to);
+  }
   return true;
 }
 
-function overTheFalls() {
-  const tx = tileX(player.x);
-  const ty = tileY(player.y);
-  let x = tx + 1;
-  while (x < tx + 8 && !(tileAt(x, ty) === T.WATER && !inland[ty * MAP_W + x])) x++;
-  const to = { x: (x + 1) * TILE, y: (ty + 1) * TILE - 2 };
+export function overTheFalls(to) {
   stats.swept++;
   Sfx.whoosh();
   startHop(to.x, to.y, 8, 0, () => {
@@ -651,33 +650,6 @@ function overTheFalls() {
     muse('Swept right over the falls! There must be a better way across.');
   });
   Object.assign(state.hop, { dur: 0.6 });
-}
-
-// White water racing east over the rapids.
-export function drawRapids(cx, cy) {
-  const x0 = Math.max(0, tileX(cx));
-  const y0 = Math.max(0, tileY(cy + 1));
-  const x1 = Math.min(MAP_W - 1, tileX(cx + viewer.w));
-  const y1 = Math.min(MAP_H - 1, tileY(cy + viewer.h));
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      if (!rapids[y * MAP_W + x] || map[y * MAP_W + x] !== T.WATER) continue;
-      for (let i = 0; i < 3; i++) {
-        const h = hash(x, y * 3 + i, 77);
-        const ph = (state.time * (1.6 + h) + h * 7) % 1;
-        ctx.globalAlpha = 0.85 * Math.sin(ph * Math.PI);
-        rect(
-          ctx,
-          x * TILE - cx + Math.floor(ph * 16) - 3,
-          y * TILE - cy + 2 + i * 5,
-          5 + Math.floor(h * 4),
-          1,
-          i === 1 ? '#e6f6ff' : '#a8d6fa',
-        );
-      }
-    }
-  }
-  ctx.globalAlpha = 1;
 }
 
 // ---------- brambles and fire ----------
