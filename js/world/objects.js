@@ -509,6 +509,24 @@ export const NPCS = [
       'Still up, {lad}? I can sell you seeds by moonlight.',
     ],
   },
+  {
+    look: 'guard',
+    x: 81.4 + OX,
+    y: 94.6 + OY,
+    fixed: 'down',
+    lines: [
+      'Two of us on the gate now. Nothing slips past.',
+      'Fair winds if you are heading for the harbour, {name}.',
+      'Keep your shield up if a boar charges.',
+      'All clear down to the water.',
+    ],
+    nightLines: [
+      'Torches lit, gate held. Quiet watch tonight.',
+      'Out past the palisade after dark? Take a torch, {name}.',
+      'The sea looks black as pitch from here.',
+      'We take turns keeping an eye on the shore.',
+    ],
+  },
 ];
 // Where the merchant's ship ties up in the bay, east of the longship, and where he stands on the beach beside it.
 export const MERCHANT_DOCK = { x: 93 + OX, y: 106.2 + OY };
