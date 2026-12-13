@@ -276,10 +276,16 @@ function breatheFire(f, c) {
   Sfx.breath(state.BREATH);
 }
 
+function beamDir(f) {
+  const speed = Math.hypot(f.vx, f.vy);
+  if (speed > 20) return [f.vx / speed, f.vy / speed];
+  return FACE_VEC[f.face || f.dir];
+}
+
 function beamBreath(f) {
   f.fireCd = BREATHS[state.BREATH].beam.time + 0.4;
   const face = f.face || f.dir;
-  beams.push({ face, dir: FACE_VEC[face], t: 0, hit: null, last: null, pal: state.PLASMA, el: state.BREATH });
+  beams.push({ face, dir: beamDir(f), t: 0, hitAt: null, last: null, pal: state.PLASMA, el: state.BREATH });
   Sfx.beam(state.BREATH);
 }
 
@@ -605,7 +611,7 @@ function drawShocks(cx, cy) {
   ctx.globalAlpha = 1;
 }
 
-// The beam stays fixed to the mouth and keeps its heading while it lasts, shooting out to full length in BEAM_REACH.
+// The beam stays fixed to the mouth and turns with the dragon while it lasts, shooting out to full length in BEAM_REACH.
 // Where it's long enough to reach the ground it stops there, `reach` along the ground from the mouth.
 function beamPath(b) {
   const B = BREATHS[b.el].beam;
@@ -620,16 +626,14 @@ function beamPath(b) {
   return { x0, y0, h0, x1: x0 + dx * reach, y1: y0 + dy * reach, h1: ground ? 0 : h0 - len * drop, ground, reach };
 }
 
-// A full blast where the beam first strikes and where it lifts off, and a lesser one every step between, with more
-// either side as a fanning beam widens.
-function beamStep(b, B, p, at) {
-  const [dx, dy] = b.dir;
-  const x = p.x0 + dx * at;
-  const y = p.y0 + dy * at;
+// A full blast where the beam first strikes and where it lifts off, and a lesser one every step along the ground it
+// sweeps across, with more either side as a fanning beam widens.
+function beamStepAt(b, B, x, y, reach) {
   breathHit(x, y, b.el, b.pal, false, true);
-  const w = (B.fan || 0) * Math.min(1, at / B.len);
+  const w = (B.fan || 0) * Math.min(1, reach / B.len);
   if (w < 8) return;
-  const u = Math.hypot(dx, dy);
+  const [dx, dy] = b.dir;
+  const u = Math.hypot(dx, dy) || 1;
   for (const s of [-1, 1]) breathHit(x - (dy / u) * w * s, y + (dx / u) * w * s, b.el, b.pal, false, true);
 }
 
@@ -639,17 +643,38 @@ function updateBeams(dt) {
     const B = BREATHS[b.el].beam;
     b.t += dt;
     const done = !state.flight || b.t >= B.time;
+    const prevDir = b.dir;
+    if (!done) {
+      b.face = state.flight.face || state.flight.dir;
+      b.dir = beamDir(state.flight);
+    }
     const p = !done && beamPath(b);
     if (p && p.ground) {
-      if (b.hit == null) {
-        breathHit(p.x1, p.y1, b.el, b.pal, true, true);
-        b.hit = p.reach + B.step;
+      const flipped = prevDir[0] * b.dir[0] + prevDir[1] * b.dir[1] < 0.2;
+      if (!b.hitAt || flipped) {
+        breathHit(p.x1, p.y1, b.el, b.pal, !b.hitAt, true);
+        b.hitAt = [p.x1, p.y1];
+      } else {
+        let [hx, hy] = b.hitAt;
+        const dx = p.x1 - hx;
+        const dy = p.y1 - hy;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= B.step) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          for (let s = B.step; s <= dist; s += B.step) {
+            hx = b.hitAt[0] + ux * s;
+            hy = b.hitAt[1] + uy * s;
+            beamStepAt(b, B, hx, hy, p.reach);
+          }
+          b.hitAt = [hx, hy];
+        }
       }
-      for (; b.hit <= p.reach; b.hit += B.step) beamStep(b, B, p, b.hit);
       b.last = [p.x1, p.y1];
     } else if (b.last) {
       breathHit(b.last[0], b.last[1], b.el, b.pal, true, true);
       b.last = null;
+      b.hitAt = null;
     }
     if (done) {
       beams.splice(i, 1);
