@@ -27,10 +27,11 @@ import {
   drawArm,
   dust,
   earshot,
+  forceAt,
   groundAt,
   iceUnder,
+  inBounds,
   inland,
-  isRapids,
   isWet,
   likeOf,
   makeCanvas,
@@ -50,6 +51,7 @@ import {
   skipRipple,
   solidAt,
   state,
+  terrainAt,
   tileAt,
 } from '../game.js';
 
@@ -58,9 +60,12 @@ const PUSHES = { light: { lean: 0.15, speed: 40 }, heavy: { lean: 0.4, speed: 20
 const RUN_PUSH = 1.4;
 // How close the player's feet come to a thing to be up against it.
 const TOUCH = 4;
-// On ice: how fast it shoots off, how quickly that wears off, and when it's stopped.
+// On ice or slopes: how fast it shoots off, drag rates, max rolling speed, and when it stops.
 const ICE_SPEED = 90;
 const ICE_DRAG = 0.35;
+const SLOPE_DRAG = 0.8;
+const DRY_DRAG = 4.5;
+const SLOPE_MAX = 110;
 const ICE_STOP = 8;
 const DOOR_ROOM = 14;
 
@@ -162,9 +167,10 @@ function updatePushing(dt) {
   if (was < lean) moment('push', o.x, o.y, { thing: o });
   player.pushedAt = state.time;
   const step = speed * (player.running ? RUN_PUSH : 1) * dt;
-  if (!shift(o, vx * step, vy * step)) return tipIn(o, vx, vy);
+  if (!shift(o, vx * step, vy * step)) return tipIn(o, vx, vy) || tipOff(o, vx, vy);
   move(player, vx * step, vy * step);
   if (iceUnder(o)) shootOff(o, vx, vy);
+  else if (terrainAt(o.x, o.y - 1).slopeDir) startRoll(o, vx * speed, vy * speed);
   if ((rumbleT -= dt) <= 0) {
     rumbleT = 0.22;
     Sfx.step(likeOf(o).weight === 'heavy' ? 'stone' : 'wood', 2);
@@ -172,7 +178,7 @@ function updatePushing(dt) {
   }
 }
 
-// ---------- on ice ----------
+// ---------- on ice & slopes ----------
 
 function shootOff(o, vx, vy) {
   o.slideX = vx * ICE_SPEED;
@@ -181,18 +187,39 @@ function shootOff(o, vx, vy) {
   Sfx.swish(0.6);
 }
 
+function startRoll(o, vx, vy) {
+  o.slideX = vx;
+  o.slideY = vy;
+  sliding.add(o);
+}
+
 function slideOn(dt) {
   for (const o of sliding) {
-    const k = Math.exp(-dt * ICE_DRAG);
+    const onIce = iceUnder(o);
+    const [fx, fy] = onIce ? [0, 0] : forceAt(o.x, o.y - 1);
+    const onSlope = !!(fx || fy) && !terrainAt(o.x, o.y - 1).wet;
+    if (onSlope) {
+      o.slideX += fx * dt;
+      o.slideY += fy * dt;
+      const sp = Math.hypot(o.slideX, o.slideY);
+      if (sp > SLOPE_MAX) {
+        o.slideX *= SLOPE_MAX / sp;
+        o.slideY *= SLOPE_MAX / sp;
+      }
+    }
+    const drag = onIce ? ICE_DRAG : onSlope ? SLOPE_DRAG : DRY_DRAG;
+    const k = Math.exp(-dt * drag);
     o.slideX *= k;
     o.slideY *= k;
     const room = shift(o, o.slideX * dt, o.slideY * dt);
     if (!room) {
       const across = Math.abs(o.slideX) > Math.abs(o.slideY);
+      const dvx = across ? Math.sign(o.slideX) : 0;
+      const dvy = across ? 0 : Math.sign(o.slideY);
       Sfx.thunk(0.6 * earshot(o.x, o.y));
-      tipIn(o, across ? Math.sign(o.slideX) : 0, across ? 0 : Math.sign(o.slideY));
+      if (!tipIn(o, dvx, dvy)) tipOff(o, dvx, dvy);
     }
-    if (!room || o.hidden || !iceUnder(o) || Math.hypot(o.slideX, o.slideY) < ICE_STOP) sliding.delete(o);
+    if (!room || o.hidden || (!onIce && !onSlope && Math.hypot(o.slideX, o.slideY) < ICE_STOP)) sliding.delete(o);
   }
 }
 
@@ -205,7 +232,6 @@ const FOR_GOOD = 1e9;
 const FLOAT_OFF = 45;
 const FLOAT_DRAG = 0.6;
 const FLOAT_ON = 9;
-const RAPIDS_PACE = 90;
 // How much quicker than the swimmer what they push goes, so it keeps just ahead.
 const SWIM_PUSH = 1.1;
 
@@ -234,18 +260,65 @@ function tipIn(o, vx, vy) {
   sliding.delete(o);
   plunging.add(o);
   Sfx.swish(0.6);
+  return true;
+}
+
+// Tips thing `o` off a ledge or cliff edge onto lower standable ground right beyond it.
+function tipOff(o, vx, vy) {
+  if (!vx && !vy) return false;
+  const fromH = terrainAt(o.x, o.y - 1).height;
+  if (fromH < 2) return false;
+  const f = SPR[o.key].foot;
+  const tx = Math.floor(o.x / TILE);
+  const ty = Math.floor((o.y - 1) / TILE);
+  let nx = tx + vx;
+  let ny = ty + vy;
+  // step across a south cliff face (up to 4 rows) to reach the lower ground at its foot
+  let steps = 0;
+  while (steps < 4 && inBounds(nx, ny) && tileAt(nx, ny) === T.CLIFF) {
+    nx += vx;
+    ny += vy;
+    steps++;
+  }
+  if (!inBounds(nx, ny)) return false;
+  const x = vx ? (nx + 0.5) * TILE : o.x;
+  const y = vy ? (ny + 0.7) * TILE : o.y;
+  const dest = terrainAt(x, y - 1);
+  if (!dest.standsOn || dest.height >= fromH || !hasRoom(o, x, y)) return false;
+  if (Math.hypot(x - o.x, y - o.y) > f.w + (steps + 1) * TILE + 8) return false;
+  o.col.off = true;
+  o.home ||= { x: o.x, y: o.y };
+  o.plunge = { fx: o.x, fy: o.y, x, y, vx, vy, t: 0, land: true };
+  sliding.delete(o);
+  plunging.add(o);
+  Sfx.swish(0.6);
+  return true;
 }
 
 function plunge(dt) {
   for (const o of plunging) {
     const p = o.plunge;
     p.t = Math.min(1, p.t + dt / PLUNGE_TIME);
-    Object.assign(o, { x: p.fx + (p.x - p.fx) * p.t, y: p.fy + (p.y - p.fy) * p.t, lift: Math.sin(p.t * Math.PI) * 7 });
+    const arc = p.land ? 14 : 7;
+    Object.assign(o, {
+      x: p.fx + (p.x - p.fx) * p.t,
+      y: p.fy + (p.y - p.fy) * p.t,
+      lift: Math.sin(p.t * Math.PI) * arc,
+    });
     if (p.t < 1) continue;
     plunging.delete(o);
     delete o.plunge;
     o.lift = 0;
-    goIn(o, p.vx, p.vy);
+    if (p.land) {
+      o.col.off = false;
+      placeCollider(o);
+      dust(o.x, o.y);
+      Sfx.thunk(0.8 * earshot(o.x, o.y));
+      if (iceUnder(o)) shootOff(o, p.vx, p.vy);
+      else if (terrainAt(o.x, o.y - 1).slopeDir) startRoll(o, p.vx * 35, p.vy * 35);
+    } else {
+      goIn(o, p.vx, p.vy);
+    }
   }
 }
 
@@ -315,8 +388,8 @@ function drift(dt) {
       continue;
     }
     const k = Math.exp(-dt * FLOAT_DRAG);
-    const swept = isRapids(Math.floor(o.x / TILE), Math.floor((o.y - 1) / TILE));
-    const [wx, wy] = swept ? [RAPIDS_PACE, 0] : [a.dx * FLOAT_ON, a.dy * FLOAT_ON];
+    const [cx, cy] = forceAt(o.x, o.y - 1);
+    const [wx, wy] = cx || cy ? [cx * 0.75, cy * 0.75] : [a.dx * FLOAT_ON, a.dy * FLOAT_ON];
     a.vx = a.vx * k + wx * (1 - k) + Math.sin(state.time * 0.7 + o.phase) * 4 * dt;
     a.vy = a.vy * k + wy * (1 - k) + Math.cos(state.time * 0.5 + o.phase) * 4 * dt;
     if (canFloat(o.x + a.vx * dt, o.y)) o.x += a.vx * dt;

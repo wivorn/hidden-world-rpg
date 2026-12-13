@@ -16,7 +16,6 @@ import {
   blocked,
   cam,
   caveTile,
-  clearSplitCache,
   ctx,
   decorTile,
   drawRoom,
@@ -29,6 +28,7 @@ import {
   groundAt,
   groundTile,
   hash,
+  invalidateShape,
   makeCanvas,
   map,
   objects,
@@ -120,7 +120,7 @@ function chunkCanvas(ci, cj) {
 const REPAINT_REACH = 2;
 
 export function retile(tiles) {
-  for (const [x, y] of tiles) clearSplitCache(x, y);
+  for (const [x, y] of tiles) invalidateShape(x, y);
   /** @type {Map<number, Set<number>>} */
   const byChunk = new Map();
   for (const [x, y] of tiles) {

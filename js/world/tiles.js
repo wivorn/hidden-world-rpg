@@ -4,9 +4,13 @@ import {
   MAP_H,
   MAP_W,
   PAL,
+  SHAPE,
+  SHAPE_CORNER,
+  SLOPE_VEC,
   T,
   TIERS,
   TILE,
+  bedHeight,
   changedTo,
   elev,
   ellipse,
@@ -19,6 +23,8 @@ import {
   isLand,
   isMurk,
   isReef,
+  isSolidTile,
+  isWet,
   isle,
   ledgeTile,
   line,
@@ -34,13 +40,17 @@ import {
   seaDist,
   shade,
   sideStep,
+  standsOn,
   tier,
   tierAt,
   tileAt,
   tileHeight,
+  tileKind,
   tileLayers,
   tilePuddle,
+  tileShape,
   tileSlope,
+  tileSlopeDir,
   underPatch,
   usualGround,
   vnoise,
@@ -371,7 +381,7 @@ function woodTile(g, x, y, X, Y) {
   if (open(tileAt(x, y + 1))) rect(g, X, Y + 13, 16, 3, PAL.woodDeep);
 }
 
-function screeTile(g, x, y, X, Y) {
+export function screeTile(g, x, y, X, Y) {
   speckle(g, x, y, X, Y, SCREE[0], SCREE[1], SCREE[2], 18);
   for (let i = 0; i < 2; i++) {
     if (hash(x, y, 830 + i) >= 0.45) continue;
@@ -677,12 +687,6 @@ export function decorTile(g, x, y, X, Y) {
 // ledge is another kind, and so is water of another depth. Along a run of steps the tiles on both sides could each
 // take the other's corner; the higher kind wins there, so the run makes one straight slant. Planks, stairs,
 // waterfalls and garden patches keep their square edges.
-const SPLIT_CORNERS = [
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-  [1, 1],
-];
 const LEDGE_SHADE = ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.1)'];
 
 // How water looks by its depth: reef, shore, shallows, the two rows dithered into the deep, and the deep.
@@ -713,54 +717,131 @@ function splitInto(x, y, a, sx, sy) {
   return kindAt(x - sx, y) === b || kindAt(x, y - sy) === b ? 0 : b;
 }
 
-// Split info per tile, cached so collision and painting don't recompute 18 kindAt() lookups on every tile check.
-// Cleared for the 5x5 neighborhood around any changed tile, or wholesale when sea distances or levels rebuild.
-const splitCache = new Array(MAP_W * MAP_H);
-let splitCached = false;
-let splitBypass = 0;
+// Explicit tile shape compilation: populates `tileShape` (1 byte/tile) from terrain & height boundaries and compiles
+// downhill `tileSlopeDir` (Direction8) for sloped tiles. Manually authored tiles (SHAPE.MANUAL) are preserved.
+let shapesReady = false;
 
-export function clearSplitCache(tx, ty) {
-  if (!splitCached) return;
-  if (tx === undefined) {
-    splitCache.fill(undefined);
-    splitCached = false;
-    return;
-  }
-  const x0 = Math.max(0, tx - 2);
-  const x1 = Math.min(MAP_W - 1, tx + 2);
-  const y0 = Math.max(0, ty - 2);
-  const y1 = Math.min(MAP_H - 1, ty + 2);
-  for (let y = y0; y <= y1; y++) {
-    const row = y * MAP_W;
-    for (let x = x0; x <= x1; x++) splitCache[row + x] = undefined;
-  }
-}
-
-// The corner tile (x, y) is split off in, or null when it's whole: `t` is the tile there and (x, y) a tile whose
-// ground it has, alongside.
-export function splitAt(x, y) {
-  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return null;
+function compileTileShape(x, y) {
   const idx = y * MAP_W + x;
-  if (!splitBypass) {
-    const hit = splitCache[idx];
-    if (hit !== undefined) return hit;
-  }
+  if (tileShape[idx] & SHAPE.MANUAL) return;
   const a = kindAt(x, y);
-  let res = null;
+  let shape = SHAPE.FLAT;
   if (a) {
-    for (const [sx, sy] of SPLIT_CORNERS) {
+    for (let c = 1; c <= 4; c++) {
+      const [sx, sy] = SHAPE_CORNER[c];
       const b = splitInto(x, y, a, sx, sy);
       if (b && (b > a || (!splitInto(x + sx, y, b, -sx, -sy) && !splitInto(x, y + sy, b, -sx, -sy)))) {
-        res = { t: tileAt(x + sx, y), x: x + sx, y, sx, sy };
+        shape = c;
+        const oi = y * MAP_W + (x + sx);
+        const h1 = tileHeight[idx];
+        const h2 = tileHeight[oi];
+        if (h1 !== h2) {
+          const hiIdx = h1 > h2 ? idx : oi;
+          const sloped = Math.abs(h1 - h2) === 1 && (tileSlope[hiIdx] === 1 || tileSlopeDir[hiIdx] > 0);
+          shape |= sloped ? SHAPE.SLOPE : SHAPE.CLIFF;
+        }
         break;
       }
     }
   }
-  if (!splitBypass) {
-    splitCache[idx] = res;
-    splitCached = true;
+  tileShape[idx] = shape;
+}
+
+function dir8FromVec(vx, vy) {
+  if (!vx && !vy) return 0;
+  let best = 0;
+  let bestDot = -Infinity;
+  for (let d = 1; d <= 8; d++) {
+    const [dx, dy] = SLOPE_VEC[d];
+    const dot = vx * dx + vy * dy;
+    if (dot > bestDot) {
+      bestDot = dot;
+      best = d;
+    }
   }
-  return res;
+  return best;
+}
+
+function compileSlopeDirs() {
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const i = y * MAP_W + x;
+      if (tileSlope[i] !== 1 || tileSlopeDir[i] > 0) continue;
+      const h = tileHeight[i];
+      let gx = 0;
+      let gy = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inBounds(nx, ny)) continue;
+          const j = ny * MAP_W + nx;
+          if (standsOn(map[j]) && tileHeight[j] < h) {
+            const w = dx && dy ? Math.SQRT1_2 : 1;
+            gx += dx * w;
+            gy += dy * w;
+          }
+        }
+      }
+      if (gx || gy) tileSlopeDir[i] = dir8FromVec(gx, gy);
+    }
+  }
+  // Propagate downhill gradient one pass into interior slope tiles with no direct lower neighbor.
+  const next = new Map();
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const i = y * MAP_W + x;
+      if (tileSlope[i] !== 1 || tileSlopeDir[i] > 0) continue;
+      let gx = 0;
+      let gy = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inBounds(nx, ny)) continue;
+          const d = tileSlopeDir[ny * MAP_W + nx];
+          if (d) {
+            gx += SLOPE_VEC[d][0];
+            gy += SLOPE_VEC[d][1];
+          }
+        }
+      }
+      if (gx || gy) next.set(i, dir8FromVec(gx, gy));
+    }
+  }
+  for (const [i, d] of next) tileSlopeDir[i] = d;
+}
+
+export function compileShapes(x0 = 0, y0 = 0, x1 = MAP_W - 1, y1 = MAP_H - 1) {
+  const full = x0 === 0 && y0 === 0 && x1 === MAP_W - 1 && y1 === MAP_H - 1;
+  if (full) compileSlopeDirs();
+  const ax0 = Math.max(0, x0);
+  const ay0 = Math.max(0, y0);
+  const ax1 = Math.min(MAP_W - 1, x1);
+  const ay1 = Math.min(MAP_H - 1, y1);
+  for (let y = ay0; y <= ay1; y++) for (let x = ax0; x <= ax1; x++) compileTileShape(x, y);
+  shapesReady = true;
+}
+
+export function invalidateShape(tx, ty) {
+  if (!shapesReady) return;
+  if (tx === undefined) {
+    compileShapes();
+    return;
+  }
+  compileShapes(tx - 2, ty - 2, tx + 2, ty + 2);
+}
+
+// The corner tile (x, y) is split off in, or null when it's whole: `t` is the tile there, (x, y) a tile whose
+// ground it has alongside, and `shape` its compiled tileShape byte.
+export function splitAt(x, y) {
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return null;
+  const shape = tileShape[y * MAP_W + x];
+  const c = shape & 7;
+  if (!c) return null;
+  const [sx, sy] = SHAPE_CORNER[c];
+  return { t: tileAt(x + sx, y), x: x + sx, y, sx, sy, shape };
 }
 
 // Whether tile (x, y) is split between two different tiles, not just two depths of water or two ledges.
@@ -773,22 +854,82 @@ export function mixedAt(x, y) {
 // corner's half is everything under 15.
 const splitReach = (s, i, j) => (s.sx < 0 ? i : 15 - i) + (s.sy < 0 ? j : 15 - j);
 
-// The kind of tile at a point, minding which half of a split tile it's in.
-export function groundAt(x, y) {
+// Continuous world-coordinate terrain query (always split-aware). `bed` uses BED_UNIT (8) sub-units per integer
+// tileHeight so future digging/water layers plug in without changing callers.
+export function terrainAt(x, y) {
   const tx = Math.floor(x / TILE);
   const ty = Math.floor(y / TILE);
+  if (!inBounds(tx, ty)) {
+    return { tx, ty, tile: T.WATER, height: 0, bed: 0, slopeDir: 0, wet: true, solid: true, standsOn: false };
+  }
   const s = splitAt(tx, ty);
-  return s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15 ? s.t : tileAt(tx, ty);
+  const useOff = !!(s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15);
+  const sx = useOff ? s.x : tx;
+  const sy = useOff ? s.y : ty;
+  const i = sy * MAP_W + sx;
+  const tile = map[i];
+  const height = tileHeight[i];
+  return {
+    tx: sx,
+    ty: sy,
+    tile,
+    height,
+    bed: bedHeight(i),
+    slopeDir: tileSlopeDir[i],
+    wet: isWet(tile),
+    solid: isSolidTile(tile),
+    standsOn: standsOn(tile),
+  };
+}
+
+// Unified box sampler over all tiles (and split halves) reached by [x0, y0, x1, y1], in sub-tier `bed` units.
+export function terrainSpan(x0, y0, x1, y1) {
+  const [tx0, ty0, tx1, ty1] = [
+    Math.floor(x0 / TILE),
+    Math.floor(y0 / TILE),
+    Math.floor((x1 - 0.001) / TILE),
+    Math.floor((y1 - 0.001) / TILE),
+  ];
+  let lo = Infinity;
+  let hi = -Infinity;
+  let wetHi = -1;
+  let maxRampBed = -1;
+  let maxShoreBed = -1;
+  let stairs = false;
+  let deck = false;
+  const reach = (x, y) => {
+    if (!inBounds(x, y)) return;
+    const i = y * MAP_W + x;
+    const t = map[i];
+    const b = bedHeight(i);
+    if (isWet(t)) wetHi = Math.max(wetHi, b);
+    if (!standsOn(t)) return;
+    lo = Math.min(lo, b);
+    hi = Math.max(hi, b);
+    if (t === T.STAIRS) stairs = true;
+    if (t === T.WOOD) deck = true;
+    if (tileSlope[i] === 1 || tileSlopeDir[i] > 0) maxRampBed = Math.max(maxRampBed, b);
+    if (tileKind(t).slopes) maxShoreBed = Math.max(maxShoreBed, b);
+  };
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const s = splitAt(tx, ty);
+      const [own, off] = s ? halvesReached(s, tx, ty, x0, y0, x1, y1) : [true, false];
+      if (own) reach(tx, ty);
+      if (off) reach(s.x, s.y);
+    }
+  }
+  return { lo, hi, wetHi, maxRampBed, maxShoreBed, stairs, deck };
+}
+
+// The kind of tile at a point, minding which half of a split tile it's in.
+export function groundAt(x, y) {
+  return terrainAt(x, y).tile;
 }
 
 // The elevation level at a point, minding which half of a split tile it's in.
 export function elevationAt(x, y) {
-  const tx = Math.floor(x / TILE);
-  const ty = Math.floor(y / TILE);
-  const s = splitAt(tx, ty);
-  return s && splitReach(s, Math.floor(x) - tx * TILE, Math.floor(y) - ty * TILE) < 15
-    ? heightAt(s.x, s.y)
-    : heightAt(tx, ty);
+  return terrainAt(x, y).height;
 }
 
 // Which halves of split tile (tx, ty) the box from (x0, y0) to (x1, y1) reaches: [its own, the corner's].
@@ -851,7 +992,6 @@ function seamOf(t, x, y, o, ox, oy, north) {
 
 // Gives tile i everything the painters know of tile j, until the function it returns is called.
 function borrow(i, j) {
-  splitBypass++;
   const all = [...tileLayers, tier, seaDist, elev, reef, murk];
   const was = all.map((a) => a[i]);
   for (const a of all) a[i] = a[j];
@@ -859,7 +999,6 @@ function borrow(i, j) {
     all.forEach((a, n) => {
       a[i] = was[n];
     });
-    splitBypass--;
   };
 }
 

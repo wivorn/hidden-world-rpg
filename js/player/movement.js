@@ -23,8 +23,6 @@ import {
   groundAt,
   has,
   inPuddle,
-  inWater,
-  isWet,
   move,
   muse,
   npcs,
@@ -43,6 +41,7 @@ import {
   stats,
   surfaceUnder,
   sweptAlong,
+  terrainAt,
   updateDoors,
   updateDown,
   updateStamina,
@@ -143,15 +142,16 @@ function diveSpot() {
   for (let d = 2; d <= 56; d += 2) {
     const x = player.x + vx * d;
     const y = player.y + vy * d;
-    const t = groundAt(x, y - 1);
-    if (t === T.FALL || (isWet(t) && from - elevationAt(x, y - 1) > DIVE_DROP)) return null;
-    if (t !== T.CLIFF && !isWet(t)) {
+    const g = terrainAt(x, y - 1);
+    if (g.tile === T.FALL || (g.wet && from - g.height > DIVE_DROP)) return null;
+    if (g.tile !== T.CLIFF && !g.wet) {
       if (d > 12 || solidAt(x - 5, y - 4, x + 5, y)) return null;
       continue;
     }
-    const ok = corners.every(
-      ([ox, oy]) => inWater(x + ox, y + oy) && from - elevationAt(x + ox, y + oy - 1) <= DIVE_DROP,
-    );
+    const ok = corners.every(([ox, oy]) => {
+      const c = terrainAt(x + ox, y + oy - 1);
+      return c.wet && from - c.height <= DIVE_DROP;
+    });
     if (ok && !blocked(x - 5, y - 4, x + 5, y, player, true)) return { x, y };
   }
   return null;

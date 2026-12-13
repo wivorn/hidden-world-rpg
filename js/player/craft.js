@@ -14,6 +14,7 @@ import {
   MAP_W,
   METAL_D,
   PAL,
+  PROFILES,
   SEED_CROP,
   SPR,
   SPRITE_KINDS,
@@ -38,6 +39,7 @@ import {
   buildHint,
   burnGround,
   burst,
+  canCross,
   carriedOut,
   carrying,
   catchFish,
@@ -93,7 +95,6 @@ import {
   layArmPath,
   leafColors,
   leaveSeeds,
-  levelStepBlocked,
   likeOf,
   line,
   lureOn,
@@ -916,7 +917,7 @@ const canReach = (d) =>
   !state.hop &&
   Math.hypot(d.x - player.x, d.y - player.y) < REACH &&
   sameSpace(d) &&
-  (state.indoors || !levelStepBlocked(footBox(player), d.x - 3, d.y - 3, d.x + 3, d.y));
+  (state.indoors || canCross(footBox(player), [d.x - 3, d.y - 3, d.x + 3, d.y], PROFILES.walk));
 
 export function nearDrop() {
   if (state.flight || state.sail || state.hop || player.swimming) return null;

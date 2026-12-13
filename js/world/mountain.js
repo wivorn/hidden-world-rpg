@@ -6,15 +6,18 @@
 // low down, blue-grey stone, snow and ice up top.
 
 import {
+  BED_UNIT,
   MAP_H,
   MAP_W,
   OX,
   OY,
   PAL,
   SCREE,
+  SLOPE_VEC,
   Sfx,
   T,
   TILE,
+  bedHeight,
   blendGrass,
   blendInto,
   canStand,
@@ -31,7 +34,7 @@ import {
   inBlob,
   inBounds,
   isLand,
-  isWet,
+  isRapids,
   map,
   occ,
   pal,
@@ -49,9 +52,10 @@ import {
   standsOn,
   startHop,
   state,
+  terrainAt,
+  terrainSpan,
   tileAt,
   tileHeight,
-  tileKind,
   tileSlope,
   tileX,
   tileY,
@@ -246,51 +250,28 @@ function reachable([sx, sy]) {
   return seen;
 }
 
-function levelSpan(x0, y0, x1, y1) {
-  const [tx0, ty0, tx1, ty1] = [
-    Math.floor(x0 / TILE),
-    Math.floor(y0 / TILE),
-    Math.floor((x1 - 0.001) / TILE),
-    Math.floor((y1 - 0.001) / TILE),
-  ];
-  let lo = Infinity;
-  let hi = -Infinity;
-  let maxRampH = -1;
-  let maxShoreH = -1;
-  let stairs = false;
-  let deck = false;
-  const reach = (x, y) => {
-    const t = tileAt(x, y);
-    if (!standsOn(t)) return;
-    const h = heightAt(x, y);
-    lo = Math.min(lo, h);
-    hi = Math.max(hi, h);
-    if (t === T.STAIRS) stairs = true;
-    if (t === T.WOOD) deck = true;
-    if (inBounds(x, y) && tileSlope[y * MAP_W + x] === 1) maxRampH = Math.max(maxRampH, h);
-    if (tileKind(t).slopes) maxShoreH = Math.max(maxShoreH, h);
-  };
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const s = splitAt(tx, ty);
-      const [own, off] = s ? halvesReached(s, tx, ty, x0, y0, x1, y1) : [true, false];
-      if (own) reach(tx, ty);
-      if (off) reach(s.x, s.y);
-    }
-  }
-  return { lo, hi, maxRampH, maxShoreH, stairs, deck };
-}
+// Capability profiles for elevation traversal, expressed in sub-tier `bed` units (BED_UNIT = 8 per integer tileHeight).
+// Ready for future sub-tier digging (`tileCut = 1` -> Δbed = 4) without changing collision call sites.
+export const PROFILES = {
+  walk: { maxStepUp: 0, maxDrop: 0, swim: false, useSlopes: true },
+  swim: { maxStepUp: BED_UNIT, maxDrop: BED_UNIT, swim: true, useSlopes: true },
+  dive: { maxStepUp: 0, maxDrop: BED_UNIT, swim: true, useSlopes: false },
+  hop: { maxStepUp: 0, maxDrop: BED_UNIT, swim: false, useSlopes: true },
+  boulder: { maxStepUp: 0, maxDrop: 0, swim: false, useSlopes: true },
+};
 
-// A 1-level step is walkable only on an explicit slope from the higher tile, steps, a boardwalk/bridge, or a gentle
-// shoreline (sand/mud) meeting sea level (0). Mud or sand next to a raised ledge never opens a path up the cliff.
-function spanBlocked(s) {
+// A 1-level step (BED_UNIT) is walkable only on an explicit slope from the higher tile, steps, a boardwalk/bridge, or
+// a gentle shoreline (sand/mud) meeting sea level (0). Sub-tier steps within `maxStep` pass directly.
+function spanBlocked(s, maxStep = 0, useSlopes = true) {
   if (s.hi <= s.lo) return false;
-  if (s.hi - s.lo > 1) return true;
-  return !(s.maxRampH >= s.hi || s.stairs || s.deck || (s.lo === 0 && s.maxShoreH >= 1));
+  const delta = s.hi - s.lo;
+  if (delta <= maxStep) return false;
+  if (delta > BED_UNIT || !useSlopes) return true;
+  return !(s.maxRampBed >= s.hi || s.stairs || s.deck || (s.lo === 0 && s.maxShoreBed >= BED_UNIT));
 }
 
-// Overlap area of a box with standable ground above `minH`, so an entity straddling a ledge seam can only step down.
-function highArea(x0, y0, x1, y1, minH) {
+// Overlap area of a box with standable ground above `minBed`, so an entity straddling a seam can only step down.
+function highArea(x0, y0, x1, y1, minBed) {
   let area = 0;
   const [tx0, ty0, tx1, ty1] = [
     Math.floor(x0 / TILE),
@@ -300,6 +281,7 @@ function highArea(x0, y0, x1, y1, minH) {
   ];
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
+      if (!inBounds(tx, ty)) continue;
       const X = tx * TILE;
       const Y = ty * TILE;
       const ax0 = Math.max(x0, X);
@@ -311,11 +293,14 @@ function highArea(x0, y0, x1, y1, minH) {
       if (ox <= 0 || oy <= 0) continue;
       const s = splitAt(tx, ty);
       if (!s) {
-        if (standsOn(tileAt(tx, ty)) && heightAt(tx, ty) > minH) area += ox * oy;
+        const i = ty * MAP_W + tx;
+        if (standsOn(map[i]) && bedHeight(i) > minBed) area += ox * oy;
       } else {
         const [own, off] = halvesReached(s, tx, ty, x0, y0, x1, y1);
-        const ownHigh = own && standsOn(tileAt(tx, ty)) && heightAt(tx, ty) > minH;
-        const offHigh = off && standsOn(s.t) && heightAt(s.x, s.y) > minH;
+        const i1 = ty * MAP_W + tx;
+        const i2 = s.y * MAP_W + s.x;
+        const ownHigh = own && standsOn(map[i1]) && bedHeight(i1) > minBed;
+        const offHigh = off && standsOn(map[i2]) && bedHeight(i2) > minBed;
         if (ownHigh && offHigh) area += ox * oy;
         else if (ownHigh || offHigh) {
           const mx = (ax0 + ax1) * 0.5 - X;
@@ -329,77 +314,69 @@ function highArea(x0, y0, x1, y1, minH) {
   return area;
 }
 
-// Highest standable ground elevation under a foot box, respecting split tiles (falls back to center elevation).
+// Highest standable ground elevation (in integer tiers) under a foot box, respecting split tiles.
 export function footElevation(box) {
-  const s = levelSpan(box[0], box[1], box[2], box[3]);
-  return s.hi >= 0 ? s.hi : elevationAt((box[0] + box[2]) * 0.5, box[3] - 1);
-}
-
-// Highest wet elevation touched by a box (for a swimmer), or -1 if touching no wet ground.
-function wetElevation(x0, y0, x1, y1) {
-  const [tx0, ty0, tx1, ty1] = [
-    Math.floor(x0 / TILE),
-    Math.floor(y0 / TILE),
-    Math.floor((x1 - 0.001) / TILE),
-    Math.floor((y1 - 0.001) / TILE),
-  ];
-  let hi = -1;
-  const check = (x, y) => {
-    if (isWet(tileAt(x, y))) hi = Math.max(hi, heightAt(x, y));
-  };
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const s = splitAt(tx, ty);
-      const [own, off] = s ? halvesReached(s, tx, ty, x0, y0, x1, y1) : [true, false];
-      if (own) check(tx, ty);
-      if (off) check(s.x, s.y);
-    }
-  }
-  return hi;
-}
-
-// A swimmer in water at `waterH` may only come ashore onto land at most 1 level higher (never swim from the sea up
-// onto a raised terrace or mountain ledge, straight or diagonal). If already overlapping high land, only allow
-// stepping back out toward the water.
-export function swimLevelBlocked(from, x0, y0, x1, y1) {
-  let waterH = wetElevation(from[0], from[1], from[2], from[3]);
-  if (waterH < 0) waterH = wetElevation(x0, y0, x1, y1);
-  if (waterH < 0) return false;
-  const maxLand = waterH + 1;
-  const d = levelSpan(x0, y0, x1, y1);
-  if (d.hi <= maxLand) return false;
-  const f = levelSpan(from[0], from[1], from[2], from[3]);
-  if (f.hi > maxLand)
-    return !(highArea(x0, y0, x1, y1, maxLand) < highArea(from[0], from[1], from[2], from[3], maxLand));
-  return true;
+  const s = terrainSpan(box[0], box[1], box[2], box[3]);
+  return s.hi >= 0 ? Math.floor(s.hi / BED_UNIT) : terrainAt((box[0] + box[2]) * 0.5, box[3] - 1).height;
 }
 
 // Whether a box stands across ground of two heights, half off the end of a ledge: nobody walks across there, but for
 // a slope one level up or down, a boardwalk, or steps. Water doesn't count, so a swimmer can come ashore.
 export function acrossLevels(x0, y0, x1, y1) {
-  return spanBlocked(levelSpan(x0, y0, x1, y1));
+  return spanBlocked(terrainSpan(x0, y0, x1, y1));
 }
 
-// Whether stepping from `from` to [x0, y0, x1, y1] crosses an unwalkable height seam. Compares starting and ending
-// heights so a fast step can't jump a seam, and an entity already straddling a seam may only step down off it.
-export function levelStepBlocked(from, x0, y0, x1, y1) {
-  const f = levelSpan(from[0], from[1], from[2], from[3]);
-  const d = levelSpan(x0, y0, x1, y1);
-  if (spanBlocked(f)) {
-    if (d.hi > f.hi) return true;
-    if (d.hi <= f.lo) return spanBlocked(d);
-    return !(highArea(x0, y0, x1, y1, f.lo) < highArea(from[0], from[1], from[2], from[3], f.lo));
+// Unified transition gatekeeper: whether moving from `from` to `to` is allowed under `profile` (PROFILES.walk,
+// PROFILES.swim, etc.). Checks both land-to-land seams (step-down-only when straddling) and swim-to-shore climb limits.
+export function canCross(from, to, profile = PROFILES.walk) {
+  const f = terrainSpan(from[0], from[1], from[2], from[3]);
+  const d = terrainSpan(to[0], to[1], to[2], to[3]);
+  if (profile.swim) {
+    const waterBed = f.wetHi >= 0 ? f.wetHi : d.wetHi;
+    if (waterBed >= 0) {
+      const maxLand = waterBed + profile.maxStepUp;
+      if (d.hi > maxLand) {
+        if (f.hi > maxLand)
+          return highArea(to[0], to[1], to[2], to[3], maxLand) < highArea(from[0], from[1], from[2], from[3], maxLand);
+        return false;
+      }
+    }
   }
-  if (spanBlocked(d)) return true;
-  if (f.hi < 0 || d.hi < 0) return false;
-  return spanBlocked({
-    lo: Math.min(f.lo, d.lo),
-    hi: Math.max(f.hi, d.hi),
-    maxRampH: Math.max(f.maxRampH, d.maxRampH),
-    maxShoreH: Math.max(f.maxShoreH, d.maxShoreH),
-    stairs: f.stairs || d.stairs,
-    deck: f.deck || d.deck,
-  });
+  const maxStep = Math.min(profile.maxStepUp, profile.maxDrop);
+  if (spanBlocked(f, maxStep, profile.useSlopes)) {
+    if (d.hi > f.hi) return false;
+    if (d.hi <= f.lo) return !spanBlocked(d, maxStep, profile.useSlopes);
+    return highArea(to[0], to[1], to[2], to[3], f.lo) < highArea(from[0], from[1], from[2], from[3], f.lo);
+  }
+  if (spanBlocked(d, maxStep, profile.useSlopes)) return false;
+  if (f.hi < 0 || d.hi < 0) return true;
+  return !spanBlocked(
+    {
+      lo: Math.min(f.lo, d.lo),
+      hi: Math.max(f.hi, d.hi),
+      wetHi: Math.max(f.wetHi, d.wetHi),
+      maxRampBed: Math.max(f.maxRampBed, d.maxRampBed),
+      maxShoreBed: Math.max(f.maxShoreBed, d.maxShoreBed),
+      stairs: f.stairs || d.stairs,
+      deck: f.deck || d.deck,
+    },
+    maxStep,
+    profile.useSlopes,
+  );
+}
+
+// Environmental force [fx, fy] at (x, y): downhill acceleration on slopes (tileSlopeDir) or current velocity in wet
+// rapids. Ready to read (flowX, flowY) directly once the dynamic water sim is wired in.
+const SLOPE_ACCEL = 65;
+const RAPIDS_FLOW = 120;
+export function forceAt(x, y) {
+  const g = terrainAt(x, y);
+  if (g.wet) return isRapids(g.tx, g.ty) ? [RAPIDS_FLOW, 0] : [0, 0];
+  if (g.slopeDir) {
+    const [sx, sy] = SLOPE_VEC[g.slopeDir];
+    return [sx * SLOPE_ACCEL, sy * SLOPE_ACCEL];
+  }
+  return [0, 0];
 }
 
 // Mountain rock is rough enough to climb by hand, faces and the ends of ledges alike. Sea cliffs, the terrace's face

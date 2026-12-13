@@ -340,3 +340,88 @@ test('cannot dive off high diagonal mountain ledges, swim up onto them, or walk 
   expect(res.highLions).toBe(0);
   expect(res.colonies).toBeGreaterThan(8);
 });
+
+test('tileShape, tileSlopeDir, terrainAt, forceAt, and downhill boulder rolling/cliff tumbling work together', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const res = await game.run(() => {
+    loop.update = () => {};
+    animals.length = 0;
+
+    // 1. Hawk Rock scree has compiled downhill tileSlopeDir and non-zero downhill forceAt
+    const hawk = isle('hawk');
+    const screeX = hawk.x + HAWK.low[1];
+    const screeY = hawk.y + HAWK.scree - 1;
+    const screeTile = terrainAt((screeX + 0.5) * TILE, (screeY + 0.5) * TILE);
+    const screeForce = forceAt((screeX + 0.5) * TILE, (screeY + 0.5) * TILE);
+
+    // 2. Diagonal coast cliff tiles carry explicit SHAPE.CLIFF flag in tileShape
+    let diagCliffFlag = false;
+    for (let y = 125; y <= 170 && !diagCliffFlag; y++) {
+      for (let x = 220; x <= 305 && !diagCliffFlag; x++) {
+        const sh = tileShape[y * MAP_W + x];
+        if (sh & 7 && sh & SHAPE.CLIFF) diagCliffFlag = true;
+      }
+    }
+
+    // 3. Pushing a boulder onto a sloped tile rolls it downhill automatically via forceAt
+    const boulder = state.hittables.find((o) => o.key === 'boulder' && o.y < MAP_H * TILE);
+    // clear any blockers along the scree east edge onto the lowland
+    for (const o of objects) {
+      if (o !== boulder && o.col && Math.hypot(o.x - (screeX + 1) * TILE, o.y - (screeY + 0.5) * TILE) < 64)
+        o.col.off = true;
+    }
+    Object.assign(boulder, { x: (screeX - 0.6) * TILE, y: (screeY + 0.6) * TILE });
+    placeCollider(boulder);
+    Object.assign(player, { x: boulder.col.x0 - 6, y: boulder.y - 1, dir: 'right', swimming: false, flying: false });
+    const startBX = boulder.x;
+    keys.add('ArrowRight');
+    for (let t = 0; t < 0.55; t += MAX_STEP) update(MAX_STEP);
+    keys.delete('ArrowRight');
+    const afterPushBX = boulder.x;
+    // release keys and let the slope roll the boulder further downhill on its own
+    for (let t = 0; t < 1.0; t += MAX_STEP) update(MAX_STEP);
+    const rolledFurther = boulder.x - afterPushBX;
+
+    // 4. Pushing a boulder south off the Great Hall terrace cliff tumbles it down onto the village below
+    let brinkX = null;
+    for (let x = OX + 42; x < OX + 70 && brinkX === null; x++) {
+      if (
+        heightAt(x, OY + 42) === 2 &&
+        tileAt(x, OY + 43) === T.CLIFF &&
+        tileAt(x, OY + 44) === T.CLIFF &&
+        isLand(tileAt(x, OY + 45)) &&
+        !solidAt(x * TILE - 12, (OY + 41) * TILE, (x + 1) * TILE + 12, (OY + 46) * TILE)
+      )
+        brinkX = x;
+    }
+    const bx = (brinkX + 0.5) * TILE;
+    const by = (OY + 42) * TILE + 14;
+    Object.assign(boulder, { x: bx, y: by });
+    placeCollider(boulder);
+    Object.assign(player, { x: bx, y: boulder.col.y0 - 3, dir: 'down', swimming: false, flying: false });
+    keys.add('ArrowDown');
+    for (let t = 0; t < 1.2; t += MAX_STEP) update(MAX_STEP);
+    keys.delete('ArrowDown');
+    for (let t = 0; t < 0.5; t += MAX_STEP) update(MAX_STEP);
+    const tumbledH = terrainAt(boulder.x, boulder.y - 1).height;
+
+    return {
+      screeSlopeDir: screeTile.slopeDir,
+      screeBed: screeTile.bed,
+      screeForceMag: Math.hypot(screeForce[0], screeForce[1]),
+      diagCliffFlag,
+      pushed: afterPushBX - startBX,
+      rolledFurther,
+      tumbledH,
+    };
+  });
+  expect(res.screeSlopeDir).toBeGreaterThan(0);
+  expect(res.screeBed).toBe(16);
+  expect(res.screeForceMag).toBeGreaterThan(10);
+  expect(res.diagCliffFlag).toBe(true);
+  expect(res.pushed).toBeGreaterThan(2);
+  expect(res.rolledFurther).toBeGreaterThan(3);
+  expect(res.tumbledH).toBe(1);
+});

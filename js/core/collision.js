@@ -4,9 +4,11 @@
 
 import {
   MAP_W,
+  PROFILES,
   SPR,
   TILE,
   acrossLevels,
+  canCross,
   entities,
   footing,
   groundAt,
@@ -15,7 +17,6 @@ import {
   isReef,
   isSolidTile,
   isWet,
-  levelStepBlocked,
   merchantHull,
   objects,
   player,
@@ -24,7 +25,6 @@ import {
   shipObj,
   splitAt,
   state,
-  swimLevelBlocked,
   tileAt,
   tileStops,
 } from '../game.js';
@@ -149,8 +149,8 @@ export function blocked(x0, y0, x1, y1, self, swim = false, from = null) {
     }
   }
   if (solidAt(x0, y0, x1, y1, from)) return true;
-  if (swim && from && swimLevelBlocked(from, x0, y0, x1, y1)) return true;
-  if (from ? levelStepBlocked(from, x0, y0, x1, y1) : acrossLevels(x0, y0, x1, y1)) return true;
+  if (from ? !canCross(from, [x0, y0, x1, y1], swim ? PROFILES.swim : PROFILES.walk) : acrossLevels(x0, y0, x1, y1))
+    return true;
   // Living people (player and villagers) use soft separation while walking rather than hard doorway deadlocks;
   // static placement checks (from === null) and other creatures still treat them as solid.
   const softPeople = !!from && entities.includes(self);

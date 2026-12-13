@@ -134,7 +134,9 @@ import {
   tileAt,
   tileHeight,
   tileKind,
+  tileShape,
   tileSlope,
+  tileSlopeDir,
   tileX,
   tileY,
   tinkerOpen,
@@ -551,6 +553,8 @@ export function deriveTiles() {
   // a level is all one height: the sea, and the land a level above it
   for (let i = 0; i < LEVEL_TILES; i++) tileHeight[i] = map[i] === T.WATER && !inland[i] ? 0 : 1;
   tileSlope.fill(0);
+  tileSlopeDir.fill(0);
+  tileShape.fill(0);
   markMurk();
   reef.fill(0);
   rapids.fill(0);

@@ -4,7 +4,7 @@ import {
   JUNGLE_MAZE,
   TILE,
   buildRooms,
-  clearSplitCache,
+  compileShapes,
   hash,
   isWet,
   lavaShore,
@@ -330,7 +330,6 @@ const TERRACE_EDGE = 42;
 export const BAY = { x: 85, y: 104, rx: 10.5, ry: 6.5 };
 
 export function computeSeaDist() {
-  clearSplitCache();
   const q = [];
   for (let i = 0; i < map.length; i++) {
     if (map[i] === T.WATER || map[i] === T.WOOD || i >= MAP_W * MAP_H) seaDist[i] = 255;
@@ -354,6 +353,7 @@ export function computeSeaDist() {
       }
     }
   }
+  compileShapes();
 }
 
 // Lake water touching mud is swamp water, and so is all the lake water joined to it.
@@ -499,6 +499,7 @@ export function generateMap() {
   buildRooms();
   computeSeaDist();
   markReefs();
+  compileShapes();
   computeElev();
   for (let i = 0; i < MAP_W * MAP_H; i++) {
     if (map[i] === T.SPRING) springTiles.push(i);

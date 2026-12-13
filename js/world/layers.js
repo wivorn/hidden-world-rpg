@@ -10,7 +10,7 @@
 // 2, the mountain's ledges higher still. Rock faces and waterfalls are where the height drops away to the south (see
 // castFaces in terrain.js); they're still kinds of tile of their own here, painted on the tiles at the drop's foot.
 
-import { MAP_H, MAP_W, ROWS, T, clearSplitCache, inBounds, madeOf, map, wetness } from '../game.js';
+import { MAP_H, MAP_W, ROWS, T, inBounds, invalidateShape, madeOf, map, wetness } from '../game.js';
 
 const GROUNDS = {
   BED: 0, // under the sea and lakes
@@ -54,6 +54,29 @@ export const tilePuddle = new Uint8Array(MAP_W * ROWS);
 export const tileHeight = new Uint8Array(MAP_W * ROWS);
 // 1 where the ground slopes gently down to lower ground beside it, as scree does, instead of breaking off in a face.
 export const tileSlope = new Uint8Array(MAP_W * ROWS);
+// Downhill Direction8 on sloped tiles (0 = flat, 1..8 = N, NE, E, SE, S, SW, W, NW). Used for slope physics & flow.
+export const tileSlopeDir = new Uint8Array(MAP_W * ROWS);
+// Explicit sub-tile geometric shape (1 byte/tile): low 3 bits = corner split (0 flat, 1..4 NW/NE/SW/SE),
+// bit 0x08 = cliff boundary, bit 0x10 = walkable slope boundary, bit 0x20 = manually authored (kept across recompiles).
+export const tileShape = new Uint8Array(MAP_W * ROWS);
+
+export const SHAPE = { FLAT: 0, NW: 1, NE: 2, SW: 3, SE: 4, CLIFF: 8, SLOPE: 16, MANUAL: 32 };
+export const SHAPE_CORNER = [null, [-1, -1], [1, -1], [-1, 1], [1, 1]];
+export const SLOPE_VEC = [
+  [0, 0],
+  [0, -1],
+  [Math.SQRT1_2, -Math.SQRT1_2],
+  [1, 0],
+  [Math.SQRT1_2, Math.SQRT1_2],
+  [0, 1],
+  [-Math.SQRT1_2, Math.SQRT1_2],
+  [-1, 0],
+  [-Math.SQRT1_2, -Math.SQRT1_2],
+];
+
+// Elevation in sub-tier bed units (1 integer tileHeight = 8 bed units), ready for future tileCut / tileBerm digging.
+export const BED_UNIT = 8;
+export const bedHeight = (i) => tileHeight[i] * BED_UNIT;
 export const heightAt = (x, y) => (inBounds(x, y) ? tileHeight[y * MAP_W + x] : 0);
 
 // Every kind of tile, and all the rules that go by it. A new kind of ground is a row here, and how it looks in
@@ -308,7 +331,7 @@ export const inEditor = (t) => !TILE_KINDS[t].indoor && !TILE_KINDS[t].made;
 // Ground someone can stand on: land, and planks, floors and ice too; not water, nor anything solid.
 export const standsOn = (t) => !TILE_KINDS[t].solid && !TILE_KINDS[t].wet && !!AS[t];
 // Whether tile i goes gently down to lower ground beside it.
-export const slopesDown = (i) => !!TILE_KINDS[map[i]].slopes || tileSlope[i] === 1;
+export const slopesDown = (i) => !!TILE_KINDS[map[i]].slopes || tileSlope[i] === 1 || tileSlopeDir[i] > 0;
 
 /** @type {Record<number, ['ground' | 'water' | 'land' | 'float', number]>} */
 const AS = {};
@@ -362,7 +385,7 @@ export function setTileAt(i, t) {
   }
   tilePuddle[i] = 0;
   map[i] = t;
-  if (i < MAP_W * MAP_H) clearSplitCache(i % MAP_W, Math.floor(i / MAP_W));
+  if (i < MAP_W * MAP_H) invalidateShape(i % MAP_W, Math.floor(i / MAP_W));
 }
 
 export const setTile = (x, y, t) => {
@@ -374,5 +397,5 @@ export function putTiles(kinds) {
   for (let i = 0; i < kinds.length; i++) setTileAt(i, kinds[i]);
 }
 
-// Every array that says what a tile is, for borrowing a tile for a moment (see borrow in tiles.js).
-export const tileLayers = [map, tileGround, tileSurface, tileWater, tileHeight, tileSlope];
+// Every array that says what a tile is, for borrowing a tile for a moment (see borrow in tiles.js) and editor undo.
+export const tileLayers = [map, tileGround, tileSurface, tileWater, tileHeight, tileSlope, tileSlopeDir, tileShape];
