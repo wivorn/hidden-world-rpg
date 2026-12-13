@@ -144,6 +144,12 @@ const NIGHT_HOMES = {
 };
 const roomDoor = (r) => ({ x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 4 });
 
+// True when `n` is indoors in their own home at night (off duty, away from their shop).
+export function inNightHome(n) {
+  const key = NIGHT_HOMES[n.look.id];
+  return !!key && isNight() && inRoom(ROOMS[key], n);
+}
+
 function nightHome(n) {
   const key = NIGHT_HOMES[n.look.id];
   if (!key || n.followT > 0 || fest.on || n.festGoing || isNight() === !!n.inside) return;

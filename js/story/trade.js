@@ -33,6 +33,7 @@ import {
   held,
   iconImg,
   iconUrls,
+  inNightHome,
   journalOpen,
   keys,
   mapOpen,
@@ -775,7 +776,7 @@ function wareNeeds(w) {
 }
 
 function canCraftAtSmithy(w) {
-  if (shopKey !== 'smith' || !shopNpc || shopNpc.craft || !has('backpack')) return false;
+  if (shopKey !== 'smith' || !shopNpc || shopNpc.craft || inNightHome(shopNpc) || !has('backpack')) return false;
   const recipe = recipeFor(wareName(w));
   if (!recipe || recipe.maker !== 'smith' || recipe.item !== w.id || recipe.tier !== w.tier) return false;
   const needs = Object.entries(recipe.needs || {});

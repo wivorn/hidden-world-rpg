@@ -274,3 +274,71 @@ test('a dropped pirate swims around an island instead of through it, and gives u
     shipState: 'beaten',
   });
 });
+
+test('craftspeople refuse to craft or spin wool at night in their homes', async ({ game }) => {
+  await game.at('leftHome');
+  const res = await game.run(() => {
+    const smith = npcs.find((n) => n.look.id === 'smith');
+    const weaver = npcs.find((n) => n.look.id === 'weaver');
+    const seamstress = npcs.find((n) => n.look.id === 'seamstress');
+    give('axe');
+    give('wood', 3);
+    give('wool', 3);
+    give('hide', 4);
+    state.clock = 0; // midnight
+    const putHome = (n, key) => {
+      const [rx, ry] = roomSpot(ROOMS[key], 2, 2);
+      n.x = rx * TILE;
+      n.y = ry * TILE;
+      n.inside = key;
+    };
+    putHome(smith, 'smithy');
+    putHome(weaver, 'weaverHouse');
+    putHome(seamstress, 'seamstressHouse');
+
+    const woodBefore = bag.wood;
+    const woolBefore = bag.wool;
+    const hideBefore = bag.hide;
+
+    askCraft(smith, 'make me a torch');
+    const smithNightCraft = !!smith.craft;
+    const smithNightReply = smith.bubble?.textContent || '';
+
+    spinWool(weaver, 'spin string');
+    const weaverPicker = dyePickOpen;
+    const weaverNightReply = weaver.bubble?.textContent || '';
+
+    seamstressHears(seamstress, 'please make me a warm coat for the cold');
+    const seamstressNightCraft = !!seamstress.craft;
+    const seamstressNightReply = seamstress.bubble?.textContent || '';
+
+    const materialsKept = bag.wood === woodBefore && bag.wool === woolBefore && bag.hide === hideBefore;
+
+    // during the day outside, the smith crafts normally
+    state.clock = 0.5;
+    Object.assign(smith, smith.origin, { inside: null });
+    askCraft(smith, 'make me a torch');
+    const smithDayCraft = !!smith.craft;
+
+    return {
+      smithNightCraft,
+      smithNightRefused: /morning/i.test(smithNightReply),
+      weaverPicker,
+      weaverNightRefused: /morning/i.test(weaverNightReply),
+      seamstressNightCraft,
+      seamstressNightRefused: /morning/i.test(seamstressNightReply),
+      materialsKept,
+      smithDayCraft,
+    };
+  });
+  expect(res).toEqual({
+    smithNightCraft: false,
+    smithNightRefused: true,
+    weaverPicker: false,
+    weaverNightRefused: true,
+    seamstressNightCraft: false,
+    seamstressNightRefused: true,
+    materialsKept: true,
+    smithDayCraft: true,
+  });
+});

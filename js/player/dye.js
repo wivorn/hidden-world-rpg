@@ -15,6 +15,7 @@ import {
   has,
   iconImg,
   iconUrls,
+  inNightHome,
   keys,
   npcSay,
   player,
@@ -162,7 +163,7 @@ export function closeDyePick() {
 export function spinIn(id) {
   const n = state.dyeFor;
   closeDyePick();
-  if (!n || !has('wool')) return;
+  if (!n || !has('wool') || inNightHome(n)) return;
   const k = bag.wool;
   bag.wool = 0;
   dyes.last = id;

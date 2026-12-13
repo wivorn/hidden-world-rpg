@@ -85,6 +85,7 @@ import {
   iconImg,
   inBounds,
   inCave,
+  inNightHome,
   isFishable,
   isPushing,
   isSolidTile,
@@ -1310,6 +1311,18 @@ const MADE_AT = {
   baker: "That's the baker's work. Follow the smell of fresh bread to her oven.",
 };
 
+const NIGHT_CRAFT_NO = {
+  smith: 'Forge is cold for the night, {lad}. Bring it by the anvil in the morning.',
+  baker: "The oven's banked for the night, dear. Come back at dawn and I'll bake it fresh!",
+  carpenter: "Can't saw straight at this hour, {lad}. Catch me at the bench in the morning.",
+  tanner: "Shop's shut for the night. Bring your hides round in the morning.",
+  weaver: "The loom's put away for the night, dear. Bring it by in the morning!",
+  seamstress: "Can't thread a needle in this light, dear! Come see me in the morning.",
+};
+
+const refuseNightCraft = (n) =>
+  npcSay(n, NIGHT_CRAFT_NO[n.look.id] || "Shop's shut for the night, {lad}. Catch me outside in the morning.");
+
 // Returns true when `n` makes what was asked for and has answered.
 export function askCraft(n, text) {
   let r = recipeFor(text);
@@ -1341,6 +1354,7 @@ export function askCraft(n, text) {
   // handing over every last piece of a material frees up its slot
   const freed = freedBy(r.needs, dye);
   if (n.craft) npcSay(n, "Patience! I'm working on it.");
+  else if (inNightHome(n)) refuseNightCraft(n);
   else if (r.tier && !has(r.item))
     npcSay(
       n,
@@ -1434,6 +1448,10 @@ function batchOf(r, text) {
 export function spinWool(n, text = '') {
   if (n.look.id !== 'weaver' || !has('wool')) return false;
   faceToward(n, player.x - n.x, player.y - n.y);
+  if (inNightHome(n)) {
+    refuseNightCraft(n);
+    return true;
+  }
   const dye =
     dyeIn(text) ||
     STRINGS.find((s) => new RegExp(`\\b(${DYES[s].words})\\b`).test(text.toLowerCase()) && s !== 'string');
