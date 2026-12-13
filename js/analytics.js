@@ -18,8 +18,8 @@ if (!local) {
   try {
     // fetched only here, so local play doesn't download the SDK at all
     const [{ initializeApp }, { getAnalytics, isSupported, logEvent }] = await Promise.all([
-      import(SDK + 'firebase-app.js'),
-      import(SDK + 'firebase-analytics.js'),
+      import(/* @vite-ignore */ SDK + 'firebase-app.js'),
+      import(/* @vite-ignore */ SDK + 'firebase-analytics.js'),
     ]);
     if (await isSupported()) {
       const analytics = getAnalytics(initializeApp(firebaseConfig));
