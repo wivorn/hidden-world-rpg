@@ -42,7 +42,6 @@ import {
   clutched,
   cropItems,
   ctx,
-  currentAt,
   deep,
   digBodyDip,
   dpr,
@@ -98,6 +97,7 @@ import {
   drawSphinxBubble,
   drawTitle,
   drawTorBolts,
+  drawWaterSurface,
   drawWeather,
   drawWhirlpool,
   drops,
@@ -223,10 +223,9 @@ function clippedStreak(X, Y, i, wy0, sy, len, color) {
   if (s1 > s0) rect(ctx, X + i, Y + (s0 - wy0), 2, s1 - s0, color);
 }
 
-// Pale pebbles show through the shallows. A moving dash of foam follows the actual current.
+// Pale pebbles show through the shallows.
 function drawRiverTile(i, X, Y) {
   const depth = waterDepth(i);
-  const h = hash(i, 2, 27);
   if (depth <= 5) {
     if (!river[i]) {
       ctx.globalAlpha = depth <= 3 ? 0.36 : 0.15;
@@ -243,22 +242,6 @@ function drawRiverTile(i, X, Y) {
     }
     ctx.globalAlpha = 1;
   }
-  const [vx, vy] = currentAt(((i % MAP_W) + 0.5) * TILE, (Math.floor(i / MAP_W) + 0.5) * TILE);
-  const speed = Math.hypot(vx, vy);
-  if (speed < 1) return;
-  const dx = vx / speed,
-    dy = vy / speed;
-  const count = speed > 60 ? 3 : 1;
-  for (let k = 0; k < count; k++) {
-    const phase = (state.time * Math.min(2.5, speed / 16) + h + k / 3) % 1;
-    const offset = count === 1 ? (h - 0.5) * 8 : (k - 1) * 5;
-    const x = X + 8 + dx * (phase - 0.5) * 12 - dy * offset;
-    const y = Y + 8 + dy * (phase - 0.5) * 12 + dx * offset;
-    ctx.globalAlpha = 0.8 * Math.sin(phase * Math.PI);
-    const len = count === 1 ? 3 : 6;
-    line(ctx, Math.round(x - len * dx), Math.round(y - len * dy), Math.round(x), Math.round(y), PAL.foam);
-  }
-  ctx.globalAlpha = 1;
 }
 
 function drawAnimatedTiles(cx, cy) {
@@ -276,7 +259,7 @@ function drawAnimatedTiles(cx, cy) {
         if (inland[i] && !mixedAt(x, y)) drawRiverTile(i, X, Y);
         const h = hash(x, y, 21);
         const s = Math.sin(state.time * 1.6 + h * 40);
-        if (s > 0.55 && !mixedAt(x, y)) {
+        if (!inland[i] && s > 0.55 && !mixedAt(x, y)) {
           ctx.globalAlpha = Math.min(1, (s - 0.55) * 1.8);
           rect(ctx, X + 2 + Math.floor(h * 9), Y + 2 + Math.floor(hash(x, y, 22) * 11), s > 0.85 ? 4 : 3, 1, '#ffffff');
           ctx.globalAlpha = 1;
@@ -674,6 +657,7 @@ function drawWorld(cx, cy) {
   ctx.fillRect(0, 0, viewer.w, viewer.h);
   drawGround(ctx, cx, cy, viewer.w, viewer.h);
   drawAnimatedTiles(cx, cy);
+  drawWaterSurface(cx, cy);
   drawPlots(cx, cy);
 
   drawWhirlpool(cx, cy);

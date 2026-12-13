@@ -148,3 +148,47 @@ test('a log caught in ice floats again after the thaw', async ({ game }) => {
   });
   expect(result).toEqual({ frozen: true, floating: true });
 });
+
+test('surface highlights cross tile seams, stay fixed to the world and only touch water', async ({ game }) => {
+  await game.at('leftHome');
+  const result = await game.run(() => {
+    loop.update = () => {};
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const x = (OX + 50) * TILE;
+    const y = (OY + 35) * TILE;
+    const w = 10 * TILE,
+      h = 16 * TILE;
+    const surfaceFrame = (pan) => {
+      ctx.clearRect(0, 0, w + pan, h);
+      drawWaterSurface(x - pan, y);
+      return ctx.getImageData(pan, 0, w, h).data;
+    };
+    affectGround(['cold'], (OX + 53.5) * TILE, (OY + 40.5) * TILE, 1);
+    state.time = 0;
+    const initial = surfaceFrame(0);
+    let animated = false,
+      crossed = false,
+      clipped = true,
+      worldAligned = true;
+    for (let n = 0; n < 24; n++) {
+      state.time = n / 12;
+      const pixels = surfaceFrame(0);
+      if (n === 1) animated = pixels.some((value, k) => value !== initial[k]);
+      if (!n) {
+        const shifted = surfaceFrame(9);
+        worldAligned = pixels.every((value, k) => value === shifted[k]);
+      }
+      for (let k = 0; k < w * h; k++) {
+        if (!pixels[k * 4 + 3]) continue;
+        const col = k % w,
+          row = Math.floor(k / w);
+        if (groundAt(x + col, y + row) !== T.WATER) clipped = false;
+        if (row === 6 * TILE && pixels[(k - w) * 4 + 3]) crossed = true;
+      }
+    }
+    ctx.restore();
+    return { animated, crossed, clipped, worldAligned };
+  });
+  expect(result).toEqual({ animated: true, crossed: true, clipped: true, worldAligned: true });
+});
