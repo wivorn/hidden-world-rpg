@@ -151,17 +151,12 @@ export function blocked(x0, y0, x1, y1, self, swim = false, from = null) {
   if (solidAt(x0, y0, x1, y1, from)) return true;
   if (from ? !canCross(from, [x0, y0, x1, y1], swim ? PROFILES.swim : PROFILES.walk) : acrossLevels(x0, y0, x1, y1))
     return true;
-  // Living people (player and villagers) use soft separation while walking rather than hard doorway deadlocks;
-  // static placement checks (from === null) and other creatures still treat them as solid.
-  const softPeople = !!from && entities.includes(self);
-  if (!softPeople) {
-    for (const e of entities) {
-      if (e === self || e.flying || riding(e)) continue;
-      const [ex0, ey0, ex1, ey1] = footBox(e);
-      if (!overlaps(x0, y0, x1, y1, ex0, ey0, ex1, ey1)) continue;
-      if (steppingOut(x0, y0, x1, y1, ex0, ey0, ex1, ey1, from)) continue;
-      return true;
-    }
+  for (const e of entities) {
+    if (e === self || e.flying || riding(e)) continue;
+    const [ex0, ey0, ex1, ey1] = footBox(e);
+    if (!overlaps(x0, y0, x1, y1, ex0, ey0, ex1, ey1)) continue;
+    if (steppingOut(x0, y0, x1, y1, ex0, ey0, ex1, ey1, from)) continue;
+    return true;
   }
   if (swim && !state.sail) {
     for (const [sx0, sy0, sx1, sy1] of shipBoxes(shipObj.facing, shipObj.x, shipObj.y)) {
@@ -318,10 +313,11 @@ export function separateEntities(dt) {
       const pen = pushX ? ox : oy;
       const sign = pushX ? (dx >= 0 ? 1 : -1) : dy >= 0 ? 1 : -1;
       const total = Math.min(pen, maxStep * 2);
-      const lockA = a !== player && a.talkT > 0;
-      const lockB = b !== player && b.talkT > 0;
-      const wa = lockA && !lockB ? 0 : lockB && !lockA ? 1 : 0.5;
-      const wb = 1 - wa;
+      // NPCs are never pushed by the player; two overlapping roaming villagers can still step apart.
+      const lockA = a !== player && (b === player || a.talkT > 0 || !!a.fixed);
+      const lockB = b !== player && (a === player || b.talkT > 0 || !!b.fixed);
+      const wa = lockA && lockB ? 0 : lockA ? 0 : lockB ? 1 : 0.5;
+      const wb = lockA && lockB ? 0 : 1 - wa;
       const sa = total * wa;
       const sb = total * wb;
       if (sa > 0) move(a, pushX ? sign * sa : 0, pushX ? 0 : sign * sa, true, true);

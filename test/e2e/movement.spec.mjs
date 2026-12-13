@@ -204,7 +204,7 @@ test('analog joystick scales walking speed and diagonal wall sliding keeps full 
   expect(res.turnedDown).toBe('down');
 });
 
-test('overlapping villagers and player separate smoothly, and animals have proportional footprints', async ({
+test('overlapping villagers and player separate smoothly without pushing NPCs, and animals have proportional footprints', async ({
   game,
 }) => {
   await game.at('leftHome');
@@ -212,14 +212,26 @@ test('overlapping villagers and player separate smoothly, and animals have propo
     loop.update = () => {};
     const npc = npcs.find((n) => n !== mom);
     Object.assign(npc, { x: player.x, y: player.y, talkT: 0, state: 'idle', timer: 5 });
+    const [nx0, ny0] = [npc.x, npc.y];
     for (let t = 0; t < 0.5; t += MAX_STEP) update(MAX_STEP);
     const separated = Math.hypot(player.x - npc.x, player.y - npc.y);
+    const overlapNpcMoved = Math.hypot(npc.x - nx0, npc.y - ny0);
+
+    // walking straight into the NPC never pushes them
+    player.x = npc.x - 14;
+    player.y = npc.y;
+    keys.add('KeyD');
+    for (let t = 0; t < 0.5; t += MAX_STEP) update(MAX_STEP);
+    keys.delete('KeyD');
+    const pushedNpcMoved = Math.hypot(npc.x - nx0, npc.y - ny0);
 
     const rabbit = animals.find((a) => a.kind === 'rabbit');
     const deer = animals.find((a) => a.kind === 'deer');
-    return { separated, rabbitW: footOf(rabbit).w, deerW: footOf(deer).w };
+    return { separated, overlapNpcMoved, pushedNpcMoved, rabbitW: footOf(rabbit).w, deerW: footOf(deer).w };
   });
   expect(res.separated).toBeGreaterThanOrEqual(4);
+  expect(res.overlapNpcMoved).toBe(0);
+  expect(res.pushedNpcMoved).toBe(0);
   expect(res.rabbitW).toBeLessThan(res.deerW);
 });
 
