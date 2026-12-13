@@ -2016,8 +2016,8 @@ body.hot .vignette {
 
 .bag-cols {
   display: grid;
-  grid-template-columns: 190px 1fr 1.5fr;
-  gap: 16px;
+  grid-template-columns: 188px 243px 1fr;
+  gap: 8px;
 }
 
 .bag-cols section {
