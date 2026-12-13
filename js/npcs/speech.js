@@ -33,6 +33,7 @@ import {
   haveOf,
   hearsNpc,
   held,
+  inNightHome,
   isNight,
   keeper,
   kindsCaught,
@@ -44,6 +45,7 @@ import {
   npcs,
   packSize,
   player,
+  raiseBubble,
   rand,
   recallLine,
   recipeFor,
@@ -197,14 +199,105 @@ export function tipLine(n) {
   return typeof tip.text === 'function' ? tip.text() : tip.text;
 }
 
-// Cycles through an NPC's lines (their `nightLines` after dark), some of which are worked out when said.
-// A story or situation line (`line`) comes first whenever it changes, then every other time.
+// Off-duty night dialogue for villagers relaxing indoors at home (no quest or work talk after hours).
+const NIGHT_HOME_LINES = {
+  smith: [
+    'Even a smith has to put the hammer down sometime, {lad}. Come back to the anvil in the morning.',
+    'Nothing beats kicking your boots off after a long day over hot coals.',
+    "My shoulders are stiff as iron tonight. Good thing the bed's close.",
+    "Quiet in here without the ring of the hammer, isn't it? Almost too quiet.",
+  ],
+  baker: [
+    "Come in out of the night air, dear! The kitchen's all swept and quiet.",
+    "I've got flour in my hair again, haven't I? Always do by bedtime.",
+    'Sit by the hearth a moment if you like — no rush at this hour.',
+    'A cup of warm milk and straight to bed for me. Morning comes early!',
+  ],
+  weaver: [
+    'Ah, {name}! Lovely to have company by the fire, even at this late hour.',
+    'Resting my hands tonight — clacking the shuttle all day makes the fingers ache.',
+    "Isn't the village peaceful once the square empties out?",
+    'I was just about to turn in, dear. Sleep well tonight!',
+  ],
+  seamstress: [
+    'Evening, dear! Just resting my eyes by the hearth — no stitching after dark.',
+    'A soft quilt and a warm fire... my favourite part of the day.',
+    'Out visiting so late, {name}? Mind you get some sleep too!',
+    'All my needles are tucked away till sunrise. Sit and warm up if you like.',
+  ],
+  tanner: [
+    "Come on in, {lad}. At least the house doesn't smell like the tanning vat!",
+    "Aching back, warm fire, soft bed. That's all I'm after tonight.",
+    'Had a good soak in the hot spring earlier — nearly put me right to sleep.',
+    'Shop talk can wait till dawn, {lad}. Take it easy tonight.',
+  ],
+  carpenter: [
+    "Pull up a stool, {lad}, just don't expect any sawing at this hour!",
+    'Still shaking sawdust out of my beard from this afternoon.',
+    'A quiet house and a crackling hearth — beats the sound of a saw any night.',
+    "We'll talk timber in the morning. Rest your legs for now.",
+  ],
+  gardener: [
+    "Evening, {name}! The soil's resting, and so am I.",
+    "Dirt under my fingernails again — a gardener's badge of honour!",
+    'The cottage gets so cosy when the evening wind picks up outside.',
+    "Get some good rest tonight, dear. Morning's best for everything.",
+  ],
+  fisher: [
+    "Ahoy, {name}! Come in out of the sea breeze — the shack's small, but it's warm.",
+    'Listen to the waves tapping on the beach out there. Puts me right to sleep.',
+    'No tall fish tales tonight — just stretching my sea legs by the fire.',
+    'Early tide tomorrow, {lad}. Best we both get some shut-eye.',
+  ],
+  kid: [
+    "I'm not tired! ...*yawn* Okay, maybe a tiny bit.",
+    "Mom says I have to stay inside till morning, so I'm practising quiet cartwheels!",
+    'Do you think dragons snore when they sleep? I bet they snore sparks!',
+    "Don't tell Mom I'm still awake, {name}!",
+  ],
+  girl: [
+    'Hi, {name}! Papa let me stay up a little longer to watch the stars from the window.',
+    () =>
+      dog.state === 'home'
+        ? "It's so cosy in here at night — Fred curls right up by the hearth."
+        : "It's so cosy in here at night, listening to the wind outside.",
+    'I can still hear the wind whistling over the roof. Sounds like a lullaby.',
+    'Good night, {name}! See you in the square tomorrow.',
+  ],
+  villager: [
+    'Evening, {name}! Good to have the whole family warm by the hearth.',
+    'Funny thing — I spend all day with the sheep, and still end up counting them to fall asleep.',
+    "My wife's hearth beats the cold night wind out by the pasture, every time.",
+    "Let the boy think he's staying up late — he'll be snoring in five minutes.",
+  ],
+  chief: [
+    'Evening, {name}. Even a chief sets village business aside once the hearth is lit.',
+    "My wife finally coaxed me in from the great hall. She's usually right.",
+    'No councils or errands tonight — just quiet company and old songs.',
+    "Get a good night's sleep, {name}. Whatever waits on the islands can wait till dawn.",
+  ],
+  archer: [
+    "Evening. No shooting indoors — bow's unstrung for the night.",
+    'Quiet house, quiet night. Just the way I like it.',
+    'Resting my drawing arm till sunrise. Even the best shot needs sleep.',
+    "Come find me at the range tomorrow if you want to talk bows. Tonight I'm off the clock.",
+  ],
+};
+
+// Cycles through an NPC's lines (their `nightLines` after dark, or `NIGHT_HOME_LINES` when off duty at home),
+// some of which are worked out when said. A story or situation line (`line`) comes first whenever it changes, then
+// every other time.
 export function nextLine(n) {
   // something they saw the player do comes up first, once
   const recalled = recallLine(n);
   if (recalled) return recalled;
   const warm = warmLine(n);
   if (warm) return warm;
+  if (inNightHome(n) && NIGHT_HOME_LINES[n.look.id]) {
+    const lines = NIGHT_HOME_LINES[n.look.id];
+    const line = lines[n.lineI++ % lines.length];
+    return typeof line === 'function' ? line() : line;
+  }
   if (n.line !== n.saidLine) {
     n.saidLine = n.line;
     n.turn = 0;
@@ -237,6 +330,7 @@ export function npcSay(n, text, generated = false) {
   if (sets.length && hearsNpc(n)) for (const flag of sets) setStoryFlag(flag);
   storyHeard(n, text, generated);
   n.bubble.textContent = text;
+  raiseBubble(n.bubble);
   n.bubble.classList.add('show');
   n.talkT = 2.5 + text.length * 0.05;
   Sfx.babble(VOICES[n.look.id] || 250, text, earshot(n.x, n.y));
@@ -342,14 +436,15 @@ export function react(n, { topic: heard, text, reply }) {
   n.emoteT = 1.8;
   if (topic === 'dance' && !n.fixed) n.danceT = 2.4;
   if (!reply) return;
-  if (topic !== 'insult' && welcomeGift(n)) return;
-  const egg = (topic === 'eggFound' || topic === 'hatch') && eggLine(n, true);
+  const atHome = inNightHome(n);
+  if (!atHome && topic !== 'insult' && welcomeGift(n)) return;
+  const egg = !atHome && (topic === 'eggFound' || topic === 'hatch') && eggLine(n, true);
   if (egg) return npcSay(n, egg);
   if (topic === 'craft' && askCraft(n, text)) return;
   if (seamstressHears(n, text)) return;
   if ((topic === 'string' || topic === 'cloth' || topic === 'sheep') && spinWool(n, text)) return;
   if ((topic === 'shop' || topic === 'wares') && tradeTalk(n)) return;
-  if (topic === 'roost' && roostChat(n)) return;
+  if (!atHome && topic === 'roost' && roostChat(n)) return;
   if (topic === 'ride' && !dragons.some((d) => d.stage === GROWN && d.saddled))
     return npcSay(n, "Ride what? You'll need a grown dragon with a saddle on first.");
   // asking Mom for food gets a pot on the hearth, before she answers, so what she says can follow what she does

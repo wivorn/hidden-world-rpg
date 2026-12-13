@@ -13,6 +13,7 @@ import {
   inWater,
   jumpLift,
   player,
+  raiseBubble,
   shipObj,
   state,
   touchWords,
@@ -25,6 +26,7 @@ state.playerSayT = 0;
 
 export function say(text) {
   playerBubble.textContent = text;
+  raiseBubble(playerBubble);
   playerBubble.classList.add('show');
   state.playerSayT = 3 + text.length * 0.06;
   Sfx.babble(VOICES[player.look.sex], text);
@@ -35,6 +37,7 @@ export function say(text) {
 export function muse(text) {
   text = touchWords(text);
   playerBubble.textContent = text;
+  raiseBubble(playerBubble);
   playerBubble.classList.add('show');
   state.playerSayT = 2.5 + text.length * 0.05;
 }

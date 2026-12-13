@@ -61,7 +61,7 @@ const penOpen = () => state.hittables.some((o) => o.pen && o.broken && !o.mendNo
 // With a gap in the fence they graze further afield, and slip out through it.
 const PASTURE = { x0: PEN.x0 - 5 * TILE, y0: PEN.y0 - 4 * TILE, x1: PEN.x1 + 5 * TILE, y1: PEN.y1 + 4 * TILE };
 
-const shepherd = npcs.find((n) => n.look.id === 'villager');
+export const shepherd = npcs.find((n) => n.look.id === 'villager');
 
 const FLOCK_ASK = 'My sheep broke through the fence and scattered! Could you herd them back into the pen for me?';
 

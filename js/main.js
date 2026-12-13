@@ -41,6 +41,10 @@ import {
 } from './game.js';
 
 export const bubbleLayer = document.getElementById('bubbles');
+let bubbleZ = 1;
+export function raiseBubble(el) {
+  el.style.zIndex = String(bubbleZ++);
+}
 export const promptEl = document.getElementById('prompt');
 export const chatForm = document.getElementById('chat');
 export const chatInput = /** @type {HTMLInputElement} */ (document.getElementById('chat-input'));

@@ -5,10 +5,13 @@ import {
   ROOMS,
   Sfx,
   TILE,
+  aloft,
   archerTalk,
   bumped,
   canStand,
   chatted,
+  defineFeature,
+  dog,
   dogTalk,
   doorX,
   earshot,
@@ -47,6 +50,7 @@ import {
   unseen,
   updateJump,
   updateReaction,
+  weather,
   welcomeGift,
   withinMomEarshot,
 } from '../game.js';
@@ -55,7 +59,10 @@ export function updateNpc(n, dt) {
   if (state.level) return; // not in the level editor (js/dev/level.js)
   if (n.talkT > 0) {
     n.talkT -= dt;
-    if (n.talkT <= 0) n.bubble.classList.remove('show');
+    if (n.talkT <= 0) {
+      n.bubble.classList.remove('show');
+      n.banterWith = null;
+    }
   }
   if (n === mom && momTurn) {
     if (!withinMomEarshot()) {
@@ -80,8 +87,9 @@ export function updateNpc(n, dt) {
   // Mom keeps at her cooking with the player beside her; only talking to her stops her
   if (n === mom && !(n.talkT > 0) && momChore(n, dt)) return;
   const near = !player.flying && !unseen() && Math.hypot(player.x - n.x, player.y - n.y) < 30;
-  if (near || n.talkT > 0) {
-    faceToward(n, player.x - n.x, player.y - n.y);
+  if (near || (n.talkT > 0 && !n.trip)) {
+    const face = !near && n.banterWith ? n.banterWith : player;
+    faceToward(n, face.x - n.x, face.y - n.y);
     n.frame = 0;
     n.state = 'idle';
     n.timer = Math.max(n.timer, 1);
@@ -148,6 +156,11 @@ const NIGHT_HOMES = {
   archer: 'archerHouse',
 };
 const roomDoor = (r) => ({ x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 4 });
+const STORM_SHELTER = new Set(['kid', 'girl']);
+const STORM_SHOUT = {
+  kid: 'Thunder! Race you inside!',
+  girl: 'Storm coming! Come on, Fred!',
+};
 
 // True when `n` is indoors in their own home at night (off duty, away from their shop).
 export function inNightHome(n) {
@@ -155,33 +168,44 @@ export function inNightHome(n) {
   return !!key && isNight() && inRoom(ROOMS[key], n);
 }
 
+const wantsIndoors = (n) =>
+  isNight() || (STORM_SHELTER.has(n.look.id) && weather.kind === 'storm' && weather.level > 0.45);
+
 function nightHome(n) {
   const key = NIGHT_HOMES[n.look.id];
-  if (!key || n.followT > 0 || fest.on || n.festGoing || isNight() === !!n.inside) return;
+  if (!key || n.followT > 0 || fest.on || n.festGoing) return;
+  const want = wantsIndoors(n);
+  if (want === !!n.inside) return;
   const r = ROOMS[key];
   const out = standSpotNear(n, doorX(r.building), r.building.y + 12);
   if (n.job) Object.assign(n.job, { working: false }).prop.active = false;
   if (n.inside) {
     n.inside = null;
+    n.hurry = false;
     n.home = { ...n.origin };
     n.trip = [{ ...roomDoor(r), through: out }, n.home];
   } else {
     const beds = objects.filter((o) => o.key === 'bed' && inRoom(r, o));
     const bed = (n.look.id === 'kid' || n.look.id === 'girl') && beds[1] ? beds[1] : beds[0];
     const side = bed.x > (r.px.x0 + r.px.x1) / 2 ? -18 : 18;
+    const storm = !isNight();
     n.inside = key;
+    n.hurry = storm;
     n.home = standSpotNear(n, bed.x + side, bed.y + 4);
     n.trip = [{ ...out, through: roomDoor(r) }, n.home];
+    if (storm && sameSpace(n) && !(n.talkT > 0) && Math.hypot(player.x - n.x, player.y - n.y) < 180)
+      npcSay(n, STORM_SHOUT[n.look.id]);
   }
 }
 
 // Walks `n` leg by leg along `n.trip`, stepping through the door at the end of a leg that has one.
 function nightTrip(n, dt) {
   const leg = n.trip[0];
-  if (!stroll(n, leg.x, leg.y, dt)) return;
+  if (!stroll(n, leg.x, leg.y, dt, n.hurry ? 68 : 46)) return;
   n.trip.shift();
-  if (leg.through) Object.assign(n, leg.through);
-  if (!n.trip.length) Object.assign(n, { trip: null, state: 'idle', timer: 1, frame: 0, stuck: 0, dir: 'down' });
+  if (leg.through) Object.assign(n, leg.through, { route: null, routeTo: null, strollStuck: 0 });
+  if (!n.trip.length)
+    Object.assign(n, { trip: null, hurry: false, state: 'idle', timer: 1, frame: 0, stuck: 0, dir: 'down' });
 }
 
 // Shopkeepers mind their stall, and every so often step over to their workstation.
@@ -312,12 +336,18 @@ export function nearNpc() {
 export function talk() {
   const best = nearNpc();
   if (!best) return false;
+  best.banterWith = null;
   if (unseen()) {
     spook(best, true);
     return true;
   }
   chatted(best);
   if (handOver(best)) return true;
+  if (inNightHome(best)) {
+    if (!(dog.state === 'carried' && dogTalk(best))) npcSay(best, nextLine(best));
+    faceToward(player, best.x - player.x, best.y - player.y);
+    return true;
+  }
   const special =
     welcomeGift(best) ||
     dogTalk(best) ||
@@ -331,3 +361,125 @@ export function talk() {
   faceToward(player, best.x - player.x, best.y - player.y);
   return true;
 }
+
+// ---------- ambient villager banter ----------
+
+// Short two-line exchanges between nearby family members and neighbours within earshot of the player.
+const BANTER = [
+  {
+    pair: ['girl', 'sailor'],
+    lines: [
+      ['Papa, I saw a cloud shaped like a dragon today!', 'Aye? Keep watching the skies, lass.'],
+      ['Did you really sail all the way to the volcano isle?', 'Twice! Singed my boots the second time.'],
+      ['Fred tracked mud by the hearth again...', 'He gets that from chasing squirrels, not from me!'],
+    ],
+  },
+  {
+    pair: ['kid', 'shepherdWife'],
+    lines: [
+      ["Five more minutes, Mom! I'm not even sleepy!", 'You yawned three times just walking through the door!'],
+      ["I'm gonna be the fastest dragon rider in Numina!", 'Start by hanging up your muddy boots, rider.'],
+      ['Did you save me a slice of apple pie?', 'After breakfast, if you actually sleep tonight!'],
+    ],
+  },
+  {
+    pair: ['villager', 'shepherdWife'],
+    lines: [
+      ['All four sheep tucked into the pen for the night.', 'Good! Come warm your hands by the fire.'],
+      ['I swear those sheep know when a storm is coming.', 'Better than the weathervane, dear.'],
+    ],
+  },
+  {
+    pair: ['chief', 'skald'],
+    lines: [
+      ['All quiet by the great hall tonight.', 'I should hope so — you stood out there till the stars came out!'],
+      ['Have you finished the new verse for the festival?', 'Waiting to see what young {name} gets up to first.'],
+    ],
+  },
+  {
+    pair: ['kid', 'girl'],
+    lines: [
+      ['Bet I can race you to the bonfire and back!', "Only if you don't trip over Fred!"],
+      ["Do you think we'll see a real dragon fly over the square?", "I'm keeping my eyes on the clouds."],
+    ],
+  },
+  {
+    pair: ['guard', 'guard'],
+    lines: [
+      ['All quiet down by the harbour?', 'Quiet as a sleeping herring.'],
+      ["Reckon the watchman's still snoring in the barracks?", 'Let him sleep — our turn at dawn.'],
+      ['Spotted any black sails out past the bay?', 'None today. Keep that spear handy all the same.'],
+    ],
+  },
+  {
+    pair: ['weaver', 'seamstress'],
+    lines: [
+      ['Got a fresh bolt of wool spun for you!', 'Lovely — bring it over before the light fades.'],
+      ['Busy morning at the loom?', 'Clack, clack, clack since sunrise!'],
+    ],
+  },
+];
+
+const BANTER_EVERY = 24;
+const banterState = { cd: 12, reply: null, last: -1 };
+
+const banterFree = (n) => !n.trip && !n.craft && !n.pending && !(n.followT > 0) && !(n.talkT > 0);
+
+export function updateBanter(dt) {
+  if (state.level || state.sail || state.flight || aloft() || player.flying || unseen()) {
+    banterState.reply = null;
+    return;
+  }
+  if (banterState.reply) {
+    const r = banterState.reply;
+    r.t -= dt;
+    if (r.t > 0) return;
+    banterState.reply = null;
+    if (sameSpace(r.a) && sameSpace(r.b) && banterFree(r.b) && Math.hypot(player.x - r.b.x, player.y - r.b.y) < 200) {
+      r.b.banterWith = r.a;
+      faceToward(r.b, r.a.x - r.b.x, r.a.y - r.b.y);
+      npcSay(r.b, r.text);
+    }
+    return;
+  }
+  banterState.cd -= dt;
+  if (banterState.cd > 0) return;
+  if (npcs.some((n) => sameSpace(n) && (n.talkT > 0 || n.pending))) {
+    banterState.cd = 4;
+    return;
+  }
+  const nearby = npcs.filter((n) => sameSpace(n) && banterFree(n) && Math.hypot(player.x - n.x, player.y - n.y) < 175);
+  if (nearby.length < 2) {
+    banterState.cd = 3;
+    return;
+  }
+  const choices = [];
+  BANTER.forEach((entry, ei) => {
+    const [idA, idB] = entry.pair;
+    for (const a of nearby) {
+      if (a.look.id !== idA) continue;
+      for (const b of nearby) {
+        if (b === a || b.look.id !== idB) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 130) choices.push({ ei, entry, a, b });
+      }
+    }
+  });
+  if (!choices.length) {
+    banterState.cd = 4;
+    return;
+  }
+  const fresh = choices.filter((c) => c.ei !== banterState.last);
+  const pick = (fresh.length ? fresh : choices)[Math.floor(rand() * (fresh.length || choices.length))];
+  const pairLines = pick.entry.lines;
+  const lineIdx = (pick.entry.i = ((pick.entry.i ?? -1) + 1) % pairLines.length);
+  const [first, second] = pairLines[lineIdx];
+  pick.a.banterWith = pick.b;
+  faceToward(pick.a, pick.b.x - pick.a.x, pick.b.y - pick.a.y);
+  faceToward(pick.b, pick.a.x - pick.b.x, pick.a.y - pick.b.y);
+  npcSay(pick.a, first);
+  banterState.last = pick.ei;
+  banterState.cd = BANTER_EVERY;
+  banterState.reply = { a: pick.a, b: pick.b, text: second, t: Math.max(2, pick.a.talkT - 0.3) };
+}
+
+defineFeature({ id: 'banter', update: updateBanter });

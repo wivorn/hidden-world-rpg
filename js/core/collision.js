@@ -3,9 +3,12 @@
 // since the grid is sized from the map, and before main.js, which builds it.
 
 import {
+  MAP_H,
   MAP_W,
   PROFILES,
+  ROWS,
   SPR,
+  T,
   TILE,
   acrossLevels,
   canCross,
@@ -355,4 +358,201 @@ export function standSpotNear(e, x, y) {
     }
   }
   return { x, y };
+}
+
+// ---------- walking pathfinding ----------
+
+const WALK_DIRS = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+];
+const WALK_PATH_WEIGHT = 0.85;
+const walkStopTile = (t) => isWet(t) || isSolidTile(t);
+
+// Static walkability for a foot box (ignores moving people so paths stay stable when someone walks by).
+function walkStaticBlocked(box, from = null) {
+  const [x0, y0, x1, y1] = box;
+  for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.001) / TILE); ty++) {
+    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.001) / TILE); tx++) {
+      if (!inBounds(tx, ty)) return true;
+      if (!tileStops(tx, ty, x0, y0, x1, y1, walkStopTile)) continue;
+      if (steppingOutOfTile(tx, ty, x0, y0, x1, y1, from, walkStopTile)) continue;
+      return true;
+    }
+  }
+  if (solidAt(x0, y0, x1, y1, from)) return true;
+  if (from ? !canCross(from, box, PROFILES.walk) : acrossLevels(x0, y0, x1, y1)) return true;
+  return false;
+}
+
+const tileFoot = (tx, ty) => {
+  const cx = (tx + 0.5) * TILE;
+  const cy = (ty + 0.5) * TILE;
+  return [cx - 5, cy - 4, cx + 5, cy];
+};
+
+function walkLineClear(x0, y0, x1, y1) {
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(dist / 6));
+  let px = x0;
+  let py = y0;
+  for (let i = 1; i <= steps; i++) {
+    const u = i / steps;
+    const nx = x0 + (x1 - x0) * u;
+    const ny = y0 + (y1 - y0) * u;
+    if (walkStaticBlocked([nx - 5, ny - 4, nx + 5, ny], [px - 5, py - 4, px + 5, py])) return false;
+    px = nx;
+    py = ny;
+  }
+  return true;
+}
+
+const walkHeuristic = (x0, y0, x1, y1) => {
+  const dx = Math.abs(x1 - x0);
+  const dy = Math.abs(y1 - y0);
+  return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * WALK_PATH_WEIGHT;
+};
+
+// Shortest static-obstacle-free walking route from (x0, y0) to (x1, y1), preferring village paths and respecting
+// buildings, fences, water, and elevation/stairs. Returns a smoothed list of [x, y] waypoints, or null if unreachable.
+export function walkRoute(x0, y0, x1, y1, maxNodes = 4000) {
+  if (walkLineClear(x0, y0, x1, y1)) return [[x1, y1]];
+  const indoors = y0 >= MAP_H * TILE;
+  if (indoors !== y1 >= MAP_H * TILE) return null;
+  const yMin = indoors ? MAP_H : 0;
+  const yMax = indoors ? ROWS : MAP_H;
+  const sx = Math.floor(x0 / TILE);
+  const sy = Math.floor(y0 / TILE);
+  const gx = Math.floor(x1 / TILE);
+  const gy = Math.floor(y1 / TILE);
+  if (sx < 0 || sx >= MAP_W || sy < yMin || sy >= yMax || gx < 0 || gx >= MAP_W || gy < yMin || gy >= yMax) return null;
+  const start = sy * MAP_W + sx;
+  const goal = gy * MAP_W + gx;
+  const tileCache = new Map();
+  const tileOk = (tx, ty) => {
+    if (tx < 0 || tx >= MAP_W || ty < yMin || ty >= yMax) return false;
+    const k = ty * MAP_W + tx;
+    let ok = tileCache.get(k);
+    if (ok === undefined) {
+      ok = !walkStaticBlocked(tileFoot(tx, ty));
+      tileCache.set(k, ok);
+    }
+    return ok;
+  };
+  // Check midpoint too so thin fences sitting on a tile seam are never stepped across.
+  const edgeOk = (tx, ty, nx, ny) => {
+    const f = tileFoot(tx, ty);
+    const t = tileFoot(nx, ny);
+    const mx = ((tx + nx + 1) * TILE) / 2;
+    const my = ((ty + ny + 1) * TILE) / 2;
+    const mid = [mx - 5, my - 4, mx + 5, my];
+    return !walkStaticBlocked(mid, f) && !walkStaticBlocked(t, mid);
+  };
+  const gScore = new Map([[start, 0]]);
+  const parent = new Map();
+  const closed = new Set();
+  const heapK = [start];
+  const heapF = [walkHeuristic(sx, sy, gx, gy)];
+  const push = (k, f) => {
+    let idx = heapK.length;
+    heapK.push(k);
+    heapF.push(f);
+    while (idx > 0) {
+      const p = (idx - 1) >> 1;
+      if (heapF[p] <= f) break;
+      heapK[idx] = heapK[p];
+      heapF[idx] = heapF[p];
+      idx = p;
+    }
+    heapK[idx] = k;
+    heapF[idx] = f;
+  };
+  const pop = () => {
+    const top = heapK[0];
+    const lastK = heapK.pop();
+    const lastF = heapF.pop();
+    const n = heapK.length;
+    if (n) {
+      let idx = 0;
+      while (true) {
+        const l = idx * 2 + 1;
+        const r = l + 1;
+        let best = -1;
+        let bestF = lastF;
+        if (l < n && heapF[l] < bestF) [best, bestF] = [l, heapF[l]];
+        if (r < n && heapF[r] < bestF) best = r;
+        if (best < 0) break;
+        heapK[idx] = heapK[best];
+        heapF[idx] = heapF[best];
+        idx = best;
+      }
+      heapK[idx] = lastK;
+      heapF[idx] = lastF;
+    }
+    return top;
+  };
+  let found = false;
+  let expanded = 0;
+  while (heapK.length && expanded < maxNodes) {
+    const cur = pop();
+    if (closed.has(cur)) continue;
+    if (cur === goal) {
+      found = true;
+      break;
+    }
+    closed.add(cur);
+    expanded++;
+    const tx = cur % MAP_W;
+    const ty = (cur - tx) / MAP_W;
+    const cg = gScore.get(cur);
+    for (const [dx, dy, step] of WALK_DIRS) {
+      const nx = tx + dx;
+      const ny = ty + dy;
+      if (nx < 0 || nx >= MAP_W || ny < yMin || ny >= yMax) continue;
+      const nk = ny * MAP_W + nx;
+      if (closed.has(nk)) continue;
+      if (nk !== goal && !tileOk(nx, ny)) continue;
+      if (dx && dy) {
+        if (!tileOk(tx + dx, ty) || !tileOk(tx, ty + dy)) continue;
+        if (!edgeOk(tx, ty, tx + dx, ty) || !edgeOk(tx, ty, tx, ty + dy)) continue;
+      }
+      if (!edgeOk(tx, ty, nx, ny)) continue;
+      const mult = tileAt(nx, ny) === T.PATH ? WALK_PATH_WEIGHT : 1;
+      const ng = cg + step * mult;
+      if (ng >= (gScore.get(nk) ?? Infinity)) continue;
+      gScore.set(nk, ng);
+      parent.set(nk, cur);
+      push(nk, ng + walkHeuristic(nx, ny, gx, gy));
+    }
+  }
+  if (!found) return null;
+  const raw = [];
+  for (let k = goal; k !== start; k = parent.get(k)) {
+    const tx = k % MAP_W;
+    const ty = (k - tx) / MAP_W;
+    raw.push([(tx + 0.5) * TILE, (ty + 0.5) * TILE]);
+  }
+  raw.reverse();
+  if (raw.length) raw[raw.length - 1] = [x1, y1];
+  else raw.push([x1, y1]);
+  const route = [];
+  let [cx, cy] = [x0, y0];
+  let idx = 0;
+  while (idx < raw.length) {
+    let far = idx;
+    for (let j = idx + 1; j < raw.length; j++) {
+      if (walkLineClear(cx, cy, raw[j][0], raw[j][1])) far = j;
+      else break;
+    }
+    route.push(raw[far]);
+    [cx, cy] = raw[far];
+    idx = far + 1;
+  }
+  return route;
 }

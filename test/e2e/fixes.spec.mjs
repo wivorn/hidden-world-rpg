@@ -342,3 +342,137 @@ test('craftspeople refuse to craft or spin wool at night in their homes', async 
     smithDayCraft: true,
   });
 });
+
+test('villager A* pathfinding avoids buildings, kids shelter in storms, and neighbours exchange banter', async ({
+  game,
+}) => {
+  await game.at('leftHome');
+  const res = await game.run(() => {
+    loop.update = () => {};
+    // 1. A* routes from Great Hall to chiefHouse and sheep pen to shepherdHouse never clip solid colliders
+    const chief = npcs.find((n) => n.look.id === 'chief');
+    const shepherd = npcs.find((n) => n.look.id === 'villager');
+    const doorOf = (key) => {
+      const r = ROOMS[key];
+      return standSpotNear(chief, doorX(r.building), r.building.y + 12);
+    };
+    const chiefDoor = doorOf('chiefHouse');
+    const shepDoor = doorOf('shepherdHouse');
+    const chiefPath = walkRoute(chief.origin.x, chief.origin.y, chiefDoor.x, chiefDoor.y);
+    const shepPath = walkRoute(shepherd.origin.x, shepherd.origin.y, shepDoor.x, shepDoor.y);
+    const allClear = (path) => !!path?.length && path.every(([x, y]) => !solidAt(x - 4, y - 3, x + 4, y));
+
+    // 2. Kids hurry indoors during a daytime storm and return when it clears
+    const kid = npcs.find((n) => n.look.id === 'kid');
+    const girl = npcs.find((n) => n.look.id === 'girl');
+    state.clock = 0.5;
+    Object.assign(weather, { kind: 'storm', want: 'storm', level: 1, left: 999 });
+    // keep player away so near-player pause doesn't hold them
+    player.x = 60 * TILE + OX * TILE;
+    player.y = 82 * TILE + OY * TILE;
+    updateNpc(kid, 0.05);
+    updateNpc(girl, 0.05);
+    const stormSheltered = kid.inside === 'shepherdHouse' && girl.inside === 'fisherHouse' && !!kid.hurry;
+    Object.assign(weather, { kind: 'clear', want: 'clear', level: 1, left: 999 });
+    updateNpc(kid, 0.05);
+    updateNpc(girl, 0.05);
+    const stormCleared = !kid.inside && !girl.inside;
+
+    // 3. Ambient banter triggers a two-line exchange between the two gate guards
+    const guards = npcs.filter((n) => n.look.id === 'guard');
+    state.indoors = null;
+    player.x = (guards[0].x + guards[1].x) / 2;
+    player.y = guards[0].y + 24;
+    for (const n of npcs) {
+      n.talkT = 0;
+      n.pending = null;
+    }
+    let firstSpoke = false;
+    let secondSpoke = false;
+    for (let t = 0; t < 40; t += 0.25) {
+      for (const g of guards) if (g.talkT > 0) g.talkT = Math.max(0, g.talkT - 0.25);
+      updateBanter(0.25);
+      if (guards[0].talkT > 0 || guards[1].talkT > 0) {
+        if (!firstSpoke) firstSpoke = true;
+        else if (guards[0].bubble?.textContent && guards[1].bubble?.textContent) secondSpoke = true;
+      }
+      if (firstSpoke && secondSpoke) break;
+    }
+
+    return {
+      chiefPathOk: allClear(chiefPath),
+      shepPathOk: allClear(shepPath),
+      stormSheltered,
+      stormCleared,
+      banterExchanged: firstSpoke && secondSpoke,
+    };
+  });
+  expect(res).toEqual({
+    chiefPathOk: true,
+    shepPathOk: true,
+    stormSheltered: true,
+    stormCleared: true,
+    banterExchanged: true,
+  });
+});
+
+test('villagers in their homes at night use relaxed off-duty lines instead of quest prompts', async ({ game }) => {
+  await game.at('leftHome');
+  const res = await game.run(() => {
+    loop.update = () => {};
+    state.clock = 0; // midnight
+    const put = (n, key) => {
+      const r = ROOMS[key];
+      const [rx, ry] = roomSpot(r, 2, 3);
+      state.indoors = r;
+      n.x = rx * TILE;
+      n.y = ry * TILE;
+      n.inside = key;
+      player.x = n.x + 12;
+      player.y = n.y;
+    };
+
+    const girl = npcs.find((n) => n.look.id === 'girl');
+    dog.asked = false;
+    put(girl, 'fisherHouse');
+    talk();
+    const girlLine = girl.bubble?.textContent || '';
+    const dogAskedAtNight = dog.asked;
+
+    const smith = npcs.find((n) => n.look.id === 'smith');
+    smith.gaveAxe = false;
+    bag.axe = 0;
+    put(smith, 'smithy');
+    talk();
+    const smithLine = smith.bubble?.textContent || '';
+    const gotAxeAtNight = has('axe');
+
+    const archer = npcs.find((n) => n.look.id === 'archer');
+    bag.bow = 1;
+    put(archer, 'archerHouse');
+    talk();
+    const archerLine = archer.bubble?.textContent || '';
+
+    const chief = npcs.find((n) => n.look.id === 'chief');
+    put(chief, 'chiefHouse');
+    talk();
+    const chiefLine = chief.bubble?.textContent || '';
+
+    return {
+      dogAskedAtNight,
+      gotAxeAtNight,
+      girlCozy: /Papa|cosy|wind|square/i.test(girlLine),
+      smithCozy: /hammer|boots|shoulders|quiet/i.test(smithLine),
+      archerCozy: /shooting indoors|quiet|drawing arm|off the clock/i.test(archerLine),
+      chiefCozy: /hearth|great hall|councils|sleep/i.test(chiefLine),
+    };
+  });
+  expect(res).toEqual({
+    dogAskedAtNight: false,
+    gotAxeAtNight: false,
+    girlCozy: true,
+    smithCozy: true,
+    archerCozy: true,
+    chiefCozy: true,
+  });
+});

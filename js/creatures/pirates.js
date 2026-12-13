@@ -58,6 +58,7 @@ import {
   popIcon,
   primary,
   px,
+  raiseBubble,
   rand,
   rect,
   renderInventory,
@@ -481,6 +482,7 @@ function pirateShout(who, kind, at) {
   el.className = 'bubble';
   el.textContent = text;
   bubbleLayer.appendChild(el);
+  raiseBubble(el);
   el.classList.add('show');
   who.talk = { el, at, t: 2 + text.length * 0.05 };
   pirateTalk.push(who);

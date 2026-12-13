@@ -19,6 +19,7 @@ import {
   placeCollider,
   player,
   popIcon,
+  raiseBubble,
   rand,
   rect,
   sameSpace,
@@ -217,6 +218,7 @@ export function initDunes() {
 
 function sphinxSay(text) {
   sphinxBubble.textContent = text;
+  raiseBubble(sphinxBubble);
   sphinxBubble.classList.add('show');
   sphinxTalkT = 3 + text.length * 0.06;
   Sfx.babble(SPHINX_VOICE, text, earshot(sphinxObj.x, sphinxObj.y));

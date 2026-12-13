@@ -43,6 +43,7 @@ body {
   position: fixed;
   inset: 0;
   pointer-events: none;
+  isolation: isolate;
 }
 
 /* Set above the speaker's head, lifted by --lift, with the tail pointing down at it across the gap. */

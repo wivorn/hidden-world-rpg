@@ -39,6 +39,7 @@ import {
   stats,
   toast,
   villageFire,
+  walkRoute,
   weather,
 } from '../game.js';
 
@@ -357,24 +358,61 @@ function showProps(s) {
   });
 }
 
-// Walks over, slipping past anything in the way. Out of sight it hurries, and if where it's going is out of sight
-// too it's just there.
-export function stroll(n, x, y, dt) {
+// Walks over along a static-obstacle-free A* path, using stairs and preferring village paths. Out of sight at both
+// ends it arrives immediately; if blocked for a moment by a moving person, it replans before slipping past.
+export function stroll(n, x, y, dt, speed = 46) {
   const dx = x - n.x;
   const dy = y - n.y;
   const d = Math.hypot(dx, dy);
-  if (d < 3) return true;
-  const seen = sameSpace(n) && onScreen(n.x, n.y, cam.x, cam.y, 30);
-  if (!seen && !(sameSpace(n) && onScreen(x, y, cam.x, cam.y, 30))) {
-    Object.assign(n, { x, y });
+  if (d < 3) {
+    n.route = n.routeTo = null;
+    n.strollStuck = 0;
     return true;
   }
-  const s = Math.min(d, (seen ? 46 : 240) * dt);
-  if (!seen || !move(n, (dx / d) * s, (dy / d) * s) || Math.hypot(x - n.x, y - n.y) > d - s * 0.5) {
-    n.x += (dx / d) * s;
-    n.y += (dy / d) * s;
+  const seen = sameSpace(n) && onScreen(n.x, n.y, cam.x, cam.y, 30);
+  if (!seen && !(sameSpace(n) && onScreen(x, y, cam.x, cam.y, 30))) {
+    Object.assign(n, { x, y, route: null, routeTo: null, strollStuck: 0 });
+    return true;
   }
-  faceToward(n, dx, dy);
+  if (!n.route || !n.routeTo || Math.hypot(n.routeTo[0] - x, n.routeTo[1] - y) > 4) {
+    n.route = walkRoute(n.x, n.y, x, y);
+    n.routeTo = [x, y];
+    n.strollStuck = 0;
+  }
+  if (!seen) {
+    const [tx, ty] = n.route?.[0] || [x, y];
+    const [wx, wy] = [tx - n.x, ty - n.y];
+    const wd = Math.hypot(wx, wy) || 1;
+    const step = Math.min(wd, 240 * dt);
+    n.x += (wx / wd) * step;
+    n.y += (wy / wd) * step;
+    if (n.route?.length > 1 && wd <= step + 2) n.route.shift();
+    faceToward(n, wx, wy);
+    n.anim += dt * 8;
+    n.frame = Math.floor(n.anim) % 4;
+    return false;
+  }
+  if (n.route?.length) {
+    while (n.route.length > 1 && Math.hypot(n.route[0][0] - n.x, n.route[0][1] - n.y) <= Math.max(5, speed * dt))
+      n.route.shift();
+  }
+  const [tx, ty] = n.route?.[0] || [x, y];
+  const [wx, wy] = [tx - n.x, ty - n.y];
+  const wd = Math.hypot(wx, wy) || 1;
+  const step = Math.min(wd, speed * dt);
+  const [ox, oy] = [n.x, n.y];
+  move(n, (wx / wd) * step, (wy / wd) * step);
+  if (Math.hypot(n.x - ox, n.y - oy) < step * 0.2) {
+    n.strollStuck = (n.strollStuck || 0) + dt;
+    if (n.strollStuck > 0.6 && n.strollStuck - dt <= 0.6) n.route = walkRoute(n.x, n.y, x, y);
+    if (n.strollStuck > 1.6) {
+      n.x += (wx / wd) * step;
+      n.y += (wy / wd) * step;
+    }
+  } else {
+    n.strollStuck = 0;
+  }
+  faceToward(n, wx, wy);
   n.anim += dt * 8;
   n.frame = Math.floor(n.anim) % 4;
   return false;
