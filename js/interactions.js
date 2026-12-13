@@ -362,7 +362,11 @@ const INTERACTIONS = [
     prompt: () => `SPACE  See what ${SHOPS[nearSign().shop].who} ${coinShown() ? 'makes and sells' : 'makes'}`,
     act: () => openBoard(nearSign().shop),
   },
-  { id: 'equipHint', when: () => bagHint(), prompt: (h) => `E  Open your equipments to ${h}` },
+  {
+    id: 'equipHint',
+    when: () => bagHint(),
+    prompt: (h) => [toolHint(), `E  Open your equipments to ${h}`].filter(Boolean).join('   ·   '),
+  },
   {
     id: 'door',
     when: () => doorAhead(),

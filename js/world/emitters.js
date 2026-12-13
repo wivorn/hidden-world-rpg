@@ -4,7 +4,10 @@ import { BLAZE_FADE, eggs, emitWorld, objects, particles, rand } from '../game.j
 
 export function emitParticles(dt) {
   for (const o of objects) {
-    if (o.key !== 'forge' && o.key !== 'bonfire' && o.key !== 'campfire' && o.key !== 'oven' && o.key !== 'vat')
+    if (
+      o.out ||
+      (o.key !== 'forge' && o.key !== 'bonfire' && o.key !== 'campfire' && o.key !== 'oven' && o.key !== 'vat')
+    )
       continue;
     if (o.blaze) o.blaze = Math.max(0, o.blaze - dt * BLAZE_FADE);
     o.emitT = (o.emitT ?? 0) - dt;

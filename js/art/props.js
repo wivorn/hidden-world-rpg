@@ -696,13 +696,19 @@ export function buildSphinx() {
 }
 
 // A bronze bowl of fire on a stand; frames flicker the flame.
-export function buildBrazier(f) {
+export function buildBrazier(f, lit = true) {
   return sprite(14, 24, (g) => {
     rect(g, 6, 12, 2, 9, '#5a3a18');
     rect(g, 3, 21, 8, 2, '#8a6a32');
     rect(g, 4, 20, 6, 1, '#6a4a22');
     ellipse(g, 7, 11, 6, 2.5, '#a8803a');
     ellipse(g, 7, 10, 5, 1.5, '#3a2410');
+    if (!lit) {
+      ellipse(g, 7, 10, 4, 1, '#262220');
+      px(g, 6, 10, '#4a433f');
+      px(g, 8, 9, '#3e3835');
+      return;
+    }
     poly(
       g,
       [

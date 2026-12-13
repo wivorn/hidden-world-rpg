@@ -197,7 +197,7 @@ function drawLights(cx, cy, visible) {
   ctx.globalCompositeOperation = 'lighter';
   for (const o of visible) {
     const l = SPR[o.key].light;
-    if (!l) continue;
+    if (!l || o.out) continue;
     const r = o.blaze ? Math.round((l.r * (1 + o.blaze * 0.7)) / 4) * 4 : o.lit ? l.r * 2 : l.r;
     ctx.globalAlpha = Math.min(
       1,

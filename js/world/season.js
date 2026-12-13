@@ -31,6 +31,7 @@ import {
   poly,
   px,
   rect,
+  relightFire,
   sameSpace,
   setWeather,
   snowyImg,
@@ -300,6 +301,7 @@ function updateFestival(dt) {
 
 function openFestival() {
   const S = seasonNow();
+  if (villageFire?.out) relightFire(villageFire);
   setWeather('clear');
   weather.left = (FEST_TO - state.clock) * DAY_LENGTH;
   const chief = npcs.find((n) => n.look.id === 'chief');

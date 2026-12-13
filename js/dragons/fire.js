@@ -18,7 +18,9 @@ export const BLAZE_FADE = 1 / 160;
 
 export function fireNear(x, y) {
   return (
-    objects.find((o) => (o.key === 'bonfire' || o.key === 'campfire') && Math.hypot(o.x - x, o.y - 6 - y) < 46) || null
+    objects.find(
+      (o) => (o.key === 'bonfire' || o.key === 'campfire') && !o.out && Math.hypot(o.x - x, o.y - 6 - y) < 46,
+    ) || null
   );
 }
 
@@ -62,7 +64,7 @@ export function stoke(o) {
 // Pulsing coal bed and crisp cellular pixel flames over a stoked bonfire or campfire, taller the more it's been fed.
 export function drawBlaze(g, x, y, t, o) {
   const k = o.blaze || 0;
-  if (k <= 0.02) return;
+  if (o.out || k <= 0.02) return;
   const pulse = 0.72 + 0.28 * Math.sin(t * 8 + (o.phase || 0));
   const a = g.globalAlpha;
   g.globalAlpha = a * Math.min(0.8, 0.35 + k * 0.45) * pulse;

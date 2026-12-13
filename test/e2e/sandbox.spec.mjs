@@ -268,3 +268,124 @@ test('F raises the shield and it stays up until F lowers it, or it is put away',
   await game.play(0.1);
   expect(await guard()).toBe(false);
 });
+
+test('permanent fires (bonfire, brazier, torch) can be doused by water/frost and re-lit by fire/torch', async ({
+  game,
+  page,
+}) => {
+  await openSandbox(game, page);
+  await game.run(() => toPlay());
+  await game.play(1);
+
+  // Frost breath puts out the brazier, water breath puts out the torch
+  const breathOut = await game.run(() => {
+    const brazier = objects.find(
+      (o) => o.key === 'brazier' && Math.hypot(o.x - SANDBOX.things.brazier.x, o.y - SANDBOX.things.brazier.y) < 2,
+    );
+    const torch = objects.find(
+      (o) => o.key === 'torch' && Math.hypot(o.x - SANDBOX.things.torch.x, o.y - SANDBOX.things.torch.y) < 2,
+    );
+    breathHit(brazier.x, brazier.y - 4, 'frost', state.PLASMA, true);
+    breathHit(torch.x, torch.y - 4, 'water', state.PLASMA, true);
+    return {
+      brazierOut: !!brazier.out,
+      torchOut: !!torch.out,
+      brazierFireAt: fireAt(brazier.x, brazier.y - 2),
+      torchFireAt: fireAt(torch.x, torch.y - 2),
+    };
+  });
+  expect(breathOut).toEqual({ brazierOut: true, torchOut: true, brazierFireAt: false, torchFireAt: false });
+
+  // Fire breath re-lights both brazier and torch
+  const breathRelit = await game.run(() => {
+    const brazier = objects.find(
+      (o) => o.key === 'brazier' && Math.hypot(o.x - SANDBOX.things.brazier.x, o.y - SANDBOX.things.brazier.y) < 2,
+    );
+    const torch = objects.find(
+      (o) => o.key === 'torch' && Math.hypot(o.x - SANDBOX.things.torch.x, o.y - SANDBOX.things.torch.y) < 2,
+    );
+    breathHit(brazier.x, brazier.y - 4, 'fire', state.PLASMA, true);
+    breathHit(torch.x, torch.y - 4, 'fire', state.PLASMA, true);
+    return {
+      brazierOut: !!brazier.out,
+      torchOut: !!torch.out,
+      brazierFireAt: fireAt(brazier.x, brazier.y - 2),
+    };
+  });
+  expect(breathRelit).toEqual({ brazierOut: false, torchOut: false, brazierFireAt: true });
+
+  // Watering can puts out the bonfire (prompt, out state, and fireNear becomes null)
+  await standAt(game, 'bonfire', 'wateringCan');
+  await expect.poll(() => game.run(() => promptText)).toContain('Put out the bonfire');
+  await page.keyboard.press('f');
+  await expect
+    .poll(() =>
+      game.run(() => {
+        const b = objects.find(
+          (o) => o.key === 'bonfire' && Math.hypot(o.x - SANDBOX.things.bonfire.x, o.y - SANDBOX.things.bonfire.y) < 2,
+        );
+        return !!b.out && !fireNear(b.x, b.y);
+      }),
+    )
+    .toBe(true);
+
+  // Held lit torch re-lights the bonfire
+  await game.run(() => {
+    selectHand(hotbar.indexOf('torch'));
+    if (!torchLit()) toggleTorch();
+  });
+  await expect.poll(() => game.run(() => promptText)).toContain('Light the bonfire');
+  await page.keyboard.press('f');
+  await expect
+    .poll(() =>
+      game.run(() => {
+        const b = objects.find(
+          (o) => o.key === 'bonfire' && Math.hypot(o.x - SANDBOX.things.bonfire.x, o.y - SANDBOX.things.bonfire.y) < 2,
+        );
+        return !b.out && !!fireNear(b.x, b.y);
+      }),
+    )
+    .toBe(true);
+});
+
+test('indoor hearth can be doused with the watering can, re-lit with a torch, and persists in saves', async ({
+  game,
+  page,
+}) => {
+  await game.at('leftHome');
+  await game.run(() => {
+    dev.give('wateringCan', 1);
+    dev.give('torch', 1);
+    dev.tp('room:home');
+    const hearth = objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o));
+    Object.assign(player, standSpotNear(player, hearth.x, hearth.y + 8), { dir: 'up' });
+    updateCamera(0, true);
+    selectHand(hotbar.indexOf('wateringCan'));
+  });
+  await expect.poll(() => game.run(() => promptText)).toContain('Put out the hearth');
+  await page.keyboard.press('f');
+  await expect
+    .poll(() => game.run(() => !!objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o)).out))
+    .toBe(true);
+
+  // Save/load preserves the unlit hearth state
+  const persisted = await game.run(() => {
+    const w = JSON.parse(JSON.stringify(saveWorld()));
+    const hearth = objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o));
+    hearth.out = false;
+    loadWorld(w);
+    return !!hearth.out;
+  });
+  expect(persisted).toBe(true);
+
+  // Re-light the hearth with a lit torch
+  await game.run(() => {
+    selectHand(hotbar.indexOf('torch'));
+    if (!torchLit()) toggleTorch();
+  });
+  await expect.poll(() => game.run(() => promptText)).toContain('Light the hearth');
+  await page.keyboard.press('f');
+  await expect
+    .poll(() => game.run(() => !objects.find((o) => o.key === 'hearth' && inRoom(ROOMS.home, o)).out))
+    .toBe(true);
+});

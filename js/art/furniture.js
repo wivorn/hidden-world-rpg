@@ -33,15 +33,15 @@ export function buildBed(blanket) {
   });
 }
 
-export function buildHearthFrames() {
-  return [0, 1, 2].map((f) =>
-    sprite(34, 34, (g) => {
-      stoneBlocks(g, 2, 6, 30, 27, 61);
-      rect(g, 1, 3, 32, 4, PAL.woodDark);
-      rect(g, 1, 3, 32, 1, PAL.woodLight);
-      ellipse(g, 17, 22, 9, 9, '#1c0f08');
-      rect(g, 8, 22, 19, 10, '#1c0f08');
-      rect(g, 9, 29, 17, 2, PAL.woodDeep);
+function buildHearth(f, lit = true) {
+  return sprite(34, 34, (g) => {
+    stoneBlocks(g, 2, 6, 30, 27, 61);
+    rect(g, 1, 3, 32, 4, PAL.woodDark);
+    rect(g, 1, 3, 32, 1, PAL.woodLight);
+    ellipse(g, 17, 22, 9, 9, '#1c0f08');
+    rect(g, 8, 22, 19, 10, '#1c0f08');
+    rect(g, 9, 29, 17, 2, lit ? PAL.woodDeep : '#2b2420');
+    if (lit) {
       const flick = [0, 1, -1][f];
       poly(
         g,
@@ -68,11 +68,22 @@ export function buildHearthFrames() {
         '#ffb23a',
       );
       rect(g, 16, 27, 3, 3, '#fff0a0');
-      rect(g, 16, 9, 2, 6, '#2a2a2e');
-      ellipse(g, 17, 17, 5, 3, '#2f2f34');
-      rect(g, 13, 14, 9, 1, '#4a4a52');
-    }),
-  );
+    } else {
+      rect(g, 11, 28, 13, 2, '#3a3430');
+      rect(g, 14, 27, 7, 1, '#554f4b');
+    }
+    rect(g, 16, 9, 2, 6, '#2a2a2e');
+    ellipse(g, 17, 17, 5, 3, '#2f2f34');
+    rect(g, 13, 14, 9, 1, '#4a4a52');
+  });
+}
+
+export function buildHearthFrames() {
+  return [0, 1, 2].map((f) => buildHearth(f, true));
+}
+
+export function buildHearthUnlit() {
+  return buildHearth(0, false);
 }
 
 export function buildTable(w, food) {

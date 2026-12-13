@@ -24,6 +24,7 @@ import {
   px,
   rand,
   rect,
+  relightFire,
   sameSpace,
   setMomLines,
   standSpotNear,
@@ -105,10 +106,17 @@ function updateStew(dt) {
 export function momChore(n, dt) {
   if (!stew.step || !stewFurniture()) return false;
   if (stew.step === 'toHearth') {
-    if (stroll(n, stew.spot.x, stew.spot.y, dt)) Object.assign(stew, { step: 'stir', t: 0 });
+    if (stroll(n, stew.spot.x, stew.spot.y, dt)) {
+      if (stewHearth.out) relightFire(stewHearth);
+      Object.assign(stew, { step: 'stir', t: 0 });
+    }
     return true;
   }
   if (stew.step === 'stir') {
+    if (stewHearth.out) {
+      relightFire(stewHearth);
+      if (sameSpace(n)) npcSay(n, "Hey! I'm still cooking on that — let me get it lit again.");
+    }
     n.dir = 'left';
     // she sways as she stirs
     n.frame = Math.floor(stew.t * 3) % 2;

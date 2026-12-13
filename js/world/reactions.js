@@ -41,6 +41,7 @@ import {
   charm,
   chars,
   cutThrough,
+  defineFeature,
   douse,
   drops,
   earshot,
@@ -70,6 +71,7 @@ import {
   prey,
   putOutGrass,
   rand,
+  sameSpace,
   shipObj,
   smoulder,
   snowOver,
@@ -117,15 +119,84 @@ const THINGS = [
 // Frost reaches trees from further off than anything else, to snow over them.
 const FARTHER = { cold: { tree: 1.6 } };
 
-// Then, over everywhere in reach: fires put out, burning grass and all, and glacier ice melted or broken. A row's
-// `targets` are what a tool can be held to for it, and `say` what it would do.
+// Permanent fires that can be doused with water/frost and re-lit with fire.
+const LIGHTABLES = {
+  torch: 'torch',
+  brazier: 'brazier',
+  bonfire: 'bonfire',
+  hearth: 'hearth',
+};
+
+const fireInReach = (o, x, y, r) => (o.col ? nearBox(o.col, x, y, r) : Math.hypot(o.x - x, o.y - 4 - y) < r);
+
+function putOutFire(o) {
+  if (!LIGHTABLES[o.key] || o.out) return false;
+  o.out = true;
+  o.blaze = 0;
+  for (let k = 0; k < 6; k++)
+    particles.push({
+      type: 'steam',
+      x: o.x + (rand() - 0.5) * 14,
+      y: o.y - 8,
+      vx: (rand() - 0.5) * 6,
+      vy: -16 - rand() * 8,
+      life: 0,
+      max: 1.2,
+    });
+  Sfx.hiss(0.6 * earshot(o.x, o.y));
+  return true;
+}
+
+export function relightFire(o) {
+  if (!LIGHTABLES[o.key] || !o.out) return false;
+  o.out = false;
+  Sfx.stoke(0.6 * earshot(o.x, o.y));
+  for (let k = 0; k < 10; k++)
+    particles.push({
+      type: 'ember',
+      x: o.x + (rand() - 0.5) * 12,
+      y: o.y - 8,
+      vx: (rand() - 0.5) * 32,
+      vy: -24 - rand() * 32,
+      life: 0,
+      max: 0.5 + rand() * 0.5,
+    });
+  return true;
+}
+
+// Then, over everywhere in reach: fires put out or re-lit, burning grass and all, and glacier ice melted or broken. A
+// row's `targets` are what a tool can be held to for it, and `say` what it would do.
 const AREA = [
   {
     on: ['cold', 'wet', 'douse'],
     do(x, y, r) {
-      for (const o of [...burning]) if (Math.hypot(o.x - x, o.y - y) < r) douse(o);
+      let n = 0;
+      for (const o of [...burning]) {
+        if (Math.hypot(o.x - x, o.y - y) < r) {
+          douse(o);
+          n++;
+        }
+      }
+      for (const o of objects) {
+        if (LIGHTABLES[o.key] && !o.hidden && !o.out && fireInReach(o, x, y, r) && putOutFire(o)) n++;
+      }
       putOutGrass(x, y, r);
+      return n;
     },
+    targets: () => objects.filter((o) => LIGHTABLES[o.key] && !o.hidden && !o.out && sameSpace(o)),
+    say: (o) => `Put out the ${LIGHTABLES[o.key]}`,
+  },
+  {
+    on: ['heat', 'flame'],
+    do(x, y, r) {
+      let n = 0;
+      for (const o of objects) {
+        if (LIGHTABLES[o.key] && !o.hidden && o.out && fireInReach(o, x, y, r) && relightFire(o)) n++;
+      }
+      return n;
+    },
+    targets: () => objects.filter((o) => LIGHTABLES[o.key] && !o.hidden && o.out && sameSpace(o)),
+    say: (o) => `Light the ${LIGHTABLES[o.key]}`,
   },
   {
     on: ['thaw', 'cut', 'shatter'],
@@ -313,7 +384,7 @@ export function applyEffects(does, x, y, r, { push = 0, scare = 50 } = {}) {
       if (!row.and) break;
     }
   }
-  for (const row of AREA) if (row.on.some(has)) row.do(x, y, r);
+  for (const row of AREA) if (row.on.some(has)) reacted += row.do(x, y, r) || 0;
   for (const a of [...prey()]) {
     if (!alive(a)) continue;
     const d = Math.hypot(a.x - x, a.y - y);
@@ -418,18 +489,28 @@ export function toolTarget(does, reach) {
     if (row?.say) offer(o, row.say(o));
   }
   for (const row of AREA)
-    if (row.targets && row.on.some((on) => does.includes(on))) for (const o of row.targets()) offer(o, row.say);
+    if (row.targets && row.on.some((on) => does.includes(on)))
+      for (const o of row.targets()) offer(o, typeof row.say === 'function' ? row.say(o) : row.say);
   return best;
 }
 
-// Fire at (x, y), for an arrow to catch alight in: a campfire, bonfire, brazier, torch or forge, a thing burning, or
-// burning grass.
-const FIRES = new Set(['campfire', 'bonfire', 'brazier', 'torch', 'forge']);
+// Fire at (x, y), for an arrow to catch alight in: a campfire, bonfire, brazier, torch, hearth or forge, a thing
+// burning, or burning grass.
+const FIRES = new Set(['campfire', 'bonfire', 'brazier', 'torch', 'hearth', 'forge']);
 const nearBox = (c, x, y, m) => c && !c.off && x > c.x0 - m && x < c.x1 + m && y > c.y0 - m && y < c.y1 + m;
 export function fireAt(x, y) {
   return (
     burning.some((o) => o.burnT >= 0 && (nearBox(o.col, x, y, 4) || Math.hypot(o.x - x, o.y - 4 - y) < 10)) ||
     marks.some((m) => m.kind === 'flames' && Math.hypot(m.x - x, m.y - y) < m.r) ||
-    objects.some((o) => FIRES.has(o.key) && !o.hidden && nearBox(o.col, x, y, 4))
+    objects.some((o) => FIRES.has(o.key) && !o.hidden && !o.out && nearBox(o.col, x, y, 4))
   );
 }
+
+defineFeature({
+  id: 'fires',
+  save: () => objects.filter((o) => LIGHTABLES[o.key] && o.out).map((o) => o.id),
+  load(saved = []) {
+    const out = new Set(saved);
+    for (const o of objects) if (LIGHTABLES[o.key]) o.out = out.has(o.id);
+  },
+});

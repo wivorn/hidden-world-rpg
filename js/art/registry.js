@@ -37,6 +37,7 @@ import {
   buildBerries,
   buildBoar,
   buildBonfireFrames,
+  buildBonfireUnlit,
   buildBootsIcon,
   buildBoulder,
   buildBow,
@@ -104,6 +105,7 @@ import {
   buildHarvestBasket,
   buildHaversack,
   buildHearthFrames,
+  buildHearthUnlit,
   buildHedgehog,
   buildHeldTorch,
   buildHeldWateringCan,
@@ -221,6 +223,7 @@ import {
   buildTorMound,
   buildTorchFrames,
   buildTorchIcon,
+  buildTorchUnlit,
   buildTurnip,
   buildUiIcons,
   buildUrn,
@@ -660,8 +663,11 @@ export function buildSprites() {
     shadow: { rx: 26, ry: 4 },
     after: (g, x, y, t, o) => drawSphinxEyes(g, x, y, t, o),
   });
+  const brazier = [0, 1, 2].map((f) => buildBrazier(f));
+  const brazierOut = buildBrazier(0, false);
   def('brazier', {
-    frames: [0, 1, 2].map(buildBrazier),
+    frames: brazier,
+    pick: (t, o) => (o.out ? brazierOut : brazier[Math.floor(t * 8 + o.phase) % brazier.length]),
     fps: 8,
     foot: { w: 8, h: 4 },
     shadow: { rx: 5, ry: 2 },
@@ -768,7 +774,14 @@ export function buildSprites() {
   def('fenceVBroken', { img: buildBrokenFence(true) });
   def('bed', { img: buildBed('#3d6ca3'), foot: { w: 22, h: 27 } });
   const hearth = buildHearthFrames();
-  def('hearth', { frames: hearth, fps: 7, foot: { w: 32, h: 6 }, light: { dx: 0, dy: -8, r: 52, color: '#ff9a3a' } });
+  const hearthOut = buildHearthUnlit();
+  def('hearth', {
+    frames: hearth,
+    pick: (t, o) => (o.out ? hearthOut : hearth[Math.floor(t * 7 + o.phase) % hearth.length]),
+    fps: 7,
+    foot: { w: 32, h: 6 },
+    light: { dx: 0, dy: -8, r: 52, color: '#ff9a3a' },
+  });
   def('table', { img: buildTable(32, homeFood), foot: { w: 28, h: 9 }, shadow: { rx: 15, ry: 3 } });
   // the player's own table, cleared for Mom's stew
   def('bareTable', { img: buildTable(32, () => {}), foot: { w: 28, h: 9 }, shadow: { rx: 15, ry: 3 } });
@@ -811,19 +824,24 @@ export function buildSprites() {
   def('pillarR', { img: mirror(pillar), foot: { w: 16, h: 6 } });
   def('bannerRed', { frames: buildBannerFrames(PAL.red), fps: 3, foot: { w: 4, h: 3 } });
   def('bannerBlue', { frames: buildBannerFrames(PAL.blue), fps: 3, foot: { w: 4, h: 3 } });
+  const torch = buildTorchFrames();
+  const torchOut = buildTorchUnlit();
   def('torch', {
-    frames: buildTorchFrames(),
+    frames: torch,
+    pick: (t, o) => (o.out ? torchOut : torch[Math.floor(t * 9 + o.phase) % torch.length]),
     fps: 9,
     foot: { w: 4, h: 3 },
     light: { dx: 0, dy: -22, r: 28, color: '#ffa040' },
   });
   const bonfire = buildBonfireFrames();
+  const bonfireOut = buildBonfireUnlit();
   def('bonfire', {
     frames: bonfire,
+    pick: (t, o) => (o.out ? bonfireOut : bonfire[Math.floor(t * 10 + o.phase) % bonfire.length]),
     fps: 10,
     foot: { w: 28, h: 9 },
     light: { dx: 0, dy: -10, r: 72, color: '#ff9a3a' },
-    after: (g, x, y, t, o) => drawBlaze(g, x, y, t, o),
+    after: (g, x, y, t, o) => !o.out && drawBlaze(g, x, y, t, o),
   });
   def('campfire', {
     frames: bonfire,

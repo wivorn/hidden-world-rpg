@@ -590,12 +590,16 @@ export function buildBannerFrames(color) {
   );
 }
 
-export function buildTorchFrames() {
-  const base = sprite(10, 28, (g) => {
+function buildTorchBase() {
+  return sprite(10, 28, (g) => {
     rect(g, 4, 11, 2, 16, PAL.woodDark);
     rect(g, 2, 8, 6, 3, PAL.rockDark);
     rect(g, 3, 11, 4, 1, PAL.rockDeep);
   });
+}
+
+export function buildTorchFrames() {
+  const base = buildTorchBase();
   return [0, 1, 2, 3].map((f) => {
     const c = makeCanvas(10, 28);
     const g = c.getContext('2d');
@@ -609,26 +613,41 @@ export function buildTorchFrames() {
   });
 }
 
+export function buildTorchUnlit() {
+  const base = buildTorchBase();
+  return sprite(10, 28, (g) => {
+    g.drawImage(base, 0, 0);
+    rect(g, 3, 7, 4, 1, '#2a221c');
+    px(g, 4, 6, '#443c38');
+  });
+}
+
+function buildBonfireRing(front, charred = false) {
+  return sprite(36, 29, (g) => {
+    g.translate(1, 0);
+    if (!front) {
+      line(g, 9, 22, 25, 16, charred ? '#2c221c' : PAL.woodDark, 3);
+      line(g, 9, 16, 25, 22, charred ? '#3c3028' : PAL.wood, 3);
+      if (charred) {
+        ellipse(g, 17, 19, 6, 2.5, '#3b3634');
+        ellipse(g, 17, 19, 3.5, 1.5, '#59524e');
+      }
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const s = Math.sin(a);
+      if (s > 0.05 !== front) continue;
+      const x = 17 + Math.cos(a) * 13;
+      const y = 19 + s * 6;
+      ellipse(g, x, y, 3, 2, i % 3 ? PAL.rock : PAL.rockDark);
+      px(g, x - 1, y - 1, PAL.rockLight);
+    }
+  });
+}
+
 export function buildBonfireFrames() {
-  const ring = (front) =>
-    sprite(36, 29, (g) => {
-      g.translate(1, 0);
-      if (!front) {
-        line(g, 9, 22, 25, 16, PAL.woodDark, 3);
-        line(g, 9, 16, 25, 22, PAL.wood, 3);
-      }
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const s = Math.sin(a);
-        if (s > 0.05 !== front) continue;
-        const x = 17 + Math.cos(a) * 13;
-        const y = 19 + s * 6;
-        ellipse(g, x, y, 3, 2, i % 3 ? PAL.rock : PAL.rockDark);
-        px(g, x - 1, y - 1, PAL.rockLight);
-      }
-    });
-  const back = ring(false);
-  const front = ring(true);
+  const back = buildBonfireRing(false);
+  const front = buildBonfireRing(true);
   const frames = [];
   for (let f = 0; f < 6; f++) {
     const c = makeCanvas(36, 29);
@@ -660,6 +679,15 @@ export function buildBonfireFrames() {
     frames.push(c);
   }
   return frames;
+}
+
+export function buildBonfireUnlit() {
+  const back = buildBonfireRing(false, true);
+  const front = buildBonfireRing(true);
+  return sprite(36, 29, (g) => {
+    g.drawImage(back, 0, 0);
+    g.drawImage(front, 0, 0);
+  });
 }
 
 // The grown dragon on the ground side on, wings folded, facing right, in one of DRAGON_POSES: breathing in (`breath`

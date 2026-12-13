@@ -270,7 +270,7 @@ function showWater() {
 const CAN = ['wet'];
 const CAN_REACH = 14;
 const CAN_WET = 14;
-const canThing = () => (openAir() ? toolTarget(CAN, CAN_REACH) : null);
+const canThing = () => (!aloft() ? toolTarget(CAN, CAN_REACH) : null);
 const canGround = () => (openAir() ? groundTarget(CAN) : null);
 
 // A planted plot in reach of the can's spout, not yet ripe; the one ahead first.
@@ -576,7 +576,9 @@ export function updateFarm(dt) {
       else if (!pour.fill && openAir()) {
         affectGround(CAN, pour.x, pour.y, 1);
         applyEffects(CAN, pour.x, pour.y, CAN_WET, { scare: null });
-      } else if (!pour.fill && state.indoors) spill(pour.x, pour.y);
+      } else if (!pour.fill && state.indoors) {
+        if (!applyEffects(CAN, pour.x, pour.y, CAN_WET, { scare: null })) spill(pour.x, pour.y);
+      }
       Sfx.splash(pour.fill ? 0.4 : 0.25);
     }
     if (pour.t > POUR_TIME) player.pour = null;

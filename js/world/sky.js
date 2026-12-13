@@ -416,7 +416,7 @@ function nightLights(cx, cy, visible) {
   const out = [];
   for (const o of visible) {
     const l = SPR[o.key].light;
-    if (l)
+    if (l && !o.out)
       out.push({
         x: o.x + l.dx,
         y: o.y + l.dy,
