@@ -89,6 +89,11 @@ export const VOICES = {
   hermit: 110,
   mom: 400,
   merchant: 230,
+  sailor: 165,
+  shepherdWife: 455,
+  woodcutter: 130,
+  skald: 350,
+  watchman: 155,
 };
 
 export const surfaceUnder = (x, y) => footing(x, y).step;

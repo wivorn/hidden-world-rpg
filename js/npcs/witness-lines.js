@@ -191,6 +191,11 @@ export const FRIEND_NAMES = {
   hermit: 'the hermit',
   merchant: 'Ottar',
   mom: 'Mom',
+  sailor: "the girl's papa",
+  shepherdWife: "the shepherd's wife",
+  woodcutter: 'the woodcutter',
+  skald: 'the skald',
+  watchman: 'the watchman',
 };
 
 // The gifts each villager loves, and those they like; anything else they take politely.
@@ -211,6 +216,11 @@ export const GIFT_LIKES = {
   fisher: { loves: ['goldenFish', 'emberKoi'], likes: ['fish', 'cod', 'trout', 'salmon'] },
   hermit: { loves: ['stew', 'mushroom'], likes: ['coconut', 'berries'] },
   merchant: { loves: ['pearl', 'deepPearl', 'gold'], likes: ['ruby', 'emerald'] },
+  sailor: { loves: ['goldenFish', 'stew'], likes: ['fish', 'salmon', 'bread', 'berryPie'] },
+  shepherdWife: { loves: ['honeyCake', 'applePie'], likes: ['berries', 'apple', 'bread', 'wool'] },
+  woodcutter: { loves: ['roast', 'stew'], likes: ['bread', 'apple', 'meat'] },
+  skald: { loves: ['berryPie', 'plumCake'], likes: ['honeyCake', 'plum', 'cherries', 'stew'] },
+  watchman: { loves: ['roast', 'bread'], likes: ['meat', 'apple', 'stew'] },
 };
 
 export const GIFT_LINES = {
@@ -315,6 +325,31 @@ export const HEART_GIFTS = {
     4: ['gold', 1, 'Gold, for my best customer. Spend it with me!'],
     5: ['emerald', 2, "Emeralds, friend. Ottar doesn't give these to just anyone."],
   },
+  sailor: {
+    2: ['fish', 3, 'Salted herring from my larder — good voyage fare.'],
+    4: ['pearl', 1, 'Pulled this pearl off a skerry years ago. Take it, {name}.'],
+    5: ['gold', 1, 'A gold coin from my old sea chest. Fair winds, friend.'],
+  },
+  shepherdWife: {
+    2: ['wool', 3, 'Freshly carded wool, soft as a cloud. For you, dear.'],
+    4: ['applePie', 1, 'A whole apple pie, still warm from our hearth!'],
+    5: ['ruby', 1, 'My grandmother left me this stone. You have been so good to our boy — keep it.'],
+  },
+  woodcutter: {
+    2: ['wood', 5, 'Dry pine from my stack. Saves you a few swings of the axe.'],
+    4: ['plank', 3, 'Straight-grained planks, seasoned a full winter.'],
+    5: ['emerald', 1, 'Found this green stone wedged in an old oak root. Better with you than in my jar.'],
+  },
+  skald: {
+    2: ['berries', 3, 'Sweet forest berries. Good for the voice!'],
+    4: ['honeyCake', 2, 'Festival cakes, saved from the Chief’s own table.'],
+    5: ['pearl', 1, 'A bright sea-pearl for a bright new saga.'],
+  },
+  watchman: {
+    2: ['torch', 2, 'Spare watch torches. Never walk the woods in the dark.'],
+    4: ['arrow', 10, 'Ten straight arrows from the barracks barrel.'],
+    5: ['iron', 2, 'Good iron for the forge. Keep your gear sharp, friend.'],
+  },
 };
 
 export const SECRETS = {
@@ -334,6 +369,11 @@ export const SECRETS = {
   fisher: 'Golden fish bite at dawn, out past the reef.',
   hermit: 'The maelstrom is not the end. Let it take you down, and see.',
   merchant: "There's a sunken longship south of the bay. Treasure aboard, they say.",
+  sailor: 'Keep an eye on the western skerries — old shipwrecks leave chests waiting on the seabed.',
+  shepherdWife: 'The snowy valley past the mountain pass is full of silver foxes if you step softly.',
+  woodcutter: 'Follow the west trail past my hut and you will find the clearest deer glade on the island.',
+  skald: 'High above the motionless cloud out east floats a sky isle only a dragon can reach.',
+  watchman: 'Pirates anchor well out past the harbour — shoot them off deck or freeze them solid to board.',
 };
 
 // What a villager who likes the player three hearts or more says now and then, among their usual lines.

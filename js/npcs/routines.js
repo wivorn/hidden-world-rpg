@@ -92,7 +92,7 @@ export function updateNpc(n, dt) {
   if (n.trip) return nightTrip(n, dt);
   if (festivalNpc(n, dt)) return;
   if (n.job && !n.inside) return updateJob(n, dt);
-  if (n.fixed) {
+  if (n.fixed && !n.inside) {
     n.dir = n.fixed;
     n.frame = 0;
     return;
@@ -131,7 +131,7 @@ export function updateNpc(n, dt) {
   n.frame = Math.floor(n.anim) % 4;
 }
 
-// After dark each shopkeeper shuts up and goes home to bed, and at dawn heads back out to work.
+// After dark each villager with a home shuts up and goes inside to bed, and at dawn heads back out.
 const NIGHT_HOMES = {
   smith: 'smithy',
   tanner: 'tannery',
@@ -141,6 +141,11 @@ const NIGHT_HOMES = {
   carpenter: 'workshop',
   gardener: 'cottage',
   fisher: 'fishShack',
+  kid: 'shepherdHouse',
+  girl: 'fisherHouse',
+  villager: 'shepherdHouse',
+  chief: 'chiefHouse',
+  archer: 'archerHouse',
 };
 const roomDoor = (r) => ({ x: (r.door + 0.5) * TILE, y: r.doorY * TILE - 4 });
 
@@ -161,9 +166,11 @@ function nightHome(n) {
     n.home = { ...n.origin };
     n.trip = [{ ...roomDoor(r), through: out }, n.home];
   } else {
-    const bed = objects.find((o) => o.key === 'bed' && inRoom(r, o));
+    const beds = objects.filter((o) => o.key === 'bed' && inRoom(r, o));
+    const bed = (n.look.id === 'kid' || n.look.id === 'girl') && beds[1] ? beds[1] : beds[0];
+    const side = bed.x > (r.px.x0 + r.px.x1) / 2 ? -18 : 18;
     n.inside = key;
-    n.home = standSpotNear(n, bed.x + 18, bed.y - 2);
+    n.home = standSpotNear(n, bed.x + side, bed.y + 4);
     n.trip = [{ ...out, through: roomDoor(r) }, n.home];
   }
 }

@@ -237,7 +237,8 @@ export const ROOMS = {
     rugs: [[2.5, 2.6, 3, 2, '#8f3b2e']],
     furniture: [
       ['bed', 1, 2.1],
-      ['hearth', 4, 0.2],
+      ['bed', 2.5, 2.1],
+      ['hearth', 4.6, 0.2],
       ['table', 6, 3.1],
       ['stool', 4.7, 2.9],
       ['yarnBasket', 7.3, 4.6],
@@ -282,7 +283,7 @@ export const ROOMS = {
     ],
   },
   fisherHouse: {
-    name: "the fisherman's house",
+    name: "the sailor's house",
     w: 8,
     h: 5,
     wall: [
@@ -291,8 +292,9 @@ export const ROOMS = {
     ],
     rugs: [[2.5, 2.6, 3, 2, '#3b5c6c']],
     furniture: [
+      ['bed', 5.4, 2.1],
       ['bed', 7, 2.1],
-      ['hearth', 3.5, 0.2],
+      ['hearth', 3.2, 0.2],
       ['table', 1.8, 3.3],
       ['stool', 3.2, 3.1],
       ['barrel', 0.6, 4.6],

@@ -34,6 +34,7 @@ import {
   player,
   popIcon,
   rand,
+  sameSpace,
   standSpotNear,
   state,
   unseen,
@@ -83,7 +84,7 @@ function dogHideout() {
 export const dogName = () => (dog.asked ? 'Fred' : 'the dog');
 
 function nearDog() {
-  if (carrying() || !grounded() || state.indoors) return false;
+  if (carrying() || !grounded() || !sameSpace(dog)) return false;
   return Math.hypot(dog.x - player.x, dog.y - player.y) < 20;
 }
 
@@ -149,11 +150,11 @@ function updateDog(dt) {
   if (dog.emoteT > 0) dog.emoteT -= dt;
   if (dog.state === 'carried') return;
   dog.barkT -= dt;
-  const near = Math.hypot(dog.x - player.x, dog.y - player.y) < 120;
+  const near = sameSpace(dog) && Math.hypot(dog.x - player.x, dog.y - player.y) < 120;
   if (dog.state === 'lost') {
     if (dog.barkT > 0) return;
     dog.barkT = near ? 2.5 + rand() * 2 : 5 + rand() * 5;
-    Sfx.bark(0.7 * earshot(dog.x, dog.y));
+    if (sameSpace(dog)) Sfx.bark(0.7 * earshot(dog.x, dog.y));
     Object.assign(dog, { emote: near ? 'exclaim' : 'question', emoteT: 1.2 });
     if (near && Math.abs(player.x - dog.x) > 2) dog.dir = player.x > dog.x ? 'right' : 'left';
     return;
@@ -161,7 +162,7 @@ function updateDog(dt) {
   // home: trot after the owner and sit at her heel
   const n = dogOwner;
   // the veil cloak hides the player from eyes, not from a nose
-  if (unseen() && !state.indoors && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
+  if (unseen() && sameSpace(dog) && dog.barkT <= 0 && Math.hypot(dog.x - player.x, dog.y - player.y) < 40) {
     dog.barkT = 3 + rand() * 2;
     Sfx.bark(earshot(dog.x, dog.y));
     Object.assign(dog, { emote: 'exclaim', emoteT: 1.2, dir: player.x > dog.x ? 'right' : 'left' });
@@ -201,7 +202,7 @@ function updateDog(dt) {
   }
   if (dog.barkT <= 0) {
     dog.barkT = 12 + rand() * 14;
-    Sfx.bark(0.5 * earshot(dog.x, dog.y));
+    if (sameSpace(dog)) Sfx.bark(0.5 * earshot(dog.x, dog.y));
   }
 }
 
@@ -226,11 +227,11 @@ function restoreDog(d) {
 defineFeature({
   id: 'dog',
   worldItems: (cx, cy) =>
-    dog.state !== 'carried' && !state.indoors && onScreen(dog.x, dog.y, cx, cy, 20)
+    dog.state !== 'carried' && sameSpace(dog) && onScreen(dog.x, dog.y, cx, cy, 20)
       ? [{ y: dog.y, draw: () => drawDog(cx, cy) }]
       : [],
   worldOver(cx, cy) {
-    if (dog.emoteT > 0 && dog.state !== 'carried' && !state.indoors && !aloft()) drawEmote(dog, cx, cy, 20);
+    if (dog.emoteT > 0 && dog.state !== 'carried' && sameSpace(dog) && !aloft()) drawEmote(dog, cx, cy, 20);
   },
   update: (dt) => onFooting(dog, dt, () => updateDog(dt)),
   save: () => ({ state: dog.state, asked: dog.asked }),

@@ -310,9 +310,9 @@ export const VILLAGE_NPCS = [
     ],
     nightLines: [
       "I'm not tired! ...*yawn*",
-      "I'm meant to be in bed. Don't tell anyone you saw me!",
+      'Five more minutes! I only just got inside!',
       'Do dragons sleep at night? I bet they fly about!',
-      'I saw a shooting star! I wished for a dragon!',
+      'Tell Mom I am almost asleep... right after I tell you about the frogs!',
     ],
   },
   {
@@ -527,13 +527,108 @@ export const NPCS = [
       'We take turns keeping an eye on the shore.',
     ],
   },
+  {
+    look: 'sailor',
+    ...xy(roomSpot(ROOMS.fisherHouse, 4.6, 3.6)),
+    roam: 1.2,
+    stays: true,
+    lines: [
+      'My knees gave up the sea before my heart did. Still chart the winds from here, though.',
+      'My daughter has her head in the clouds all day. Takes after me, only she looks up instead of out to sea.',
+      'I hauled iron back from the volcano isle in my day. Hot enough to blister your boots!',
+      "If that little dog Fred tracked mud in here again, I'll have words with him.",
+      'Watch the reefs to the south-west if you sail out, {name}. Every skerry hides a story.',
+    ],
+    nightLines: [
+      'Glad to have the lass home before the fog rolls in.',
+      'At night I still steer by the stars, even from my own hearth.',
+      'The sea calls louder after dark. Keep a lantern handy if you sail, {name}.',
+      "She's already dreaming of clouds again, and Fred's hogging the rug.",
+    ],
+  },
+  {
+    look: 'shepherdWife',
+    ...xy(roomSpot(ROOMS.shepherdHouse, 3.5, 3.6)),
+    roam: 1.2,
+    stays: true,
+    lines: [
+      'Carding wool keeps the hands busy. Once it is soft, it goes straight to the weaver.',
+      "Have you seen my boy out in the square? Fastest pair of heels in Numina, and never where he's told!",
+      'My husband says he counts the sheep to sleep, though I think the sheep herd him.',
+      'There is always a slice of apple pie cooling if you drop by, {name}.',
+      "If you're heading up the mountain pass, wrap up warm, dear.",
+    ],
+    nightLines: [
+      "He swears he's not tired, and then yawns big enough to swallow a turnip.",
+      'Husband in from the pen, boy in from the square — that is my favourite hour of the day.',
+      'The hearth is warm and the wool basket can wait till morning.',
+      'Out so late, {name}? Tell your Mum I said hello!',
+    ],
+  },
+  {
+    look: 'woodcutter',
+    ...xy(roomSpot(ROOMS.woodcutterHut, 3.2, 2.8)),
+    roam: 1.1,
+    stays: true,
+    lines: [
+      'A visitor this deep in the woods? Pull up a stool, {name}.',
+      'I fell deadfall and stack timber for the carpenter and the smith. Quiet work, good company in the pines.',
+      'Deer come out to the clearing at dawn, and wild berries grow thick along the trails.',
+      'Mind the wild boar in the south woods. Give them room, or carry a sturdy shield.',
+      'A scruffy little dog tore right through my woodpile chasing a squirrel not long ago!',
+    ],
+    nightLines: [
+      'The woods get pitch-black past the clearing. Keep a torch lit if you walk back, {name}.',
+      'Wolves sing up on the ridge at night, but they leave an old woodcutter be.',
+      'Nothing beats pine logs crackling on the hearth after a long day with the axe.',
+      'Stay by the fire a moment before heading back to the village.',
+    ],
+  },
+  {
+    look: 'skald',
+    ...xy(roomSpot(ROOMS.chiefHouse, 4.2, 3.5)),
+    roam: 1.2,
+    stays: true,
+    lines: [
+      'Welcome, {name}. Every thread on these walls remembers a tale of Numina.',
+      'The old songs say dragons once nested in the high peaks and rode the winds above the clouds.',
+      'My husband stands outside the great hall all day keeping watch. Someone has to keep the hearth lit for him.',
+      'Each season turns the islands anew — listen to the wind and you can hear the festivals coming.',
+      'A young Viking with curious eyes? The sagas always begin with someone like you.',
+    ],
+    nightLines: [
+      'Evening, {name}. Night is the proper time for old songs and quiet embers.',
+      'At last I coaxed the Chief in out of the night air.',
+      'Look up when you step outside — our ancestors read whole voyages in those stars.',
+      'Rest well tonight, {name}. Tomorrow will have its own verse to write.',
+    ],
+  },
+  {
+    look: 'watchman',
+    ...xy(roomSpot(ROOMS.guardHouse, 4.4, 3.4)),
+    roam: 1.1,
+    stays: true,
+    lines: [
+      'Off shift till dawn! The lads at the southern gate have the watch for now.',
+      'Feels good to set the helmet down for a few hours. Iron gets heavy by noon.',
+      'Keep an eye out past the bay — we spotted black pirate sails on the horizon last week.',
+      'Two beds, three guards, and one pot of rations. That is the watchman life.',
+      'Wild boars by the south woods and wolves up the mountain — never a dull patrol.',
+    ],
+    nightLines: [
+      'Catching my breath before I relieve the gate watch at first light.',
+      'All quiet from the palisade so far — if the horn blew, you would hear it across the bay.',
+      'Take a torch if you go wandering in the dark, {name}. Even guards trip over roots.',
+      'My mates at the gate have the torches burning bright tonight.',
+    ],
+  },
 ];
 // Where the merchant's ship ties up in the bay, east of the longship, and where he stands on the beach beside it.
 export const MERCHANT_DOCK = { x: 93 + OX, y: 106.2 + OY };
 export const MERCHANT_STAND = { x: 96.4 + OX, y: 104.4 + OY };
 
-function xy([x, y]) {
-  return { x, y };
+function xy(p) {
+  return { x: p[0], y: p[1] };
 }
 
 // Sheep wander inside the pen's fences, but they start out scattered round it.

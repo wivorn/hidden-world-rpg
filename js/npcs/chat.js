@@ -142,6 +142,11 @@ const NPC_NAMES = {
   hermit: /\b(hermit|old man)\b/,
   mom: /\b(mom|mum|mother|ma|mama|mommy|mummy)\b/,
   merchant: /\b(merchant|trader|ottar)\b/,
+  sailor: /\b(sailor|papa|captain|navigator)\b/,
+  shepherdWife: /\b(wife|carder|mama)\b/,
+  woodcutter: /\b(woodcutter|lumberjack|woodsman)\b/,
+  skald: /\b(skald|storyteller|sage)\b/,
+  watchman: /\b(watchman|sentry|guard)\b/,
 };
 
 const REPLIES = {
@@ -814,6 +819,82 @@ const REPLIES = {
     bye: ['Fair winds! You know where to find me.'],
     other: ['Hmm? Buying or selling?', 'Everything has a price, friend.'],
   },
+  sailor: {
+    name: ['Retired navigator. Sailed every strait in Numina before my knees gave out.'],
+    greet: ['Ahoy, {name}! Step inside out of the breeze.', 'Hail, young sailor!'],
+    ship: [
+      'Keep your eyes on the wind and the skerries, {name}. The sea rewards patience.',
+      'I sailed up to the volcano isle once — brought back a lump of iron for my lass.',
+    ],
+    dog: ['Fred? That rascal tracks half the forest across my rug! Good dog all the same.'],
+    dragon: ['My girl talks of nothing else. If you take her flying, bring her back in one piece!'],
+    places: [
+      'Reefs ring the ancient ruin to the south-west. Slip in from the east, round by the north.',
+      'The volcano isle to the north steams day and night. Bring something fireproof if you land there.',
+    ],
+    dive: ['Plenty of pearls and old wrecks down below, if you have the breath for it.'],
+    iron: ['Brought a fine chunk of iron back from the volcano isle years ago. My daughter kept it for luck.'],
+    joke: ['Why did the sailor learn the alphabet? He spent years at C!'],
+    bye: ['Fair winds to you, {name}.'],
+  },
+  shepherdWife: {
+    name: ['Just the shepherd’s wife, keeping the wool carded and the boy fed!'],
+    greet: ['Hello, {name}! Come warm up by the hearth.', 'Welcome in, dear!'],
+    sheep: [
+      'Those sheep keep my husband busy from dawn till dusk. Softest wool on the island, though!',
+      'I card the fleece right here before carrying it up to the weaver.',
+    ],
+    cloth: ['Clean, carded wool makes the finest yarn. The weaver and I make a good pair.'],
+    food: ['Nothing beats a warm apple pie after chasing sheep — or chasing my boy!'],
+    dragon: ['My boy swears he will be a dragon rider. I just hope he remembers his coat!'],
+    places: ['The hot spring up the east stairs is lovely, though my son comes home soaked every time.'],
+    bye: ['Mind how you go, {name}. Tell your Mum I said hello!'],
+  },
+  woodcutter: {
+    name: ['Old woodcutter. Been felling deadfall in these pines since before you could walk.'],
+    greet: ['Ho there, {name}! Come far into the trees.', 'Welcome to my hut. Mind the logs.'],
+    hunt: [
+      'Deer graze quiet in the clearing at dawn. Boar keep to the south woods — stay sharp.',
+      'Respect the forest and it gives you plenty: timber, berries, and game.',
+    ],
+    dog: ['A little brown dog came tearing past my woodpile after a squirrel! Check near the clearing.'],
+    places: [
+      'Follow the beaten trail and you will never get lost in the western woods.',
+      'Wild berry bushes grow thick in the shade out here.',
+    ],
+    dragon: ['Saw a shadow pass over the pines once. Biggest wings I ever laid eyes on!'],
+    forge: ['The smith and carpenter both use timber I stack out here. Good seasoned pine.'],
+    bye: ['Watch your footing on the roots, {name}.'],
+  },
+  skald: {
+    name: ['Skald of the village, and wife to the Chief. I keep the old tales and tapestries.'],
+    greet: ['Welcome under our roof, {name}.', 'Hail, young adventurer.'],
+    dragon: [
+      'The oldest sagas speak of riders who soared above the storm clouds on dragonback.',
+      'Every dragon egg wakes to its own element — stone, flame, rain, or starlight.',
+    ],
+    egg: ['The hermit out north-east remembers more of the ancient eggs than even my songs do.'],
+    places: [
+      'Our ancestors charted every island in Numina, even the cloud isle high above the eastern sea.',
+      'Four seasons turn these islands, and each brings its own festival round the square.',
+    ],
+    dance: ['Wait for the seasonal festival in the square — the whole village dances round the bonfire!'],
+    mood: ['Peaceful, thank you. The hearth and the loom of stories keep me warm.'],
+    bye: ['May your voyage be worth a song, {name}.'],
+  },
+  watchman: {
+    name: ['Village watchman, off shift till dawn. The two lads at the gate have the wall for now.'],
+    greet: ['Hey there, {name}. Come in — boots off if they are muddy!', 'Hail! All quiet out there?'],
+    ship: ['Keep a bow ready if you sail far out. Black-sailed pirate longships prowl the deep water.'],
+    hunt: ['Wild boars in the south woods will charge on sight. Ask one of us at the gate about shields.'],
+    places: [
+      'Wolves prowl the mountain ledges after dark. Carry a torch if you climb.',
+      'The gate stands strong, day and night — three of us rotate the watch.',
+    ],
+    food: ['A slice of roast or a warm loaf beats cold guard rations any day.'],
+    mood: ['Glad to have the helmet off for a bit!'],
+    bye: ['Stay sharp out past the palisade, {name}.'],
+  },
 };
 
 // After dark these take over from the replies above that only make sense by day.
@@ -902,6 +983,26 @@ const NIGHT_REPLIES = {
   merchant: {
     greet: ["Ottar's open, even at this hour!", 'Ahoy! Late trade is still trade.'],
   },
+  sailor: {
+    greet: ['Ahoy, {name}. Late night for a visit — glad the lass is home safe.'],
+    mood: ['Warm by the hearth, watching the stars through the window.'],
+  },
+  shepherdWife: {
+    greet: ['Evening, dear! Just trying to get the boy into bed.'],
+    mood: ['Happy to have the whole family under one roof for the night.'],
+  },
+  woodcutter: {
+    greet: ['Out in the woods after dark, {name}? Sit by the fire a spell.'],
+    mood: ['Tired arms, warm hearth. Best kind of evening.'],
+  },
+  skald: {
+    greet: ['Good evening, {name}. The best sagas are told by firelight.'],
+    mood: ['Quiet and content. Even the Chief is indoors at last.'],
+  },
+  watchman: {
+    greet: ['Evening, {name}. Catching some rest before the dawn watch.'],
+    mood: ['Resting my feet while the boys hold the gate.'],
+  },
 };
 
 // What villagers make of someone they can't see under the veil cloak: a voice from nowhere (`voice`), something
@@ -979,10 +1080,30 @@ const GHOST_REPLIES = {
     voice: ["Who's there? Whoever you are, keep your hands off my wares!", "I don't trade with ghosts! Show yourself!"],
     float: ["My stock doesn't walk off on its own! Who's got that {thing}?"],
   },
+  sailor: {
+    voice: ['A sea ghost in my own house?! Back to the deep with ye!'],
+    boo: ['BLOW ME DOWN! A spirit!'],
+  },
+  shepherdWife: {
+    voice: ['Who is there? ...If that is my boy playing tricks past bedtime!'],
+    boo: ['Oh, my heart! Show yourself!'],
+  },
+  woodcutter: {
+    voice: ['Forest spirits? I always leave a pine cone for you, honest.'],
+    boo: ['Easy there! I only chop deadfall!'],
+  },
+  skald: {
+    voice: ['Ah... the unseen cloak from the old songs. You wear it well, {name}.'],
+    boo: ['Heh. An old skald knows a ghost tale when she hears one.'],
+  },
+  watchman: {
+    voice: ['Hey! Who is in the barracks?! I am off duty, spirit!'],
+    boo: ['GAH! Where did I put my spear?!'],
+  },
 };
 
 // Not fooled by a "boo" from nowhere.
-export const GHOST_WISE = new Set(['mom', 'seamstress', 'archer', 'hermit']);
+export const GHOST_WISE = new Set(['mom', 'seamstress', 'archer', 'hermit', 'skald']);
 
 const lastReply = new Map();
 
