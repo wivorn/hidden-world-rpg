@@ -197,6 +197,7 @@ import {
   buildShovel,
   buildSnake,
   buildSoil,
+  buildSpear,
   buildSpecies,
   buildSphinx,
   buildSplitTree,
@@ -759,6 +760,7 @@ export function buildSprites() {
     axe: buildAxeFront(),
     pickaxe: buildPickaxeFront(),
     shield: buildShieldFront(),
+    spear: buildSpear(),
   };
   SPR.heldSide = { shield: buildShieldSide() };
   def('bushCut', { img: buildBushCut() });

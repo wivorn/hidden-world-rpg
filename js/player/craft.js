@@ -3008,6 +3008,7 @@ function swingPose(t, len = CHOP_TIME) {
 
 // Whatever the player is doing with a tool, drawn behind them when they face away.
 export function drawHeldTool(e, x, top, behind) {
+  if (e.look?.id === 'guard' && !riding(e)) drawGuardGear(e, x, top, behind);
   if (behind !== (e.dir === 'up')) return;
   if (e.pour) drawPour(e, x, top);
   if (e.chop) drawSwing(e, x, top);
@@ -3220,6 +3221,37 @@ function drawHeldShield(e, x, top) {
   } else {
     const img = SPR.heldFront.shield;
     ctx.drawImage(img, x - Math.round(img.width / 2) + (e.dir === 'down' ? 4 : -2), top + img.heldY);
+  }
+}
+
+// The village guards stand watch with an upright spear in one hand and a round Viking shield in the other.
+function drawGuardGear(e, x, top, behind) {
+  const spear = SPR.heldFront.spear;
+  const shield = SPR.heldFront.shield;
+  const skin = e.look.skin || PAL.skin;
+  if (e.dir === 'down') {
+    if (behind) return;
+    const sx = x - 5;
+    ctx.drawImage(spear, sx - 3, top);
+    rect(ctx, sx - 1, top + 13, 2, 2, skin);
+    ctx.drawImage(shield, x, top + shield.heldY);
+  } else if (e.dir === 'up') {
+    if (!behind) return;
+    ctx.drawImage(spear, x + 4 - 3, top);
+    ctx.drawImage(shield, x - shield.width, top + shield.heldY);
+  } else if (behind) {
+    const side = SPR.heldSide.shield;
+    const [sx, sy] = side.held;
+    ctx.save();
+    ctx.translate(x, top);
+    ctx.scale(e.dir === 'left' ? -1 : 1, 1);
+    drawArm(e, 1, ARM_Y + 2, sx - 1, ARM_Y + 2);
+    ctx.drawImage(side, sx, sy);
+    ctx.restore();
+  } else {
+    const sx = e.dir === 'right' ? x : x - 1;
+    ctx.drawImage(spear, sx - 3, top);
+    rect(ctx, sx - 1, top + 13, 2, 2, skin);
   }
 }
 

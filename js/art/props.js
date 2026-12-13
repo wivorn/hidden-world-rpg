@@ -367,6 +367,28 @@ export function buildShieldSide() {
   return c;
 }
 
+// An upright Viking spear for the gate guards: wooden shaft with a brass collar and leaf-shaped iron spearhead.
+export function buildSpear() {
+  return sprite(7, 21, (g) => {
+    px(g, 3, 1, '#ffffff');
+    px(g, 3, 2, '#e6edf6');
+    px(g, 2, 3, '#c9ccd4');
+    px(g, 3, 3, '#e6edf6');
+    px(g, 4, 3, '#8b8b94');
+    px(g, 2, 4, '#c9ccd4');
+    px(g, 3, 4, '#e6edf6');
+    px(g, 4, 4, '#8b8b94');
+    px(g, 2, 5, '#8b8b94');
+    px(g, 3, 5, '#c9ccd4');
+    px(g, 4, 5, '#56565e');
+    px(g, 3, 6, '#8b8b94');
+    rect(g, 2, 7, 3, 1, PAL.gold);
+    rect(g, 3, 8, 1, 11, PAL.wood);
+    for (const y of [10, 14, 17]) px(g, 3, y, PAL.woodLight);
+    px(g, 3, 19, '#8b8b94');
+  });
+}
+
 export function buildRod() {
   return sprite(14, 16, (g) => {
     line(g, 2, 14, 11, 2, PAL.woodLight, 2);
